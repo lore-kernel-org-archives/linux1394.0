@@ -1,29 +1,41 @@
-Message-ID: <4CB35FE1.90103@s5r6.in-berlin.de>
-Date: Mon, 11 Oct 2010 21:05:05 +0200
-From: Stefan Richter <stefanr@s5r6.in-berlin.de>
+Message-ID: <4CB3113E.1060403@kernel.org>
+Date: Mon, 11 Oct 2010 15:29:34 +0200
+From: Tejun Heo <tj@kernel.org>
 MIME-Version: 1.0
 Subject: Re: [PATCH] firewire: core: use non-reentrant workqueue where
 	necessary
 References: <tkrat.06dc43b96f9ab9bf@s5r6.in-berlin.de>
-	<4CB3113E.1060403@kernel.org>
-In-Reply-To: <4CB3113E.1060403@kernel.org>
+In-Reply-To: <tkrat.06dc43b96f9ab9bf@s5r6.in-berlin.de>
 Content-Type: text/plain; charset=ISO-8859-1
 Content-Transfer-Encoding: 7bit
 List-Id: <linux1394-devel.lists.sourceforge.net>
-To: Tejun Heo <tj@kernel.org>
+To: Stefan Richter <stefanr@s5r6.in-berlin.de>
 Cc: linux1394-devel@lists.sourceforge.net, linux-kernel@vger.kernel.org
 
-Tejun Heo wrote:
-> For the workqueue part,
-> 
-> Acked-by: Tejun Heo <tj@kernel.org>
+Hello, Stefan.
 
-Thanks for looking at it.  (And for pointing out the reentrance issue with the
-original system workqueue earlier during the cmwq postings.)
+On 10/10/2010 04:55 PM, Stefan Richter wrote:
+...
+> Therefore queue all of these types of work items on system_nrt_wq
+> instead of system_wq.  The former guarantees non-reentrance across all
+> CPUs, the latter only on the CPU which schedules a work item.
+> 
+> As a bonus, other subsystems which flush system_wq won't be held up if
+> the firewire subsystem spends a lot of time in an extraordinarily long
+> fw_device.work.
+
+Awesome, thanks a lot for doing this.  BTW, I'm in the process of
+hunting down all flush_scheduled_work() users and plan to remove
+workqueue flushing capability from all system workqueues.
+
+> Signed-off-by: Stefan Richter <stefanr@s5r6.in-berlin.de>
+
+For the workqueue part,
+
+Acked-by: Tejun Heo <tj@kernel.org>
+
 -- 
-Stefan Richter
--=====-==-=- =-=- -=-==
-http://arcgraph.de/sr/
+tejun
 
 
 
