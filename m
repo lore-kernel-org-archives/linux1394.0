@@ -1,12 +1,11 @@
-Date: Wed, 13 Oct 2010 00:25:13 +0200 (CEST)
+Date: Tue, 12 Oct 2010 23:39:13 +0200 (CEST)
 From: Stefan Richter <stefanr@s5r6.in-berlin.de>
-Subject: Re: [PATCH unfinished update] firewire: sbp2: parallelize
-	login/inquiry, reconnect, and shutdown
-In-Reply-To: <tkrat.6dd361dadace9a41@s5r6.in-berlin.de>
-Message-ID: <tkrat.b190ad8b687a549a@s5r6.in-berlin.de>
+Subject: [PATCH unfinished update] firewire: sbp2: parallelize login/inquiry, 
+	reconnect, and shutdown
+In-Reply-To: <tkrat.1433473bc081daa9@s5r6.in-berlin.de>
+Message-ID: <tkrat.6dd361dadace9a41@s5r6.in-berlin.de>
 References: <tkrat.06dc43b96f9ab9bf@s5r6.in-berlin.de>
 	<tkrat.1433473bc081daa9@s5r6.in-berlin.de>
-	<tkrat.6dd361dadace9a41@s5r6.in-berlin.de>
 MIME-Version: 1.0
 Content-Type: TEXT/PLAIN; CHARSET=us-ascii
 Content-Transfer-Encoding: 8bit
@@ -15,37 +14,48 @@ List-Id: <linux1394-devel.lists.sourceforge.net>
 To: linux1394-devel@lists.sourceforge.net
 Cc: Tejun Heo <tj@kernel.org>, linux-kernel@vger.kernel.org
 
-> So I changed the patch to the simple one below, but suddenly my
-> INIC-2430 device has trouble with inquiry in parallel to its two LUNs:
+So I changed the patch to the simple one below, but suddenly my
+INIC-2430 device has trouble with inquiry in parallel to its two LUNs:
 
-The following modification fixes this mostly, i.e. always when the first
-Inquiry attempt to one LUN fails but succeeds on the other.  But I had
-one occasion just now at which both failed; then that reschedule does
-simply lead into the same situation until retry limit.
+Oct 12 23:23:50 stein kernel: scsi22 : SBP-2 IEEE-1394
+Oct 12 23:23:50 stein kernel: firewire_sbp2: Workarounds for fw7.0: 0x2 (firmware_revision 0x000241, model_id 0x000000)
+Oct 12 23:23:50 stein kernel: scsi23 : SBP-2 IEEE-1394
+Oct 12 23:23:50 stein kernel: firewire_sbp2: Workarounds for fw7.1: 0x2 (firmware_revision 0x000241, model_id 0x000000)
+Oct 12 23:23:50 stein kernel: firewire_core: created device fw7: GUID 00027a0e440020c2, S800
+Oct 12 23:23:50 stein kernel: firewire_sbp2: fw7.0: logged in to LUN 0000 (0 retries)
+Oct 12 23:23:50 stein kernel: firewire_sbp2: fw7.1: logged in to LUN 0001 (0 retries)
+Oct 12 23:23:52 stein kernel: scsi 23:0:0:1: CD-ROM            TEAC     DV-516GC         XT11 PQ: 0 ANSI: 0
+Oct 12 23:23:52 stein kernel: sr1: scsi3-mmc drive: 48x/48x cd/rw xa/form2 cdda tray
+Oct 12 23:23:52 stein kernel: sr 23:0:0:1: Attached scsi CD-ROM sr1
+Oct 12 23:23:52 stein kernel: sr 23:0:0:1: Attached scsi generic sg6 type 5
+Oct 12 23:23:52 stein kernel: firewire_sbp2: fw7.0: orb reply timed out, rcode=0x11
 
-> Maybe I need ordered per-target workqueues.
+When I then force a bus reset by hardware or software, the device comes
+to its senses:
 
-No, I actually need per-node ordering.  This device, like my other one
-and apparently most ones on the market actually keep their SCSI logical
-units in separate FireWire units.  Currently firewire-sbp2 is not aware
-that fw_unit instances reside on the same node.
+Oct 12 23:24:38 stein kernel: firewire_sbp2: fw7.0: logged in to LUN 0000 (0 retries)
+Oct 12 23:24:38 stein kernel: firewire_sbp2: fw7.1: reconnected to LUN 0001 (0 retries)
+Oct 12 23:24:38 stein kernel: scsi 22:0:0:0: CD-ROM            TEAC     DV-516GC         XT11 PQ: 0 ANSI: 0
+Oct 12 23:24:38 stein kernel: sr2: scsi3-mmc drive: 48x/48x cd/rw xa/form2 cdda tray
+Oct 12 23:24:38 stein kernel: sr 22:0:0:0: Attached scsi CD-ROM sr2
+Oct 12 23:24:38 stein kernel: sr 22:0:0:0: Attached scsi generic sg7 type 5
 
-This is going to be tougher than I hoped.  Maybe I need a driver-global
-Inquiry mutex.  Or move the __scsi_add_device() out of sbp2_login() into
-another work which is scheduled to a "single-threaded" workqueue.
+The initial Inquiry(?) timeout happens not always but quite often.  It
+did not happen when I tested the earlier version of the patch in which I
+used system_nrt_wq.
 
+Maybe I need ordered per-target workqueues.  Not Signed-off-by me yet.
+
+Tejun, can a workqueue job call destroy_workqueue on its own queue?
+---
+ drivers/firewire/sbp2.c |    3 ++-
+ 1 file changed, 2 insertions(+), 1 deletion(-)
+
+Index: b/drivers/firewire/sbp2.c
+===================================================================
 --- a/drivers/firewire/sbp2.c
 +++ b/drivers/firewire/sbp2.c
-@@ -982,6 +982,8 @@ static void sbp2_login(struct work_struc
- 	 * lu->work already.  Reset the work from reconnect to login.
- 	 */
- 	PREPARE_DELAYED_WORK(&lu->work, sbp2_login);
-+	if (lu->retries++ < 5)
-+		sbp2_queue_work(lu, DIV_ROUND_UP(HZ, 5));
-  out:
- 	sbp2_target_put(tgt);
- }
-@@ -1656,7 +1658,8 @@ MODULE_ALIAS("sbp2");
+@@ -1656,7 +1656,8 @@ MODULE_ALIAS("sbp2");
  
  static int __init sbp2_init(void)
  {
@@ -55,9 +65,10 @@ another work which is scheduled to a "single-threaded" workqueue.
  	if (!sbp2_wq)
  		return -ENOMEM;
  
+
 -- 
 Stefan Richter
--=====-==-=- =-=- -==-=
+-=====-==-=- =-=- -==--
 http://arcgraph.de/sr/
 
 
