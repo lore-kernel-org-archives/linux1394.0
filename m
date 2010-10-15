@@ -1,34 +1,48 @@
-Message-ID: <4CB7F5C8.9000103@s5r6.in-berlin.de>
-Date: Fri, 15 Oct 2010 08:33:44 +0200
+Date: Fri, 15 Oct 2010 07:33:43 +0200 (CEST)
 From: Stefan Richter <stefanr@s5r6.in-berlin.de>
+Subject: [PATCH libraw1394] arm on firewire-core: Remove leftover debug printfs
+Message-ID: <tkrat.e8f8f8fed04b23ab@s5r6.in-berlin.de>
 MIME-Version: 1.0
-Subject: Re: git pull: libraw1394 fixes
-References: <tkrat.9a7c74143b0f179f@s5r6.in-berlin.de>	<tkrat.81f6b5b2d024dbfd@s5r6.in-berlin.de>	<tkrat.d9c49fb8070e4884@s5r6.in-berlin.de>	<AANLkTimUeToZ8-OgweXeizh_OGN5eofdyEofK+ckeKTU@mail.gmail.com>	<4C57CDD0.3000104@s5r6.in-berlin.de>	<AANLkTi=R3=Q_MOckEgJMEOWesAqqgLWrtYjfZbztwaBp@mail.gmail.com>	<4C5A8968.1090805@s5r6.in-berlin.de>	<tkrat.f44d70c3a13d4b21@s5r6.in-berlin.de>
-	<AANLkTikmfw+jqiYE9Hgf9mJpONoxBOuo4uoiEZ5q1rU2@mail.gmail.com>
-In-Reply-To: <AANLkTikmfw+jqiYE9Hgf9mJpONoxBOuo4uoiEZ5q1rU2@mail.gmail.com>
-Content-Type: text/plain; charset=ISO-8859-1
-Content-Transfer-Encoding: 7bit
+Content-Type: TEXT/PLAIN; CHARSET=us-ascii
+Content-Transfer-Encoding: 8bit
+Content-Disposition: INLINE
 List-Id: <linux1394-devel.lists.sourceforge.net>
-To: Dan Dennedy <dan@dennedy.org>
-Cc: linux1394-devel@lists.sourceforge.net
+To: linux1394-devel@lists.sourceforge.net
 
-Dan Dennedy wrote:
-> I think it is time to mark the kernel.org as the authoritative repo
-> and time to declare you as the maintainer now. I do not see it as me
-> giving up or you taking on anything more. It just seems the natural
-> course as I have become less involved.
+Signed-off-by: Stefan Richter <stefanr@s5r6.in-berlin.de>
+---
+ src/fw.c |    6 ------
+ 1 files changed, 0 insertions(+), 6 deletions(-)
 
-I am not keen on that but it sounds like a practical approach.  I hope though
-that others here on the list become a bit more active when libraw1394
-submissions need to be reviewed.  I am not programming much in userspace
-myself and am not actually experienced in library work.
-
-If it's OK, I would put a 2.0.6 release together soon, maybe right after the
-imminent kernel 2.6.36 release.
+diff --git a/src/fw.c b/src/fw.c
+index 9e942da..baa3e93 100644
+--- a/src/fw.c
++++ b/src/fw.c
+@@ -763,9 +763,6 @@ handle_arm_request(raw1394handle_t handle, struct address_closure *ac,
+ 	switch (tcode) {
+ 	case TCODE_WRITE_QUADLET_REQUEST:
+ 	case TCODE_WRITE_BLOCK_REQUEST:
+-		printf("got write request, offset=0x%012llx, length=%d\n",
+-		       offset, (int)length);
+-
+ 		type = RAW1394_ARM_WRITE;
+ 		in_length = length;
+ 		response.rcode  = RCODE_COMPLETE;
+@@ -775,9 +772,6 @@ handle_arm_request(raw1394handle_t handle, struct address_closure *ac,
+ 
+ 	case TCODE_READ_QUADLET_REQUEST:
+ 	case TCODE_READ_BLOCK_REQUEST:
+-		printf("got read request, offset=0x%012llx, length=%d\n",
+-		       offset, (int)length);
+-
+ 		type = RAW1394_ARM_READ;
+ 		in_length = 0;
+ 		response.rcode = RCODE_COMPLETE;
 -- 
 Stefan Richter
 -=====-==-=- =-=- -====
 http://arcgraph.de/sr/
+
 
 
 
