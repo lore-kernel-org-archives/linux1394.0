@@ -1,60 +1,43 @@
-Date: Mon, 18 Oct 2010 13:57:38 +0200 (CEST)
+Date: Sun, 17 Oct 2010 13:50:26 +0200 (CEST)
 From: Stefan Richter <stefanr@s5r6.in-berlin.de>
-Subject: [git pull] FireWire fix
-Message-ID: <tkrat.e34cffac0ba3b03c@s5r6.in-berlin.de>
+Subject: [PATCH] firewire: ohci: fix TI TSB82AA2 regression since 2.6.35
+Message-ID: <tkrat.e62242bd924b1d5b@s5r6.in-berlin.de>
 MIME-Version: 1.0
 Content-Type: TEXT/PLAIN; CHARSET=us-ascii
 Content-Transfer-Encoding: 8bit
 Content-Disposition: INLINE
 List-Id: <linux1394-devel.lists.sourceforge.net>
-To: Linus Torvalds <torvalds@linux-foundation.org>, Andrew Morton <akpm@linux-foundation.org>
-Cc: linux1394-devel@lists.sourceforge.net, linux-kernel@vger.kernel.org
+To: linux1394-devel@lists.sourceforge.net
+Cc: linux-kernel@vger.kernel.org
 
-Linus, please pull from the for-linus branch at
+Revert commit 54672386ccf36ffa21d1de8e75624af83f9b0eeb
+"firewire: ohci: fix up configuration of TI chips".
+It caused massive slow-down and data corruption with a TSB82AA2 based
+StarTech EC1394B2 ExpressCard and FireWire 800 harddisks.
 
-    git://git.kernel.org/pub/scm/linux/kernel/git/ieee1394/linux1394-2.6.git for-linus
+https://bugs.launchpad.net/ubuntu/+source/linux/+bug/657081
+http://thread.gmane.org/gmane.linux.kernel.firewire.user/4013
 
-to receive the following firewire driver update.  It is a
-straight-forward revert.  Thanks.
+The fact that some card EEPROMs do not program these enhancements may be
+related to TSB81BA3 phy chip errata, if not to bugs of TSB82AA2 itself.
+We could re-add these configuration steps, but only conditional on a
+whitelist of cards on which these enhancements bring a proven positive
+effect.
 
-Stefan Richter (1):
-      firewire: ohci: fix TI TSB82AA2 regression since 2.6.35
-
+Reported-and-tested-by: Eric Shattow <lucent@gmail.com>
+Cc: Clemens Ladisch <clemens@ladisch.de>
+Cc: <stable@kernel.org> 2.6.35
+Signed-off-by: Stefan Richter <stefanr@s5r6.in-berlin.de>
+---
  drivers/firewire/ohci.c |   19 +------------------
  drivers/firewire/ohci.h |    8 --------
- 2 files changed, 1 insertions(+), 26 deletions(-)
+ 2 files changed, 1 insertion(+), 26 deletions(-)
 
-
-commit aa0170fff3c26bf2b42159af2dd9cf86444c292a
-Author: Stefan Richter <stefanr@s5r6.in-berlin.de>
-Date:   Sun Oct 17 14:09:12 2010 +0200
-
-    firewire: ohci: fix TI TSB82AA2 regression since 2.6.35
-    
-    Revert commit 54672386ccf36ffa21d1de8e75624af83f9b0eeb
-    "firewire: ohci: fix up configuration of TI chips".
-    It caused massive slow-down and data corruption with a TSB82AA2 based
-    StarTech EC1394B2 ExpressCard and FireWire 800 harddisks.
-    
-    https://bugs.launchpad.net/ubuntu/+source/linux/+bug/657081
-    http://thread.gmane.org/gmane.linux.kernel.firewire.user/4013
-    
-    The fact that some card EEPROMs do not program these enhancements may be
-    related to TSB81BA3 phy chip errata, if not to bugs of TSB82AA2 itself.
-    We could re-add these configuration steps, but only conditional on a
-    whitelist of cards on which these enhancements bring a proven positive
-    effect.
-    
-    Reported-and-tested-by: Eric Shattow <lucent@gmail.com>
-    Cc: Clemens Ladisch <clemens@ladisch.de>
-    Cc: <stable@kernel.org> 2.6.35
-    Signed-off-by: Stefan Richter <stefanr@s5r6.in-berlin.de>
-
-diff --git a/drivers/firewire/ohci.c b/drivers/firewire/ohci.c
-index 1b05896..9dcb17d 100644
+Index: b/drivers/firewire/ohci.c
+===================================================================
 --- a/drivers/firewire/ohci.c
 +++ b/drivers/firewire/ohci.c
-@@ -2840,7 +2840,7 @@ static int __devinit pci_probe(struct pci_dev *dev,
+@@ -2843,7 +2843,7 @@ static int __devinit pci_probe(struct pc
  			       const struct pci_device_id *ent)
  {
  	struct fw_ohci *ohci;
@@ -63,7 +46,7 @@ index 1b05896..9dcb17d 100644
  	u64 guid;
  	int i, err, n_ir, n_it;
  	size_t size;
-@@ -2894,23 +2894,6 @@ static int __devinit pci_probe(struct pci_dev *dev,
+@@ -2897,23 +2897,6 @@ static int __devinit pci_probe(struct pc
  	if (param_quirks)
  		ohci->quirks = param_quirks;
  
@@ -87,8 +70,8 @@ index 1b05896..9dcb17d 100644
  	ar_context_init(&ohci->ar_request_ctx, ohci,
  			OHCI1394_AsReqRcvContextControlSet);
  
-diff --git a/drivers/firewire/ohci.h b/drivers/firewire/ohci.h
-index 0e6c5a4..ef5e733 100644
+Index: b/drivers/firewire/ohci.h
+===================================================================
 --- a/drivers/firewire/ohci.h
 +++ b/drivers/firewire/ohci.h
 @@ -155,12 +155,4 @@
@@ -105,11 +88,9 @@ index 0e6c5a4..ef5e733 100644
 -
  #endif /* _FIREWIRE_OHCI_H */
 
-
-
 -- 
 Stefan Richter
--=====-==-=- =-=- =--=-
+-=====-==-=- =-=- =---=
 http://arcgraph.de/sr/
 
 
