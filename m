@@ -1,49 +1,38 @@
-Date: Sat, 23 Oct 2010 01:08:57 +0200 (CEST)
+Message-ID: <4CC093B5.7060608@s5r6.in-berlin.de>
+Date: Thu, 21 Oct 2010 21:25:41 +0200
 From: Stefan Richter <stefanr@s5r6.in-berlin.de>
-Subject: [PATCH update] firewire: nosy: char device is not seekable
-In-Reply-To: <201010131554.43089.arnd@arndb.de>
-Message-ID: <tkrat.f853df65a5128ca0@s5r6.in-berlin.de>
-References: <tkrat.42de7ec9907e63aa@s5r6.in-berlin.de>
-	<201010131554.43089.arnd@arndb.de>
 MIME-Version: 1.0
-Content-Type: TEXT/PLAIN; CHARSET=us-ascii
-Content-Transfer-Encoding: 8bit
-Content-Disposition: INLINE
+Subject: Re: libraw, Mixing 32bits and 64bits
+References: <20101021083718.GA6550@Master>
+In-Reply-To: <20101021083718.GA6550@Master>
+Content-Type: text/plain; charset=ISO-8859-1
+Content-Transfer-Encoding: 7bit
 List-Id: <linux1394-devel.lists.sourceforge.net>
-To: Arnd Bergmann <arnd@arndb.de>
-Cc: linux1394-devel@lists.sourceforge.net, linux-kernel@vger.kernel.org
+To: Xavier Oswald <xoswald@debian.org>
+Cc: linux1394-devel@lists.sourceforge.net
 
-Remove unnecessary .llseek handler that came in via an automated mass conversion.
-.llseek = NULL means no_llseek since commit 776c163b1b93.
+Xavier Oswald wrote:
+> Im developing a 32bits application that use libraw1394 and Im on a 64bits system
+> with linux 2.6.32 using the old firewire stack.
+> 
+> Im wondering if it is possible to mix 32 and 64 bits. Im having lot of trouble
+> with a 64bits kernel, when using a 32bits kernel, everything works fine.
 
-The only client that uses this interface is nosy-dump in linux/tools/firewire
-and it knows not to seek in this char dev.
+When the raw1394 kernel driver was written (and its binary interface created),
+nobody considered 32bit userland compatibility on 64bit kernel.  I don't
+actually know if such architectures were even already supported by the kernel
+at that time.  Hence, this binary interface was broken for this environment
+for a long time.
 
-Signed-off-by: Stefan Richter <stefanr@s5r6.in-berlin.de>
----
-I left out the addition of return nonseekable_open(...) in nosy_open in
-this update.  This works for nosy, but is it also formally correct?
+Only relatively late went a according fixes into raw1394, mainly in Linux
+2.6.23.  Some functions are still not fixed.  Those for address range mapping
+notably.
 
- drivers/firewire/nosy.c |    1 -
- 1 files changed, 0 insertions(+), 1 deletions(-)
-
-diff --git a/drivers/firewire/nosy.c b/drivers/firewire/nosy.c
-index bf184fb..8528b10 100644
---- a/drivers/firewire/nosy.c
-+++ b/drivers/firewire/nosy.c
-@@ -405,7 +405,6 @@ static const struct file_operations nosy_ops = {
- 	.poll =			nosy_poll,
- 	.open =			nosy_open,
- 	.release =		nosy_release,
--	.llseek =		noop_llseek,
- };
- 
- #define PHY_PACKET_SIZE 12 /* 1 payload, 1 inverse, 1 ack = 3 quadlets */
+Which libraw1394 functions do you use?
 -- 
 Stefan Richter
--=====-==-=- =-=- =-===
+-=====-==-=- =-=- =-=-=
 http://arcgraph.de/sr/
-
 
 
 
