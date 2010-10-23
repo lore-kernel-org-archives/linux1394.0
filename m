@@ -1,39 +1,28 @@
-Message-ID: <4CC40EC3.6080406@s5r6.in-berlin.de>
-Date: Sun, 24 Oct 2010 12:47:31 +0200
+Message-ID: <4CC2CB4B.8040600@s5r6.in-berlin.de>
+Date: Sat, 23 Oct 2010 13:47:23 +0200
 From: Stefan Richter <stefanr@s5r6.in-berlin.de>
 MIME-Version: 1.0
-Subject: Re: [PATCH] firewire: ohci: fix TI TSB82AA2 regression since 2.6.35
-References: <tkrat.e62242bd924b1d5b@s5r6.in-berlin.de>
-In-Reply-To: <tkrat.e62242bd924b1d5b@s5r6.in-berlin.de>
+Subject: Re: [PATCH update] firewire: nosy: char device is not seekable
+References: <tkrat.42de7ec9907e63aa@s5r6.in-berlin.de>
+	<201010131554.43089.arnd@arndb.de>
+	<tkrat.f853df65a5128ca0@s5r6.in-berlin.de>
+	<201010231057.18135.arnd@arndb.de>
+In-Reply-To: <201010231057.18135.arnd@arndb.de>
 Content-Type: text/plain; charset=ISO-8859-1
 Content-Transfer-Encoding: 7bit
 List-Id: <linux1394-devel.lists.sourceforge.net>
-To: Clemens Ladisch <clemens@ladisch.de>
-Cc: linux1394-devel@lists.sourceforge.net
+To: Arnd Bergmann <arnd@arndb.de>
+Cc: linux1394-devel@lists.sourceforge.net, linux-kernel@vger.kernel.org
 
-Stefan Richter wrote:
-> The fact that some card EEPROMs do not program these enhancements may be
-> related to TSB81BA3 phy chip errata, if not to bugs of TSB82AA2 itself.
+Arnd Bergmann wrote:
+> Most likely you also want the nonseekeable_open, which would prevent
+> both llseek and pread/pwrite, whereas leaving out llseek currently
+> only prevents llseek.
 
-More like the latter, possibly together with issues in the SBP-2 targets.
-http://thread.gmane.org/gmane.linux.kernel.firewire.user/4013/focus=4029
-http://thread.gmane.org/gmane.linux.kernel.firewire.user/4013/focus=4031
-
-> We could re-add these configuration steps, but only conditional on a
-> whitelist of cards on which these enhancements bring a proven positive
-> effect.
-
-Easy to say, but relevant cards apparently lack useful identifiers.
-http://thread.gmane.org/gmane.linux.kernel.firewire.user/4013/focus=4035
-Which is not so surprising in retrospect since the original problem is with
-the card's EEPROM contents...
-
-Clemens, how significant was "fix up configuration of TI chips" for
-Dawicontrol cards?  And what subsystem ID and subsystem vendor ID do they show
-in particular?
+Right, thanks for the reminder.
 -- 
 Stefan Richter
--=====-==-=- =-=- ==---
+-=====-==-=- =-=- =-===
 http://arcgraph.de/sr/
 
 
