@@ -1,36 +1,139 @@
-Message-ID: <4CC55099.1060602@ladisch.de>
-Date: Mon, 25 Oct 2010 11:40:41 +0200
-From: Clemens Ladisch <clemens@ladisch.de>
+Date: Mon, 25 Oct 2010 09:32:58 +0200 (CEST)
+From: Stefan Richter <stefanr@s5r6.in-berlin.de>
+Subject: [git pull] FireWire updates post 2.6.36 (ieee1394 removal)
+Message-ID: <tkrat.4e75ce27ff762e5b@s5r6.in-berlin.de>
 MIME-Version: 1.0
-Subject: [PATCH 0/4] AR fixes
-Content-Type: text/plain; charset=us-ascii
-Content-Transfer-Encoding: 7bit
+Content-Type: TEXT/PLAIN; CHARSET=us-ascii
+Content-Transfer-Encoding: 8bit
+Content-Disposition: INLINE
 List-Id: <linux1394-devel.lists.sourceforge.net>
-To: Stefan Richter <stefanr@s5r6.in-berlin.de>
-Cc: linux1394-devel@lists.sourceforge.net, Freddie Witherden <freddie@witherden.org>
+To: Linus Torvalds <torvalds@linux-foundation.org>, Andrew Morton <akpm@linux-foundation.org>
+Cc: linux1394-devel@lists.sourceforge.net, linux-kernel@vger.kernel.org
 
- drivers/firewire/ohci.c |   88 +++++++++++++++++++++++++++++-----------
- 1 file changed, 65 insertions(+), 23 deletions(-)
+Linus, please pull from the ieee1394-removal branch at
 
-As it turns out, what breaks asynchronous transfers is the asynchronous
-reception code which writes over everybody else's memory.
+    git://git.kernel.org/pub/scm/linux/kernel/git/ieee1394/linux1394-2.6.git ieee1394-removal
 
-Only the first two patches are for bugs that occur in practice; the
-third one is interesting because it also speeds up the AR tasklet
-a little; the fourth one is theoretical.
+to receive what it says on the outside.  The replacement,
+drivers/firewire/, although superior in many respects, still has some
+issues that are not present in the old drivers.  But I think we are at a
+point now where two IEEE 1394 stacks in the kernel are becoming more
+burden than convenience for downstreams.
 
-The ar_context_tasklet() function is way too complex now; I'm going to
-rewrite it completely.
+There is a trivial merge conflict:  The net tree edited a file which
+is to be removed now.
 
-I haven't been able to find any remaining errors when running this
-little test program: <http://www.alsa-project.org/~clemens/async-test.c>.
-(To be precise, "running" does not mean "stopping"; there seems to be
-a problem with the contents of packets that are sent out while being
-cancelled.)
+Stefan Richter (2):
+      ieee1394: move init_ohci1394_dma to drivers/firewire/
+      ieee1394: remove the old IEEE 1394 driver stack
 
+ Documentation/ABI/obsolete/dv1394                  |    9 -
+ Documentation/ABI/removed/dv1394                   |   14 +
+ Documentation/ABI/removed/raw1394                  |   15 +
+ .../ABI/removed/raw1394_legacy_isochronous         |   16 -
+ Documentation/ABI/removed/video1394                |   16 +
+ Documentation/feature-removal-schedule.txt         |   10 -
+ drivers/Makefile                                   |    1 -
+ drivers/firewire/Kconfig                           |    5 -
+ drivers/firewire/Makefile                          |    1 +
+ drivers/{ieee1394 => firewire}/init_ohci1394_dma.c |   76 +-
+ drivers/ieee1394/Kconfig                           |  182 -
+ drivers/ieee1394/Makefile                          |   18 -
+ drivers/ieee1394/config_roms.c                     |  194 --
+ drivers/ieee1394/config_roms.h                     |   19 -
+ drivers/ieee1394/csr.c                             |  843 -----
+ drivers/ieee1394/csr.h                             |   99 -
+ drivers/ieee1394/csr1212.c                         | 1467 --------
+ drivers/ieee1394/csr1212.h                         |  383 ---
+ drivers/ieee1394/dma.c                             |  289 --
+ drivers/ieee1394/dma.h                             |   89 -
+ drivers/ieee1394/dv1394-private.h                  |  587 ----
+ drivers/ieee1394/dv1394.c                          | 2584 --------------
+ drivers/ieee1394/dv1394.h                          |  305 --
+ drivers/ieee1394/eth1394.c                         | 1736 ----------
+ drivers/ieee1394/eth1394.h                         |  234 --
+ drivers/ieee1394/highlevel.c                       |  691 ----
+ drivers/ieee1394/highlevel.h                       |  141 -
+ drivers/ieee1394/hosts.c                           |  249 --
+ drivers/ieee1394/hosts.h                           |  201 --
+ drivers/ieee1394/ieee1394-ioctl.h                  |  106 -
+ drivers/ieee1394/ieee1394.h                        |  220 --
+ drivers/ieee1394/ieee1394_core.c                   | 1380 --------
+ drivers/ieee1394/ieee1394_core.h                   |  172 -
+ drivers/ieee1394/ieee1394_hotplug.h                |   19 -
+ drivers/ieee1394/ieee1394_transactions.c           |  595 ----
+ drivers/ieee1394/ieee1394_transactions.h           |   40 -
+ drivers/ieee1394/ieee1394_types.h                  |   69 -
+ drivers/ieee1394/iso.c                             |  568 ----
+ drivers/ieee1394/iso.h                             |  195 --
+ drivers/ieee1394/nodemgr.c                         | 1901 -----------
+ drivers/ieee1394/nodemgr.h                         |  186 -
+ drivers/ieee1394/ohci1394.c                        | 3590 --------------------
+ drivers/ieee1394/ohci1394.h                        |  453 ---
+ drivers/ieee1394/pcilynx.c                         | 1554 ---------
+ drivers/ieee1394/pcilynx.h                         |  468 ---
+ drivers/ieee1394/raw1394-private.h                 |   81 -
+ drivers/ieee1394/raw1394.c                         | 3096 -----------------
+ drivers/ieee1394/raw1394.h                         |  191 --
+ drivers/ieee1394/sbp2.c                            | 2138 ------------
+ drivers/ieee1394/sbp2.h                            |  346 --
+ drivers/ieee1394/video1394.c                       | 1528 ---------
+ drivers/ieee1394/video1394.h                       |   67 -
+ 52 files changed, 96 insertions(+), 29341 deletions(-)
+ delete mode 100644 Documentation/ABI/obsolete/dv1394
+ create mode 100644 Documentation/ABI/removed/dv1394
+ create mode 100644 Documentation/ABI/removed/raw1394
+ delete mode 100644 Documentation/ABI/removed/raw1394_legacy_isochronous
+ create mode 100644 Documentation/ABI/removed/video1394
+ rename drivers/{ieee1394 => firewire}/init_ohci1394_dma.c (84%)
+ delete mode 100644 drivers/ieee1394/Kconfig
+ delete mode 100644 drivers/ieee1394/Makefile
+ delete mode 100644 drivers/ieee1394/config_roms.c
+ delete mode 100644 drivers/ieee1394/config_roms.h
+ delete mode 100644 drivers/ieee1394/csr.c
+ delete mode 100644 drivers/ieee1394/csr.h
+ delete mode 100644 drivers/ieee1394/csr1212.c
+ delete mode 100644 drivers/ieee1394/csr1212.h
+ delete mode 100644 drivers/ieee1394/dma.c
+ delete mode 100644 drivers/ieee1394/dma.h
+ delete mode 100644 drivers/ieee1394/dv1394-private.h
+ delete mode 100644 drivers/ieee1394/dv1394.c
+ delete mode 100644 drivers/ieee1394/dv1394.h
+ delete mode 100644 drivers/ieee1394/eth1394.c
+ delete mode 100644 drivers/ieee1394/eth1394.h
+ delete mode 100644 drivers/ieee1394/highlevel.c
+ delete mode 100644 drivers/ieee1394/highlevel.h
+ delete mode 100644 drivers/ieee1394/hosts.c
+ delete mode 100644 drivers/ieee1394/hosts.h
+ delete mode 100644 drivers/ieee1394/ieee1394-ioctl.h
+ delete mode 100644 drivers/ieee1394/ieee1394.h
+ delete mode 100644 drivers/ieee1394/ieee1394_core.c
+ delete mode 100644 drivers/ieee1394/ieee1394_core.h
+ delete mode 100644 drivers/ieee1394/ieee1394_hotplug.h
+ delete mode 100644 drivers/ieee1394/ieee1394_transactions.c
+ delete mode 100644 drivers/ieee1394/ieee1394_transactions.h
+ delete mode 100644 drivers/ieee1394/ieee1394_types.h
+ delete mode 100644 drivers/ieee1394/iso.c
+ delete mode 100644 drivers/ieee1394/iso.h
+ delete mode 100644 drivers/ieee1394/nodemgr.c
+ delete mode 100644 drivers/ieee1394/nodemgr.h
+ delete mode 100644 drivers/ieee1394/ohci1394.c
+ delete mode 100644 drivers/ieee1394/ohci1394.h
+ delete mode 100644 drivers/ieee1394/pcilynx.c
+ delete mode 100644 drivers/ieee1394/pcilynx.h
+ delete mode 100644 drivers/ieee1394/raw1394-private.h
+ delete mode 100644 drivers/ieee1394/raw1394.c
+ delete mode 100644 drivers/ieee1394/raw1394.h
+ delete mode 100644 drivers/ieee1394/sbp2.c
+ delete mode 100644 drivers/ieee1394/sbp2.h
+ delete mode 100644 drivers/ieee1394/video1394.c
+ delete mode 100644 drivers/ieee1394/video1394.h
 
-Regards,
-Clemens
+-- 
+Stefan Richter
+-=====-==-=- =-=- ==--=
+http://arcgraph.de/sr/
+
 
 
 
