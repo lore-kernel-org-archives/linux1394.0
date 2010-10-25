@@ -1,9 +1,8 @@
-Message-ID: <4CC55129.9080101@ladisch.de>
-Date: Mon, 25 Oct 2010 11:43:05 +0200
+Message-ID: <4CC55112.2090907@ladisch.de>
+Date: Mon, 25 Oct 2010 11:42:42 +0200
 From: Clemens Ladisch <clemens@ladisch.de>
 MIME-Version: 1.0
-Subject: [PATCH 4/4] firewire: ohci: fix race when reading count in AR
-	descriptor
+Subject: [PATCH 3/4] firewire: ohci: avoid reallocation of AR buffers
 References: <4CC55099.1060602@ladisch.de>
 In-Reply-To: <4CC55099.1060602@ladisch.de>
 Content-Type: text/plain; charset=us-ascii
@@ -12,45 +11,79 @@ List-Id: <linux1394-devel.lists.sourceforge.net>
 To: Stefan Richter <stefanr@s5r6.in-berlin.de>
 Cc: linux1394-devel@lists.sourceforge.net
 
-If the controller is storing a split packet and therefore changing
-d->res_count to zero between the two reads by the driver, we end up with
-an end pointer that is not at a packet boundary, and therefore overflow
-the buffer when handling the split packet.
+Freeing an AR buffer page just to allocate a new page immediately
+afterwards is not only a pointless effort but also dangerous because
+the allocation can fail, which would result in an oops later.
 
-To fix this, read the field once, atomically.  The compiler usually
-merges the two reads anyway, but for correctness, we have to enforce it.
+Split ar_context_add_page() into two functions so that we can reuse
+the old page directly.
 
 Signed-off-by: Clemens Ladisch <clemens@ladisch.de>
 ---
- drivers/firewire/ohci.c |    7 ++++--
- 1 file changed, 4 insertions(+), 2 deletions(-)
+ drivers/firewire/ohci.c |   28 ++++++++++++++++------------
+ 1 file changed, 16 insertions(+), 12 deletions(-)
 
 --- a/drivers/firewire/ohci.c
 +++ b/drivers/firewire/ohci.c
-@@ -736,11 +736,13 @@ static void ar_context_tasklet(unsigned
+@@ -573,17 +573,11 @@ static int ohci_update_phy_reg(struct fw
+ 	return ret;
+ }
+ 
+-static int ar_context_add_page(struct ar_context *ctx)
++static void ar_context_link_page(struct ar_context *ctx,
++				 struct ar_buffer *ab, dma_addr_t ab_bus)
+ {
+-	struct device *dev = ctx->ohci->card.device;
+-	struct ar_buffer *ab;
+-	dma_addr_t uninitialized_var(ab_bus);
+ 	size_t offset;
+ 
+-	ab = dma_alloc_coherent(dev, PAGE_SIZE, &ab_bus, GFP_ATOMIC);
+-	if (ab == NULL)
+-		return -ENOMEM;
+-
+ 	ab->next = NULL;
+ 	memset(&ab->descriptor, 0, sizeof(ab->descriptor));
+ 	ab->descriptor.control        = cpu_to_le16(DESCRIPTOR_INPUT_MORE |
+@@ -602,6 +596,19 @@ static int ar_context_add_page(struct ar
+ 
+ 	reg_write(ctx->ohci, CONTROL_SET(ctx->regs), CONTEXT_WAKE);
+ 	flush_writes(ctx->ohci);
++}
++
++static int ar_context_add_page(struct ar_context *ctx)
++{
++	struct device *dev = ctx->ohci->card.device;
++	struct ar_buffer *ab;
++	dma_addr_t uninitialized_var(ab_bus);
++
++	ab = dma_alloc_coherent(dev, PAGE_SIZE, &ab_bus, GFP_ATOMIC);
++	if (ab == NULL)
++		return -ENOMEM;
++
++	ar_context_link_page(ctx, ab, ab_bus);
+ 
+ 	return 0;
+ }
+@@ -726,7 +733,6 @@ static __le32 *handle_ar_packet(struct a
+ static void ar_context_tasklet(unsigned long data)
+ {
+ 	struct ar_context *ctx = (struct ar_context *)data;
+-	struct fw_ohci *ohci = ctx->ohci;
  	struct ar_buffer *ab;
  	struct descriptor *d;
  	void *buffer, *end;
-+	__le16 res_count;
+@@ -795,9 +801,7 @@ static void ar_context_tasklet(unsigned
+ 			ctx->current_buffer = ab;
+ 			ctx->pointer = end;
  
- 	ab = ctx->current_buffer;
- 	d = &ab->descriptor;
- 
--	if (d->res_count == 0) {
-+	res_count = ACCESS_ONCE(d->res_count);
-+	if (res_count == 0) {
- 		size_t size, size2, rest, pktsize, size3, offset;
- 		dma_addr_t start_bus;
- 		void *start;
-@@ -808,7 +810,7 @@ static void ar_context_tasklet(unsigned
- 	} else {
- 		buffer = ctx->pointer;
- 		ctx->pointer = end =
--			(void *) ab + PAGE_SIZE - le16_to_cpu(d->res_count);
-+			(void *) ab + PAGE_SIZE - le16_to_cpu(res_count);
- 
- 		while (buffer < end)
- 			buffer = handle_ar_packet(ctx, buffer);
+-			dma_free_coherent(ohci->card.device, PAGE_SIZE,
+-					  start, start_bus);
+-			ar_context_add_page(ctx);
++			ar_context_link_page(ctx, start, start_bus);
+ 		} else {
+ 			ctx->pointer = start + PAGE_SIZE;
+ 		}
 
 
 
