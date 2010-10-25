@@ -1,24 +1,26 @@
-Message-ID: <4CC589DF.9090701@s5r6.in-berlin.de>
-Date: Mon, 25 Oct 2010 15:45:03 +0200
+Message-ID: <4CC584F4.3070509@s5r6.in-berlin.de>
+Date: Mon, 25 Oct 2010 15:24:04 +0200
 From: Stefan Richter <stefanr@s5r6.in-berlin.de>
 MIME-Version: 1.0
-Subject: Re: [PATCH 0/4] AR fixes
-References: <4CC55099.1060602@ladisch.de>
-In-Reply-To: <4CC55099.1060602@ladisch.de>
+Subject: Re: [PATCH] firewire: ohci: fix TI TSB82AA2 regression since 2.6.35
+References: <tkrat.e62242bd924b1d5b@s5r6.in-berlin.de>
+	<4CC40EC3.6080406@s5r6.in-berlin.de> <4CC53303.9050704@ladisch.de>
+In-Reply-To: <4CC53303.9050704@ladisch.de>
 Content-Type: text/plain; charset=ISO-8859-1
 Content-Transfer-Encoding: 7bit
 List-Id: <linux1394-devel.lists.sourceforge.net>
 To: Clemens Ladisch <clemens@ladisch.de>
-Cc: linux1394-devel@lists.sourceforge.net, Freddie Witherden <freddie@witherden.org>
+Cc: linux1394-devel@lists.sourceforge.net
 
 Clemens Ladisch wrote:
-> As it turns out, what breaks asynchronous transfers is the asynchronous
-> reception code which writes over everybody else's memory.
+> Stefan Richter wrote:
+>> And what subsystem ID and subsystem vendor ID do they show
+>> in particular?
+> 
+> PCI: 12345678
+> OUI: 000000
 
-Wow, the patch descriptions sound exciting.
-
-The AR buffer management already raised suspicion a long time ago, but I never
-found the drive for a serious analysis.
+Very inspired.  Do I spot a Spaceballs reference?
 -- 
 Stefan Richter
 -=====-==-=- =-=- ==--=
