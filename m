@@ -1,77 +1,112 @@
-Message-ID: <4CC924DB.6060206@s5r6.in-berlin.de>
-Date: Thu, 28 Oct 2010 09:23:07 +0200
-From: Stefan Richter <stefanr@s5r6.in-berlin.de>
-MIME-Version: 1.0
-Subject: Re: [PATCH libraw1394 2/4] Refresh local_device ptr upon bus resets
-	and	device adds
-References: <1288186060-3100-1-git-send-email-phurley@charter.net>
-In-Reply-To: <1288186060-3100-1-git-send-email-phurley@charter.net>
-Content-Type: text/plain; charset=ISO-8859-1
-Content-Transfer-Encoding: 7bit
+From: Peter Hurley <phurley@charter.net>
+Subject: [PATCH libraw1394 4/4] Process multiple inotify events
+Date: Wed, 27 Oct 2010 09:29:48 -0400
+Message-Id: <1288186188-3192-1-git-send-email-phurley@charter.net>
+Content-Type: text/plain; charset="utf-8"
+Content-Transfer-Encoding: 8bit
 List-Id: <linux1394-devel.lists.sourceforge.net>
-To: Peter Hurley <phurley@charter.net>
-Cc: linux1394-devel@lists.sourceforge.net
+To: linux1394-devel@lists.sourceforge.net
 
-Peter Hurley wrote:
-> The local_device may become out of sync with the devices[]
-> array after bus resets and device adds. Ensure it stays synchronized.
+If multiple inotify events are presented, process *all* of them.
+This can happen when several device adds are pushed simultaneously.
+handle_inotify() was refactored.
 
-It cannot get out of sync at bus rest or device add.  It can only get stale
-when the local node is being removed by the kernel.  At that point, is the
-libraw1394 port that the application chose still valid?
+Signed-off-by: Peter Hurley <phurley@charter.net>
+---
+ src/fw.c |   44 +++++++++++++++++++++++++++++++-------------
+ 1 files changed, 31 insertions(+), 13 deletions(-)
 
-> 
-> Signed-off-by: Peter Hurley <phurley@charter.net>
-> ---
->  src/fw.c |    7 +++++++
->  1 files changed, 7 insertions(+), 0 deletions(-)
-> 
-> diff --git a/src/fw.c b/src/fw.c
-> index 26bc85a..9eda999 100644
-> --- a/src/fw.c
-> +++ b/src/fw.c
-> @@ -293,6 +293,9 @@ handle_device_event(raw1394handle_t handle,
->  		fwhandle->devices[i].node_id = u->bus_reset.node_id;
->  		fwhandle->devices[i].generation = u->bus_reset.generation;
->  
-> +		if (u->bus_reset.node_id == u->bus_reset.local_node_id)
-> +			fwhandle->local_device = &fwhandle->devices[i];
-> +
->  		memcpy(&fwhandle->reset, &u->bus_reset, sizeof fwhandle->reset);
->  		return fwhandle->bus_reset_handler(handle,
->  						 u->bus_reset.generation);
-
-A juju fd will always be associated with the same node (not node ID) for its
-entire lifetime.  That is, if an fd was not the local node when you opened it,
-it will never suddenly become local node before you close it.
-
-(This is also true for a /dev/fw* file, but a file may be deleted and a new
-one with the same name created while an application isn't looking.  Hence file
-names are not reliable to pick particular nodes.)
-
-> @@ -425,6 +428,10 @@ handle_inotify(raw1394handle_t handle, struct epoll_closure *ec,
->  		return -1;
->  	}
->  
-> +	if (reset.node_id == reset.local_node_id)
-> +		fwhandle->local_device = &fwhandle->devices[i];
-> +
-> +
->  	return 0;
->  }
->  
-
-I am not sure about this one.  As I said, this one can only happen if the
-local node's fd became a case for handle_lost_device().  Which is a rather
-special case that may require more or other measures.
-
-A pro pos.  Shouldn't handle_inotify() ignore any device whose info.card is
-not the same as fwhandle->ports[port].card, with port being the one that was
-chosen by fw_set_port?
+diff --git a/src/fw.c b/src/fw.c
+index 47fd1d1..fc81402 100644
+--- a/src/fw.c
++++ b/src/fw.c
+@@ -359,37 +359,32 @@ handle_device_event(raw1394handle_t handle,
+ }
+ 
+ static int
+-handle_inotify(raw1394handle_t handle, struct epoll_closure *ec,
+-	       __uint32_t events)
++process_inotify_event(fw_handle_t fwhandle, struct inotify_event *event)
+ {
+-	fw_handle_t fwhandle = handle->mode.fw;
+-	struct inotify_event *event;
+ 	char filename[32];
+ 	struct fw_cdev_get_info info;
+ 	struct fw_cdev_event_bus_reset reset;
+ 	struct epoll_event ep;
+-	int i, len, fd, phy_id, fname_str_sz;
++	int i, fd, phy_id, fname_str_sz;
+ 
+-	event = (struct inotify_event *) fwhandle->buffer;
+-	len = read(fwhandle->inotify_fd, event, BUFFER_SIZE);
+ 	if (!(event->mask & IN_CREATE))
+-		return -1;
++		return 0;
+ 	if (!is_fw_device_name(event->name))
+ 		return 0;
+ 	snprintf(filename, sizeof filename, FW_DEVICE_DIR "/%s", event->name);
+ 	fd = open(filename, O_RDWR);
+ 	if (fd < 0) {
+ 		switch (errno) {
+-		case ENOENT:
++		  case ENOENT:
+ 			/* Huh, it disappeared before we could
+ 			 * open it. */
+ 			return 0;
+-		case EACCES:
++		  case EACCES:
+ 			/* We don't have permission to talk to
+ 			 * this device, maybe it's a storage
+ 			 * device. */
+ 			return 0;
+-		default:
++		  default:
+ 			/* Anything else is bad news. */
+ 			return -1;
+ 		}
+@@ -428,14 +423,37 @@ handle_inotify(raw1394handle_t handle, struct epoll_closure *ec,
+ 		fwhandle->devices[i].fd = -1;
+ 		return -1;
+ 	}
+-
+ 	if (reset.node_id == reset.local_node_id)
+ 		fwhandle->local_device = &fwhandle->devices[i];
+ 
+-
+ 	return 0;
+ }
+ 
++static int
++handle_inotify(raw1394handle_t handle, struct epoll_closure *ec,
++	       __uint32_t events)
++{
++	fw_handle_t fwhandle = handle->mode.fw;
++	struct inotify_event *event;
++	int len;
++	int ret_val = 0;
++
++	event = (struct inotify_event *) fwhandle->buffer;
++	len = read(fwhandle->inotify_fd, event, BUFFER_SIZE);
++	
++	while (len >= sizeof(struct inotify_event)) {
++
++		ret_val = process_inotify_event(fwhandle, event);
++		if (ret_val == -1)
++			break;
++		len -= sizeof(struct inotify_event) + event->len;
++		event = (struct inotify_event*) ((char*)event +
++				(sizeof(struct inotify_event) + event->len));
++	}
++
++	return ret_val;
++}
++
+ int fw_loop_iterate(raw1394handle_t handle)
+ {
+ 	int i, count, retval = 0;
 -- 
-Stefan Richter
--=====-==-=- =-=- ===--
-http://arcgraph.de/sr/
+1.7.0.4
+
 
 
 
