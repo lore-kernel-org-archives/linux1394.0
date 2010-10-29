@@ -1,55 +1,114 @@
-From: Joe Perches <joe@perches.com>
-Subject: [PATCH 10/39] drivers/firewire: Update WARN uses
-Date: Sat, 30 Oct 2010 14:08:27 -0700
-Message-Id: <0da8d9f6ec1e995cabc26bad95c03b857f39cbb7.1288471898.git.joe@perches.com>
-In-Reply-To: <cover.1288471897.git.joe@perches.com>
-References: <cover.1288471897.git.joe@perches.com>
-Content-Type: text/plain; charset="utf-8"
+Date: Fri, 29 Oct 2010 20:11:37 +0200 (CEST)
+From: Stefan Richter <stefanr@s5r6.in-berlin.de>
+Subject: Re: [PATCH 1/4] firewire: ohci: fix buffer overflow in AR split
+	packet handling
+In-Reply-To: <4CC550E1.906@ladisch.de>
+Message-ID: <tkrat.00314293da57ad7b@s5r6.in-berlin.de>
+References: <4CC55099.1060602@ladisch.de> <4CC550E1.906@ladisch.de>
+MIME-Version: 1.0
+Content-Type: TEXT/PLAIN; CHARSET=us-ascii
 Content-Transfer-Encoding: 8bit
+Content-Disposition: INLINE
 List-Id: <linux1394-devel.lists.sourceforge.net>
-To: Jiri Kosina <trivial@kernel.org>
-Cc: Stefan Richter <stefanr@s5r6.in-berlin.de>, linux1394-devel@lists.sourceforge.net, linux-kernel@vger.kernel.org
+To: Clemens Ladisch <clemens@ladisch.de>
+Cc: linux1394-devel@lists.sourceforge.net
 
-Add missing newlines.
+Excellent work.  But it adds a compiler warning on x86-32 because
+PAGE_SIZE is unsigned long but size_t is unsigned int, and min() is
+terribly afraid that it can't find a minimum in a mix of those.
 
-Signed-off-by: Joe Perches <joe@perches.com>
+We could also use min_t().  Any preference?
+
+---- 8< ----
+
+Date: Mon, 25 Oct 2010 11:41:53 +0200
+From: Clemens Ladisch <clemens@ladisch.de>
+
+When the controller had to split a received asynchronous packet into two
+buffers, the driver tries to reassemble it by copying both parts into
+the first page.  However, if size + rest > PAGE_SIZE, i.e., if the yet
+unhandled packets before the split packet, the split packet itself, and
+any received packets after the split packet are together larger than one
+page, then the memory after the first page would get overwritten.
+
+To fix this, do not try to copy the data of all unhandled packets at
+once, but copy the possibly needed data every time when handling
+a packet.
+
+This gets rid of most of the infamous crashes and data corruptions when
+using firewire-net.
+
+Signed-off-by: Clemens Ladisch <clemens@ladisch.de>
+Cc: 2.6.22-2.6.36 <stable@kernel.org>
+Tested-by: Maxim Levitsky <maximlevitsky@gmail.com>
+Signed-off-by: Stefan Richter <stefanr@s5r6.in-berlin.de> (cast PAGE_SIZE to size_t)
 ---
- drivers/firewire/core-transaction.c |    6 +++---
- 1 files changed, 3 insertions(+), 3 deletions(-)
+ drivers/firewire/ohci.c |   35 ++++++++++++++++++++++++++++++++---
+ 1 file changed, 32 insertions(+), 3 deletions(-)
 
-diff --git a/drivers/firewire/core-transaction.c b/drivers/firewire/core-transaction.c
-index b42a0bd..ad864d8 100644
---- a/drivers/firewire/core-transaction.c
-+++ b/drivers/firewire/core-transaction.c
-@@ -250,7 +250,7 @@ static void fw_fill_request(struct fw_packet *packet, int tcode, int tlabel,
- 		break;
+Index: b/drivers/firewire/ohci.c
+===================================================================
+--- a/drivers/firewire/ohci.c
++++ b/drivers/firewire/ohci.c
+@@ -742,7 +742,7 @@ static void ar_context_tasklet(unsigned 
+ 	d = &ab->descriptor;
  
- 	default:
--		WARN(1, "wrong tcode %d", tcode);
-+		WARN(1, "wrong tcode %d\n", tcode);
- 	}
-  common:
- 	packet->speed = speed;
-@@ -638,7 +638,7 @@ int fw_get_response_length(struct fw_request *r)
- 		}
+ 	if (d->res_count == 0) {
+-		size_t size, rest, offset;
++		size_t size, size2, rest, pktsize, size3, offset;
+ 		dma_addr_t start_bus;
+ 		void *start;
  
- 	default:
--		WARN(1, "wrong tcode %d", tcode);
-+		WARN(1, "wrong tcode %d\n", tcode);
- 		return 0;
- 	}
- }
-@@ -694,7 +694,7 @@ void fw_fill_response(struct fw_packet *response, u32 *request_header,
- 		break;
+@@ -759,12 +759,41 @@ static void ar_context_tasklet(unsigned 
+ 		ab = ab->next;
+ 		d = &ab->descriptor;
+ 		size = buffer + PAGE_SIZE - ctx->pointer;
++		/* valid buffer data in the next page */
+ 		rest = le16_to_cpu(d->req_count) - le16_to_cpu(d->res_count);
++		/* what actually fits in this page */
++		size2 = min(rest, (size_t)PAGE_SIZE - size);
+ 		memmove(buffer, ctx->pointer, size);
+-		memcpy(buffer + size, ab->data, rest);
++		memcpy(buffer + size, ab->data, size2);
+ 		ctx->current_buffer = ab;
+ 		ctx->pointer = (void *) ab->data + rest;
+-		end = buffer + size + rest;
++
++		while (size > 0) {
++			void *next = handle_ar_packet(ctx, buffer);
++			pktsize = next - buffer;
++			if (pktsize >= size) {
++				/*
++				 * We have handled all the data that was
++				 * originally in this page, so we can now
++				 * continue in the next page.
++				 */
++				buffer = next;
++				break;
++			}
++			/* move the next packet to the start of the buffer */
++			memmove(buffer, next, size + size2 - pktsize);
++			size -= pktsize;
++			/* fill up this page again */
++			size3 = min(rest - size2,
++				    (size_t)PAGE_SIZE - size - size2);
++			memcpy(buffer + size + size2,
++			       (void *) ab->data + size2, size3);
++			size2 += size3;
++		}
++
++		/* handle the packets that are fully in the next page */
++		buffer = (void *) ab->data + (buffer - (start + size));
++		end = (void *) ab->data + rest;
  
- 	default:
--		WARN(1, "wrong tcode %d", tcode);
-+		WARN(1, "wrong tcode %d\n", tcode);
- 	}
- 
- 	response->payload_mapped = false;
+ 		while (buffer < end)
+ 			buffer = handle_ar_packet(ctx, buffer);
+
+
 -- 
-1.7.3.1.g432b3.dirty
+Stefan Richter
+-=====-==-=- =-=- ===-=
+http://arcgraph.de/sr/
 
 
 
