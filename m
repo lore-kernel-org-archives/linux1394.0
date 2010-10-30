@@ -1,26 +1,37 @@
-Message-ID: <4CCC94D1.3090808@s5r6.in-berlin.de>
-Date: Sat, 30 Oct 2010 23:57:37 +0200
+Message-ID: <4CCC94B1.8070908@s5r6.in-berlin.de>
+Date: Sat, 30 Oct 2010 23:57:05 +0200
 From: Stefan Richter <stefanr@s5r6.in-berlin.de>
 MIME-Version: 1.0
-Subject: Re: [PATCH 10/39] drivers/firewire: Update WARN uses
-References: <cover.1288471897.git.joe@perches.com>
-	<0da8d9f6ec1e995cabc26bad95c03b857f39cbb7.1288471898.git.joe@perches.com>
-In-Reply-To: <0da8d9f6ec1e995cabc26bad95c03b857f39cbb7.1288471898.git.joe@perches.com>
+Subject: Re: [PATCH 0/4] AR fixes
+References: <4CC55099.1060602@ladisch.de>
+In-Reply-To: <4CC55099.1060602@ladisch.de>
 Content-Type: text/plain; charset=ISO-8859-1
 Content-Transfer-Encoding: 7bit
 List-Id: <linux1394-devel.lists.sourceforge.net>
-To: Joe Perches <joe@perches.com>
-Cc: linux1394-devel@lists.sourceforge.net, Jiri Kosina <trivial@kernel.org>, linux-kernel@vger.kernel.org
+To: Clemens Ladisch <clemens@ladisch.de>
+Cc: linux1394-devel@lists.sourceforge.net, Freddie Witherden <freddie@witherden.org>
 
-Joe Perches wrote:
-> Add missing newlines.
+Clemens Ladisch wrote on 2010-01-25:
+>  drivers/firewire/ohci.c |   88 +++++++++++++++++++++++++++++-----------
+>  1 file changed, 65 insertions(+), 23 deletions(-)
 > 
-> Signed-off-by: Joe Perches <joe@perches.com>
-> ---
->  drivers/firewire/core-transaction.c |    6 +++---
->  1 files changed, 3 insertions(+), 3 deletions(-)
+> As it turns out, what breaks asynchronous transfers is the asynchronous
+> reception code which writes over everybody else's memory.
+> 
+> Only the first two patches are for bugs that occur in practice; the
+> third one is interesting because it also speeds up the AR tasklet
+> a little; the fourth one is theoretical.
+> 
+> The ar_context_tasklet() function is way too complex now; I'm going to
+> rewrite it completely.
+> 
+> I haven't been able to find any remaining errors when running this
+> little test program: <http://www.alsa-project.org/~clemens/async-test.c>.
+> (To be precise, "running" does not mean "stopping"; there seems to be
+> a problem with the contents of packets that are sent out while being
+> cancelled.)
 
-Committed to linux1394-2.6.git.
+The four patches are committed to linux1394-2.6.git now.
 -- 
 Stefan Richter
 -=====-==-=- =-=- ====-
