@@ -1,9 +1,9 @@
-Date: Sun, 31 Oct 2010 11:43:54 +0100 (CET)
+Date: Sun, 31 Oct 2010 11:41:17 +0100 (CET)
 From: Stefan Richter <stefanr@s5r6.in-berlin.de>
-Subject: Re: [PATCH] firewire: ohci: remove unnecessary atomic allocation
-In-Reply-To: <tkrat.b5cc824b42bc3b10@s5r6.in-berlin.de>
-Message-ID: <tkrat.9b5be8b1ac0b4d71@s5r6.in-berlin.de>
-References: <tkrat.b5cc824b42bc3b10@s5r6.in-berlin.de>
+Subject: Re: [PATCH] firewire: net: rate-limit log spam at transmit failure
+In-Reply-To: <tkrat.01ca17fba0508ae0@s5r6.in-berlin.de>
+Message-ID: <tkrat.1b9925fa1d199c23@s5r6.in-berlin.de>
+References: <tkrat.01ca17fba0508ae0@s5r6.in-berlin.de>
 MIME-Version: 1.0
 Content-Type: TEXT/PLAIN; CHARSET=us-ascii
 Content-Transfer-Encoding: 8bit
@@ -12,13 +12,18 @@ List-Id: <linux1394-devel.lists.sourceforge.net>
 To: linux1394-devel@lists.sourceforge.net
 
 On 31 Oct, Stefan Richter wrote:
-> +static void ar_context_init(struct ar_context *ctx,
-> +			    struct fw_ohci *ohci, u32 regs)
->  {
->  	struct ar_buffer ab;
-> +	int i;
+> Log messages such as "firewire_net: fwnet_write_complete: failed: 10"
+> (or "...failed: 11", "...12") only every 20 seconds rather than many
+> times per second in bad cases.
+> 
+> To do: Improve firewire-net's transmit scheme to reduce or avoid these
+> failures in the first place.
 
-i shouldn't be there, it is an artefact from experiments.
+BTW, I tried with four instead of two pages as firewire-ohci's AR buffer
+but it did not improve the situation.  Tested with default MTU of 1500
+bytes.  With FW800 connections with 4kB sized packets --- e.g. in the
+forensics use case or in case of fw-net with increased MTU --- we
+actually might want a larger AR buffer.
 -- 
 Stefan Richter
 -=====-==-=- =-=- =====
