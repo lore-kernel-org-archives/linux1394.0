@@ -1,13 +1,12 @@
-Date: Sat, 6 Nov 2010 16:57:28 +0100 (CET)
+Date: Sat, 6 Nov 2010 16:28:15 +0100 (CET)
 From: Stefan Richter <stefanr@s5r6.in-berlin.de>
-Subject: [PATCH v2] firewire: net: fix memory leaks
-In-Reply-To: <tkrat.67dffbeb1182b396@s5r6.in-berlin.de>
-Message-ID: <tkrat.e914ad5046f204b5@s5r6.in-berlin.de>
+Subject: [PATCH] firewire: net: fix memory leaks
+In-Reply-To: <tkrat.f45d865ab7388683@s5r6.in-berlin.de>
+Message-ID: <tkrat.67dffbeb1182b396@s5r6.in-berlin.de>
 References: <tkrat.01ca17fba0508ae0@s5r6.in-berlin.de>
 	<tkrat.b4caa90db1e2f1b2@s5r6.in-berlin.de>
 	<tkrat.4ff6ec3977b5a1ae@s5r6.in-berlin.de>
 	<tkrat.f45d865ab7388683@s5r6.in-berlin.de>
-	<tkrat.67dffbeb1182b396@s5r6.in-berlin.de>
 MIME-Version: 1.0
 Content-Type: TEXT/PLAIN; CHARSET=us-ascii
 Content-Transfer-Encoding: 8bit
@@ -26,33 +25,31 @@ missed to free the skb and ptask entirely.
 
 Also, count stats.tx_dropped and stats.tx_errors when rcode != 0.
 
+(Side note:  The dev->sent_list and dev->broadcasted_list could be
+combined into a single list.)
+
 Signed-off-by: Stefan Richter <stefanr@s5r6.in-berlin.de>
 ---
 
-Update:  Optimize the list manipulations.  If the link is already empty,
-we don't need to del_init it again.  (Though maybe the compiler's
-optimizer already figured that out by itself, who knows.)
+Replaces the faulty "firewire: net: fix memory leak at transmit errors".
 
- drivers/firewire/net.c |   39 ++++++++++++++++++++++++++++++++++-----
- 1 file changed, 34 insertions(+), 5 deletions(-)
+ drivers/firewire/net.c |   37 ++++++++++++++++++++++++++++++++-----
+ 1 file changed, 32 insertions(+), 5 deletions(-)
 
 Index: b/drivers/firewire/net.c
 ===================================================================
 --- a/drivers/firewire/net.c
 +++ b/drivers/firewire/net.c
-@@ -917,9 +917,10 @@ static void fwnet_transmit_packet_done(s
- 
- 	/* Check whether we or the networking TX soft-IRQ is last user. */
+@@ -919,7 +919,7 @@ static void fwnet_transmit_packet_done(s
  	free = (ptask->outstanding_pkts == 0 && !list_empty(&ptask->pt_link));
-+	if (free)
-+		list_del(&ptask->pt_link);
  
  	if (ptask->outstanding_pkts == 0) {
 -		list_del(&ptask->pt_link);
++		list_del_init(&ptask->pt_link);
  		dev->netdev->stats.tx_packets++;
  		dev->netdev->stats.tx_bytes += skb->len;
  	}
-@@ -974,17 +975,45 @@ static void fwnet_transmit_packet_done(s
+@@ -974,17 +974,44 @@ static void fwnet_transmit_packet_done(s
  		fwnet_free_ptask(ptask);
  }
  
@@ -69,9 +66,8 @@ Index: b/drivers/firewire/net.c
 +
 +	/* Check whether we or the networking TX soft-IRQ is last user. */
 +	free = !list_empty(&ptask->pt_link);
-+	if (free)
-+		list_del(&ptask->pt_link);
 +
++	list_del_init(&ptask->pt_link);
 +	dev->netdev->stats.tx_dropped++;
 +	dev->netdev->stats.tx_errors++;
 +
