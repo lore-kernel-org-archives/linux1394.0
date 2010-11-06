@@ -1,10 +1,9 @@
-Date: Sat, 6 Nov 2010 12:37:16 +0100 (CET)
+Date: Sat, 6 Nov 2010 12:36:13 +0100 (CET)
 From: Stefan Richter <stefanr@s5r6.in-berlin.de>
-Subject: [PATCH] firewire: net: fix memory leak at transmit errors
-In-Reply-To: <tkrat.b4caa90db1e2f1b2@s5r6.in-berlin.de>
-Message-ID: <tkrat.4ff6ec3977b5a1ae@s5r6.in-berlin.de>
+Subject: [PATCH] firewire: net: count stats.tx_packets and stats.tx_bytes
+In-Reply-To: <tkrat.01ca17fba0508ae0@s5r6.in-berlin.de>
+Message-ID: <tkrat.b4caa90db1e2f1b2@s5r6.in-berlin.de>
 References: <tkrat.01ca17fba0508ae0@s5r6.in-berlin.de>
-	<tkrat.b4caa90db1e2f1b2@s5r6.in-berlin.de>
 MIME-Version: 1.0
 Content-Type: TEXT/PLAIN; CHARSET=us-ascii
 Content-Transfer-Encoding: 8bit
@@ -12,66 +11,53 @@ Content-Disposition: INLINE
 List-Id: <linux1394-devel.lists.sourceforge.net>
 To: linux1394-devel@lists.sourceforge.net
 
-Also, count stats.tx_dropped and stats.tx_errors.
-
 Signed-off-by: Stefan Richter <stefanr@s5r6.in-berlin.de>
 ---
- drivers/firewire/net.c |   35 +++++++++++++++++++++++++++++++----
- 1 file changed, 31 insertions(+), 4 deletions(-)
+ drivers/firewire/net.c |    9 ++++++---
+ 1 file changed, 6 insertions(+), 3 deletions(-)
 
 Index: b/drivers/firewire/net.c
 ===================================================================
 --- a/drivers/firewire/net.c
 +++ b/drivers/firewire/net.c
-@@ -974,17 +974,44 @@ static void fwnet_transmit_packet_done(s
- 		fwnet_free_ptask(ptask);
- }
- 
-+static void fwnet_transmit_packet_failed(struct fwnet_packet_task *ptask)
-+{
-+	struct fwnet_device *dev = ptask->dev;
-+	unsigned long flags;
-+	bool free;
-+
-+	spin_lock_irqsave(&dev->lock, flags);
-+
-+	/* One fragment failed; don't try to send remaining fragments. */
-+	ptask->outstanding_pkts = 0;
-+
-+	/* Check whether we or the networking TX soft-IRQ is last user. */
-+	free = !list_empty(&ptask->pt_link);
-+
-+	list_del(&ptask->pt_link);
-+	dev->netdev->stats.tx_dropped++;
-+	dev->netdev->stats.tx_errors++;
-+
-+	spin_unlock_irqrestore(&dev->lock, flags);
-+
-+	if (free)
-+		fwnet_free_ptask(ptask);
-+}
-+
- static void fwnet_write_complete(struct fw_card *card, int rcode,
- 				 void *payload, size_t length, void *data)
+@@ -907,6 +907,7 @@ static int fwnet_send_packet(struct fwne
+ static void fwnet_transmit_packet_done(struct fwnet_packet_task *ptask)
  {
- 	struct fwnet_packet_task *ptask = data;
- 	static unsigned long j;
+ 	struct fwnet_device *dev = ptask->dev;
++	struct sk_buff *skb = ptask->skb;
+ 	unsigned long flags;
+ 	bool free;
  
--	if (rcode == RCODE_COMPLETE)
-+	if (rcode == RCODE_COMPLETE) {
- 		fwnet_transmit_packet_done(ptask);
--	else if (printk_timed_ratelimit(&j, 20 * 1000))
--		fw_error("fwnet_write_complete: failed: %x\n", rcode);
--		/* ??? error recovery */
-+	} else {
-+		/* FIXME: stop queue, retry, restart queue...? */
-+		fwnet_transmit_packet_failed(ptask);
-+		if (printk_timed_ratelimit(&j, 20 * 1000))
-+			fw_error("fwnet_write_complete: failed: %x\n", rcode);
+@@ -917,8 +918,11 @@ static void fwnet_transmit_packet_done(s
+ 	/* Check whether we or the networking TX soft-IRQ is last user. */
+ 	free = (ptask->outstanding_pkts == 0 && !list_empty(&ptask->pt_link));
+ 
+-	if (ptask->outstanding_pkts == 0)
++	if (ptask->outstanding_pkts == 0) {
+ 		list_del(&ptask->pt_link);
++		dev->netdev->stats.tx_packets++;
++		dev->netdev->stats.tx_bytes += skb->len;
 +	}
- }
  
- static int fwnet_send_packet(struct fwnet_packet_task *ptask)
+ 	spin_unlock_irqrestore(&dev->lock, flags);
+ 
+@@ -927,7 +931,6 @@ static void fwnet_transmit_packet_done(s
+ 		u16 fg_off;
+ 		u16 datagram_label;
+ 		u16 lf;
+-		struct sk_buff *skb;
+ 
+ 		/* Update the ptask to point to the next fragment and send it */
+ 		lf = fwnet_get_hdr_lf(&ptask->hdr);
+@@ -954,7 +957,7 @@ static void fwnet_transmit_packet_done(s
+ 			datagram_label = fwnet_get_hdr_dgl(&ptask->hdr);
+ 			break;
+ 		}
+-		skb = ptask->skb;
++
+ 		skb_pull(skb, ptask->max_payload);
+ 		if (ptask->outstanding_pkts > 1) {
+ 			fwnet_make_sf_hdr(&ptask->hdr, RFC2374_HDR_INTFRAG,
 
 -- 
 Stefan Richter
