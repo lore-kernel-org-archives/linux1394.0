@@ -1,29 +1,104 @@
-Date: Sun, 7 Nov 2010 22:38:20 +0100 (CET)
-From: Stefan Richter <stefanr@s5r6.in-berlin.de>
-Subject: [PATCH 0/4] firewire-net updates
-Message-ID: <tkrat.036c5d10fb83f85d@s5r6.in-berlin.de>
-MIME-Version: 1.0
-Content-Type: TEXT/PLAIN; CHARSET=us-ascii
-Content-Transfer-Encoding: 8bit
-Content-Disposition: INLINE
+Subject: Re: [PATCH] firewire: net: rate-limit log spam at transmit failure
+From: Maxim Levitsky <maximlevitsky@gmail.com>
+In-Reply-To: <4CD68925.8080302@s5r6.in-berlin.de>
+References: <tkrat.01ca17fba0508ae0@s5r6.in-berlin.de>
+	<tkrat.1b9925fa1d199c23@s5r6.in-berlin.de>
+	<tkrat.18b9f67ac78dcbea@s5r6.in-berlin.de>
+	<tkrat.276aeae22ec60090@s5r6.in-berlin.de>
+	<1289100404.3277.28.camel@maxim-laptop>
+	<4CD68925.8080302@s5r6.in-berlin.de>
+Date: Sun, 07 Nov 2010 14:04:23 +0200
+Message-ID: <1289131463.10615.6.camel@maxim-laptop>
+Mime-Version: 1.0
+Content-Type: text/plain; charset="UTF-8"
+Content-Transfer-Encoding: 7bit
 List-Id: <linux1394-devel.lists.sourceforge.net>
-To: linux1394-devel@lists.sourceforge.net
-Cc: netdev@vger.kernel.org, linux-kernel@vger.kernel.org
+To: Stefan Richter <stefanr@s5r6.in-berlin.de>
+Cc: "netdev@vger.kernel.org" <netdev@vger.kernel.org>, linux1394-devel@lists.sourceforge.net
 
-Here is a repost of yesterday's patches for firewire-net.  I dropped the
-error logging limitation.
+On Sun, 2010-11-07 at 12:10 +0100, Stefan Richter wrote:
+> Maxim Levitsky wrote:
+> > On Sun, 2010-11-07 at 00:23 +0100, Stefan Richter wrote:
+> >> On  6 Nov, Stefan Richter wrote:
+> >>> Then I tried an XIO2213A card in the AMD PC (again the Intel PC as peer)
+> >>> and got 243 times "failed: 12" i.e. RCODE_BUSY and 81 times "failed: 10"
+> >>> i.e. RCODE_SEND_ERROR during ftp transfer of a >500 MB large file from
+> >>> XIO2213A to FW323.
+> > 
+> > I also am getting strange results (but very good compared to what I had
+> > recently).
+> > 
+> > With all your patches, I get very stable TCP and UDP streams from laptop
+> > to desktop at 180~190 Mbits/s.
+> > 
+> > However, the opposite direction (desktop->laptop) still suffers from
+> > tlabel exhaustion.
+> > I added some printks, and I see, clearly that netif_stop_queue doesn't
+> > always work (probably this is intended?).
+> > 
+> > If I replace == with >= in inc_queue_packets and similar in
+> > dec_queued_packets, then tlabel exhaustion disappears, and I get ~240
+> > Mbit/s on TCP and UDP.
+> 
+> Remind me, is this FireWire 800?  And what controllers in particular?  I get
+> about half of your numbers with FireWire 400 connections.
+Firewire 400.
 
-firewire: net: count stats.tx_packets and stats.tx_bytes
-firewire: net: fix memory leaks
-firewire: net: replace lists by counters
-firewire: net: throttle TX queue before running out of tlabels
+Laptop: Ricoh R5C832
+Desktop: TI TSB43AB22A
 
- drivers/firewire/net.c |  137 ++++++++++++++++++++++++-----------------
- 1 file changed, 83 insertions(+), 54 deletions(-)
--- 
-Stefan Richter
--=====-==-=- =-== --===
-http://arcgraph.de/sr/
+
+> 
+> The == vs. >= is a good hint.  If .ndo_start_xmit can be entered by multiple
+> CPUs, the upper limit will clearly exceeded eventually.
+> 
+> With >= instead of ==, the same test as that quoted above gives 71x RCODE_BUSY
+> + 0x RCODE_SEND_ERROR, and 59x RCODE_BUSY + 0x RCODE_SEND_ERROR in a
+> repetition.  (0x + 0x in the other direction.)  There were no RCODE_CANCELLED
+> occurrences, which I had occasionally in the past.
+RCODE_CANCELLED is result of timeout timer which is set to run with 0
+jiffies in the future.
+
+> 
+> I then tried
+> 
+> 	if (dev->queued_packets >= FWNET_MAX_QUEUED_PACKETS)
+> 		return NETDEV_TX_BUSY;
+> 
+> at the top of fwnet_tx but it did not change the amount of RCODE_BUSY, which
+> is not too surprising.  So next I should have a look at the responder side again.
+I see RCODE_BUSY sometimes too.
+
+> 
+> BTW, FireWire 400 CardBus controllers usually feature a limitation of max_rec
+> = 1024 (maximum size of asynchronous packets they can receive).  Incidentally,
+> the VT6306 card that I used in my other tests from yesterday is one of those.
+> So, since link fragmentation is quite common due to this kind of cards, I
+> should perhaps count queued fragments instead of queued datagrams.
+> 
+> > UDP transfers work quite well, tested for few minutes.
+> > TCP transfers unfortunelly trigger (probably a hardware) bug in notebook
+> > OHCI controller (I have seen that meny times so far.)
+> > 
+> > Transfer just stops, and controller goes south.
+> > If I unload the firewire-ohci, then when I load it:
+> > 
+> > [ 2062.632532] firewire_ohci 0000:07:00.0: PCI INT A -> GSI 20 (level, low) -> IRQ 20
+> > [ 2072.650173] firewire_ohci: Failed to reset ohci card.
+> > [ 2072.650267] firewire_ohci 0000:07:00.0: PCI INT A disabled
+> > [ 2072.650314] firewire_ohci: probe of 0000:07:00.0 failed with error -16
+> > 
+> > 
+> > Only suspend to ram helps bring it back from that state.
+> 
+> On the bright side, s2ram fixes things for once instead of breaking them...
+Well, of course after s2ram I have to reload the firewire-ohci to make
+it work, but that is separate issue.
+
+Best regards,
+	Maxim Levitsky
+
+
 
 
 
