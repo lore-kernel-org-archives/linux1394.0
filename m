@@ -1,41 +1,41 @@
-Message-ID: <4CD7BC78.1040601@ladisch.de>
-Date: Mon, 08 Nov 2010 10:01:44 +0100
-From: Clemens Ladisch <clemens@ladisch.de>
+Message-ID: <4CD7B0FB.8090901@s5r6.in-berlin.de>
+Date: Mon, 08 Nov 2010 09:12:43 +0100
+From: Stefan Richter <stefanr@s5r6.in-berlin.de>
 MIME-Version: 1.0
 Subject: Re: [PATCH] firewire: net: rate-limit log spam at transmit failure
-References: <tkrat.01ca17fba0508ae0@s5r6.in-berlin.de>
-	<tkrat.1b9925fa1d199c23@s5r6.in-berlin.de>
-In-Reply-To: <tkrat.1b9925fa1d199c23@s5r6.in-berlin.de>
-Content-Type: text/plain; charset="UTF-8"
-Content-Transfer-Encoding: quoted-printable
+References: <tkrat.01ca17fba0508ae0@s5r6.in-berlin.de>	
+	<tkrat.1b9925fa1d199c23@s5r6.in-berlin.de>	
+	<tkrat.18b9f67ac78dcbea@s5r6.in-berlin.de>	
+	<tkrat.276aeae22ec60090@s5r6.in-berlin.de>	
+	<1289100404.3277.28.camel@maxim-laptop>	
+	<1289100737.3277.32.camel@maxim-laptop>	
+	<4CD6957C.5030504@s5r6.in-berlin.de>
+	<1289180517.4318.3.camel@maxim-laptop>
+In-Reply-To: <1289180517.4318.3.camel@maxim-laptop>
+Content-Type: text/plain; charset=ISO-8859-1
+Content-Transfer-Encoding: 7bit
 List-Id: <linux1394-devel.lists.sourceforge.net>
-To: Stefan Richter <stefanr@s5r6.in-berlin.de>
-Cc: linux1394-devel@lists.sourceforge.net
+To: Maxim Levitsky <maximlevitsky@gmail.com>
+Cc: netdev@vger.kernel.org, linux1394-devel@lists.sourceforge.net
 
-Stefan Richter wrote:
-> BTW, I tried with four instead of two pages as firewire-ohci's AR buffer
-> but it did not improve the situation.
+Maxim Levitsky wrote:
+> But why the timeout is  never set?
 
-The current algorithm does not support more than one split packet in
-a single tasklet execution, so using more than two pages might corrupt
-packets.
+It is set to the default 0.1s per IEEE 1394 in core-card.c::fw_card_initialize.
 
-> With FW800 connections with 4kB sized packets --- e.g. in the
-> forensics use case or in case of fw-net with increased MTU --- we
-> actually might want a larger AR buffer.
+If card->split_timeout_jiffies or card->split_timeout_cycles /ever/ become
+zero, then only due to a memory corrupting bug.
 
-Packets with a 4 KB payload are (with header and trailer) larger than
-one page, so the current algorithm cannot handle them.
+> Also, note that I see here that if I send a TCP stream from one system
+> to another then the system that recieves the packets (and sends TCP
+> acks), still overflows the queue (error 10, and confirmed by printks).
 
-My AR rewrite should be finished Real Soon Now=E2=84=A2.
-
-When receiving many large packets, my XIO2200A sometimes drops a posted
-write unless there are at least five buffer pages; anything less also
-reduces throughput.
-
-
-Regards,
-Clemens
+OK, I'll send a stricter version of "firewire: net: throttle TX queue before
+running out of tlabels".
+-- 
+Stefan Richter
+-=====-==-=- =-== -=---
+http://arcgraph.de/sr/
 
 
 
