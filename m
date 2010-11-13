@@ -1,198 +1,126 @@
-Date: Sat, 13 Nov 2010 13:16:42 +0100 (CET)
+Message-ID: <4CDE5B6A.7090609@s5r6.in-berlin.de>
+Date: Sat, 13 Nov 2010 10:33:30 +0100
 From: Stefan Richter <stefanr@s5r6.in-berlin.de>
-Subject: [PATCH update] firewire: net: throttle TX queue before running out of
-	tlabels
-In-Reply-To: <tkrat.39c164e4c52e2fc8@s5r6.in-berlin.de>
-Message-ID: <tkrat.eaac597cf54bb660@s5r6.in-berlin.de>
-References: <tkrat.036c5d10fb83f85d@s5r6.in-berlin.de>
-	<tkrat.39c164e4c52e2fc8@s5r6.in-berlin.de>
 MIME-Version: 1.0
-Content-Type: TEXT/PLAIN; CHARSET=us-ascii
-Content-Transfer-Encoding: 8bit
-Content-Disposition: INLINE
+Subject: Re: [PATCH RFC] firewire: ohci: rewrite AR
+References: <tkrat.01ca17fba0508ae0@s5r6.in-berlin.de>	
+	<tkrat.1b9925fa1d199c23@s5r6.in-berlin.de>
+	<4CD7BC78.1040601@ladisch.de>	
+	<1289537394.15161.20.camel@maxim-laptop>	
+	<4CDCEA10.8000608@s5r6.in-berlin.de>
+	<1289626497.30591.19.camel@maxim-laptop>
+In-Reply-To: <1289626497.30591.19.camel@maxim-laptop>
+Content-Type: text/plain; charset=ISO-8859-1
+Content-Transfer-Encoding: 7bit
 List-Id: <linux1394-devel.lists.sourceforge.net>
-To: linux1394-devel@lists.sourceforge.net
-Cc: netdev@vger.kernel.org, linux-kernel@vger.kernel.org
+To: Maxim Levitsky <maximlevitsky@gmail.com>
+Cc: linux1394-devel@lists.sourceforge.net
 
-This prevents firewire-net from submitting write requests in fast
-succession until failure due to all 64 transaction labels used up for
-unfinished split transactions.  The netif_stop/wake_queue API is used
-for this purpose.
+Maxim Levitsky wrote:
+> Since I was so worried  about having yet another issue of 'device dies
+> under the load' (I had this with my wireless card, and only by a chance
+> one very smart guy discovered that it was due to PCIE ASPM...) Today, I
+> just bit the bullet and rewrote the AR code.
+> 
+> Problem disappeared!
+> 
+> firewire-net also doesn't show any errors.
 
-Without this stop/wake mechanism, datagrams were simply lost whenever
-the tlabel pool was exhausted.  Plus, tlabel exhaustion by firewire-net
-also prevented other unrelated outbound transactions to be initiated.
+Well, that's good news of course.  I have not read your code yet, only had a
+quick glance at the diff.  Some preliminary thoughts below.
 
-The high watermark is set to considerably less than 64 (I chose 8)
-because peers which run current Linux firewire-ohci are still easily
-saturated by this (i.e. some datagrams are dropped with ack-busy-*
-events), depending on the hardware at transmitter and receiver side.
+> I don't mind at all to see your version merged instead, nether do I
+> think that mine version is very good. But it works.
+> It isn't tested with packets > PAGE_SIZE too.
 
-I did not see changes to resulting throughput that were discernible from
-the usual measuring noise.  To do:  Revisit the choice of queue depth
-once firewire-ohci's AR DMA was improved.
+1394-2008 has two maximum size specifications for primary asynchronous
+packets:  The link layer spec, table 6-4 (excerpt):
 
-I wonder what a good net_device.tx_queue_len value is.  I just set it
-to the same value as the chosen watermark for now.
+	-------------------------------------------------------------
+	 Data rate	Max. payload (bytes)	Comment
+	-------------------------------------------------------------
+	   S100		   512			Alpha or Beta mode
+	   S200		  1024
+	   S400		  2048
+	-------------------------------------------------------------
+	   S800		  4096			Beta Mode only (see
+	  S1600		  8192			Table 16-18)
+	  S3200		 16384
+	-------------------------------------------------------------
 
-Signed-off-by: Stefan Richter <stefanr@s5r6.in-berlin.de>
----
-Update:  Stricter version with an early NETDEV_TX_BUSY return if the
-.ndo_start_xmit method is called while the driver is stopping (or has
-stopped) the transmit queue.  Thus there can really be never more than
-FWNET_MAX_QUEUED_DATAGRAMS of pending outbound 1394 transactions.
+And the data routing/ arbitration/ control spec, table 16-18 (excerpt):
 
- drivers/firewire/net.c |   53 ++++++++++++++++++++++++++++++-----------
- 1 file changed, 39 insertions(+), 14 deletions(-)
+	-------------------------------------------------------------
+	 Data rate	Max. async. payload size (bytes)
+	-------------------------------------------------------------
+	   S100		   512
+	   S200		  1024
+	   S400		  2048
+	-------------------------------------------------------------
+	   S800		  4096
+	  S1600		  4096
+	  S3200		  4096
+	-------------------------------------------------------------
 
-Index: b/drivers/firewire/net.c
-===================================================================
---- a/drivers/firewire/net.c
-+++ b/drivers/firewire/net.c
-@@ -28,8 +28,15 @@
- #include <asm/unaligned.h>
- #include <net/arp.h>
- 
--#define FWNET_MAX_FRAGMENTS	25	/* arbitrary limit */
--#define FWNET_ISO_PAGE_COUNT	(PAGE_SIZE < 16 * 1024 ? 4 : 2)
-+/* rx limits */
-+#define FWNET_MAX_FRAGMENTS		25 /* arbitrary limit */
-+#define FWNET_ISO_PAGE_COUNT		(PAGE_SIZE < 16*1024 ? 4 : 2)
-+
-+/* tx limits */
-+#define FWNET_MAX_QUEUED_DATAGRAMS	8 /* should keep AT DMA busy enough */
-+#define FWNET_MIN_QUEUED_DATAGRAMS	2
-+#define FWNET_TX_QUEUE_STOPPED		FWNET_MAX_QUEUED_DATAGRAMS
-+#define FWNET_TX_QUEUE_LEN		FWNET_MAX_QUEUED_DATAGRAMS /* ? */
- 
- #define IEEE1394_BROADCAST_CHANNEL	31
- #define IEEE1394_ALL_NODES		(0xffc0 | 0x003f)
-@@ -892,6 +899,16 @@ static void fwnet_free_ptask(struct fwne
- 	kmem_cache_free(fwnet_packet_task_cache, ptask);
- }
- 
-+/* Caller must hold dev->lock. */
-+static void dec_queued_datagrams(struct fwnet_device *dev)
-+{
-+	if (--dev->queued_datagrams ==
-+			FWNET_MIN_QUEUED_DATAGRAMS + FWNET_TX_QUEUE_STOPPED) {
-+		dev->queued_datagrams -= FWNET_TX_QUEUE_STOPPED;
-+		netif_wake_queue(dev->netdev);
-+	}
-+}
-+
- static int fwnet_send_packet(struct fwnet_packet_task *ptask);
- 
- static void fwnet_transmit_packet_done(struct fwnet_packet_task *ptask)
-@@ -908,7 +925,7 @@ static void fwnet_transmit_packet_done(s
- 	/* Check whether we or the networking TX soft-IRQ is last user. */
- 	free = (ptask->outstanding_pkts == 0 && ptask->enqueued);
- 	if (free)
--		dev->queued_datagrams--;
-+		dec_queued_datagrams(dev);
- 
- 	if (ptask->outstanding_pkts == 0) {
- 		dev->netdev->stats.tx_packets++;
-@@ -979,7 +996,7 @@ static void fwnet_transmit_packet_failed
- 	/* Check whether we or the networking TX soft-IRQ is last user. */
- 	free = ptask->enqueued;
- 	if (free)
--		dev->queued_datagrams--;
-+		dec_queued_datagrams(dev);
- 
- 	dev->netdev->stats.tx_dropped++;
- 	dev->netdev->stats.tx_errors++;
-@@ -1064,7 +1081,7 @@ static int fwnet_send_packet(struct fwne
- 		if (!free)
- 			ptask->enqueued = true;
- 		else
--			dev->queued_datagrams--;
-+			dec_queued_datagrams(dev);
- 
- 		spin_unlock_irqrestore(&dev->lock, flags);
- 
-@@ -1083,7 +1100,7 @@ static int fwnet_send_packet(struct fwne
- 	if (!free)
- 		ptask->enqueued = true;
- 	else
--		dev->queued_datagrams--;
-+		dec_queued_datagrams(dev);
- 
- 	spin_unlock_irqrestore(&dev->lock, flags);
- 
-@@ -1249,6 +1266,14 @@ static netdev_tx_t fwnet_tx(struct sk_bu
- 	struct fwnet_peer *peer;
- 	unsigned long flags;
- 
-+	spin_lock_irqsave(&dev->lock, flags);
-+
-+	if (dev->queued_datagrams > FWNET_MAX_QUEUED_DATAGRAMS) {
-+		spin_unlock_irqrestore(&dev->lock, flags);
-+
-+		return NETDEV_TX_BUSY;
-+	}
-+
- 	ptask = kmem_cache_alloc(fwnet_packet_task_cache, GFP_ATOMIC);
- 	if (ptask == NULL)
- 		goto fail;
-@@ -1267,9 +1292,6 @@ static netdev_tx_t fwnet_tx(struct sk_bu
- 	proto = hdr_buf.h_proto;
- 	dg_size = skb->len;
- 
--	/* serialize access to peer, including peer->datagram_label */
--	spin_lock_irqsave(&dev->lock, flags);
--
- 	/*
- 	 * Set the transmission type for the packet.  ARP packets and IP
- 	 * broadcast packets are sent via GASP.
-@@ -1291,7 +1313,7 @@ static netdev_tx_t fwnet_tx(struct sk_bu
- 
- 		peer = fwnet_peer_find_by_guid(dev, be64_to_cpu(guid));
- 		if (!peer || peer->fifo == FWNET_NO_FIFO_ADDR)
--			goto fail_unlock;
-+			goto fail;
- 
- 		generation         = peer->generation;
- 		dest_node          = peer->node_id;
-@@ -1345,7 +1367,10 @@ static netdev_tx_t fwnet_tx(struct sk_bu
- 		max_payload += RFC2374_FRAG_HDR_SIZE;
- 	}
- 
--	dev->queued_datagrams++;
-+	if (++dev->queued_datagrams == FWNET_MAX_QUEUED_DATAGRAMS) {
-+		dev->queued_datagrams += FWNET_TX_QUEUE_STOPPED;
-+		netif_stop_queue(dev->netdev);
-+	}
- 
- 	spin_unlock_irqrestore(&dev->lock, flags);
- 
-@@ -1356,9 +1381,9 @@ static netdev_tx_t fwnet_tx(struct sk_bu
- 
- 	return NETDEV_TX_OK;
- 
-- fail_unlock:
--	spin_unlock_irqrestore(&dev->lock, flags);
-  fail:
-+	spin_unlock_irqrestore(&dev->lock, flags);
-+
- 	if (ptask)
- 		kmem_cache_free(fwnet_packet_task_cache, ptask);
- 
-@@ -1415,7 +1440,7 @@ static void fwnet_init_dev(struct net_de
- 	net->addr_len		= FWNET_ALEN;
- 	net->hard_header_len	= FWNET_HLEN;
- 	net->type		= ARPHRD_IEEE1394;
--	net->tx_queue_len	= 10;
-+	net->tx_queue_len	= FWNET_TX_QUEUE_LEN;
- 	SET_ETHTOOL_OPS(net, &fwnet_ethtool_ops);
- }
- 
+The overall block payload packet size is of course 4 header quadlets, header
+CRC quadlet, payload, 0...3 padding bytes for quadlet alignment, payload CRC
+quadlet.  The OHCI-1394 DMA writes this as 4 header quadlets, payload,
+padding, OHCI trailer quadlet.
 
+Since only Alpha mode and Beta mode exist in current and foreseeable practice,
+we only have to deal with up to 4096 bytes payload (plus headers and trailer).
+If we want to keep our current firewire-core API which hands the payload
+unfragmented to upper layers (which makes sense), we need a 4096 bytes sized
+packet assembly buffer for all packets whose payload crossed DMA buffer
+segment boundaries.
+
+> +#define AR_BUFFER_SIZE (PAGE_SIZE - offsetof(struct ar_buffer, data))
+> +#define AR_MAX_BUFFERS 16
+> +#define AR_ASSEMBLY_BUFFER_LEN (AR_BUFFER_SIZE * (AR_MAX_BUFFERS + 2))
+[...]
+>  static int ar_context_init(struct ar_context *ctx,
+>  			   struct fw_ohci *ohci, u32 regs)
+>  {
+>  	struct ar_buffer ab;
+> +	int i;
+>  
+>  	ctx->regs        = regs;
+>  	ctx->ohci        = ohci;
+>  	ctx->last_buffer = &ab;
+>  	tasklet_init(&ctx->tasklet, ar_context_tasklet, (unsigned long)ctx);
+>  
+> -	ar_context_add_page(ctx);
+> -	ar_context_add_page(ctx);
+> +	ctx->buffer = kzalloc(AR_ASSEMBLY_BUFFER_LEN, GFP_KERNEL);
+> +
+> +	if (!ctx->buffer)
+> +		return -ENOMEM;
+> +
+> +	for (i = 0 ; i < AR_MAX_BUFFERS ; i++)
+> +		ar_context_add_page(ctx);
+> +
+>  	ctx->current_buffer = ab.next;
+> -	ctx->pointer = ctx->current_buffer->data;
+> +	ctx->read_pointer = ctx->current_buffer->data;
+>  
+>  	return 0;
+>  }
+
+So, I don't entirely concur with AR_ASSEMBLY_BUFFER_LEN. :-)
+
+Besides, slab allocations much larger (or jsut larger) than PAGE_SIZE should
+be avoided.  They are more likely to fail than <= PAGE_SIZE sized allocations
+--- of course not after boot when most people run firewire-ohci's pci_probe,
+but later when memory was fragmented after some serious use.
+
+Furthermore, the number of pages of coherent memory that is allocated for data
+buffer segments (and descriptors) should depend on PAGE_SIZE.  Most
+architectures have 4k PAGE_SIZE, but there are some, including ones that
+support PCI or PCIe and thus OHCI-1394, with e.g. 16k PAGE_SIZE.
 -- 
 Stefan Richter
 -=====-==-=- =-== -==-=
 http://arcgraph.de/sr/
-
 
 
 
