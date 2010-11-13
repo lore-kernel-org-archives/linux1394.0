@@ -1,227 +1,150 @@
-Date: Sat, 13 Nov 2010 23:07:16 +0100 (CET)
+Date: Sat, 13 Nov 2010 21:35:49 +0100 (CET)
 From: Stefan Richter <stefanr@s5r6.in-berlin.de>
-Subject: [PATCH update 2] firewire: net: throttle TX queue before running out
-	of tlabels
-In-Reply-To: <tkrat.eaac597cf54bb660@s5r6.in-berlin.de>
-Message-ID: <tkrat.83117f4523f0d928@s5r6.in-berlin.de>
-References: <tkrat.036c5d10fb83f85d@s5r6.in-berlin.de>
-	<tkrat.39c164e4c52e2fc8@s5r6.in-berlin.de>
-	<tkrat.eaac597cf54bb660@s5r6.in-berlin.de>
+Subject: [PATCH] firewire: ohci: fix reception of 4k sized asynchronous packets
+Message-ID: <tkrat.cf3673ab5a3d1660@s5r6.in-berlin.de>
 MIME-Version: 1.0
 Content-Type: TEXT/PLAIN; CHARSET=us-ascii
 Content-Transfer-Encoding: 8bit
 Content-Disposition: INLINE
 List-Id: <linux1394-devel.lists.sourceforge.net>
 To: linux1394-devel@lists.sourceforge.net
-Cc: netdev@vger.kernel.org, linux-kernel@vger.kernel.org
+Cc: linux-kernel@vger.kernel.org
 
-This prevents firewire-net from submitting write requests in fast
-succession until failure due to all 64 transaction labels were used up
-for unfinished split transactions.  The netif_stop/wake_queue API is
-used for this purpose.
+At S800, packets may up to 4096 bytes + headers (+ OHCI trailer) large.
+This was not handled by firewire-ohci until now.
 
-Without this stop/wake mechanism, datagrams were simply lost whenever
-the tlabel pool was exhausted.  Plus, tlabel exhaustion by firewire-net
-also prevented other unrelated outbound transactions to be initiated.
+As Maxim Levitsky points out, 8k buffer segments instead of 4k ones let
+us easily fix the bug that async packets with 4096 bytes payload cannot
+be received.  Plus, this is a quick and easy way to reduce ack-busy-*
+events without having to change the ar_context_tasklet to deal with more
+than two segments.  (In my testing, firewire-net is still able to
+saturate some controllers even with its current low transmitter queue
+depth of <= 8 datagrams at default MTU of 1500 bytes.  FTP over fw-net
+throughput from a XIO2213A to an FW323 is only improved by about 4% by
+this change, and even less in the other direction.)
 
-The high watermark is set to considerably less than 64 (I chose 8)
-because peers which run current Linux firewire-ohci are still easily
-saturated by this (i.e. some datagrams are dropped with ack-busy-*
-events), depending on the hardware at transmitter and receiver side.
+Clemens Ladisch found that rather about 20k are required to converge to
+optimum performance, but for now I do not dare to rely on slab
+allocations larger than 8k (times two per context, for two contexts).
+Better defer that to a code change for more than two RA buffer segments.
 
-I did not see changes to resulting throughput that were discernible from
-the usual measuring noise.  To do:  Revisit the choice of queue depth
-once firewire-ohci's AR DMA was improved.
-
-I wonder what a good net_device.tx_queue_len value is.  I just set it
-to the same value as the chosen watermark for now.
-
-Note:  This removes some netif_wake_queue from reception code paths.
-They were apparently copy&paste artefacts from a nonsensical
-netif_wake_queue use in the older eth1394 driver.  This belongs only
-into the transmit path.
+Also,
+ - since "firewire: ohci: avoid reallocation of AR buffers",
+   ar_context_add_page is only used by ar_context_init/ pci_probe and
+   therefore can allocate with GFP_KERNEL,
+ - add WARN_ON(allocation failure) as a lame way of error handling.
 
 Signed-off-by: Stefan Richter <stefanr@s5r6.in-berlin.de>
 ---
-Update 2:  Maxim told me to de-obfuscate status tracking.  I realized
-that netif_queue_stopped can be used for that and thereby noticed bogus
-usages of it in the rx path.
+ drivers/firewire/ohci.c |   30 +++++++++++++++---------------
+ 1 file changed, 15 insertions(+), 15 deletions(-)
 
- drivers/firewire/net.c |   59 ++++++++++++++++++++++++-----------------
- 1 file changed, 35 insertions(+), 24 deletions(-)
-
-Index: b/drivers/firewire/net.c
+Index: b/drivers/firewire/ohci.c
 ===================================================================
---- a/drivers/firewire/net.c
-+++ b/drivers/firewire/net.c
-@@ -28,8 +28,14 @@
- #include <asm/unaligned.h>
- #include <net/arp.h>
- 
--#define FWNET_MAX_FRAGMENTS	25	/* arbitrary limit */
--#define FWNET_ISO_PAGE_COUNT	(PAGE_SIZE < 16 * 1024 ? 4 : 2)
-+/* rx limits */
-+#define FWNET_MAX_FRAGMENTS		25 /* arbitrary limit */
-+#define FWNET_ISO_PAGE_COUNT		(PAGE_SIZE < 16*1024 ? 4 : 2)
-+
-+/* tx limits */
-+#define FWNET_MAX_QUEUED_DATAGRAMS	8 /* should keep AT DMA busy enough */
-+#define FWNET_MIN_QUEUED_DATAGRAMS	2
-+#define FWNET_TX_QUEUE_LEN		FWNET_MAX_QUEUED_DATAGRAMS /* ? */
- 
- #define IEEE1394_BROADCAST_CHANNEL	31
- #define IEEE1394_ALL_NODES		(0xffc0 | 0x003f)
-@@ -641,8 +647,6 @@ static int fwnet_finish_incoming_packet(
- 		net->stats.rx_packets++;
- 		net->stats.rx_bytes += skb->len;
- 	}
--	if (netif_queue_stopped(net))
--		netif_wake_queue(net);
- 
- 	return 0;
- 
-@@ -651,8 +655,6 @@ static int fwnet_finish_incoming_packet(
- 	net->stats.rx_dropped++;
- 
- 	dev_kfree_skb_any(skb);
--	if (netif_queue_stopped(net))
--		netif_wake_queue(net);
- 
- 	return -ENOENT;
+--- a/drivers/firewire/ohci.c
++++ b/drivers/firewire/ohci.c
+@@ -580,6 +580,8 @@ static int ohci_update_phy_reg(struct fw
+ 	return ret;
  }
-@@ -784,15 +786,10 @@ static int fwnet_incoming_packet(struct 
- 	 * Datagram is not complete, we're done for the
- 	 * moment.
- 	 */
--	spin_unlock_irqrestore(&dev->lock, flags);
+ 
++#define AR_PAGE_SIZE (8*1024)
++
+ static void ar_context_link_page(struct ar_context *ctx,
+ 				 struct ar_buffer *ab, dma_addr_t ab_bus)
+ {
+@@ -591,9 +593,9 @@ static void ar_context_link_page(struct 
+ 						    DESCRIPTOR_STATUS |
+ 						    DESCRIPTOR_BRANCH_ALWAYS);
+ 	offset = offsetof(struct ar_buffer, data);
+-	ab->descriptor.req_count      = cpu_to_le16(PAGE_SIZE - offset);
++	ab->descriptor.req_count      = cpu_to_le16(AR_PAGE_SIZE - offset);
+ 	ab->descriptor.data_address   = cpu_to_le32(ab_bus + offset);
+-	ab->descriptor.res_count      = cpu_to_le16(PAGE_SIZE - offset);
++	ab->descriptor.res_count      = cpu_to_le16(AR_PAGE_SIZE - offset);
+ 	ab->descriptor.branch_address = 0;
+ 
+ 	wmb(); /* finish init of new descriptors before branch_address update */
+@@ -611,7 +613,7 @@ static int ar_context_add_page(struct ar
+ 	struct ar_buffer *ab;
+ 	dma_addr_t uninitialized_var(ab_bus);
+ 
+-	ab = dma_alloc_coherent(dev, PAGE_SIZE, &ab_bus, GFP_ATOMIC);
++	ab = dma_alloc_coherent(dev, AR_PAGE_SIZE, &ab_bus, GFP_KERNEL);
+ 	if (ab == NULL)
+ 		return -ENOMEM;
+ 
+@@ -630,7 +632,7 @@ static void ar_context_release(struct ar
+ 		ab_next = ab->next;
+ 		offset = offsetof(struct ar_buffer, data);
+ 		ab_bus = le32_to_cpu(ab->descriptor.data_address) - offset;
+-		dma_free_coherent(ctx->ohci->card.device, PAGE_SIZE,
++		dma_free_coherent(ctx->ohci->card.device, AR_PAGE_SIZE,
+ 				  ab, ab_bus);
+ 	}
+ }
+@@ -767,11 +769,11 @@ static void ar_context_tasklet(unsigned 
+ 
+ 		ab = ab->next;
+ 		d = &ab->descriptor;
+-		size = start + PAGE_SIZE - ctx->pointer;
++		size = start + AR_PAGE_SIZE - ctx->pointer;
+ 		/* valid buffer data in the next page */
+ 		rest = le16_to_cpu(d->req_count) - le16_to_cpu(d->res_count);
+ 		/* what actually fits in this page */
+-		size2 = min(rest, (size_t)PAGE_SIZE - offset - size);
++		size2 = min(rest, AR_PAGE_SIZE - offset - size);
+ 		memmove(buffer, ctx->pointer, size);
+ 		memcpy(buffer + size, ab->data, size2);
+ 
+@@ -792,7 +794,7 @@ static void ar_context_tasklet(unsigned 
+ 			size -= pktsize;
+ 			/* fill up this page again */
+ 			size3 = min(rest - size2,
+-				    (size_t)PAGE_SIZE - offset - size - size2);
++				    AR_PAGE_SIZE - offset - size - size2);
+ 			memcpy(buffer + size + size2,
+ 			       (void *) ab->data + size2, size3);
+ 			size2 += size3;
+@@ -812,20 +814,20 @@ static void ar_context_tasklet(unsigned 
+ 
+ 			ar_context_link_page(ctx, start, start_bus);
+ 		} else {
+-			ctx->pointer = start + PAGE_SIZE;
++			ctx->pointer = start + AR_PAGE_SIZE;
+ 		}
+ 	} else {
+ 		buffer = ctx->pointer;
+ 		ctx->pointer = end =
+-			(void *) ab + PAGE_SIZE - le16_to_cpu(res_count);
++			(void *) ab + AR_PAGE_SIZE - le16_to_cpu(res_count);
+ 
+ 		while (buffer < end)
+ 			buffer = handle_ar_packet(ctx, buffer);
+ 	}
+ }
+ 
+-static int ar_context_init(struct ar_context *ctx,
+-			   struct fw_ohci *ohci, u32 regs)
++static void ar_context_init(struct ar_context *ctx,
++			    struct fw_ohci *ohci, u32 regs)
+ {
+ 	struct ar_buffer ab;
+ 
+@@ -834,12 +836,10 @@ static int ar_context_init(struct ar_con
+ 	ctx->last_buffer = &ab;
+ 	tasklet_init(&ctx->tasklet, ar_context_tasklet, (unsigned long)ctx);
+ 
+-	ar_context_add_page(ctx);
+-	ar_context_add_page(ctx);
++	WARN_ON(ar_context_add_page(ctx) ||
++		ar_context_add_page(ctx));
+ 	ctx->current_buffer = ab.next;
+ 	ctx->pointer = ctx->current_buffer->data;
 -
 -	return 0;
-+	retval = 0;
-  fail:
- 	spin_unlock_irqrestore(&dev->lock, flags);
- 
--	if (netif_queue_stopped(net))
--		netif_wake_queue(net);
--
- 	return retval;
  }
  
-@@ -892,6 +889,13 @@ static void fwnet_free_ptask(struct fwne
- 	kmem_cache_free(fwnet_packet_task_cache, ptask);
- }
- 
-+/* Caller must hold dev->lock. */
-+static void dec_queued_datagrams(struct fwnet_device *dev)
-+{
-+	if (--dev->queued_datagrams == FWNET_MIN_QUEUED_DATAGRAMS)
-+		netif_wake_queue(dev->netdev);
-+}
-+
- static int fwnet_send_packet(struct fwnet_packet_task *ptask);
- 
- static void fwnet_transmit_packet_done(struct fwnet_packet_task *ptask)
-@@ -908,7 +912,7 @@ static void fwnet_transmit_packet_done(s
- 	/* Check whether we or the networking TX soft-IRQ is last user. */
- 	free = (ptask->outstanding_pkts == 0 && ptask->enqueued);
- 	if (free)
--		dev->queued_datagrams--;
-+		dec_queued_datagrams(dev);
- 
- 	if (ptask->outstanding_pkts == 0) {
- 		dev->netdev->stats.tx_packets++;
-@@ -979,7 +983,7 @@ static void fwnet_transmit_packet_failed
- 	/* Check whether we or the networking TX soft-IRQ is last user. */
- 	free = ptask->enqueued;
- 	if (free)
--		dev->queued_datagrams--;
-+		dec_queued_datagrams(dev);
- 
- 	dev->netdev->stats.tx_dropped++;
- 	dev->netdev->stats.tx_errors++;
-@@ -1064,7 +1068,7 @@ static int fwnet_send_packet(struct fwne
- 		if (!free)
- 			ptask->enqueued = true;
- 		else
--			dev->queued_datagrams--;
-+			dec_queued_datagrams(dev);
- 
- 		spin_unlock_irqrestore(&dev->lock, flags);
- 
-@@ -1083,7 +1087,7 @@ static int fwnet_send_packet(struct fwne
- 	if (!free)
- 		ptask->enqueued = true;
- 	else
--		dev->queued_datagrams--;
-+		dec_queued_datagrams(dev);
- 
- 	spin_unlock_irqrestore(&dev->lock, flags);
- 
-@@ -1249,6 +1253,15 @@ static netdev_tx_t fwnet_tx(struct sk_bu
- 	struct fwnet_peer *peer;
- 	unsigned long flags;
- 
-+	spin_lock_irqsave(&dev->lock, flags);
-+
-+	/* Can this happen? */
-+	if (netif_queue_stopped(dev->netdev)) {
-+		spin_unlock_irqrestore(&dev->lock, flags);
-+
-+		return NETDEV_TX_BUSY;
-+	}
-+
- 	ptask = kmem_cache_alloc(fwnet_packet_task_cache, GFP_ATOMIC);
- 	if (ptask == NULL)
- 		goto fail;
-@@ -1267,9 +1280,6 @@ static netdev_tx_t fwnet_tx(struct sk_bu
- 	proto = hdr_buf.h_proto;
- 	dg_size = skb->len;
- 
--	/* serialize access to peer, including peer->datagram_label */
--	spin_lock_irqsave(&dev->lock, flags);
--
- 	/*
- 	 * Set the transmission type for the packet.  ARP packets and IP
- 	 * broadcast packets are sent via GASP.
-@@ -1291,7 +1301,7 @@ static netdev_tx_t fwnet_tx(struct sk_bu
- 
- 		peer = fwnet_peer_find_by_guid(dev, be64_to_cpu(guid));
- 		if (!peer || peer->fifo == FWNET_NO_FIFO_ADDR)
--			goto fail_unlock;
-+			goto fail;
- 
- 		generation         = peer->generation;
- 		dest_node          = peer->node_id;
-@@ -1345,7 +1355,8 @@ static netdev_tx_t fwnet_tx(struct sk_bu
- 		max_payload += RFC2374_FRAG_HDR_SIZE;
- 	}
- 
--	dev->queued_datagrams++;
-+	if (++dev->queued_datagrams == FWNET_MAX_QUEUED_DATAGRAMS)
-+		netif_stop_queue(dev->netdev);
- 
- 	spin_unlock_irqrestore(&dev->lock, flags);
- 
-@@ -1356,9 +1367,9 @@ static netdev_tx_t fwnet_tx(struct sk_bu
- 
- 	return NETDEV_TX_OK;
- 
-- fail_unlock:
--	spin_unlock_irqrestore(&dev->lock, flags);
-  fail:
-+	spin_unlock_irqrestore(&dev->lock, flags);
-+
- 	if (ptask)
- 		kmem_cache_free(fwnet_packet_task_cache, ptask);
- 
-@@ -1415,7 +1426,7 @@ static void fwnet_init_dev(struct net_de
- 	net->addr_len		= FWNET_ALEN;
- 	net->hard_header_len	= FWNET_HLEN;
- 	net->type		= ARPHRD_IEEE1394;
--	net->tx_queue_len	= 10;
-+	net->tx_queue_len	= FWNET_TX_QUEUE_LEN;
- 	SET_ETHTOOL_OPS(net, &fwnet_ethtool_ops);
- }
- 
+ static void ar_context_run(struct ar_context *ctx)
 
 -- 
 Stefan Richter
