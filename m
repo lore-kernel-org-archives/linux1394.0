@@ -1,26 +1,61 @@
-Message-ID: <4CE0F73F.40707@ladisch.de>
-Date: Mon, 15 Nov 2010 10:02:55 +0100
-From: Clemens Ladisch <clemens@ladisch.de>
-MIME-Version: 1.0
-Subject: Re: [PATCH 2/3] firewire: ohci: workaround TI chips not honoring
-	res_count on ar context start.
-References: <1289692554-16679-1-git-send-email-maximlevitsky@gmail.com>
-	<1289692554-16679-3-git-send-email-maximlevitsky@gmail.com>
-In-Reply-To: <1289692554-16679-3-git-send-email-maximlevitsky@gmail.com>
-Content-Type: text/plain; charset=us-ascii
+Date: Mon, 15 Nov 2010 09:01:03 +0100
+From: Stefan Richter <stefanr@s5r6.in-berlin.de>
+Subject: Re: Remaining problems in firewire-net
+Message-ID: <20101115090103.0df0b5ef@stein>
+In-Reply-To: <1289795401.11881.62.camel@maxim-laptop>
+References: <tkrat.036c5d10fb83f85d@s5r6.in-berlin.de>
+	<1289795401.11881.62.camel@maxim-laptop>
+Mime-Version: 1.0
+Content-Type: text/plain; charset=US-ASCII
 Content-Transfer-Encoding: 7bit
 List-Id: <linux1394-devel.lists.sourceforge.net>
 To: Maxim Levitsky <maximlevitsky@gmail.com>
-Cc: Stefan Richter <stefanr@s5r6.in-berlin.de>, linux1394-devel@lists.sourceforge.net
+Cc: netdev@vger.kernel.org, linux1394-devel@lists.sourceforge.net, linux-kernel@vger.kernel.org
 
-Maxim Levitsky wrote:
-> They just set it to req_count, and thus break read pointer assumptions.
+On Nov 15 Maxim Levitsky wrote:
+> That is because 1394 spec specifies that first of all the ISO channel
+> must be allocated from the IRM node. The firewire stack currently just
+> uses hardcoded numbers in two places the ISO is used 
+> (firewire-net, and firedtv)
+> However it has all functions implemented for this.
 
-AFAIK the OHCI spec says that res_count is never read by the controller.
+This is a bug (missing feature) in firedtv but not in firewire-net. The
+broadcast channel is allocated and reallocated by the bus manager, not
+by an IP-over-1394 user.  But you found that out already, below.
 
+Channel allocation and DMA context allocation and control are unrelated
+issues, on the other hand.  One is a higher-level cooperative protocol
+for bus-wide resource management (in which the nodes' roles are defined
+in various different ways by protocols such as AV/C's CMP or by IIDC).
+The other is about hardware control locally in the OHCI bus bridge
+hardware.
 
-Regards,
-Clemens
+[...]
+> In case of firewire-net, it is simpler, because it uses the broadcast
+> channel, so it only has to find who is the IRM and read its
+> BROADCAST_CHANNEL.
+> 
+> However, I think I need to write a function to query the IRM its
+> broadcast channel, don't think it has one.
+
+Overkill.  Just leave it as is:
+  1.) We know which number the broadcast channel has.
+  2.) We optimistically assume that a 1394a compliant IRM or bus
+      manager exists and allocated that channel.
+
+Why introduce entirely unnecessary fragility?
+
+> Speaking of IRM discovery, the spec says it should be a node with
+> contender bit and largest node id. However, the code in
+> core-topology.c, build_tree seems to take the node that sent the
+> selfID packet last.
+
+This is because of a monotony rule of how self ID packets arrive during
+self identification phase.
+-- 
+Stefan Richter
+-=====-==-=- =-== -====
+http://arcgraph.de/sr/
 
 
 
