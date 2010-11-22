@@ -1,51 +1,65 @@
-Message-ID: <4CEA7F03.3020708@ladisch.de>
-Date: Mon, 22 Nov 2010 15:32:35 +0100
-From: Clemens Ladisch <clemens@ladisch.de>
-MIME-Version: 1.0
+Date: Mon, 22 Nov 2010 14:52:43 +0100
+From: Stefan Richter <stefanr@s5r6.in-berlin.de>
 Subject: Re: [PATCH] firewire: ohci: AR rewrite
-References: <4CE4E5AD.6060100@ladisch.de>	<1290396143.24787.1.camel@maxim-laptop>
-	<20101122145243.1b9609b7@stein>
-In-Reply-To: <20101122145243.1b9609b7@stein>
+Message-ID: <20101122145243.1b9609b7@stein>
+In-Reply-To: <1290396143.24787.1.camel@maxim-laptop>
+References: <4CE4E5AD.6060100@ladisch.de>
+	<1290396143.24787.1.camel@maxim-laptop>
+Mime-Version: 1.0
 Content-Type: text/plain; charset="UTF-8"
 Content-Transfer-Encoding: quoted-printable
 List-Id: <linux1394-devel.lists.sourceforge.net>
-To: Stefan Richter <stefanr@s5r6.in-berlin.de>
+To: Maxim Levitsky <maximlevitsky@gmail.com>
 Cc: linux1394-devel@lists.sourceforge.net
 
-Stefan Richter wrote:
-> Actually I plan to submit my cheap 2x4K -> 2x8K patch=C2=B9 as an interim
-> solution for 2.6.37, since it (a) solves the 4K payload problem and
-> seems to marginally help with AR bandwidth and (b) did not regress
-> for me on any of the controllers that I have here.  Any objections?
+On Nov 22 Maxim Levitsky wrote:
+> On Thu, 2010-11-18 at 09:37 +0100, Clemens Ladisch wrote:
+> > Move the AR DMA descriptors out of the buffer pages, and map the buffer
+> > pages linearly into the kernel's address space.  This allows the driver
+> > to ignore any page boundaries in the DMA data and thus to avoid any
+> > copying around of packet payloads.
 
-Not really, but there is that larger-than-4KB-buffers problem on the
-Apple K2 and allegedly the LSI FW643.
+The division of descriptor buffers from data buffers, linear mapping of
+data buffer pages, and double mapping of start pages as end pages sound
+all good to me.
 
-> > On Thu, 2010-11-18 at 09:37 +0100, Clemens Ladisch wrote:
-> > > Furthermore, using streaming DMA mappings should improve perfomance on
-> > > architectures where coherent DMA mappings are not cacheable.  Even on
-> > > other architectures, the caching behaviour should be improved slightly
-> > > because the CPU no longer writes to the buffer pages.
->=20
-> On the other hand, streaming DMA might involve bounce buffers,
+> > This fixes the bug where S800 packets that are so big (> 4080 bytes)
+> > that they can be split over three pages were not handled correctly.
 
-I suspect that even bounce buffers, if they were used, would be faster
-than all the copying that is currently going on in the AR code when
-there is heavy traffic.  :)
+Actually I plan to submit my cheap 2x4K -> 2x8K patch=C2=B9 as an interim
+solution for 2.6.37, since it (a) solves the 4K payload problem and
+seems to marginally help with AR bandwidth and (b) did not regress
+for me on any of the controllers that I have here.  Any objections?
 
-> but I guess the GFP_DMA32 flag will prevent those on all architectures
-> that matter for FireWire.
+=C2=B9) "firewire: ohci: fix reception of 4k sized asynchronous packets" of
+Nov 13, now sitting at
+http://git.kernel.org/?p=3Dlinux/kernel/git/ieee1394/linux1394-2.6.git;a=3D=
+shortlog;h=3Drefs/heads/fixes
 
-Yes; the OHCI spec requires that the controller can access (at least)
-the full 32-bit address space.
+(No need to rebase the AR rewrite on top of that, I can handle such
+trivial things.)
 
-(I looked for OHCI implementations for nommu architectures because of
-the MMU dependency, but for embedded devices, almost nobody seems to
-care about OHCI.)
+> > Furthermore, using streaming DMA mappings should improve perfomance on
+> > architectures where coherent DMA mappings are not cacheable.  Even on
+> > other architectures, the caching behaviour should be improved slightly
+> > because the CPU no longer writes to the buffer pages.
 
+On the other hand, streaming DMA might involve bounce buffers, but I
+guess the GFP_DMA32 flag will prevent those on all architectures that
+matter for FireWire.
 
-Regards,
-Clemens
+> Only had a quick look at this, I wasa busy setting up my DVB card.
+> This patch crashes at least my desktop upon firewire transfer.
+> Will soon try to figure out why.
+
+Maxim, since you already got your own hands dirty with OHCI-1394 AR DMA
+programming, your review means a lot to me.
+
+(I did not check the patch yet myself, will do so RSN.)
+--=20
+Stefan Richter
+-=3D=3D=3D=3D=3D-=3D=3D-=3D- =3D-=3D=3D =3D-=3D=3D-
+http://arcgraph.de/sr/
 
 
 
