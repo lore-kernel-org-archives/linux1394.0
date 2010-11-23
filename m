@@ -1,64 +1,49 @@
-Message-ID: <4CEB96D1.6010102@ladisch.de>
-Date: Tue, 23 Nov 2010 11:26:25 +0100
-From: Clemens Ladisch <clemens@ladisch.de>
-MIME-Version: 1.0
+Date: Tue, 23 Nov 2010 10:04:51 +0100
+From: Stefan Richter <stefanr@s5r6.in-berlin.de>
 Subject: Re: [PATCH] firewire: ohci: AR rewrite
-References: <4CE4E5AD.6060100@ladisch.de>	
+Message-ID: <20101123100451.7949d242@stein>
+In-Reply-To: <4CEB7CD8.6000206@ladisch.de>
+References: <4CE4E5AD.6060100@ladisch.de>
 	<1290396143.24787.1.camel@maxim-laptop>
-	<4CEA73BF.6060400@ladisch.de> <1290485181.6743.12.camel@MAIN>
-In-Reply-To: <1290485181.6743.12.camel@MAIN>
-Content-Type: text/plain; charset=us-ascii
-Content-Transfer-Encoding: 7bit
+	<20101122145243.1b9609b7@stein> <4CEA7F03.3020708@ladisch.de>
+	<20101122210737.1d687946@stein> <4CEB7CD8.6000206@ladisch.de>
+Mime-Version: 1.0
+Content-Type: text/plain; charset="UTF-8"
+Content-Transfer-Encoding: quoted-printable
 List-Id: <linux1394-devel.lists.sourceforge.net>
-To: Maxim Levitsky <maximlevitsky@gmail.com>
-Cc: Stefan Richter <stefanr@s5r6.in-berlin.de>, linux1394-devel@lists.sourceforge.net
+To: Clemens Ladisch <clemens@ladisch.de>
+Cc: linux1394-devel@lists.sourceforge.net
 
-Maxim Levitsky wrote:
-> For the only test that I did so far (and repeated it today), it crashes
-> under a stress load of udp packets sent from desktop to laptop.
-> Both sides run the code.
-> Desktop is 32-bit (but 64 bit capable), laptop 64-bit
-> Desktop has 1G of memory, laptop 2G, so no fancy IOMMUs are used.
-> 
-> I reproduced the crash under heavy udp/tcp stream from desktop
-> (but didn't test other direction yet).
-> 
-> The code hits the BUG_ON in ar_context_tasklet 'BUG_ON(p > end);'
+On Nov 23 Clemens Ladisch wrote:
+> Stefan Richter wrote:
+> > On Nov 22 Clemens Ladisch wrote:
+> > > Stefan Richter wrote:
+> > > > Actually I plan to submit my cheap 2x4K -> 2x8K patch=C2=B9 as an i=
+nterim
+> > > > solution for 2.6.37, since it (a) solves the 4K payload problem and
+> > > > seems to marginally help with AR bandwidth and (b) did not regress
+> > > > for me on any of the controllers that I have here.  Any objections?
+> > >=20
+> > > Not really, but there is that larger-than-4KB-buffers problem on the
+> > > Apple K2 and allegedly the LSI FW643.
+> >=20
+> > FW643 rev 07 is fine here.  Is there information about the K2 FireWire
+> > part available somewhere?
+>=20
+> I was referring to the two issues mentioned in
+> <http://marc.info/?l=3Dlinux1394-devel&m=3D128397692827668>.
 
-This is on the desktop, with the TI controller?
-
-I guess I'll have to add lots of paranoid checks.
-
-> Also I see a lot of
-> 'firewire_net: fwnet_write_complete: failed: 12' errors,
-
-0x12 is RCODE_BUSY.  I'd guess this indicates that the AR context on the
-other machine has gone dead, or that the controller thinks there is not
-enough free space in the AR buffers.
-
-> One thing that could explain things that you tap into TX status fields
-> at the end of descriptor.
-> Since its possible not to use them at all, what if hardware has bugs and
-> doesn't set them properly....
-
-According to a strict reading of the OHCI spec, the driver must read the
-TX status and deduce earlier res_count values from that (because when a
-packet is split over three buffers, the middle descriptors does not get
-updated).  But since this is the only change when interpreting the
-descriptors, this looks like it might be the problem.
-
-> And just prior to crash I plenty of
-> firewire_core: Unsolicited response (source ffc0, tlabel a)'
-
-The timestamps don't look like one corruption, but as if new packets
-arrive regularly.  It might be possible that the laptop's controller
-blocked sending packets for some time previsouly.
-
-Are there any messages on the laptop?
-
-
-Regards,
-Clemens
+Oh, right, bug 12725 "login into firewire disk fails with 64K PAGE_SIZE
+kernel on ppc64".  Alas information is a bit thin in there, especially
+how firewire-ohci/-core/-sbp2 and a 64k page size kernel fail
+precisely.  Maybe it is not a firewire problem at all, maybe it is.
+And it is anybody's guess how it would behave with your AR code.  Well,
+your code is at least not in danger of a /descriptor/ sitting across a
+4k boundary.
+--=20
+Stefan Richter
+-=3D=3D=3D=3D=3D-=3D=3D-=3D- =3D-=3D=3D =3D-=3D=3D=3D
+http://arcgraph.de/sr/
 
 
 
