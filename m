@@ -1,518 +1,1447 @@
-Message-ID: <4CECBDCA.4000208@ladisch.de>
-Date: Wed, 24 Nov 2010 08:24:58 +0100
-From: Clemens Ladisch <clemens@ladisch.de>
-MIME-Version: 1.0
-Subject: [PATCH v2] firewire: ohci: AR rewrite
-References: <4CE4E5AD.6060100@ladisch.de>		<1290396143.24787.1.camel@maxim-laptop>	<4CEA73BF.6060400@ladisch.de>
-	<1290485181.6743.12.camel@MAIN> <4CEB96D1.6010102@ladisch.de>
-In-Reply-To: <4CEB96D1.6010102@ladisch.de>
-Content-Type: text/plain; charset=us-ascii
+Subject: Re: [PATCH] firewire: ohci: AR rewrite
+From: Maxim Levitsky <maximlevitsky@gmail.com>
+In-Reply-To: <4CEA73BF.6060400@ladisch.de>
+References: <4CE4E5AD.6060100@ladisch.de>
+	<1290396143.24787.1.camel@maxim-laptop> <4CEA73BF.6060400@ladisch.de>
+Date: Tue, 23 Nov 2010 06:06:21 +0200
+Message-ID: <1290485181.6743.12.camel@MAIN>
+Mime-Version: 1.0
+Content-Type: text/plain; charset="UTF-8"
 Content-Transfer-Encoding: 7bit
 List-Id: <linux1394-devel.lists.sourceforge.net>
-To: Stefan Richter <stefanr@s5r6.in-berlin.de>
-Cc: linux1394-devel@lists.sourceforge.net
+To: Clemens Ladisch <clemens@ladisch.de>
+Cc: Stefan Richter <stefanr@s5r6.in-berlin.de>, linux1394-devel@lists.sourceforge.net
 
-Move the AR DMA descriptors out of the buffer pages, and map the buffer
-pages linearly into the kernel's address space.  This allows the driver
-to ignore any page boundaries in the DMA data and thus to avoid any
-copying around of packet payloads.
+On Mon, 2010-11-22 at 14:44 +0100, Clemens Ladisch wrote:
+> Maxim Levitsky wrote:
+> > This patch crashes at least my desktop upon firewire transfer.
+> 
+> Ouch.
+> 
+> What kind of transfer?  (In theory, this code gets used as soon as
+> the core tries to read the config ROM of other devices on the bus.)
 
-This fixes the bug where S800 packets that are so big (> 4080 bytes)
-that they can be split over three pages were not handled correctly.
+For the only test that I did so far (and repeated it today), it crashes
+under a stress load of udp packets sent from desktop to laptop.
+Both sides run the code.
+Desktop is 32-bit (but 64 bit capable), laptop 64-bit
+Desktop has 1G of memory, laptop 2G, so no fancy IOMMUs are used.
 
-Due to the changed algorithm, we can now use arbitrarily many buffer
-pages, which improves performance because the controller can more easily
-unload its DMA FIFO.
 
-Furthermore, using streaming DMA mappings should improve perfomance on
-architectures where coherent DMA mappings are not cacheable.  Even on
-other architectures, the caching behaviour should be improved slightly
-because the CPU no longer writes to the buffer pages.
+I reproduced the crash under heavy udp/tcp stream from desktop
+(but didn't test other direction yet).
 
-v2: Detect the last filled buffer page by searching the descriptor's
-    residual count value fields in order (like in the old code), instead
-    of going backwards through the transfer status fields; it looks as
-    if some controllers do not set the latter correctly.
+The code hits the BUG_ON in ar_context_tasklet 'BUG_ON(p > end);'
+Also I see a lot of
+'firewire_net: fwnet_write_complete: failed: 12' errors, even though
+with my AR code I had none. It must be new AR code fault.
 
-Signed-off-by: Clemens Ladisch <clemens@ladisch.de>
----
- drivers/firewire/Kconfig |    2
- drivers/firewire/ohci.c  |  376 ++++++++++++++++++++++++---------------
- 2 files changed, 241 insertions(+), 137 deletions(-)
+One thing that could explain things that you tap into TX status fields
+at the end of descriptor.
+Since its possible not to use them at all, what if hardware has bugs and
+doesn't set them properly....
 
---- a/drivers/firewire/Kconfig
-+++ b/drivers/firewire/Kconfig
-@@ -19,7 +19,7 @@ config FIREWIRE
- 
- config FIREWIRE_OHCI
- 	tristate "OHCI-1394 controllers"
--	depends on PCI && FIREWIRE
-+	depends on PCI && FIREWIRE && MMU
- 	help
- 	  Enable this driver if you have a FireWire controller based
- 	  on the OHCI specification.  For all practical purposes, this
---- a/drivers/firewire/ohci.c
-+++ b/drivers/firewire/ohci.c
-@@ -80,17 +80,25 @@ struct descriptor {
- #define COMMAND_PTR(regs)	((regs) + 12)
- #define CONTEXT_MATCH(regs)	((regs) + 16)
- 
--struct ar_buffer {
--	struct descriptor descriptor;
--	struct ar_buffer *next;
--	__le32 data[0];
--};
-+/*
-+ * Some controllers (e.g. TI XIO2200A) sometimes drop some posted write
-+ * packets unless the overall buffer size is larger than 16 KB.
-+ * Also, we need at least two pages for proper list management.
-+ */
-+#define AR_BUFFERS		(DIV_ROUND_UP(16*1024, PAGE_SIZE) + 1)
-+
-+#define MAX_ASYNC_PAYLOAD	4096
-+#define MAX_AR_PACKET_SIZE	(16 + MAX_ASYNC_PAYLOAD + 4)
-+#define AR_WRAPAROUND_PAGES	DIV_ROUND_UP(MAX_AR_PACKET_SIZE, PAGE_SIZE)
- 
- struct ar_context {
- 	struct fw_ohci *ohci;
--	struct ar_buffer *current_buffer;
--	struct ar_buffer *last_buffer;
-+	struct page *pages[AR_BUFFERS];
-+	void *buffer;
-+	struct descriptor *descriptors;
-+	dma_addr_t descriptors_bus;
- 	void *pointer;
-+	unsigned int last_buffer_index;
- 	u32 regs;
- 	struct tasklet_struct tasklet;
- };
-@@ -577,59 +585,137 @@ static int ohci_update_phy_reg(struct fw
- 	return ret;
- }
- 
--static void ar_context_link_page(struct ar_context *ctx,
--				 struct ar_buffer *ab, dma_addr_t ab_bus)
-+static inline dma_addr_t ar_buffer_bus(struct ar_context *ctx, unsigned int i)
- {
--	size_t offset;
-+	return page_private(ctx->pages[i]);
-+}
- 
--	ab->next = NULL;
--	memset(&ab->descriptor, 0, sizeof(ab->descriptor));
--	ab->descriptor.control        = cpu_to_le16(DESCRIPTOR_INPUT_MORE |
--						    DESCRIPTOR_STATUS |
--						    DESCRIPTOR_BRANCH_ALWAYS);
--	offset = offsetof(struct ar_buffer, data);
--	ab->descriptor.req_count      = cpu_to_le16(PAGE_SIZE - offset);
--	ab->descriptor.data_address   = cpu_to_le32(ab_bus + offset);
--	ab->descriptor.res_count      = cpu_to_le16(PAGE_SIZE - offset);
--	ab->descriptor.branch_address = 0;
-+static void ar_context_link_page(struct ar_context *ctx, unsigned int index)
-+{
-+	struct descriptor *d;
-+
-+	d = &ctx->descriptors[index];
-+	d->branch_address  &= cpu_to_le32(~0xf);
-+	d->res_count       =  cpu_to_le16(PAGE_SIZE);
-+	d->transfer_status =  0;
- 
- 	wmb(); /* finish init of new descriptors before branch_address update */
--	ctx->last_buffer->descriptor.branch_address = cpu_to_le32(ab_bus | 1);
--	ctx->last_buffer->next = ab;
--	ctx->last_buffer = ab;
-+	d = &ctx->descriptors[ctx->last_buffer_index];
-+	d->branch_address  |= cpu_to_le32(1);
-+
-+	ctx->last_buffer_index = index;
- 
- 	reg_write(ctx->ohci, CONTROL_SET(ctx->regs), CONTEXT_WAKE);
- 	flush_writes(ctx->ohci);
- }
- 
--static int ar_context_add_page(struct ar_context *ctx)
-+static void ar_context_release(struct ar_context *ctx)
- {
--	struct device *dev = ctx->ohci->card.device;
--	struct ar_buffer *ab;
--	dma_addr_t uninitialized_var(ab_bus);
-+	unsigned int i;
- 
--	ab = dma_alloc_coherent(dev, PAGE_SIZE, &ab_bus, GFP_ATOMIC);
--	if (ab == NULL)
--		return -ENOMEM;
-+	if (ctx->descriptors)
-+		dma_free_coherent(ctx->ohci->card.device,
-+				  AR_BUFFERS * sizeof(struct descriptor),
-+				  ctx->descriptors, ctx->descriptors_bus);
-+
-+	if (ctx->buffer)
-+		vm_unmap_ram(ctx->buffer, AR_BUFFERS + AR_WRAPAROUND_PAGES);
-+
-+	for (i = 0; i < AR_BUFFERS; i++)
-+		if (ctx->pages[i]) {
-+			dma_unmap_page(ctx->ohci->card.device,
-+				       ar_buffer_bus(ctx, i),
-+				       PAGE_SIZE, DMA_FROM_DEVICE);
-+			__free_page(ctx->pages[i]);
-+		}
-+}
- 
--	ar_context_link_page(ctx, ab, ab_bus);
-+static inline unsigned int ar_next_buffer_index(unsigned int index)
-+{
-+	return index < AR_BUFFERS - 1 ? index + 1 : 0;
-+}
- 
--	return 0;
-+static inline unsigned int ar_prev_buffer_index(unsigned int index)
-+{
-+	return index > 0 ? index - 1 : AR_BUFFERS - 1;
- }
- 
--static void ar_context_release(struct ar_context *ctx)
-+static inline unsigned int ar_first_buffer_index(struct ar_context *ctx)
- {
--	struct ar_buffer *ab, *ab_next;
--	size_t offset;
--	dma_addr_t ab_bus;
--
--	for (ab = ctx->current_buffer; ab; ab = ab_next) {
--		ab_next = ab->next;
--		offset = offsetof(struct ar_buffer, data);
--		ab_bus = le32_to_cpu(ab->descriptor.data_address) - offset;
--		dma_free_coherent(ctx->ohci->card.device, PAGE_SIZE,
--				  ab, ab_bus);
-+	return ar_next_buffer_index(ctx->last_buffer_index);
-+}
-+
-+/*
-+ * We search for the buffer that contains the last AR packet DMA data written
-+ * by the controller.
-+ */
-+static unsigned int ar_search_last_active_buffer(struct ar_context *ctx,
-+						 unsigned int *buffer_offset)
-+{
-+	unsigned int i, next_i, last = ctx->last_buffer_index;
-+	__le16 res_count, next_res_count;
-+
-+	i = ar_first_buffer_index(ctx);
-+	res_count = ACCESS_ONCE(ctx->descriptors[i].res_count);
-+
-+	/* A buffer that is not yet completely filled must be the last one. */
-+	while (i != last && res_count == 0) {
-+
-+		/* Peek at the next descriptor. */
-+		next_i = ar_next_buffer_index(i);
-+		rmb(); /* read descriptors in order */
-+		next_res_count = ACCESS_ONCE(
-+				ctx->descriptors[next_i].res_count);
-+		/*
-+		 * If the next descriptor is still empty, we must stop at this
-+		 * descriptor.
-+		 */
-+		if (next_res_count == cpu_to_le16(PAGE_SIZE)) {
-+			/*
-+			 * The exception is when the DMA data for one packet is
-+			 * split over three buffers; in this case, the middle
-+			 * buffer's descriptor might be never updated by the
-+			 * controller and look still empty, and we have to peek
-+			 * at the third one.
-+			 */
-+			if (MAX_AR_PACKET_SIZE > PAGE_SIZE && i != last) {
-+				next_i = ar_next_buffer_index(next_i);
-+				rmb();
-+				next_res_count = ACCESS_ONCE(
-+					ctx->descriptors[next_i].res_count);
-+				if (next_res_count != cpu_to_le16(PAGE_SIZE))
-+					goto next_buffer_is_active;
-+			}
-+
-+			break;
-+		}
-+
-+next_buffer_is_active:
-+		i = next_i;
-+		res_count = next_res_count;
- 	}
-+
-+	*buffer_offset = PAGE_SIZE - le16_to_cpu(res_count);
-+	return i;
-+}
-+
-+static void ar_sync_buffers_for_cpu(struct ar_context *ctx,
-+				    unsigned int end_buffer_index,
-+				    unsigned int end_buffer_offset)
-+{
-+	unsigned int i;
-+
-+	i = ar_first_buffer_index(ctx);
-+	while (i != end_buffer_index) {
-+		dma_sync_single_for_cpu(ctx->ohci->card.device,
-+					ar_buffer_bus(ctx, i),
-+					PAGE_SIZE, DMA_FROM_DEVICE);
-+		i = ar_next_buffer_index(i);
-+	}
-+	if (end_buffer_offset > 0)
-+		dma_sync_single_for_cpu(ctx->ohci->card.device,
-+					ar_buffer_bus(ctx, i),
-+					end_buffer_offset, DMA_FROM_DEVICE);
- }
- 
- #if defined(CONFIG_PPC_PMAC) && defined(CONFIG_PPC32)
-@@ -734,121 +820,133 @@ static __le32 *handle_ar_packet(struct a
- 	return buffer + length + 1;
- }
- 
-+static void *handle_ar_packets(struct ar_context *ctx, void *p, void *end)
-+{
-+	while (p < end)
-+		p = handle_ar_packet(ctx, p);
-+
-+	return p;
-+}
-+
-+static void ar_recycle_buffers(struct ar_context *ctx, unsigned int end_buffer)
-+{
-+	unsigned int i;
-+
-+	i = ar_first_buffer_index(ctx);
-+	while (i != end_buffer) {
-+		dma_sync_single_for_device(ctx->ohci->card.device,
-+					   ar_buffer_bus(ctx, i),
-+					   PAGE_SIZE, DMA_FROM_DEVICE);
-+		ar_context_link_page(ctx, i);
-+		i = ar_next_buffer_index(i);
-+	}
-+}
-+
- static void ar_context_tasklet(unsigned long data)
- {
- 	struct ar_context *ctx = (struct ar_context *)data;
--	struct ar_buffer *ab;
--	struct descriptor *d;
--	void *buffer, *end;
--	__le16 res_count;
-+	unsigned int end_buffer_index, end_buffer_offset;
-+	void *p, *end;
- 
--	ab = ctx->current_buffer;
--	d = &ab->descriptor;
-+	end_buffer_index = ar_search_last_active_buffer(ctx,
-+							&end_buffer_offset);
- 
--	res_count = ACCESS_ONCE(d->res_count);
--	if (res_count == 0) {
--		size_t size, size2, rest, pktsize, size3, offset;
--		dma_addr_t start_bus;
--		void *start;
-+	ar_sync_buffers_for_cpu(ctx, end_buffer_index, end_buffer_offset);
- 
-+	rmb(); /* XXX read res_count before the DMA data */
-+	p = ctx->pointer;
-+	end = ctx->buffer + end_buffer_index * PAGE_SIZE + end_buffer_offset;
-+
-+	if (end_buffer_index < ar_first_buffer_index(ctx)) {
- 		/*
--		 * This descriptor is finished and we may have a
--		 * packet split across this and the next buffer. We
--		 * reuse the page for reassembling the split packet.
-+		 * The filled part of the overall buffer wraps around; handle
-+		 * all packets up to the buffer end here.  If the last packet
-+		 * wraps around, its tail will be visible after the buffer end
-+		 * because the buffer start pages are mapped there again.
- 		 */
-+		void *buffer_end = ctx->buffer + AR_BUFFERS * PAGE_SIZE;
-+		p = handle_ar_packets(ctx, p, buffer_end);
-+		/* adjust p to point back into the actual buffer */
-+		p -= AR_BUFFERS * PAGE_SIZE;
-+	}
- 
--		offset = offsetof(struct ar_buffer, data);
--		start = ab;
--		start_bus = le32_to_cpu(ab->descriptor.data_address) - offset;
--		buffer = ab->data;
--
--		ab = ab->next;
--		d = &ab->descriptor;
--		size = start + PAGE_SIZE - ctx->pointer;
--		/* valid buffer data in the next page */
--		rest = le16_to_cpu(d->req_count) - le16_to_cpu(d->res_count);
--		/* what actually fits in this page */
--		size2 = min(rest, (size_t)PAGE_SIZE - offset - size);
--		memmove(buffer, ctx->pointer, size);
--		memcpy(buffer + size, ab->data, size2);
--
--		while (size > 0) {
--			void *next = handle_ar_packet(ctx, buffer);
--			pktsize = next - buffer;
--			if (pktsize >= size) {
--				/*
--				 * We have handled all the data that was
--				 * originally in this page, so we can now
--				 * continue in the next page.
--				 */
--				buffer = next;
--				break;
--			}
--			/* move the next packet to the start of the buffer */
--			memmove(buffer, next, size + size2 - pktsize);
--			size -= pktsize;
--			/* fill up this page again */
--			size3 = min(rest - size2,
--				    (size_t)PAGE_SIZE - offset - size - size2);
--			memcpy(buffer + size + size2,
--			       (void *) ab->data + size2, size3);
--			size2 += size3;
--		}
--
--		if (rest > 0) {
--			/* handle the packets that are fully in the next page */
--			buffer = (void *) ab->data +
--					(buffer - (start + offset + size));
--			end = (void *) ab->data + rest;
--
--			while (buffer < end)
--				buffer = handle_ar_packet(ctx, buffer);
--
--			ctx->current_buffer = ab;
--			ctx->pointer = end;
-+	BUG_ON(p > end);
-+	p = handle_ar_packets(ctx, p, end);
- 
--			ar_context_link_page(ctx, start, start_bus);
--		} else {
--			ctx->pointer = start + PAGE_SIZE;
--		}
--	} else {
--		buffer = ctx->pointer;
--		ctx->pointer = end =
--			(void *) ab + PAGE_SIZE - le16_to_cpu(res_count);
-+	ctx->pointer = p;
- 
--		while (buffer < end)
--			buffer = handle_ar_packet(ctx, buffer);
--	}
-+	ar_recycle_buffers(ctx, end_buffer_index);
- }
- 
- static int ar_context_init(struct ar_context *ctx,
- 			   struct fw_ohci *ohci, u32 regs)
- {
--	struct ar_buffer ab;
-+	unsigned int i;
-+	dma_addr_t dma_addr;
-+	struct page *pages[AR_BUFFERS + AR_WRAPAROUND_PAGES];
-+	struct descriptor *d;
- 
- 	ctx->regs        = regs;
- 	ctx->ohci        = ohci;
--	ctx->last_buffer = &ab;
- 	tasklet_init(&ctx->tasklet, ar_context_tasklet, (unsigned long)ctx);
- 
--	ar_context_add_page(ctx);
--	ar_context_add_page(ctx);
--	ctx->current_buffer = ab.next;
--	ctx->pointer = ctx->current_buffer->data;
-+	for (i = 0; i < AR_BUFFERS; i++) {
-+		ctx->pages[i] = alloc_page(GFP_KERNEL | GFP_DMA32);
-+		if (!ctx->pages[i])
-+			goto out_of_memory;
-+		dma_addr = dma_map_page(ohci->card.device, ctx->pages[i],
-+					0, PAGE_SIZE, DMA_FROM_DEVICE);
-+		if (dma_mapping_error(ohci->card.device, dma_addr)) {
-+			__free_page(ctx->pages[i]);
-+			ctx->pages[i] = NULL;
-+			goto out_of_memory;
-+		}
-+		set_page_private(ctx->pages[i], dma_addr);
-+	}
-+
-+	for (i = 0; i < AR_BUFFERS; i++)
-+		pages[i]              = ctx->pages[i];
-+	for (i = 0; i < AR_WRAPAROUND_PAGES; i++)
-+		pages[AR_BUFFERS + i] = ctx->pages[i];
-+	ctx->buffer = vm_map_ram(pages, AR_BUFFERS + AR_WRAPAROUND_PAGES,
-+				 -1, PAGE_KERNEL_RO);
-+	if (!ctx->buffer)
-+		goto out_of_memory;
-+
-+	ctx->descriptors =
-+		dma_alloc_coherent(ohci->card.device,
-+				   AR_BUFFERS * sizeof(struct descriptor),
-+				   &ctx->descriptors_bus,
-+				   GFP_KERNEL);
-+	if (!ctx->descriptors)
-+		goto out_of_memory;
-+
-+	for (i = 0; i < AR_BUFFERS; i++) {
-+		d = &ctx->descriptors[i];
-+		d->req_count      = cpu_to_le16(PAGE_SIZE);
-+		d->control        = cpu_to_le16(DESCRIPTOR_INPUT_MORE |
-+						DESCRIPTOR_STATUS |
-+						DESCRIPTOR_BRANCH_ALWAYS);
-+		d->data_address   = cpu_to_le32(ar_buffer_bus(ctx, i));
-+		d->branch_address = cpu_to_le32(ctx->descriptors_bus +
-+			ar_next_buffer_index(i) * sizeof(struct descriptor));
-+
-+		ar_context_link_page(ctx, i);
-+	}
-+
-+	ctx->pointer = ctx->buffer;
- 
- 	return 0;
-+
-+out_of_memory:
-+	ar_context_release(ctx);
-+
-+	return -ENOMEM;
- }
- 
- static void ar_context_run(struct ar_context *ctx)
- {
--	struct ar_buffer *ab = ctx->current_buffer;
--	dma_addr_t ab_bus;
--	size_t offset;
--
--	offset = offsetof(struct ar_buffer, data);
--	ab_bus = le32_to_cpu(ab->descriptor.data_address) - offset;
--
--	reg_write(ctx->ohci, COMMAND_PTR(ctx->regs), ab_bus | 1);
-+	reg_write(ctx->ohci, COMMAND_PTR(ctx->regs), ctx->descriptors_bus | 1);
- 	reg_write(ctx->ohci, CONTROL_SET(ctx->regs), CONTEXT_RUN);
- 	flush_writes(ctx->ohci);
- }
-@@ -2936,11 +3034,15 @@ static int __devinit pci_probe(struct pc
- 	if (param_quirks)
- 		ohci->quirks = param_quirks;
- 
--	ar_context_init(&ohci->ar_request_ctx, ohci,
--			OHCI1394_AsReqRcvContextControlSet);
--
--	ar_context_init(&ohci->ar_response_ctx, ohci,
--			OHCI1394_AsRspRcvContextControlSet);
-+	err = ar_context_init(&ohci->ar_request_ctx, ohci,
-+			      OHCI1394_AsReqRcvContextControlSet);
-+	if (err < 0)
-+		goto fail_iounmap;
-+
-+	err = ar_context_init(&ohci->ar_response_ctx, ohci,
-+			      OHCI1394_AsRspRcvContextControlSet);
-+	if (err < 0)
-+		goto fail_arreq_ctx;
- 
- 	context_init(&ohci->at_request_ctx, ohci,
- 		     OHCI1394_AsReqTrContextControlSet, handle_at_packet);
-@@ -3005,7 +3107,9 @@ static int __devinit pci_probe(struct pc
- 	context_release(&ohci->at_response_ctx);
- 	context_release(&ohci->at_request_ctx);
- 	ar_context_release(&ohci->ar_response_ctx);
-+ fail_arreq_ctx:
- 	ar_context_release(&ohci->ar_request_ctx);
-+ fail_iounmap:
- 	pci_iounmap(dev, ohci->registers);
-  fail_iomem:
- 	pci_release_region(dev, 0);
+
+And just prior to crash I plenty of
+firewire_core: Unsolicited response (source ffc0, tlabel a)'
+
+Best regards,
+	Maxim Levitsky
+
+
+PS: The kernel log:
+
+
+...
+<3>[28510.832612] firewire_net: fwnet_write_complete: failed: 12
+<3>[28510.875361] firewire_net: fwnet_write_complete: failed: 12
+<3>[28510.875933] firewire_net: fwnet_write_complete: failed: 12
+<3>[28510.876380] firewire_net: fwnet_write_complete: failed: 12
+<3>[28510.967490] firewire_net: fwnet_write_complete: failed: 12
+<3>[28510.967871] firewire_net: fwnet_write_complete: failed: 12
+<3>[28510.982814] firewire_net: fwnet_write_complete: failed: 12
+<3>[28510.983176] firewire_net: fwnet_write_complete: failed: 12
+<3>[28510.983662] firewire_net: fwnet_write_complete: failed: 12
+<3>[28510.984084] firewire_net: fwnet_write_complete: failed: 12
+<3>[28510.986613] firewire_net: fwnet_write_complete: failed: 12
+<3>[28510.987009] firewire_net: fwnet_write_complete: failed: 12
+<3>[28511.078312] firewire_net: fwnet_write_complete: failed: 12
+<3>[28511.078660] firewire_net: fwnet_write_complete: failed: 12
+<3>[28511.078990] firewire_net: fwnet_write_complete: failed: 12
+<3>[28511.084802] firewire_net: fwnet_write_complete: failed: 12
+<3>[28511.085231] firewire_net: fwnet_write_complete: failed: 12
+<3>[28511.085642] firewire_net: fwnet_write_complete: failed: 12
+<3>[28511.085789] firewire_net: fwnet_write_complete: failed: 12
+<3>[28511.110202] firewire_net: fwnet_write_complete: failed: 12
+<3>[28511.110558] firewire_net: fwnet_write_complete: failed: 12
+<3>[28511.138862] firewire_net: fwnet_write_complete: failed: 12
+<3>[28511.139496] firewire_net: fwnet_write_complete: failed: 12
+<3>[28511.198769] firewire_net: fwnet_write_complete: failed: 12
+<3>[28511.386293] firewire_net: fwnet_write_complete: failed: 12
+<3>[28511.386686] firewire_net: fwnet_write_complete: failed: 12
+<3>[28511.697335] firewire_net: fwnet_write_complete: failed: 12
+<3>[28511.979889] firewire_net: fwnet_write_complete: failed: 12
+<3>[28511.980277] firewire_net: fwnet_write_complete: failed: 12
+<3>[28512.479965] firewire_net: fwnet_write_complete: failed: 12
+<3>[28512.480403] firewire_net: fwnet_write_complete: failed: 12
+<3>[28512.581003] firewire_net: fwnet_write_complete: failed: 12
+<3>[28512.581393] firewire_net: fwnet_write_complete: failed: 12
+<3>[28512.879689] firewire_net: fwnet_write_complete: failed: 12
+<3>[28512.980098] firewire_net: fwnet_write_complete: failed: 12
+<3>[28512.980488] firewire_net: fwnet_write_complete: failed: 12
+<3>[28513.079846] firewire_net: fwnet_write_complete: failed: 12
+<3>[28513.080277] firewire_net: fwnet_write_complete: failed: 12
+<3>[28513.498891] firewire_net: fwnet_write_complete: failed: 12
+<3>[28513.499329] firewire_net: fwnet_write_complete: failed: 12
+<3>[28513.579790] firewire_net: fwnet_write_complete: failed: 12
+<3>[28513.580224] firewire_net: fwnet_write_complete: failed: 12
+<3>[28513.694647] firewire_net: fwnet_write_complete: failed: 12
+<3>[28513.695052] firewire_net: fwnet_write_complete: failed: 12
+<3>[28513.879979] firewire_net: fwnet_write_complete: failed: 12
+<3>[28513.880439] firewire_net: fwnet_write_complete: failed: 12
+<3>[28514.699955] firewire_net: fwnet_write_complete: failed: 12
+<3>[28514.700405] firewire_net: fwnet_write_complete: failed: 12
+<3>[28514.979404] firewire_net: fwnet_write_complete: failed: 12
+<3>[28515.695044] firewire_net: fwnet_write_complete: failed: 12
+<3>[28515.695441] firewire_net: fwnet_write_complete: failed: 12
+<3>[28515.695788] firewire_net: fwnet_write_complete: failed: 12
+<3>[28515.980021] firewire_net: fwnet_write_complete: failed: 12
+<3>[28515.980467] firewire_net: fwnet_write_complete: failed: 12
+<3>[28516.701001] firewire_net: fwnet_write_complete: failed: 12
+<3>[28516.701459] firewire_net: fwnet_write_complete: failed: 12
+<3>[28516.879525] firewire_net: fwnet_write_complete: failed: 12
+<3>[28516.879916] firewire_net: fwnet_write_complete: failed: 12
+<3>[28517.498232] firewire_net: fwnet_write_complete: failed: 12
+<3>[28517.694363] firewire_net: fwnet_write_complete: failed: 12
+<3>[28517.694766] firewire_net: fwnet_write_complete: failed: 12
+<3>[28518.080130] firewire_net: fwnet_write_complete: failed: 12
+<3>[28518.080585] firewire_net: fwnet_write_complete: failed: 12
+<3>[28518.479324] firewire_net: fwnet_write_complete: failed: 12
+<5>[28518.821114] firewire_core: Unsolicited response (source ffc0, tlabel a)
+<5>[28518.821816] firewire_core: Unsolicited response (source ffc0, tlabel b)
+<5>[28518.822517] firewire_core: Unsolicited response (source ffc0, tlabel c)
+<5>[28518.823162] firewire_core: Unsolicited response (source ffc0, tlabel d)
+<5>[28518.823639] firewire_core: Unsolicited response (source ffc0, tlabel e)
+<5>[28518.824119] firewire_core: Unsolicited response (source ffc0, tlabel f)
+<5>[28518.824596] firewire_core: Unsolicited response (source ffc0, tlabel 10)
+<5>[28518.825087] firewire_core: Unsolicited response (source ffc0, tlabel 11)
+<5>[28518.825589] firewire_core: Unsolicited response (source ffc0, tlabel 12)
+<5>[28518.826206] firewire_core: Unsolicited response (source ffc0, tlabel 13)
+<5>[28518.826708] firewire_core: Unsolicited response (source ffc0, tlabel 14)
+<5>[28518.827214] firewire_core: Unsolicited response (source ffc0, tlabel 15)
+<5>[28518.827708] firewire_core: Unsolicited response (source ffc0, tlabel 16)
+<5>[28518.828195] firewire_core: Unsolicited response (source ffc0, tlabel 17)
+<5>[28518.828681] firewire_core: Unsolicited response (source ffc0, tlabel 18)
+<5>[28518.829174] firewire_core: Unsolicited response (source ffc0, tlabel 19)
+<5>[28518.829658] firewire_core: Unsolicited response (source ffc0, tlabel 1a)
+<5>[28518.830162] firewire_core: Unsolicited response (source ffc0, tlabel 1b)
+<5>[28518.830651] firewire_core: Unsolicited response (source ffc0, tlabel 1c)
+<5>[28518.831276] firewire_core: Unsolicited response (source ffc0, tlabel 1d)
+<5>[28518.832045] firewire_core: Unsolicited response (source ffc0, tlabel 1e)
+<5>[28518.832743] firewire_core: Unsolicited response (source ffc0, tlabel 1f)
+<5>[28518.833259] firewire_core: Unsolicited response (source ffc0, tlabel 20)
+<5>[28518.833686] firewire_core: Unsolicited response (source ffc0, tlabel 21)
+<5>[28518.834352] firewire_core: Unsolicited response (source ffc0, tlabel 22)
+<5>[28518.834796] firewire_core: Unsolicited response (source ffc0, tlabel 23)
+<5>[28518.835243] firewire_core: Unsolicited response (source ffc0, tlabel 24)
+<5>[28518.835673] firewire_core: Unsolicited response (source ffc0, tlabel 25)
+<5>[28518.836105] firewire_core: Unsolicited response (source ffc0, tlabel 26)
+<5>[28518.836541] firewire_core: Unsolicited response (source ffc0, tlabel 27)
+<5>[28518.836965] firewire_core: Unsolicited response (source ffc0, tlabel 28)
+<5>[28518.837393] firewire_core: Unsolicited response (source ffc0, tlabel 29)
+<5>[28518.837833] firewire_core: Unsolicited response (source ffc0, tlabel 2a)
+<5>[28518.838270] firewire_core: Unsolicited response (source ffc0, tlabel 2b)
+<5>[28518.838699] firewire_core: Unsolicited response (source ffc0, tlabel 2c)
+<5>[28518.839136] firewire_core: Unsolicited response (source ffc0, tlabel 2d)
+<5>[28518.839563] firewire_core: Unsolicited response (source ffc0, tlabel 2e)
+<5>[28518.839988] firewire_core: Unsolicited response (source ffc0, tlabel 2f)
+<5>[28518.840418] firewire_core: Unsolicited response (source ffc0, tlabel 30)
+<5>[28518.840941] firewire_core: Unsolicited response (source ffc0, tlabel 31)
+<5>[28518.841458] firewire_core: Unsolicited response (source ffc0, tlabel 32)
+<5>[28518.841979] firewire_core: Unsolicited response (source ffc0, tlabel 33)
+<5>[28518.842499] firewire_core: Unsolicited response (source ffc0, tlabel 34)
+<5>[28518.843046] firewire_core: Unsolicited response (source ffc0, tlabel 35)
+<5>[28518.843570] firewire_core: Unsolicited response (source ffc0, tlabel 36)
+<5>[28518.844332] firewire_core: Unsolicited response (source ffc0, tlabel 37)
+<5>[28518.844885] firewire_core: Unsolicited response (source ffc0, tlabel 38)
+<5>[28518.845391] firewire_core: Unsolicited response (source ffc0, tlabel 39)
+<5>[28518.845931] firewire_core: Unsolicited response (source ffc0, tlabel 3a)
+<5>[28518.846515] firewire_core: Unsolicited response (source ffc0, tlabel 3b)
+<5>[28518.847023] firewire_core: Unsolicited response (source ffc0, tlabel 3c)
+<5>[28518.847537] firewire_core: Unsolicited response (source ffc0, tlabel 3d)
+<5>[28518.848078] firewire_core: Unsolicited response (source ffc0, tlabel 3e)
+<5>[28518.848614] firewire_core: Unsolicited response (source ffc0, tlabel 3f)
+<5>[28518.849135] firewire_core: Unsolicited response (source ffc0, tlabel 0)
+<5>[28518.849647] firewire_core: Unsolicited response (source ffc0, tlabel 1)
+<5>[28518.850181] firewire_core: Unsolicited response (source ffc0, tlabel 2)
+<5>[28518.850761] firewire_core: Unsolicited response (source ffc0, tlabel 3)
+<5>[28518.851310] firewire_core: Unsolicited response (source ffc0, tlabel 4)
+<5>[28518.851831] firewire_core: Unsolicited response (source ffc0, tlabel 5)
+<5>[28518.852396] firewire_core: Unsolicited response (source ffc0, tlabel 6)
+<5>[28518.852918] firewire_core: Unsolicited response (source ffc0, tlabel 7)
+<5>[28518.853445] firewire_core: Unsolicited response (source ffc0, tlabel 8)
+<5>[28518.854022] firewire_core: Unsolicited response (source ffc0, tlabel 9)
+<5>[28518.854587] firewire_core: Unsolicited response (source ffc0, tlabel a)
+<5>[28518.855162] firewire_core: Unsolicited response (source ffc0, tlabel b)
+<5>[28518.855711] firewire_core: Unsolicited response (source ffc0, tlabel c)
+<5>[28518.856316] firewire_core: Unsolicited response (source ffc0, tlabel d)
+<5>[28518.856808] firewire_core: Unsolicited response (source ffc0, tlabel e)
+<5>[28518.857288] firewire_core: Unsolicited response (source ffc0, tlabel f)
+<5>[28518.857761] firewire_core: Unsolicited response (source ffc0, tlabel 10)
+<5>[28518.858245] firewire_core: Unsolicited response (source ffc0, tlabel 11)
+<5>[28518.858746] firewire_core: Unsolicited response (source ffc0, tlabel 12)
+<5>[28518.859239] firewire_core: Unsolicited response (source ffc0, tlabel 13)
+<5>[28518.859719] firewire_core: Unsolicited response (source ffc0, tlabel 14)
+<5>[28518.860253] firewire_core: Unsolicited response (source ffc0, tlabel 15)
+<5>[28518.860732] firewire_core: Unsolicited response (source ffc0, tlabel 16)
+<5>[28518.861238] firewire_core: Unsolicited response (source ffc0, tlabel 17)
+<5>[28518.861716] firewire_core: Unsolicited response (source ffc0, tlabel 18)
+<5>[28518.862252] firewire_core: Unsolicited response (source ffc0, tlabel 19)
+<5>[28518.862747] firewire_core: Unsolicited response (source ffc0, tlabel 1a)
+<5>[28518.863262] firewire_core: Unsolicited response (source ffc0, tlabel 1b)
+<5>[28518.863768] firewire_core: Unsolicited response (source ffc0, tlabel 1c)
+<5>[28518.864267] firewire_core: Unsolicited response (source ffc0, tlabel 1d)
+<5>[28518.865266] firewire_core: Unsolicited response (source ffc0, tlabel 1e)
+<5>[28518.866502] firewire_core: Unsolicited response (source ffc0, tlabel 1f)
+<5>[28518.867081] firewire_core: Unsolicited response (source ffc0, tlabel 20)
+<5>[28518.867592] firewire_core: Unsolicited response (source ffc0, tlabel 21)
+<5>[28518.868084] firewire_core: Unsolicited response (source ffc0, tlabel 22)
+<5>[28518.868613] firewire_core: Unsolicited response (source ffc0, tlabel 23)
+<5>[28518.869133] firewire_core: Unsolicited response (source ffc0, tlabel 24)
+<5>[28518.869659] firewire_core: Unsolicited response (source ffc0, tlabel 25)
+<5>[28518.870169] firewire_core: Unsolicited response (source ffc0, tlabel 26)
+<5>[28518.870751] firewire_core: Unsolicited response (source ffc0, tlabel 27)
+<5>[28518.871285] firewire_core: Unsolicited response (source ffc0, tlabel 28)
+<5>[28518.871701] firewire_core: Unsolicited response (source ffc0, tlabel 29)
+<5>[28518.872124] firewire_core: Unsolicited response (source ffc0, tlabel 2a)
+<5>[28518.872550] firewire_core: Unsolicited response (source ffc0, tlabel 2b)
+<5>[28518.872978] firewire_core: Unsolicited response (source ffc0, tlabel 2c)
+<5>[28518.873417] firewire_core: Unsolicited response (source ffc0, tlabel 2d)
+<5>[28518.873945] firewire_core: Unsolicited response (source ffc0, tlabel 2e)
+<5>[28518.874378] firewire_core: Unsolicited response (source ffc0, tlabel 2f)
+<5>[28518.874790] firewire_core: Unsolicited response (source ffc0, tlabel 30)
+<5>[28518.875236] firewire_core: Unsolicited response (source ffc0, tlabel 31)
+<5>[28518.875660] firewire_core: Unsolicited response (source ffc0, tlabel 32)
+<5>[28518.876075] firewire_core: Unsolicited response (source ffc0, tlabel 33)
+<5>[28518.876487] firewire_core: Unsolicited response (source ffc0, tlabel 34)
+<5>[28518.876916] firewire_core: Unsolicited response (source ffc0, tlabel 35)
+<5>[28518.877362] firewire_core: Unsolicited response (source ffc0, tlabel 36)
+<5>[28518.877776] firewire_core: Unsolicited response (source ffc0, tlabel 37)
+<5>[28518.878209] firewire_core: Unsolicited response (source ffc0, tlabel 38)
+<5>[28518.878662] firewire_core: Unsolicited response (source ffc0, tlabel 39)
+<5>[28518.879095] firewire_core: Unsolicited response (source ffc0, tlabel 3a)
+<5>[28518.879532] firewire_core: Unsolicited response (source ffc0, tlabel 3b)
+<5>[28518.879937] firewire_core: Unsolicited response (source ffc0, tlabel 3c)
+<5>[28518.880384] firewire_core: Unsolicited response (source ffc0, tlabel 3d)
+<5>[28518.880805] firewire_core: Unsolicited response (source ffc0, tlabel 3e)
+<5>[28518.881220] firewire_core: Unsolicited response (source ffc0, tlabel 3f)
+<5>[28518.881656] firewire_core: Unsolicited response (source ffc0, tlabel 0)
+<5>[28518.882139] firewire_core: Unsolicited response (source ffc0, tlabel 1)
+<5>[28518.882686] firewire_core: Unsolicited response (source ffc0, tlabel 2)
+<5>[28518.883173] firewire_core: Unsolicited response (source ffc0, tlabel 3)
+<5>[28518.883704] firewire_core: Unsolicited response (source ffc0, tlabel 4)
+<5>[28518.884139] firewire_core: Unsolicited response (source ffc0, tlabel 5)
+<5>[28518.884561] firewire_core: Unsolicited response (source ffc0, tlabel 6)
+<5>[28518.884976] firewire_core: Unsolicited response (source ffc0, tlabel 7)
+<5>[28518.885446] firewire_core: Unsolicited response (source ffc0, tlabel 8)
+<5>[28518.886025] firewire_core: Unsolicited response (source ffc0, tlabel 9)
+<5>[28518.886542] firewire_core: Unsolicited response (source ffc0, tlabel b)
+<5>[28518.887010] firewire_core: Unsolicited response (source ffc0, tlabel a)
+<5>[28518.887473] firewire_core: Unsolicited response (source ffc0, tlabel c)
+<5>[28518.888070] firewire_core: Unsolicited response (source ffc0, tlabel d)
+<5>[28518.888551] firewire_core: Unsolicited response (source ffc0, tlabel e)
+<5>[28518.888980] firewire_core: Unsolicited response (source ffc0, tlabel f)
+<5>[28518.889428] firewire_core: Unsolicited response (source ffc0, tlabel 10)
+<5>[28518.889833] firewire_core: Unsolicited response (source ffc0, tlabel 11)
+<5>[28518.890248] firewire_core: Unsolicited response (source ffc0, tlabel 12)
+<5>[28518.890657] firewire_core: Unsolicited response (source ffc0, tlabel 13)
+<5>[28518.891059] firewire_core: Unsolicited response (source ffc0, tlabel 14)
+<5>[28518.891456] firewire_core: Unsolicited response (source ffc0, tlabel 15)
+<5>[28518.891852] firewire_core: Unsolicited response (source ffc0, tlabel 16)
+<5>[28518.892247] firewire_core: Unsolicited response (source ffc0, tlabel 17)
+<5>[28518.892639] firewire_core: Unsolicited response (source ffc0, tlabel 18)
+<5>[28518.893028] firewire_core: Unsolicited response (source ffc0, tlabel 19)
+<5>[28518.893549] firewire_core: Unsolicited response (source ffc0, tlabel 1a)
+<5>[28518.894035] firewire_core: Unsolicited response (source ffc0, tlabel 1b)
+<5>[28518.894547] firewire_core: Unsolicited response (source ffc0, tlabel 1c)
+<5>[28518.895022] firewire_core: Unsolicited response (source ffc0, tlabel 1d)
+<5>[28518.895453] firewire_core: Unsolicited response (source ffc0, tlabel 1e)
+<5>[28518.895854] firewire_core: Unsolicited response (source ffc0, tlabel 1f)
+<5>[28518.896303] firewire_core: Unsolicited response (source ffc0, tlabel 20)
+<5>[28518.896739] firewire_core: Unsolicited response (source ffc0, tlabel 21)
+<5>[28518.897153] firewire_core: Unsolicited response (source ffc0, tlabel 22)
+<5>[28518.897568] firewire_core: Unsolicited response (source ffc0, tlabel 23)
+<5>[28518.897981] firewire_core: Unsolicited response (source ffc0, tlabel 24)
+<5>[28518.898381] firewire_core: Unsolicited response (source ffc0, tlabel 25)
+<5>[28518.898796] firewire_core: Unsolicited response (source ffc0, tlabel 26)
+<5>[28518.899218] firewire_core: Unsolicited response (source ffc0, tlabel 27)
+<5>[28518.899620] firewire_core: Unsolicited response (source ffc0, tlabel 28)
+<5>[28518.900082] firewire_core: Unsolicited response (source ffc0, tlabel 29)
+<5>[28518.900562] firewire_core: Unsolicited response (source ffc0, tlabel 2a)
+<5>[28518.900966] firewire_core: Unsolicited response (source ffc0, tlabel 2b)
+<5>[28518.901374] firewire_core: Unsolicited response (source ffc0, tlabel 2c)
+<5>[28518.901771] firewire_core: Unsolicited response (source ffc0, tlabel 2d)
+<5>[28518.902173] firewire_core: Unsolicited response (source ffc0, tlabel 2e)
+<5>[28518.902569] firewire_core: Unsolicited response (source ffc0, tlabel 2f)
+<5>[28518.902963] firewire_core: Unsolicited response (source ffc0, tlabel 30)
+<5>[28518.903413] firewire_core: Unsolicited response (source ffc0, tlabel 31)
+<5>[28518.903862] firewire_core: Unsolicited response (source ffc0, tlabel 32)
+<5>[28518.904439] firewire_core: Unsolicited response (source ffc0, tlabel 33)
+<5>[28518.904877] firewire_core: Unsolicited response (source ffc0, tlabel 34)
+<5>[28518.905312] firewire_core: Unsolicited response (source ffc0, tlabel 35)
+<5>[28518.905755] firewire_core: Unsolicited response (source ffc0, tlabel 36)
+<5>[28518.906191] firewire_core: Unsolicited response (source ffc0, tlabel 37)
+<5>[28518.906649] firewire_core: Unsolicited response (source ffc0, tlabel 38)
+<5>[28518.907081] firewire_core: Unsolicited response (source ffc0, tlabel 39)
+<5>[28518.907527] firewire_core: Unsolicited response (source ffc0, tlabel 3a)
+<5>[28518.907961] firewire_core: Unsolicited response (source ffc0, tlabel 3b)
+<5>[28518.908393] firewire_core: Unsolicited response (source ffc0, tlabel 3c)
+<5>[28518.908867] firewire_core: Unsolicited response (source ffc0, tlabel 3d)
+<5>[28518.909293] firewire_core: Unsolicited response (source ffc0, tlabel 3e)
+<5>[28518.909673] firewire_core: Unsolicited response (source ffc0, tlabel 3f)
+<5>[28518.910062] firewire_core: Unsolicited response (source ffc0, tlabel 0)
+<5>[28518.910511] firewire_core: Unsolicited response (source ffc0, tlabel 1)
+<5>[28518.910948] firewire_core: Unsolicited response (source ffc0, tlabel 2)
+<5>[28518.911498] firewire_core: Unsolicited response (source ffc0, tlabel 3)
+<5>[28518.912070] firewire_core: Unsolicited response (source ffc0, tlabel 4)
+<5>[28518.912496] firewire_core: Unsolicited response (source ffc0, tlabel 5)
+<5>[28518.912913] firewire_core: Unsolicited response (source ffc0, tlabel 6)
+<5>[28518.913335] firewire_core: Unsolicited response (source ffc0, tlabel 7)
+<5>[28518.913782] firewire_core: Unsolicited response (source ffc0, tlabel 8)
+<5>[28518.914201] firewire_core: Unsolicited response (source ffc0, tlabel 9)
+<5>[28518.914617] firewire_core: Unsolicited response (source ffc0, tlabel a)
+<5>[28518.915041] firewire_core: Unsolicited response (source ffc0, tlabel b)
+<5>[28518.915457] firewire_core: Unsolicited response (source ffc0, tlabel c)
+<5>[28518.915866] firewire_core: Unsolicited response (source ffc0, tlabel d)
+<5>[28518.916292] firewire_core: Unsolicited response (source ffc0, tlabel e)
+<5>[28518.916726] firewire_core: Unsolicited response (source ffc0, tlabel f)
+<5>[28518.917149] firewire_core: Unsolicited response (source ffc0, tlabel 10)
+<5>[28518.917571] firewire_core: Unsolicited response (source ffc0, tlabel 11)
+<5>[28518.917989] firewire_core: Unsolicited response (source ffc0, tlabel 12)
+<5>[28518.918414] firewire_core: Unsolicited response (source ffc0, tlabel 13)
+<5>[28518.918949] firewire_core: Unsolicited response (source ffc0, tlabel 14)
+<5>[28518.919590] firewire_core: Unsolicited response (source ffc0, tlabel 15)
+<5>[28518.920037] firewire_core: Unsolicited response (source ffc0, tlabel 16)
+<5>[28518.920524] firewire_core: Unsolicited response (source ffc0, tlabel 17)
+<5>[28518.920994] firewire_core: Unsolicited response (source ffc0, tlabel 18)
+<5>[28518.921471] firewire_core: Unsolicited response (source ffc0, tlabel 19)
+<5>[28518.921892] firewire_core: Unsolicited response (source ffc0, tlabel 1a)
+<5>[28518.922411] firewire_core: Unsolicited response (source ffc0, tlabel 1b)
+<5>[28518.922846] firewire_core: Unsolicited response (source ffc0, tlabel 1c)
+<5>[28518.923298] firewire_core: Unsolicited response (source ffc0, tlabel 1d)
+<5>[28518.923768] firewire_core: Unsolicited response (source ffc0, tlabel 1e)
+<5>[28518.924240] firewire_core: Unsolicited response (source ffc0, tlabel 1f)
+<5>[28518.924659] firewire_core: Unsolicited response (source ffc0, tlabel 20)
+<5>[28518.925091] firewire_core: Unsolicited response (source ffc0, tlabel 21)
+<5>[28518.925522] firewire_core: Unsolicited response (source ffc0, tlabel 22)
+<5>[28518.925990] firewire_core: Unsolicited response (source ffc0, tlabel 23)
+<5>[28518.926514] firewire_core: Unsolicited response (source ffc0, tlabel 24)
+<5>[28518.927016] firewire_core: Unsolicited response (source ffc0, tlabel 25)
+<5>[28518.927503] firewire_core: Unsolicited response (source ffc0, tlabel 26)
+<5>[28518.927958] firewire_core: Unsolicited response (source ffc0, tlabel 27)
+<5>[28518.928401] firewire_core: Unsolicited response (source ffc0, tlabel 28)
+<5>[28518.929217] firewire_core: Unsolicited response (source ffc0, tlabel 29)
+<5>[28518.929729] firewire_core: Unsolicited response (source ffc0, tlabel 2a)
+<5>[28518.930168] firewire_core: Unsolicited response (source ffc0, tlabel 2b)
+<5>[28518.930638] firewire_core: Unsolicited response (source ffc0, tlabel 2c)
+<5>[28518.931075] firewire_core: Unsolicited response (source ffc0, tlabel 2d)
+<5>[28518.931526] firewire_core: Unsolicited response (source ffc0, tlabel 2e)
+<5>[28518.932068] firewire_core: Unsolicited response (source ffc0, tlabel 2f)
+<5>[28518.932514] firewire_core: Unsolicited response (source ffc0, tlabel 30)
+<5>[28518.932927] firewire_core: Unsolicited response (source ffc0, tlabel 31)
+<5>[28518.933369] firewire_core: Unsolicited response (source ffc0, tlabel 32)
+<5>[28518.933849] firewire_core: Unsolicited response (source ffc0, tlabel 33)
+<5>[28518.934312] firewire_core: Unsolicited response (source ffc0, tlabel 34)
+<5>[28518.934745] firewire_core: Unsolicited response (source ffc0, tlabel 35)
+<5>[28518.935173] firewire_core: Unsolicited response (source ffc0, tlabel 36)
+<5>[28518.935617] firewire_core: Unsolicited response (source ffc0, tlabel 37)
+<5>[28518.936037] firewire_core: Unsolicited response (source ffc0, tlabel 38)
+<5>[28518.936472] firewire_core: Unsolicited response (source ffc0, tlabel 39)
+<5>[28518.936884] firewire_core: Unsolicited response (source ffc0, tlabel 3a)
+<5>[28518.937382] firewire_core: Unsolicited response (source ffc0, tlabel 3b)
+<5>[28518.937865] firewire_core: Unsolicited response (source ffc0, tlabel 3c)
+<5>[28518.938407] firewire_core: Unsolicited response (source ffc0, tlabel 3d)
+<5>[28518.938820] firewire_core: Unsolicited response (source ffc0, tlabel 3e)
+<5>[28518.939243] firewire_core: Unsolicited response (source ffc0, tlabel 3f)
+<5>[28518.939676] firewire_core: Unsolicited response (source ffc0, tlabel 0)
+<5>[28518.940093] firewire_core: Unsolicited response (source ffc0, tlabel 1)
+<5>[28518.940503] firewire_core: Unsolicited response (source ffc0, tlabel 2)
+<5>[28518.940913] firewire_core: Unsolicited response (source ffc0, tlabel 3)
+<5>[28518.941334] firewire_core: Unsolicited response (source ffc0, tlabel 4)
+<5>[28518.941756] firewire_core: Unsolicited response (source ffc0, tlabel 5)
+<5>[28518.942173] firewire_core: Unsolicited response (source ffc0, tlabel 6)
+<5>[28518.942581] firewire_core: Unsolicited response (source ffc0, tlabel 7)
+<5>[28518.942971] firewire_core: Unsolicited response (source ffc0, tlabel 8)
+<5>[28518.943379] firewire_core: Unsolicited response (source ffc0, tlabel 9)
+<5>[28518.943800] firewire_core: Unsolicited response (source ffc0, tlabel a)
+<5>[28518.944209] firewire_core: Unsolicited response (source ffc0, tlabel b)
+<5>[28518.944620] firewire_core: Unsolicited response (source ffc0, tlabel c)
+<5>[28518.945037] firewire_core: Unsolicited response (source ffc0, tlabel d)
+<5>[28518.945448] firewire_core: Unsolicited response (source ffc0, tlabel e)
+<5>[28518.945849] firewire_core: Unsolicited response (source ffc0, tlabel f)
+<5>[28518.946268] firewire_core: Unsolicited response (source ffc0, tlabel 10)
+<5>[28518.946694] firewire_core: Unsolicited response (source ffc0, tlabel 11)
+<5>[28518.947122] firewire_core: Unsolicited response (source ffc0, tlabel 12)
+<5>[28518.947561] firewire_core: Unsolicited response (source ffc0, tlabel 13)
+<5>[28518.947983] firewire_core: Unsolicited response (source ffc0, tlabel 14)
+<5>[28518.948415] firewire_core: Unsolicited response (source ffc0, tlabel 15)
+<5>[28518.948878] firewire_core: Unsolicited response (source ffc0, tlabel 16)
+<5>[28518.949306] firewire_core: Unsolicited response (source ffc0, tlabel 17)
+<5>[28518.949732] firewire_core: Unsolicited response (source ffc0, tlabel 18)
+<5>[28518.950122] firewire_core: Unsolicited response (source ffc0, tlabel 19)
+<5>[28518.950507] firewire_core: Unsolicited response (source ffc0, tlabel 1a)
+<5>[28518.950890] firewire_core: Unsolicited response (source ffc0, tlabel 1b)
+<5>[28518.951279] firewire_core: Unsolicited response (source ffc0, tlabel 1c)
+<5>[28518.951665] firewire_core: Unsolicited response (source ffc0, tlabel 1d)
+<5>[28518.952054] firewire_core: Unsolicited response (source ffc0, tlabel 1e)
+<5>[28518.952441] firewire_core: Unsolicited response (source ffc0, tlabel 1f)
+<5>[28518.952825] firewire_core: Unsolicited response (source ffc0, tlabel 20)
+<5>[28518.953215] firewire_core: Unsolicited response (source ffc0, tlabel 21)
+<5>[28518.953603] firewire_core: Unsolicited response (source ffc0, tlabel 22)
+<5>[28518.953986] firewire_core: Unsolicited response (source ffc0, tlabel 23)
+<5>[28518.954375] firewire_core: Unsolicited response (source ffc0, tlabel 24)
+<5>[28518.954761] firewire_core: Unsolicited response (source ffc0, tlabel 25)
+<5>[28518.955150] firewire_core: Unsolicited response (source ffc0, tlabel 26)
+<5>[28518.955533] firewire_core: Unsolicited response (source ffc0, tlabel 27)
+<5>[28518.955916] firewire_core: Unsolicited response (source ffc0, tlabel 28)
+<5>[28518.956304] firewire_core: Unsolicited response (source ffc0, tlabel 29)
+<5>[28518.956692] firewire_core: Unsolicited response (source ffc0, tlabel 2a)
+<5>[28518.957079] firewire_core: Unsolicited response (source ffc0, tlabel 2b)
+<5>[28518.957463] firewire_core: Unsolicited response (source ffc0, tlabel 2c)
+<5>[28518.957846] firewire_core: Unsolicited response (source ffc0, tlabel 2d)
+<5>[28518.958235] firewire_core: Unsolicited response (source ffc0, tlabel 2e)
+<5>[28518.958621] firewire_core: Unsolicited response (source ffc0, tlabel 2f)
+<5>[28518.959011] firewire_core: Unsolicited response (source ffc0, tlabel 30)
+<5>[28518.959389] firewire_core: Unsolicited response (source ffc0, tlabel 31)
+<5>[28518.959761] firewire_core: Unsolicited response (source ffc0, tlabel 32)
+<5>[28518.960147] firewire_core: Unsolicited response (source ffc0, tlabel 33)
+<5>[28518.960535] firewire_core: Unsolicited response (source ffc0, tlabel 34)
+<5>[28518.960919] firewire_core: Unsolicited response (source ffc0, tlabel 35)
+<5>[28518.961310] firewire_core: Unsolicited response (source ffc0, tlabel 36)
+<5>[28518.961697] firewire_core: Unsolicited response (source ffc0, tlabel 37)
+<5>[28518.962089] firewire_core: Unsolicited response (source ffc0, tlabel 38)
+<5>[28518.962477] firewire_core: Unsolicited response (source ffc0, tlabel 39)
+<5>[28518.962861] firewire_core: Unsolicited response (source ffc0, tlabel 3a)
+<5>[28518.963250] firewire_core: Unsolicited response (source ffc0, tlabel 3b)
+<5>[28518.963637] firewire_core: Unsolicited response (source ffc0, tlabel 3c)
+<5>[28518.964024] firewire_core: Unsolicited response (source ffc0, tlabel 3d)
+<5>[28518.964405] firewire_core: Unsolicited response (source ffc0, tlabel 3e)
+<5>[28518.964787] firewire_core: Unsolicited response (source ffc0, tlabel 3f)
+<5>[28518.965173] firewire_core: Unsolicited response (source ffc0, tlabel 0)
+<5>[28518.965555] firewire_core: Unsolicited response (source ffc0, tlabel 1)
+<5>[28518.965937] firewire_core: Unsolicited response (source ffc0, tlabel 2)
+<5>[28518.966327] firewire_core: Unsolicited response (source ffc0, tlabel 3)
+<5>[28518.966712] firewire_core: Unsolicited response (source ffc0, tlabel 4)
+<5>[28518.967099] firewire_core: Unsolicited response (source ffc0, tlabel 5)
+<5>[28518.967483] firewire_core: Unsolicited response (source ffc0, tlabel 6)
+<5>[28518.967867] firewire_core: Unsolicited response (source ffc0, tlabel 7)
+<5>[28518.968256] firewire_core: Unsolicited response (source ffc0, tlabel 8)
+<5>[28518.968639] firewire_core: Unsolicited response (source ffc0, tlabel 9)
+<5>[28518.969025] firewire_core: Unsolicited response (source ffc0, tlabel a)
+<5>[28518.969409] firewire_core: Unsolicited response (source ffc0, tlabel b)
+<5>[28518.969791] firewire_core: Unsolicited response (source ffc0, tlabel c)
+<5>[28518.970180] firewire_core: Unsolicited response (source ffc0, tlabel d)
+<5>[28518.970563] firewire_core: Unsolicited response (source ffc0, tlabel e)
+<5>[28518.970945] firewire_core: Unsolicited response (source ffc0, tlabel f)
+<5>[28518.971414] firewire_core: Unsolicited response (source ffc0, tlabel 10)
+<5>[28518.971879] firewire_core: Unsolicited response (source ffc0, tlabel 11)
+<5>[28518.972350] firewire_core: Unsolicited response (source ffc0, tlabel 12)
+<5>[28518.972819] firewire_core: Unsolicited response (source ffc0, tlabel 13)
+<5>[28518.973293] firewire_core: Unsolicited response (source ffc0, tlabel 14)
+<5>[28518.973762] firewire_core: Unsolicited response (source ffc0, tlabel 15)
+<5>[28518.974286] firewire_core: Unsolicited response (source ffc0, tlabel 16)
+<5>[28518.974756] firewire_core: Unsolicited response (source ffc0, tlabel 17)
+<5>[28518.975234] firewire_core: Unsolicited response (source ffc0, tlabel 18)
+<5>[28518.975706] firewire_core: Unsolicited response (source ffc0, tlabel 19)
+<5>[28518.976177] firewire_core: Unsolicited response (source ffc0, tlabel 1a)
+<5>[28518.976641] firewire_core: Unsolicited response (source ffc0, tlabel 1b)
+<5>[28518.977116] firewire_core: Unsolicited response (source ffc0, tlabel 1c)
+<5>[28518.977584] firewire_core: Unsolicited response (source ffc0, tlabel 1d)
+<5>[28518.978057] firewire_core: Unsolicited response (source ffc0, tlabel 1e)
+<5>[28518.978530] firewire_core: Unsolicited response (source ffc0, tlabel 1f)
+<5>[28518.978996] firewire_core: Unsolicited response (source ffc0, tlabel 20)
+<5>[28518.979467] firewire_core: Unsolicited response (source ffc0, tlabel 21)
+<5>[28518.979936] firewire_core: Unsolicited response (source ffc0, tlabel 22)
+<5>[28518.980417] firewire_core: Unsolicited response (source ffc0, tlabel 23)
+<5>[28518.980886] firewire_core: Unsolicited response (source ffc0, tlabel 24)
+<5>[28518.981333] firewire_core: Unsolicited response (source ffc0, tlabel 25)
+<5>[28518.981719] firewire_core: Unsolicited response (source ffc0, tlabel 26)
+<5>[28518.982108] firewire_core: Unsolicited response (source ffc0, tlabel 27)
+<5>[28518.982493] firewire_core: Unsolicited response (source ffc0, tlabel 28)
+<5>[28518.982878] firewire_core: Unsolicited response (source ffc0, tlabel 29)
+<5>[28518.983268] firewire_core: Unsolicited response (source ffc0, tlabel 2a)
+<5>[28518.983652] firewire_core: Unsolicited response (source ffc0, tlabel 2b)
+<5>[28518.984040] firewire_core: Unsolicited response (source ffc0, tlabel 2c)
+<5>[28518.984427] firewire_core: Unsolicited response (source ffc0, tlabel 2d)
+<5>[28518.984811] firewire_core: Unsolicited response (source ffc0, tlabel 2e)
+<5>[28518.985201] firewire_core: Unsolicited response (source ffc0, tlabel 2f)
+<5>[28518.985586] firewire_core: Unsolicited response (source ffc0, tlabel 30)
+<5>[28518.985971] firewire_core: Unsolicited response (source ffc0, tlabel 31)
+<5>[28518.986360] firewire_core: Unsolicited response (source ffc0, tlabel 32)
+<5>[28518.986745] firewire_core: Unsolicited response (source ffc0, tlabel 33)
+<5>[28518.987136] firewire_core: Unsolicited response (source ffc0, tlabel 34)
+<5>[28518.987521] firewire_core: Unsolicited response (source ffc0, tlabel 35)
+<5>[28518.987908] firewire_core: Unsolicited response (source ffc0, tlabel 36)
+<5>[28518.988299] firewire_core: Unsolicited response (source ffc0, tlabel 37)
+<5>[28518.988683] firewire_core: Unsolicited response (source ffc0, tlabel 38)
+<5>[28518.989072] firewire_core: Unsolicited response (source ffc0, tlabel 39)
+<5>[28518.989458] firewire_core: Unsolicited response (source ffc0, tlabel 3a)
+<5>[28518.989844] firewire_core: Unsolicited response (source ffc0, tlabel 3b)
+<5>[28518.990234] firewire_core: Unsolicited response (source ffc0, tlabel 3c)
+<5>[28518.990618] firewire_core: Unsolicited response (source ffc0, tlabel 3d)
+<5>[28518.991006] firewire_core: Unsolicited response (source ffc0, tlabel 3e)
+<5>[28518.991391] firewire_core: Unsolicited response (source ffc0, tlabel 3f)
+<5>[28518.991775] firewire_core: Unsolicited response (source ffc0, tlabel 0)
+<5>[28518.992162] firewire_core: Unsolicited response (source ffc0, tlabel 1)
+<5>[28518.992544] firewire_core: Unsolicited response (source ffc0, tlabel 2)
+<5>[28518.992916] firewire_core: Unsolicited response (source ffc0, tlabel 3)
+<5>[28518.993297] firewire_core: Unsolicited response (source ffc0, tlabel 4)
+<5>[28518.993681] firewire_core: Unsolicited response (source ffc0, tlabel 5)
+<5>[28518.994072] firewire_core: Unsolicited response (source ffc0, tlabel 6)
+<5>[28518.994456] firewire_core: Unsolicited response (source ffc0, tlabel 7)
+<5>[28518.994838] firewire_core: Unsolicited response (source ffc0, tlabel 8)
+<5>[28518.995226] firewire_core: Unsolicited response (source ffc0, tlabel 9)
+<5>[28518.995610] firewire_core: Unsolicited response (source ffc0, tlabel a)
+<5>[28518.995990] firewire_core: Unsolicited response (source ffc0, tlabel b)
+<5>[28518.996378] firewire_core: Unsolicited response (source ffc0, tlabel c)
+<5>[28518.996760] firewire_core: Unsolicited response (source ffc0, tlabel d)
+<5>[28518.997148] firewire_core: Unsolicited response (source ffc0, tlabel e)
+<5>[28518.997531] firewire_core: Unsolicited response (source ffc0, tlabel f)
+<5>[28518.997917] firewire_core: Unsolicited response (source ffc0, tlabel 10)
+<5>[28518.998305] firewire_core: Unsolicited response (source ffc0, tlabel 11)
+<5>[28518.998688] firewire_core: Unsolicited response (source ffc0, tlabel 12)
+<5>[28518.999078] firewire_core: Unsolicited response (source ffc0, tlabel 13)
+<5>[28518.999462] firewire_core: Unsolicited response (source ffc0, tlabel 14)
+<5>[28518.999845] firewire_core: Unsolicited response (source ffc0, tlabel 15)
+<5>[28519.000233] firewire_core: Unsolicited response (source ffc0, tlabel 16)
+<5>[28519.000618] firewire_core: Unsolicited response (source ffc0, tlabel 17)
+<5>[28519.001007] firewire_core: Unsolicited response (source ffc0, tlabel 18)
+<5>[28519.001393] firewire_core: Unsolicited response (source ffc0, tlabel 19)
+<5>[28519.001777] firewire_core: Unsolicited response (source ffc0, tlabel 1a)
+<5>[28519.002167] firewire_core: Unsolicited response (source ffc0, tlabel 1b)
+<5>[28519.002551] firewire_core: Unsolicited response (source ffc0, tlabel 1c)
+<5>[28519.002936] firewire_core: Unsolicited response (source ffc0, tlabel 1d)
+<5>[28519.003324] firewire_core: Unsolicited response (source ffc0, tlabel 1e)
+<5>[28519.003708] firewire_core: Unsolicited response (source ffc0, tlabel 1f)
+<5>[28519.004096] firewire_core: Unsolicited response (source ffc0, tlabel 20)
+<5>[28519.004480] firewire_core: Unsolicited response (source ffc0, tlabel 21)
+<5>[28519.004867] firewire_core: Unsolicited response (source ffc0, tlabel 22)
+<5>[28519.005255] firewire_core: Unsolicited response (source ffc0, tlabel 23)
+<5>[28519.005640] firewire_core: Unsolicited response (source ffc0, tlabel 24)
+<5>[28519.006025] firewire_core: Unsolicited response (source ffc0, tlabel 25)
+<5>[28519.006409] firewire_core: Unsolicited response (source ffc0, tlabel 26)
+<5>[28519.006792] firewire_core: Unsolicited response (source ffc0, tlabel 27)
+<5>[28519.007183] firewire_core: Unsolicited response (source ffc0, tlabel 28)
+<5>[28519.007566] firewire_core: Unsolicited response (source ffc0, tlabel 29)
+<5>[28519.007951] firewire_core: Unsolicited response (source ffc0, tlabel 2a)
+<5>[28519.008340] firewire_core: Unsolicited response (source ffc0, tlabel 2b)
+<5>[28519.008725] firewire_core: Unsolicited response (source ffc0, tlabel 2c)
+<5>[28519.009113] firewire_core: Unsolicited response (source ffc0, tlabel 2d)
+<5>[28519.009489] firewire_core: Unsolicited response (source ffc0, tlabel 2e)
+<5>[28519.009865] firewire_core: Unsolicited response (source ffc0, tlabel 2f)
+<5>[28519.010256] firewire_core: Unsolicited response (source ffc0, tlabel 30)
+<5>[28519.010641] firewire_core: Unsolicited response (source ffc0, tlabel 31)
+<5>[28519.011030] firewire_core: Unsolicited response (source ffc0, tlabel 32)
+<5>[28519.011414] firewire_core: Unsolicited response (source ffc0, tlabel 33)
+<5>[28519.011798] firewire_core: Unsolicited response (source ffc0, tlabel 34)
+<5>[28519.012188] firewire_core: Unsolicited response (source ffc0, tlabel 35)
+<5>[28519.012573] firewire_core: Unsolicited response (source ffc0, tlabel 36)
+<5>[28519.012957] firewire_core: Unsolicited response (source ffc0, tlabel 37)
+<5>[28519.013347] firewire_core: Unsolicited response (source ffc0, tlabel 38)
+<5>[28519.013731] firewire_core: Unsolicited response (source ffc0, tlabel 39)
+<5>[28519.014120] firewire_core: Unsolicited response (source ffc0, tlabel 3a)
+<5>[28519.014506] firewire_core: Unsolicited response (source ffc0, tlabel 3b)
+<5>[28519.014890] firewire_core: Unsolicited response (source ffc0, tlabel 3c)
+<5>[28519.015282] firewire_core: Unsolicited response (source ffc0, tlabel 3d)
+<5>[28519.015666] firewire_core: Unsolicited response (source ffc0, tlabel 3e)
+<5>[28519.016060] firewire_core: Unsolicited response (source ffc0, tlabel 3f)
+<5>[28519.016445] firewire_core: Unsolicited response (source ffc0, tlabel 0)
+<5>[28519.016830] firewire_core: Unsolicited response (source ffc0, tlabel 1)
+<5>[28519.017217] firewire_core: Unsolicited response (source ffc0, tlabel 2)
+<5>[28519.017603] firewire_core: Unsolicited response (source ffc0, tlabel 3)
+<5>[28519.017987] firewire_core: Unsolicited response (source ffc0, tlabel 4)
+<5>[28519.018377] firewire_core: Unsolicited response (source ffc0, tlabel 5)
+<5>[28519.018784] firewire_core: Unsolicited response (source ffc0, tlabel 6)
+<5>[28519.019253] firewire_core: Unsolicited response (source ffc0, tlabel 7)
+<5>[28519.019693] firewire_core: Unsolicited response (source ffc0, tlabel 8)
+<5>[28519.020099] firewire_core: Unsolicited response (source ffc0, tlabel 9)
+<5>[28519.020502] firewire_core: Unsolicited response (source ffc0, tlabel a)
+<5>[28519.020955] firewire_core: Unsolicited response (source ffc0, tlabel b)
+<5>[28519.021364] firewire_core: Unsolicited response (source ffc0, tlabel c)
+<5>[28519.021809] firewire_core: Unsolicited response (source ffc0, tlabel d)
+<5>[28519.022215] firewire_core: Unsolicited response (source ffc0, tlabel e)
+<5>[28519.022616] firewire_core: Unsolicited response (source ffc0, tlabel f)
+<5>[28519.023024] firewire_core: Unsolicited response (source ffc0, tlabel 10)
+<5>[28519.023487] firewire_core: Unsolicited response (source ffc0, tlabel 11)
+<5>[28519.024029] firewire_core: Unsolicited response (source ffc0, tlabel 12)
+<5>[28519.024578] firewire_core: Unsolicited response (source ffc0, tlabel 13)
+<5>[28519.025010] firewire_core: Unsolicited response (source ffc0, tlabel 14)
+<5>[28519.025414] firewire_core: Unsolicited response (source ffc0, tlabel 15)
+<5>[28519.025825] firewire_core: Unsolicited response (source ffc0, tlabel 16)
+<5>[28519.026216] firewire_core: Unsolicited response (source ffc0, tlabel 17)
+<5>[28519.026635] firewire_core: Unsolicited response (source ffc0, tlabel 18)
+<5>[28519.027031] firewire_core: Unsolicited response (source ffc0, tlabel 19)
+<5>[28519.027421] firewire_core: Unsolicited response (source ffc0, tlabel 1a)
+<5>[28519.027813] firewire_core: Unsolicited response (source ffc0, tlabel 1b)
+<5>[28519.028208] firewire_core: Unsolicited response (source ffc0, tlabel 1c)
+<5>[28519.028610] firewire_core: Unsolicited response (source ffc0, tlabel 1d)
+<5>[28519.029194] firewire_core: Unsolicited response (source ffc0, tlabel 1e)
+<5>[28519.029676] firewire_core: Unsolicited response (source ffc0, tlabel 1f)
+<5>[28519.030257] firewire_core: Unsolicited response (source ffc0, tlabel 20)
+<5>[28519.030719] firewire_core: Unsolicited response (source ffc0, tlabel 21)
+<5>[28519.031118] firewire_core: Unsolicited response (source ffc0, tlabel 22)
+<5>[28519.031515] firewire_core: Unsolicited response (source ffc0, tlabel 23)
+<5>[28519.031906] firewire_core: Unsolicited response (source ffc0, tlabel 24)
+<5>[28519.032308] firewire_core: Unsolicited response (source ffc0, tlabel 25)
+<5>[28519.032699] firewire_core: Unsolicited response (source ffc0, tlabel 26)
+<5>[28519.033110] firewire_core: Unsolicited response (source ffc0, tlabel 27)
+<5>[28519.033591] firewire_core: Unsolicited response (source ffc0, tlabel 28)
+<5>[28519.034030] firewire_core: Unsolicited response (source ffc0, tlabel 29)
+<5>[28519.034485] firewire_core: Unsolicited response (source ffc0, tlabel 2a)
+<5>[28519.034877] firewire_core: Unsolicited response (source ffc0, tlabel 2b)
+<5>[28519.035326] firewire_core: Unsolicited response (source ffc0, tlabel 2c)
+<5>[28519.035743] firewire_core: Unsolicited response (source ffc0, tlabel 2d)
+<5>[28519.036163] firewire_core: Unsolicited response (source ffc0, tlabel 2e)
+<5>[28519.036634] firewire_core: Unsolicited response (source ffc0, tlabel 2f)
+<5>[28519.037238] firewire_core: Unsolicited response (source ffc0, tlabel 30)
+<5>[28519.037706] firewire_core: Unsolicited response (source ffc0, tlabel 31)
+<5>[28519.038115] firewire_core: Unsolicited response (source ffc0, tlabel 32)
+<5>[28519.038533] firewire_core: Unsolicited response (source ffc0, tlabel 33)
+<5>[28519.038967] firewire_core: Unsolicited response (source ffc0, tlabel 34)
+<5>[28519.039394] firewire_core: Unsolicited response (source ffc0, tlabel 35)
+<5>[28519.039816] firewire_core: Unsolicited response (source ffc0, tlabel 36)
+<5>[28519.040251] firewire_core: Unsolicited response (source ffc0, tlabel 37)
+<5>[28519.040761] firewire_core: Unsolicited response (source ffc0, tlabel 38)
+<5>[28519.041222] firewire_core: Unsolicited response (source ffc0, tlabel 39)
+<5>[28519.041775] firewire_core: Unsolicited response (source ffc0, tlabel 3a)
+<5>[28519.042197] firewire_core: Unsolicited response (source ffc0, tlabel 3b)
+<5>[28519.042608] firewire_core: Unsolicited response (source ffc0, tlabel 3c)
+<5>[28519.043009] firewire_core: Unsolicited response (source ffc0, tlabel 3d)
+<5>[28519.043421] firewire_core: Unsolicited response (source ffc0, tlabel 3e)
+<5>[28519.043841] firewire_core: Unsolicited response (source ffc0, tlabel 3f)
+<5>[28519.044260] firewire_core: Unsolicited response (source ffc0, tlabel 0)
+<5>[28519.044673] firewire_core: Unsolicited response (source ffc0, tlabel 1)
+<5>[28519.045085] firewire_core: Unsolicited response (source ffc0, tlabel 2)
+<5>[28519.045498] firewire_core: Unsolicited response (source ffc0, tlabel 3)
+<5>[28519.045911] firewire_core: Unsolicited response (source ffc0, tlabel 4)
+<5>[28519.046327] firewire_core: Unsolicited response (source ffc0, tlabel 5)
+<5>[28519.046739] firewire_core: Unsolicited response (source ffc0, tlabel 6)
+<5>[28519.047149] firewire_core: Unsolicited response (source ffc0, tlabel 7)
+<5>[28519.047562] firewire_core: Unsolicited response (source ffc0, tlabel 8)
+<5>[28519.047970] firewire_core: Unsolicited response (source ffc0, tlabel 9)
+<5>[28519.048385] firewire_core: Unsolicited response (source ffc0, tlabel a)
+<5>[28519.048797] firewire_core: Unsolicited response (source ffc0, tlabel b)
+<5>[28519.049210] firewire_core: Unsolicited response (source ffc0, tlabel c)
+<5>[28519.049618] firewire_core: Unsolicited response (source ffc0, tlabel d)
+<5>[28519.050036] firewire_core: Unsolicited response (source ffc0, tlabel e)
+<5>[28519.050446] firewire_core: Unsolicited response (source ffc0, tlabel f)
+<5>[28519.050853] firewire_core: Unsolicited response (source ffc0, tlabel 10)
+<5>[28519.051302] firewire_core: Unsolicited response (source ffc0, tlabel 11)
+<5>[28519.051727] firewire_core: Unsolicited response (source ffc0, tlabel 12)
+<5>[28519.052147] firewire_core: Unsolicited response (source ffc0, tlabel 13)
+<5>[28519.052566] firewire_core: Unsolicited response (source ffc0, tlabel 14)
+<5>[28519.053016] firewire_core: Unsolicited response (source ffc0, tlabel 15)
+<5>[28519.053438] firewire_core: Unsolicited response (source ffc0, tlabel 16)
+<5>[28519.053847] firewire_core: Unsolicited response (source ffc0, tlabel 17)
+<5>[28519.054238] firewire_core: Unsolicited response (source ffc0, tlabel 18)
+<5>[28519.054621] firewire_core: Unsolicited response (source ffc0, tlabel 19)
+<5>[28519.055013] firewire_core: Unsolicited response (source ffc0, tlabel 1a)
+<5>[28519.055398] firewire_core: Unsolicited response (source ffc0, tlabel 1b)
+<5>[28519.055785] firewire_core: Unsolicited response (source ffc0, tlabel 1c)
+<5>[28519.056174] firewire_core: Unsolicited response (source ffc0, tlabel 1d)
+<5>[28519.056560] firewire_core: Unsolicited response (source ffc0, tlabel 1e)
+<5>[28519.056944] firewire_core: Unsolicited response (source ffc0, tlabel 1f)
+<5>[28519.057333] firewire_core: Unsolicited response (source ffc0, tlabel 20)
+<5>[28519.057718] firewire_core: Unsolicited response (source ffc0, tlabel 21)
+<5>[28519.058105] firewire_core: Unsolicited response (source ffc0, tlabel 22)
+<5>[28519.058490] firewire_core: Unsolicited response (source ffc0, tlabel 23)
+<5>[28519.058876] firewire_core: Unsolicited response (source ffc0, tlabel 24)
+<5>[28519.059259] firewire_core: Unsolicited response (source ffc0, tlabel 25)
+<5>[28519.059633] firewire_core: Unsolicited response (source ffc0, tlabel 26)
+<5>[28519.060016] firewire_core: Unsolicited response (source ffc0, tlabel 27)
+<5>[28519.060400] firewire_core: Unsolicited response (source ffc0, tlabel 28)
+<5>[28519.060784] firewire_core: Unsolicited response (source ffc0, tlabel 29)
+<5>[28519.061174] firewire_core: Unsolicited response (source ffc0, tlabel 2a)
+<5>[28519.061559] firewire_core: Unsolicited response (source ffc0, tlabel 2b)
+<5>[28519.061942] firewire_core: Unsolicited response (source ffc0, tlabel 2c)
+<5>[28519.062329] firewire_core: Unsolicited response (source ffc0, tlabel 2d)
+<5>[28519.062714] firewire_core: Unsolicited response (source ffc0, tlabel 2e)
+<5>[28519.063101] firewire_core: Unsolicited response (source ffc0, tlabel 2f)
+<5>[28519.063486] firewire_core: Unsolicited response (source ffc0, tlabel 30)
+<5>[28519.063870] firewire_core: Unsolicited response (source ffc0, tlabel 31)
+<5>[28519.064258] firewire_core: Unsolicited response (source ffc0, tlabel 32)
+<5>[28519.064642] firewire_core: Unsolicited response (source ffc0, tlabel 33)
+<5>[28519.065028] firewire_core: Unsolicited response (source ffc0, tlabel 34)
+<5>[28519.065413] firewire_core: Unsolicited response (source ffc0, tlabel 35)
+<5>[28519.065795] firewire_core: Unsolicited response (source ffc0, tlabel 36)
+<5>[28519.066183] firewire_core: Unsolicited response (source ffc0, tlabel 37)
+<5>[28519.066570] firewire_core: Unsolicited response (source ffc0, tlabel 38)
+<5>[28519.066953] firewire_core: Unsolicited response (source ffc0, tlabel 39)
+<5>[28519.067344] firewire_core: Unsolicited response (source ffc0, tlabel 3a)
+<5>[28519.067727] firewire_core: Unsolicited response (source ffc0, tlabel 3b)
+<5>[28519.068116] firewire_core: Unsolicited response (source ffc0, tlabel 3c)
+<5>[28519.068501] firewire_core: Unsolicited response (source ffc0, tlabel 3d)
+<5>[28519.068885] firewire_core: Unsolicited response (source ffc0, tlabel 3e)
+<5>[28519.069274] firewire_core: Unsolicited response (source ffc0, tlabel 3f)
+<5>[28519.069659] firewire_core: Unsolicited response (source ffc0, tlabel 0)
+<5>[28519.070050] firewire_core: Unsolicited response (source ffc0, tlabel 1)
+<5>[28519.070435] firewire_core: Unsolicited response (source ffc0, tlabel 2)
+<5>[28519.070817] firewire_core: Unsolicited response (source ffc0, tlabel 3)
+<5>[28519.071206] firewire_core: Unsolicited response (source ffc0, tlabel 4)
+<5>[28519.071590] firewire_core: Unsolicited response (source ffc0, tlabel 5)
+<5>[28519.071973] firewire_core: Unsolicited response (source ffc0, tlabel 6)
+<5>[28519.072362] firewire_core: Unsolicited response (source ffc0, tlabel 7)
+<5>[28519.072745] firewire_core: Unsolicited response (source ffc0, tlabel 8)
+<5>[28519.073132] firewire_core: Unsolicited response (source ffc0, tlabel 9)
+<5>[28519.073516] firewire_core: Unsolicited response (source ffc0, tlabel a)
+<5>[28519.073899] firewire_core: Unsolicited response (source ffc0, tlabel b)
+<5>[28519.074322] firewire_core: Unsolicited response (source ffc0, tlabel c)
+<5>[28519.074722] firewire_core: Unsolicited response (source ffc0, tlabel d)
+<5>[28519.075110] firewire_core: Unsolicited response (source ffc0, tlabel e)
+<5>[28519.075492] firewire_core: Unsolicited response (source ffc0, tlabel f)
+<5>[28519.075873] firewire_core: Unsolicited response (source ffc0, tlabel 10)
+<5>[28519.076265] firewire_core: Unsolicited response (source ffc0, tlabel 11)
+<5>[28519.076644] firewire_core: Unsolicited response (source ffc0, tlabel 12)
+<5>[28519.077034] firewire_core: Unsolicited response (source ffc0, tlabel 13)
+<5>[28519.077418] firewire_core: Unsolicited response (source ffc0, tlabel 14)
+<5>[28519.077803] firewire_core: Unsolicited response (source ffc0, tlabel 15)
+<5>[28519.078192] firewire_core: Unsolicited response (source ffc0, tlabel 16)
+<5>[28519.078577] firewire_core: Unsolicited response (source ffc0, tlabel 17)
+<5>[28519.078961] firewire_core: Unsolicited response (source ffc0, tlabel 18)
+<5>[28519.079354] firewire_core: Unsolicited response (source ffc0, tlabel 19)
+<5>[28519.079782] firewire_core: Unsolicited response (source ffc0, tlabel 1e)
+<5>[28519.080178] firewire_core: Unsolicited response (source ffc0, tlabel 1f)
+<5>[28519.080566] firewire_core: Unsolicited response (source ffc0, tlabel 20)
+<5>[28519.080949] firewire_core: Unsolicited response (source ffc0, tlabel 21)
+<5>[28519.081338] firewire_core: Unsolicited response (source ffc0, tlabel 22)
+<5>[28519.081723] firewire_core: Unsolicited response (source ffc0, tlabel 23)
+<5>[28519.082112] firewire_core: Unsolicited response (source ffc0, tlabel 24)
+<5>[28519.082496] firewire_core: Unsolicited response (source ffc0, tlabel 25)
+<5>[28519.082881] firewire_core: Unsolicited response (source ffc0, tlabel 26)
+<5>[28519.083272] firewire_core: Unsolicited response (source ffc0, tlabel 27)
+<5>[28519.083658] firewire_core: Unsolicited response (source ffc0, tlabel 28)
+<5>[28519.084047] firewire_core: Unsolicited response (source ffc0, tlabel 29)
+<5>[28519.084431] firewire_core: Unsolicited response (source ffc0, tlabel 2a)
+<5>[28519.084813] firewire_core: Unsolicited response (source ffc0, tlabel 2b)
+<5>[28519.085201] firewire_core: Unsolicited response (source ffc0, tlabel 2c)
+<5>[28519.085588] firewire_core: Unsolicited response (source ffc0, tlabel 2d)
+<5>[28519.085973] firewire_core: Unsolicited response (source ffc0, tlabel 2e)
+<5>[28519.086362] firewire_core: Unsolicited response (source ffc0, tlabel 2f)
+<5>[28519.086745] firewire_core: Unsolicited response (source ffc0, tlabel 30)
+<5>[28519.087134] firewire_core: Unsolicited response (source ffc0, tlabel 31)
+<5>[28519.087518] firewire_core: Unsolicited response (source ffc0, tlabel 32)
+<5>[28519.087903] firewire_core: Unsolicited response (source ffc0, tlabel 33)
+<5>[28519.088293] firewire_core: Unsolicited response (source ffc0, tlabel 34)
+<5>[28519.088680] firewire_core: Unsolicited response (source ffc0, tlabel 35)
+<5>[28519.089068] firewire_core: Unsolicited response (source ffc0, tlabel 36)
+<5>[28519.089453] firewire_core: Unsolicited response (source ffc0, tlabel 37)
+<5>[28519.089838] firewire_core: Unsolicited response (source ffc0, tlabel 38)
+<5>[28519.090229] firewire_core: Unsolicited response (source ffc0, tlabel 39)
+<5>[28519.090616] firewire_core: Unsolicited response (source ffc0, tlabel 3a)
+<5>[28519.090999] firewire_core: Unsolicited response (source ffc0, tlabel 3b)
+<5>[28519.091388] firewire_core: Unsolicited response (source ffc0, tlabel 3c)
+<5>[28519.091774] firewire_core: Unsolicited response (source ffc0, tlabel 3d)
+<5>[28519.092163] firewire_core: Unsolicited response (source ffc0, tlabel 3e)
+<5>[28519.092545] firewire_core: Unsolicited response (source ffc0, tlabel 3f)
+<5>[28519.092918] firewire_core: Unsolicited response (source ffc0, tlabel 0)
+<5>[28519.093315] firewire_core: Unsolicited response (source ffc0, tlabel 1)
+<5>[28519.093701] firewire_core: Unsolicited response (source ffc0, tlabel 2)
+<5>[28519.094090] firewire_core: Unsolicited response (source ffc0, tlabel 3)
+<5>[28519.094476] firewire_core: Unsolicited response (source ffc0, tlabel 4)
+<5>[28519.094859] firewire_core: Unsolicited response (source ffc0, tlabel 5)
+<5>[28519.095250] firewire_core: Unsolicited response (source ffc0, tlabel 6)
+<5>[28519.095637] firewire_core: Unsolicited response (source ffc0, tlabel 7)
+<5>[28519.096025] firewire_core: Unsolicited response (source ffc0, tlabel 8)
+<5>[28519.096411] firewire_core: Unsolicited response (source ffc0, tlabel 9)
+<5>[28519.096817] firewire_core: Unsolicited response (source ffc0, tlabel 1a)
+<5>[28519.097207] firewire_core: Unsolicited response (source ffc0, tlabel 1b)
+<5>[28519.097595] firewire_core: Unsolicited response (source ffc0, tlabel 1c)
+<5>[28519.097980] firewire_core: Unsolicited response (source ffc0, tlabel 1d)
+<5>[28519.098369] firewire_core: Unsolicited response (source ffc0, tlabel 1e)
+<5>[28519.098757] firewire_core: Unsolicited response (source ffc0, tlabel 1f)
+<5>[28519.099148] firewire_core: Unsolicited response (source ffc0, tlabel 20)
+<5>[28519.099537] firewire_core: Unsolicited response (source ffc0, tlabel 21)
+<5>[28519.099923] firewire_core: Unsolicited response (source ffc0, tlabel 22)
+<5>[28519.100315] firewire_core: Unsolicited response (source ffc0, tlabel 23)
+<5>[28519.100703] firewire_core: Unsolicited response (source ffc0, tlabel 24)
+<5>[28519.101093] firewire_core: Unsolicited response (source ffc0, tlabel 25)
+<5>[28519.101479] firewire_core: Unsolicited response (source ffc0, tlabel 26)
+<5>[28519.101866] firewire_core: Unsolicited response (source ffc0, tlabel 27)
+<5>[28519.102255] firewire_core: Unsolicited response (source ffc0, tlabel 28)
+<5>[28519.102641] firewire_core: Unsolicited response (source ffc0, tlabel 29)
+<5>[28519.103031] firewire_core: Unsolicited response (source ffc0, tlabel 2a)
+<5>[28519.103417] firewire_core: Unsolicited response (source ffc0, tlabel 2b)
+<5>[28519.103802] firewire_core: Unsolicited response (source ffc0, tlabel 2c)
+<5>[28519.104193] firewire_core: Unsolicited response (source ffc0, tlabel 2d)
+<5>[28519.104579] firewire_core: Unsolicited response (source ffc0, tlabel 2e)
+<5>[28519.104962] firewire_core: Unsolicited response (source ffc0, tlabel 2f)
+<5>[28519.105353] firewire_core: Unsolicited response (source ffc0, tlabel 30)
+<5>[28519.105739] firewire_core: Unsolicited response (source ffc0, tlabel 31)
+<5>[28519.106129] firewire_core: Unsolicited response (source ffc0, tlabel 32)
+<5>[28519.106514] firewire_core: Unsolicited response (source ffc0, tlabel 33)
+<5>[28519.106898] firewire_core: Unsolicited response (source ffc0, tlabel 34)
+<5>[28519.107287] firewire_core: Unsolicited response (source ffc0, tlabel 35)
+<5>[28519.107673] firewire_core: Unsolicited response (source ffc0, tlabel 36)
+<5>[28519.108064] firewire_core: Unsolicited response (source ffc0, tlabel 37)
+<5>[28519.108448] firewire_core: Unsolicited response (source ffc0, tlabel 38)
+<5>[28519.108830] firewire_core: Unsolicited response (source ffc0, tlabel 39)
+<5>[28519.109217] firewire_core: Unsolicited response (source ffc0, tlabel 3a)
+<5>[28519.109590] firewire_core: Unsolicited response (source ffc0, tlabel 3b)
+<5>[28519.109968] firewire_core: Unsolicited response (source ffc0, tlabel 3c)
+<5>[28519.110358] firewire_core: Unsolicited response (source ffc0, tlabel 3d)
+<5>[28519.110743] firewire_core: Unsolicited response (source ffc0, tlabel 3e)
+<5>[28519.111167] firewire_core: Unsolicited response (source ffc0, tlabel 3f)
+<5>[28519.111636] firewire_core: Unsolicited response (source ffc0, tlabel 0)
+<5>[28519.112114] firewire_core: Unsolicited response (source ffc0, tlabel 1)
+<5>[28519.112587] firewire_core: Unsolicited response (source ffc0, tlabel 2)
+<5>[28519.113059] firewire_core: Unsolicited response (source ffc0, tlabel 3)
+<5>[28519.113528] firewire_core: Unsolicited response (source ffc0, tlabel 4)
+<5>[28519.113995] firewire_core: Unsolicited response (source ffc0, tlabel 5)
+<5>[28519.114469] firewire_core: Unsolicited response (source ffc0, tlabel 6)
+<5>[28519.114937] firewire_core: Unsolicited response (source ffc0, tlabel 7)
+<5>[28519.115412] firewire_core: Unsolicited response (source ffc0, tlabel 8)
+<5>[28519.115882] firewire_core: Unsolicited response (source ffc0, tlabel 9)
+<5>[28519.116356] firewire_core: Unsolicited response (source ffc0, tlabel a)
+<5>[28519.116823] firewire_core: Unsolicited response (source ffc0, tlabel b)
+<5>[28519.117294] firewire_core: Unsolicited response (source ffc0, tlabel c)
+<5>[28519.117765] firewire_core: Unsolicited response (source ffc0, tlabel d)
+<5>[28519.118237] firewire_core: Unsolicited response (source ffc0, tlabel e)
+<5>[28519.118773] firewire_core: Unsolicited response (source ffc0, tlabel f)
+<5>[28519.119271] firewire_core: Unsolicited response (source ffc0, tlabel 10)
+<5>[28519.119748] firewire_core: Unsolicited response (source ffc0, tlabel 11)
+<5>[28519.120235] firewire_core: Unsolicited response (source ffc0, tlabel 12)
+<5>[28519.120765] firewire_core: Unsolicited response (source ffc0, tlabel 13)
+<5>[28519.121407] firewire_core: Unsolicited response (source ffc0, tlabel 14)
+<5>[28519.121989] firewire_core: Unsolicited response (source ffc0, tlabel 15)
+<5>[28519.122691] firewire_core: Unsolicited response (source ffc0, tlabel 16)
+<5>[28519.123105] firewire_core: Unsolicited response (source ffc0, tlabel 17)
+<5>[28519.123496] firewire_core: Unsolicited response (source ffc0, tlabel 18)
+<5>[28519.123890] firewire_core: Unsolicited response (source ffc0, tlabel 19)
+<5>[28519.124287] firewire_core: Unsolicited response (source ffc0, tlabel 1a)
+<5>[28519.124849] firewire_core: Unsolicited response (source ffc0, tlabel 1b)
+<5>[28519.125297] firewire_core: Unsolicited response (source ffc0, tlabel 1c)
+<5>[28519.125731] firewire_core: Unsolicited response (source ffc0, tlabel 1d)
+<5>[28519.126137] firewire_core: Unsolicited response (source ffc0, tlabel 1e)
+<5>[28519.126519] firewire_core: Unsolicited response (source ffc0, tlabel 1f)
+<5>[28519.126908] firewire_core: Unsolicited response (source ffc0, tlabel 20)
+<5>[28519.127305] firewire_core: Unsolicited response (source ffc0, tlabel 21)
+<5>[28519.127714] firewire_core: Unsolicited response (source ffc0, tlabel 22)
+<5>[28519.128118] firewire_core: Unsolicited response (source ffc0, tlabel 23)
+<5>[28519.128521] firewire_core: Unsolicited response (source ffc0, tlabel 24)
+<5>[28519.129138] firewire_core: Unsolicited response (source ffc0, tlabel 25)
+<5>[28519.129657] firewire_core: Unsolicited response (source ffc0, tlabel 26)
+<5>[28519.130087] firewire_core: Unsolicited response (source ffc0, tlabel 27)
+<5>[28519.130507] firewire_core: Unsolicited response (source ffc0, tlabel 28)
+<5>[28519.130932] firewire_core: Unsolicited response (source ffc0, tlabel 29)
+<5>[28519.131419] firewire_core: Unsolicited response (source ffc0, tlabel 2a)
+<5>[28519.131923] firewire_core: Unsolicited response (source ffc0, tlabel 2b)
+<5>[28519.132369] firewire_core: Unsolicited response (source ffc0, tlabel 2c)
+<5>[28519.132787] firewire_core: Unsolicited response (source ffc0, tlabel 2d)
+<5>[28519.133204] firewire_core: Unsolicited response (source ffc0, tlabel 2e)
+<5>[28519.133617] firewire_core: Unsolicited response (source ffc0, tlabel 2f)
+<5>[28519.134039] firewire_core: Unsolicited response (source ffc0, tlabel 30)
+<5>[28519.134451] firewire_core: Unsolicited response (source ffc0, tlabel 31)
+<5>[28519.134860] firewire_core: Unsolicited response (source ffc0, tlabel 32)
+<5>[28519.135275] firewire_core: Unsolicited response (source ffc0, tlabel 33)
+<5>[28519.135691] firewire_core: Unsolicited response (source ffc0, tlabel 34)
+<5>[28519.136107] firewire_core: Unsolicited response (source ffc0, tlabel 35)
+<5>[28519.136525] firewire_core: Unsolicited response (source ffc0, tlabel 36)
+<5>[28519.136939] firewire_core: Unsolicited response (source ffc0, tlabel 37)
+<5>[28519.137355] firewire_core: Unsolicited response (source ffc0, tlabel 38)
+<5>[28519.137770] firewire_core: Unsolicited response (source ffc0, tlabel 39)
+<5>[28519.138184] firewire_core: Unsolicited response (source ffc0, tlabel 3a)
+<5>[28519.138600] firewire_core: Unsolicited response (source ffc0, tlabel 3b)
+<5>[28519.139021] firewire_core: Unsolicited response (source ffc0, tlabel 3c)
+<5>[28519.139435] firewire_core: Unsolicited response (source ffc0, tlabel 3d)
+<5>[28519.139844] firewire_core: Unsolicited response (source ffc0, tlabel 3e)
+<5>[28519.140264] firewire_core: Unsolicited response (source ffc0, tlabel 3f)
+<5>[28519.140673] firewire_core: Unsolicited response (source ffc0, tlabel 0)
+<5>[28519.141086] firewire_core: Unsolicited response (source ffc0, tlabel 1)
+<5>[28519.141509] firewire_core: Unsolicited response (source ffc0, tlabel 2)
+<5>[28519.141931] firewire_core: Unsolicited response (source ffc0, tlabel 3)
+<5>[28519.142358] firewire_core: Unsolicited response (source ffc0, tlabel 4)
+<5>[28519.142764] firewire_core: Unsolicited response (source ffc0, tlabel 5)
+<5>[28519.143173] firewire_core: Unsolicited response (source ffc0, tlabel 6)
+<5>[28519.143586] firewire_core: Unsolicited response (source ffc0, tlabel 7)
+<5>[28519.143969] firewire_core: Unsolicited response (source ffc0, tlabel 8)
+<5>[28519.144360] firewire_core: Unsolicited response (source ffc0, tlabel 9)
+<5>[28519.144746] firewire_core: Unsolicited response (source ffc0, tlabel a)
+<5>[28519.145133] firewire_core: Unsolicited response (source ffc0, tlabel b)
+<5>[28519.145519] firewire_core: Unsolicited response (source ffc0, tlabel c)
+<5>[28519.145902] firewire_core: Unsolicited response (source ffc0, tlabel d)
+<5>[28519.146293] firewire_core: Unsolicited response (source ffc0, tlabel e)
+<5>[28519.146678] firewire_core: Unsolicited response (source ffc0, tlabel f)
+<5>[28519.147066] firewire_core: Unsolicited response (source ffc0, tlabel 10)
+<5>[28519.147453] firewire_core: Unsolicited response (source ffc0, tlabel 11)
+<5>[28519.147841] firewire_core: Unsolicited response (source ffc0, tlabel 12)
+<5>[28519.148232] firewire_core: Unsolicited response (source ffc0, tlabel 13)
+<5>[28519.148621] firewire_core: Unsolicited response (source ffc0, tlabel 14)
+<5>[28519.149012] firewire_core: Unsolicited response (source ffc0, tlabel 15)
+<5>[28519.149400] firewire_core: Unsolicited response (source ffc0, tlabel 16)
+<5>[28519.149785] firewire_core: Unsolicited response (source ffc0, tlabel 17)
+<5>[28519.150176] firewire_core: Unsolicited response (source ffc0, tlabel 18)
+<5>[28519.150557] firewire_core: Unsolicited response (source ffc0, tlabel 19)
+<5>[28519.150944] firewire_core: Unsolicited response (source ffc0, tlabel 1a)
+<5>[28519.151333] firewire_core: Unsolicited response (source ffc0, tlabel 1b)
+<5>[28519.151720] firewire_core: Unsolicited response (source ffc0, tlabel 1c)
+<5>[28519.152111] firewire_core: Unsolicited response (source ffc0, tlabel 1d)
+<5>[28519.152498] firewire_core: Unsolicited response (source ffc0, tlabel 1e)
+<5>[28519.152883] firewire_core: Unsolicited response (source ffc0, tlabel 1f)
+<5>[28519.153276] firewire_core: Unsolicited response (source ffc0, tlabel 20)
+<5>[28519.153661] firewire_core: Unsolicited response (source ffc0, tlabel 21)
+<5>[28519.154052] firewire_core: Unsolicited response (source ffc0, tlabel 22)
+<5>[28519.154440] firewire_core: Unsolicited response (source ffc0, tlabel 23)
+<5>[28519.154824] firewire_core: Unsolicited response (source ffc0, tlabel 24)
+<5>[28519.155214] firewire_core: Unsolicited response (source ffc0, tlabel 25)
+<5>[28519.155597] firewire_core: Unsolicited response (source ffc0, tlabel 26)
+<5>[28519.155981] firewire_core: Unsolicited response (source ffc0, tlabel 27)
+<5>[28519.156369] firewire_core: Unsolicited response (source ffc0, tlabel 28)
+<5>[28519.156754] firewire_core: Unsolicited response (source ffc0, tlabel 29)
+<5>[28519.157143] firewire_core: Unsolicited response (source ffc0, tlabel 2a)
+<5>[28519.157529] firewire_core: Unsolicited response (source ffc0, tlabel 2b)
+<5>[28519.157914] firewire_core: Unsolicited response (source ffc0, tlabel 2c)
+<5>[28519.158306] firewire_core: Unsolicited response (source ffc0, tlabel 2d)
+<5>[28519.158690] firewire_core: Unsolicited response (source ffc0, tlabel 2e)
+<5>[28519.159081] firewire_core: Unsolicited response (source ffc0, tlabel 2f)
+<5>[28519.159459] firewire_core: Unsolicited response (source ffc0, tlabel 30)
+<5>[28519.159835] firewire_core: Unsolicited response (source ffc0, tlabel 31)
+<5>[28519.160224] firewire_core: Unsolicited response (source ffc0, tlabel 32)
+<5>[28519.160611] firewire_core: Unsolicited response (source ffc0, tlabel 33)
+<5>[28519.160996] firewire_core: Unsolicited response (source ffc0, tlabel 34)
+<5>[28519.161388] firewire_core: Unsolicited response (source ffc0, tlabel 35)
+<5>[28519.161775] firewire_core: Unsolicited response (source ffc0, tlabel 36)
+<5>[28519.162164] firewire_core: Unsolicited response (source ffc0, tlabel 37)
+<5>[28519.162549] firewire_core: Unsolicited response (source ffc0, tlabel 38)
+<5>[28519.162933] firewire_core: Unsolicited response (source ffc0, tlabel 39)
+<5>[28519.163325] firewire_core: Unsolicited response (source ffc0, tlabel 3a)
+<5>[28519.163712] firewire_core: Unsolicited response (source ffc0, tlabel 3b)
+<5>[28519.164102] firewire_core: Unsolicited response (source ffc0, tlabel 3c)
+<5>[28519.164488] firewire_core: Unsolicited response (source ffc0, tlabel 3d)
+<5>[28519.164875] firewire_core: Unsolicited response (source ffc0, tlabel 3e)
+<5>[28519.165266] firewire_core: Unsolicited response (source ffc0, tlabel 3f)
+<5>[28519.165651] firewire_core: Unsolicited response (source ffc0, tlabel 0)
+<5>[28519.166050] firewire_core: Unsolicited response (source ffc0, tlabel 1)
+<5>[28519.166437] firewire_core: Unsolicited response (source ffc0, tlabel 2)
+<5>[28519.166823] firewire_core: Unsolicited response (source ffc0, tlabel 3)
+<5>[28519.167212] firewire_core: Unsolicited response (source ffc0, tlabel 4)
+<5>[28519.167596] firewire_core: Unsolicited response (source ffc0, tlabel 5)
+<5>[28519.167981] firewire_core: Unsolicited response (source ffc0, tlabel 6)
+<5>[28519.168369] firewire_core: Unsolicited response (source ffc0, tlabel 7)
+<5>[28519.168752] firewire_core: Unsolicited response (source ffc0, tlabel 8)
+<5>[28519.169141] firewire_core: Unsolicited response (source ffc0, tlabel 9)
+<5>[28519.169526] firewire_core: Unsolicited response (source ffc0, tlabel a)
+<5>[28519.169909] firewire_core: Unsolicited response (source ffc0, tlabel b)
+<5>[28519.170297] firewire_core: Unsolicited response (source ffc0, tlabel c)
+<5>[28519.170681] firewire_core: Unsolicited response (source ffc0, tlabel d)
+<5>[28519.171090] firewire_core: Unsolicited response (source ffc0, tlabel e)
+<5>[28519.171558] firewire_core: Unsolicited response (source ffc0, tlabel f)
+<5>[28519.172030] firewire_core: Unsolicited response (source ffc0, tlabel 10)
+<5>[28519.172503] firewire_core: Unsolicited response (source ffc0, tlabel 11)
+<5>[28519.172972] firewire_core: Unsolicited response (source ffc0, tlabel 12)
+<5>[28519.173446] firewire_core: Unsolicited response (source ffc0, tlabel 13)
+<5>[28519.173913] firewire_core: Unsolicited response (source ffc0, tlabel 14)
+<5>[28519.174388] firewire_core: Unsolicited response (source ffc0, tlabel 15)
+<5>[28519.174902] firewire_core: Unsolicited response (source ffc0, tlabel 16)
+<5>[28519.175378] firewire_core: Unsolicited response (source ffc0, tlabel 17)
+<5>[28519.175847] firewire_core: Unsolicited response (source ffc0, tlabel 18)
+<5>[28519.176319] firewire_core: Unsolicited response (source ffc0, tlabel 19)
+<5>[28519.176789] firewire_core: Unsolicited response (source ffc0, tlabel 1a)
+<5>[28519.177266] firewire_core: Unsolicited response (source ffc0, tlabel 1b)
+<5>[28519.177735] firewire_core: Unsolicited response (source ffc0, tlabel 1c)
+<5>[28519.178211] firewire_core: Unsolicited response (source ffc0, tlabel 1d)
+<5>[28519.178680] firewire_core: Unsolicited response (source ffc0, tlabel 1e)
+<5>[28519.179155] firewire_core: Unsolicited response (source ffc0, tlabel 1f)
+<5>[28519.179625] firewire_core: Unsolicited response (source ffc0, tlabel 20)
+<5>[28519.180099] firewire_core: Unsolicited response (source ffc0, tlabel 21)
+<5>[28519.180568] firewire_core: Unsolicited response (source ffc0, tlabel 22)
+<5>[28519.181044] firewire_core: Unsolicited response (source ffc0, tlabel 23)
+<5>[28519.181460] firewire_core: Unsolicited response (source ffc0, tlabel 24)
+<5>[28519.181845] firewire_core: Unsolicited response (source ffc0, tlabel 25)
+<5>[28519.182234] firewire_core: Unsolicited response (source ffc0, tlabel 26)
+<5>[28519.182620] firewire_core: Unsolicited response (source ffc0, tlabel 27)
+<5>[28519.183008] firewire_core: Unsolicited response (source ffc0, tlabel 28)
+<5>[28519.183393] firewire_core: Unsolicited response (source ffc0, tlabel 29)
+<5>[28519.183776] firewire_core: Unsolicited response (source ffc0, tlabel 2a)
+<5>[28519.184165] firewire_core: Unsolicited response (source ffc0, tlabel 2b)
+<5>[28519.184552] firewire_core: Unsolicited response (source ffc0, tlabel 2c)
+<5>[28519.184936] firewire_core: Unsolicited response (source ffc0, tlabel 2d)
+<5>[28519.185325] firewire_core: Unsolicited response (source ffc0, tlabel 2e)
+<5>[28519.185709] firewire_core: Unsolicited response (source ffc0, tlabel 2f)
+<5>[28519.186097] firewire_core: Unsolicited response (source ffc0, tlabel 30)
+<5>[28519.186483] firewire_core: Unsolicited response (source ffc0, tlabel 31)
+<5>[28519.186867] firewire_core: Unsolicited response (source ffc0, tlabel 32)
+<5>[28519.187259] firewire_core: Unsolicited response (source ffc0, tlabel 33)
+<5>[28519.187646] firewire_core: Unsolicited response (source ffc0, tlabel 34)
+<5>[28519.188035] firewire_core: Unsolicited response (source ffc0, tlabel 35)
+<5>[28519.188421] firewire_core: Unsolicited response (source ffc0, tlabel 36)
+<5>[28519.188803] firewire_core: Unsolicited response (source ffc0, tlabel 37)
+<5>[28519.189193] firewire_core: Unsolicited response (source ffc0, tlabel 38)
+<5>[28519.189577] firewire_core: Unsolicited response (source ffc0, tlabel 39)
+<5>[28519.189959] firewire_core: Unsolicited response (source ffc0, tlabel 3a)
+<5>[28519.190346] firewire_core: Unsolicited response (source ffc0, tlabel 3b)
+<5>[28519.190732] firewire_core: Unsolicited response (source ffc0, tlabel 3c)
+<5>[28519.191121] firewire_core: Unsolicited response (source ffc0, tlabel 3d)
+<5>[28519.191507] firewire_core: Unsolicited response (source ffc0, tlabel 3e)
+<5>[28519.191889] firewire_core: Unsolicited response (source ffc0, tlabel 3f)
+<5>[28519.192278] firewire_core: Unsolicited response (source ffc0, tlabel 0)
+<5>[28519.192655] firewire_core: Unsolicited response (source ffc0, tlabel 1)
+<5>[28519.193033] firewire_core: Unsolicited response (source ffc0, tlabel 2)
+<5>[28519.193416] firewire_core: Unsolicited response (source ffc0, tlabel 3)
+<5>[28519.193797] firewire_core: Unsolicited response (source ffc0, tlabel 4)
+<5>[28519.194186] firewire_core: Unsolicited response (source ffc0, tlabel 5)
+<5>[28519.194569] firewire_core: Unsolicited response (source ffc0, tlabel 6)
+<5>[28519.194954] firewire_core: Unsolicited response (source ffc0, tlabel 7)
+<5>[28519.195343] firewire_core: Unsolicited response (source ffc0, tlabel 8)
+<5>[28519.195727] firewire_core: Unsolicited response (source ffc0, tlabel 9)
+<5>[28519.196115] firewire_core: Unsolicited response (source ffc0, tlabel a)
+<5>[28519.196500] firewire_core: Unsolicited response (source ffc0, tlabel b)
+<5>[28519.196884] firewire_core: Unsolicited response (source ffc0, tlabel c)
+<5>[28519.197272] firewire_core: Unsolicited response (source ffc0, tlabel d)
+<5>[28519.197654] firewire_core: Unsolicited response (source ffc0, tlabel e)
+<5>[28519.198043] firewire_core: Unsolicited response (source ffc0, tlabel f)
+<5>[28519.198430] firewire_core: Unsolicited response (source ffc0, tlabel 10)
+<5>[28519.198813] firewire_core: Unsolicited response (source ffc0, tlabel 11)
+<5>[28519.199205] firewire_core: Unsolicited response (source ffc0, tlabel 12)
+<5>[28519.199591] firewire_core: Unsolicited response (source ffc0, tlabel 13)
+<5>[28519.199974] firewire_core: Unsolicited response (source ffc0, tlabel 14)
+<5>[28519.200364] firewire_core: Unsolicited response (source ffc0, tlabel 15)
+<5>[28519.200749] firewire_core: Unsolicited response (source ffc0, tlabel 16)
+<5>[28519.201135] firewire_core: Unsolicited response (source ffc0, tlabel 17)
+<5>[28519.201521] firewire_core: Unsolicited response (source ffc0, tlabel 18)
+<5>[28519.201904] firewire_core: Unsolicited response (source ffc0, tlabel 19)
+<5>[28519.202296] firewire_core: Unsolicited response (source ffc0, tlabel 1a)
+<5>[28519.202681] firewire_core: Unsolicited response (source ffc0, tlabel 1b)
+<5>[28519.203071] firewire_core: Unsolicited response (source ffc0, tlabel 1c)
+<5>[28519.203458] firewire_core: Unsolicited response (source ffc0, tlabel 1d)
+<5>[28519.203840] firewire_core: Unsolicited response (source ffc0, tlabel 1e)
+<5>[28519.204229] firewire_core: Unsolicited response (source ffc0, tlabel 1f)
+<5>[28519.204614] firewire_core: Unsolicited response (source ffc0, tlabel 20)
+<5>[28519.204998] firewire_core: Unsolicited response (source ffc0, tlabel 21)
+<5>[28519.205389] firewire_core: Unsolicited response (source ffc0, tlabel 22)
+<5>[28519.205772] firewire_core: Unsolicited response (source ffc0, tlabel 23)
+<5>[28519.206161] firewire_core: Unsolicited response (source ffc0, tlabel 24)
+<5>[28519.206547] firewire_core: Unsolicited response (source ffc0, tlabel 25)
+<5>[28519.206931] firewire_core: Unsolicited response (source ffc0, tlabel 26)
+<5>[28519.207319] firewire_core: Unsolicited response (source ffc0, tlabel 27)
+<5>[28519.207704] firewire_core: Unsolicited response (source ffc0, tlabel 28)
+<5>[28519.208093] firewire_core: Unsolicited response (source ffc0, tlabel 29)
+<5>[28519.208478] firewire_core: Unsolicited response (source ffc0, tlabel 2a)
+<5>[28519.208860] firewire_core: Unsolicited response (source ffc0, tlabel 2b)
+<5>[28519.209245] firewire_core: Unsolicited response (source ffc0, tlabel 2c)
+<5>[28519.209621] firewire_core: Unsolicited response (source ffc0, tlabel 2d)
+<5>[28519.210005] firewire_core: Unsolicited response (source ffc0, tlabel 2e)
+<5>[28519.210485] firewire_core: Unsolicited response (source ffc0, tlabel 2f)
+<5>[28519.210949] firewire_core: Unsolicited response (source ffc0, tlabel 30)
+<5>[28519.211426] firewire_core: Unsolicited response (source ffc0, tlabel 31)
+<5>[28519.211896] firewire_core: Unsolicited response (source ffc0, tlabel 32)
+<5>[28519.212369] firewire_core: Unsolicited response (source ffc0, tlabel 33)
+<5>[28519.212837] firewire_core: Unsolicited response (source ffc0, tlabel 34)
+<5>[28519.213306] firewire_core: Unsolicited response (source ffc0, tlabel 35)
+<5>[28519.213773] firewire_core: Unsolicited response (source ffc0, tlabel 36)
+<5>[28519.214246] firewire_core: Unsolicited response (source ffc0, tlabel 37)
+<5>[28519.214713] firewire_core: Unsolicited response (source ffc0, tlabel 38)
+<5>[28519.215185] firewire_core: Unsolicited response (source ffc0, tlabel 39)
+<5>[28519.215657] firewire_core: Unsolicited response (source ffc0, tlabel 3a)
+<5>[28519.216132] firewire_core: Unsolicited response (source ffc0, tlabel 3b)
+<5>[28519.216602] firewire_core: Unsolicited response (source ffc0, tlabel 3c)
+<5>[28519.217072] firewire_core: Unsolicited response (source ffc0, tlabel 3d)
+<5>[28519.217540] firewire_core: Unsolicited response (source ffc0, tlabel 3e)
+<5>[28519.218014] firewire_core: Unsolicited response (source ffc0, tlabel 3f)
+<5>[28519.218498] firewire_core: Unsolicited response (source ffc0, tlabel 0)
+<5>[28519.219012] firewire_core: Unsolicited response (source ffc0, tlabel 1)
+<5>[28519.219491] firewire_core: Unsolicited response (source ffc0, tlabel 2)
+<5>[28519.219974] firewire_core: Unsolicited response (source ffc0, tlabel 3)
+<5>[28519.220490] firewire_core: Unsolicited response (source ffc0, tlabel 4)
+<5>[28519.220997] firewire_core: Unsolicited response (source ffc0, tlabel 5)
+<5>[28519.221719] firewire_core: Unsolicited response (source ffc0, tlabel 6)
+<5>[28519.222450] firewire_core: Unsolicited response (source ffc0, tlabel 7)
+<5>[28519.222875] firewire_core: Unsolicited response (source ffc0, tlabel 8)
+<5>[28519.223265] firewire_core: Unsolicited response (source ffc0, tlabel 9)
+<5>[28519.223651] firewire_core: Unsolicited response (source ffc0, tlabel a)
+<5>[28519.224047] firewire_core: Unsolicited response (source ffc0, tlabel b)
+<5>[28519.224568] firewire_core: Unsolicited response (source ffc0, tlabel c)
+<5>[28519.225046] firewire_core: Unsolicited response (source ffc0, tlabel d)
+<5>[28519.225469] firewire_core: Unsolicited response (source ffc0, tlabel e)
+<5>[28519.225909] firewire_core: Unsolicited response (source ffc0, tlabel f)
+<5>[28519.226287] firewire_core: Unsolicited response (source ffc0, tlabel 10)
+<5>[28519.226675] firewire_core: Unsolicited response (source ffc0, tlabel 11)
+<5>[28519.227071] firewire_core: Unsolicited response (source ffc0, tlabel 12)
+<5>[28519.227460] firewire_core: Unsolicited response (source ffc0, tlabel 13)
+<5>[28519.227866] firewire_core: Unsolicited response (source ffc0, tlabel 14)
+<5>[28519.228262] firewire_core: Unsolicited response (source ffc0, tlabel 15)
+<5>[28519.228733] firewire_core: Unsolicited response (source ffc0, tlabel 16)
+<5>[28519.229400] firewire_core: Unsolicited response (source ffc0, tlabel 17)
+<5>[28519.229828] firewire_core: Unsolicited response (source ffc0, tlabel 18)
+<5>[28519.230262] firewire_core: Unsolicited response (source ffc0, tlabel 19)
+<5>[28519.230687] firewire_core: Unsolicited response (source ffc0, tlabel 1a)
+<5>[28519.231159] firewire_core: Unsolicited response (source ffc0, tlabel 1b)
+<5>[28519.231659] firewire_core: Unsolicited response (source ffc0, tlabel 1c)
+<5>[28519.232099] firewire_core: Unsolicited response (source ffc0, tlabel 1d)
+<5>[28519.232510] firewire_core: Unsolicited response (source ffc0, tlabel 1e)
+<5>[28519.232921] firewire_core: Unsolicited response (source ffc0, tlabel 1f)
+<5>[28519.233338] firewire_core: Unsolicited response (source ffc0, tlabel 20)
+<5>[28519.233752] firewire_core: Unsolicited response (source ffc0, tlabel 21)
+<5>[28519.234168] firewire_core: Unsolicited response (source ffc0, tlabel 22)
+<5>[28519.234579] firewire_core: Unsolicited response (source ffc0, tlabel 23)
+<5>[28519.234991] firewire_core: Unsolicited response (source ffc0, tlabel 24)
+<5>[28519.235399] firewire_core: Unsolicited response (source ffc0, tlabel 25)
+<5>[28519.235818] firewire_core: Unsolicited response (source ffc0, tlabel 26)
+<5>[28519.236232] firewire_core: Unsolicited response (source ffc0, tlabel 27)
+<5>[28519.236641] firewire_core: Unsolicited response (source ffc0, tlabel 28)
+<5>[28519.237052] firewire_core: Unsolicited response (source ffc0, tlabel 29)
+<5>[28519.237466] firewire_core: Unsolicited response (source ffc0, tlabel 2a)
+<5>[28519.237874] firewire_core: Unsolicited response (source ffc0, tlabel 2b)
+<5>[28519.238288] firewire_core: Unsolicited response (source ffc0, tlabel 2c)
+<5>[28519.238697] firewire_core: Unsolicited response (source ffc0, tlabel 2d)
+<5>[28519.239114] firewire_core: Unsolicited response (source ffc0, tlabel 2e)
+<5>[28519.239523] firewire_core: Unsolicited response (source ffc0, tlabel 2f)
+<5>[28519.239929] firewire_core: Unsolicited response (source ffc0, tlabel 30)
+<5>[28519.240348] firewire_core: Unsolicited response (source ffc0, tlabel 31)
+<5>[28519.240757] firewire_core: Unsolicited response (source ffc0, tlabel 32)
+<5>[28519.241184] firewire_core: Unsolicited response (source ffc0, tlabel 33)
+<5>[28519.241607] firewire_core: Unsolicited response (source ffc0, tlabel 34)
+<5>[28519.242039] firewire_core: Unsolicited response (source ffc0, tlabel 35)
+<5>[28519.242455] firewire_core: Unsolicited response (source ffc0, tlabel 36)
+<5>[28519.242862] firewire_core: Unsolicited response (source ffc0, tlabel 37)
+<5>[28519.243267] firewire_core: Unsolicited response (source ffc0, tlabel 38)
+<5>[28519.243654] firewire_core: Unsolicited response (source ffc0, tlabel 39)
+<5>[28519.244045] firewire_core: Unsolicited response (source ffc0, tlabel 3a)
+<5>[28519.244431] firewire_core: Unsolicited response (source ffc0, tlabel 3b)
+<5>[28519.244820] firewire_core: Unsolicited response (source ffc0, tlabel 3c)
+<5>[28519.245216] firewire_core: Unsolicited response (source ffc0, tlabel 3d)
+<5>[28519.245605] firewire_core: Unsolicited response (source ffc0, tlabel 3e)
+<5>[28519.245992] firewire_core: Unsolicited response (source ffc0, tlabel 3f)
+<5>[28519.246385] firewire_core: Unsolicited response (source ffc0, tlabel 0)
+<5>[28519.246773] firewire_core: Unsolicited response (source ffc0, tlabel 1)
+<5>[28519.247163] firewire_core: Unsolicited response (source ffc0, tlabel 2)
+<5>[28519.247549] firewire_core: Unsolicited response (source ffc0, tlabel 3)
+<5>[28519.247933] firewire_core: Unsolicited response (source ffc0, tlabel 4)
+<5>[28519.248322] firewire_core: Unsolicited response (source ffc0, tlabel 5)
+<5>[28519.248710] firewire_core: Unsolicited response (source ffc0, tlabel 6)
+<5>[28519.249100] firewire_core: Unsolicited response (source ffc0, tlabel 7)
+<5>[28519.249485] firewire_core: Unsolicited response (source ffc0, tlabel 8)
+<5>[28519.249871] firewire_core: Unsolicited response (source ffc0, tlabel 9)
+<5>[28519.250262] firewire_core: Unsolicited response (source ffc0, tlabel a)
+<5>[28519.250650] firewire_core: Unsolicited response (source ffc0, tlabel b)
+<5>[28519.251039] firewire_core: Unsolicited response (source ffc0, tlabel c)
+<5>[28519.251423] firewire_core: Unsolicited response (source ffc0, tlabel d)
+<5>[28519.251809] firewire_core: Unsolicited response (source ffc0, tlabel e)
+<5>[28519.252199] firewire_core: Unsolicited response (source ffc0, tlabel f)
+<5>[28519.252584] firewire_core: Unsolicited response (source ffc0, tlabel 10)
+<5>[28519.252968] firewire_core: Unsolicited response (source ffc0, tlabel 11)
+<5>[28519.253358] firewire_core: Unsolicited response (source ffc0, tlabel 12)
+<5>[28519.253744] firewire_core: Unsolicited response (source ffc0, tlabel 13)
+<5>[28519.254135] firewire_core: Unsolicited response (source ffc0, tlabel 14)
+<5>[28519.254519] firewire_core: Unsolicited response (source ffc0, tlabel 15)
+<5>[28519.254900] firewire_core: Unsolicited response (source ffc0, tlabel 16)
+<5>[28519.255292] firewire_core: Unsolicited response (source ffc0, tlabel 17)
+<5>[28519.255675] firewire_core: Unsolicited response (source ffc0, tlabel 18)
+<5>[28519.256062] firewire_core: Unsolicited response (source ffc0, tlabel 19)
+<5>[28519.256448] firewire_core: Unsolicited response (source ffc0, tlabel 1a)
+<5>[28519.256834] firewire_core: Unsolicited response (source ffc0, tlabel 1b)
+<5>[28519.257226] firewire_core: Unsolicited response (source ffc0, tlabel 1c)
+<5>[28519.257610] firewire_core: Unsolicited response (source ffc0, tlabel 1d)
+<5>[28519.257996] firewire_core: Unsolicited response (source ffc0, tlabel 1e)
+<5>[28519.258384] firewire_core: Unsolicited response (source ffc0, tlabel 1f)
+<5>[28519.258770] firewire_core: Unsolicited response (source ffc0, tlabel 20)
+<5>[28519.259159] firewire_core: Unsolicited response (source ffc0, tlabel 21)
+<5>[28519.259533] firewire_core: Unsolicited response (source ffc0, tlabel 22)
+<5>[28519.259912] firewire_core: Unsolicited response (source ffc0, tlabel 23)
+<5>[28519.260302] firewire_core: Unsolicited response (source ffc0, tlabel 24)
+<5>[28519.260687] firewire_core: Unsolicited response (source ffc0, tlabel 25)
+<5>[28519.261076] firewire_core: Unsolicited response (source ffc0, tlabel 26)
+<5>[28519.261463] firewire_core: Unsolicited response (source ffc0, tlabel 27)
+<5>[28519.261849] firewire_core: Unsolicited response (source ffc0, tlabel 28)
+<5>[28519.262239] firewire_core: Unsolicited response (source ffc0, tlabel 29)
+<5>[28519.262622] firewire_core: Unsolicited response (source ffc0, tlabel 2a)
+<5>[28519.263011] firewire_core: Unsolicited response (source ffc0, tlabel 2b)
+<5>[28519.263396] firewire_core: Unsolicited response (source ffc0, tlabel 2c)
+<5>[28519.263781] firewire_core: Unsolicited response (source ffc0, tlabel 2d)
+<5>[28519.264170] firewire_core: Unsolicited response (source ffc0, tlabel 2e)
+<5>[28519.264551] firewire_core: Unsolicited response (source ffc0, tlabel 2f)
+<5>[28519.264932] firewire_core: Unsolicited response (source ffc0, tlabel 30)
+<5>[28519.265320] firewire_core: Unsolicited response (source ffc0, tlabel 31)
+<5>[28519.265703] firewire_core: Unsolicited response (source ffc0, tlabel 32)
+<5>[28519.266090] firewire_core: Unsolicited response (source ffc0, tlabel 33)
+<5>[28519.266475] firewire_core: Unsolicited response (source ffc0, tlabel 34)
+<5>[28519.266859] firewire_core: Unsolicited response (source ffc0, tlabel 35)
+<5>[28519.267247] firewire_core: Unsolicited response (source ffc0, tlabel 36)
+<5>[28519.267631] firewire_core: Unsolicited response (source ffc0, tlabel 37)
+<5>[28519.268019] firewire_core: Unsolicited response (source ffc0, tlabel 38)
+<5>[28519.268402] firewire_core: Unsolicited response (source ffc0, tlabel 39)
+<5>[28519.268783] firewire_core: Unsolicited response (source ffc0, tlabel 3a)
+<5>[28519.269170] firewire_core: Unsolicited response (source ffc0, tlabel 3b)
+<5>[28519.269555] firewire_core: Unsolicited response (source ffc0, tlabel 3c)
+<5>[28519.269938] firewire_core: Unsolicited response (source ffc0, tlabel 3d)
+<5>[28519.270323] firewire_core: Unsolicited response (source ffc0, tlabel 3e)
+<5>[28519.270708] firewire_core: Unsolicited response (source ffc0, tlabel 3f)
+<5>[28519.271093] firewire_core: Unsolicited response (source ffc0, tlabel 0)
+<5>[28519.271474] firewire_core: Unsolicited response (source ffc0, tlabel 1)
+<5>[28519.271857] firewire_core: Unsolicited response (source ffc0, tlabel 2)
+<5>[28519.272247] firewire_core: Unsolicited response (source ffc0, tlabel 3)
+<5>[28519.272627] firewire_core: Unsolicited response (source ffc0, tlabel 4)
+<5>[28519.273015] firewire_core: Unsolicited response (source ffc0, tlabel 5)
+<5>[28519.273397] firewire_core: Unsolicited response (source ffc0, tlabel 6)
+<5>[28519.273779] firewire_core: Unsolicited response (source ffc0, tlabel 7)
+<5>[28519.274167] firewire_core: Unsolicited response (source ffc0, tlabel 8)
+<5>[28519.274551] firewire_core: Unsolicited response (source ffc0, tlabel 9)
+<5>[28519.274982] firewire_core: Unsolicited response (source ffc0, tlabel a)
+<5>[28519.275369] firewire_core: Unsolicited response (source ffc0, tlabel b)
+<5>[28519.275750] firewire_core: Unsolicited response (source ffc0, tlabel c)
+<5>[28519.276128] firewire_core: Unsolicited response (source ffc0, tlabel d)
+<5>[28519.276502] firewire_core: Unsolicited response (source ffc0, tlabel e)
+<5>[28519.276884] firewire_core: Unsolicited response (source ffc0, tlabel f)
+<5>[28519.277271] firewire_core: Unsolicited response (source ffc0, tlabel 10)
+<5>[28519.277657] firewire_core: Unsolicited response (source ffc0, tlabel 11)
+<5>[28519.278043] firewire_core: Unsolicited response (source ffc0, tlabel 12)
+<5>[28519.278427] firewire_core: Unsolicited response (source ffc0, tlabel 13)
+<5>[28519.278812] firewire_core: Unsolicited response (source ffc0, tlabel 14)
+<5>[28519.279201] firewire_core: Unsolicited response (source ffc0, tlabel 15)
+<5>[28519.279586] firewire_core: Unsolicited response (source ffc0, tlabel 16)
+<5>[28519.279969] firewire_core: Unsolicited response (source ffc0, tlabel 17)
+<5>[28519.280357] firewire_core: Unsolicited response (source ffc0, tlabel 18)
+<5>[28519.280741] firewire_core: Unsolicited response (source ffc0, tlabel 19)
+<5>[28519.281132] firewire_core: Unsolicited response (source ffc0, tlabel 1a)
+<5>[28519.281515] firewire_core: Unsolicited response (source ffc0, tlabel 1b)
+<5>[28519.281898] firewire_core: Unsolicited response (source ffc0, tlabel 1c)
+<5>[28519.282285] firewire_core: Unsolicited response (source ffc0, tlabel 1d)
+<5>[28519.282670] firewire_core: Unsolicited response (source ffc0, tlabel 1e)
+<5>[28519.283059] firewire_core: Unsolicited response (source ffc0, tlabel 1f)
+<5>[28519.283446] firewire_core: Unsolicited response (source ffc0, tlabel 20)
+<5>[28519.283830] firewire_core: Unsolicited response (source ffc0, tlabel 21)
+<5>[28519.284217] firewire_core: Unsolicited response (source ffc0, tlabel 22)
+<5>[28519.284602] firewire_core: Unsolicited response (source ffc0, tlabel 23)
+<5>[28519.284987] firewire_core: Unsolicited response (source ffc0, tlabel 24)
+<5>[28519.285377] firewire_core: Unsolicited response (source ffc0, tlabel 25)
+<5>[28519.285759] firewire_core: Unsolicited response (source ffc0, tlabel 26)
+<5>[28519.286146] firewire_core: Unsolicited response (source ffc0, tlabel 27)
+<5>[28519.286528] firewire_core: Unsolicited response (source ffc0, tlabel 28)
+<5>[28519.286910] firewire_core: Unsolicited response (source ffc0, tlabel 29)
+<5>[28519.287300] firewire_core: Unsolicited response (source ffc0, tlabel 2a)
+<5>[28519.287684] firewire_core: Unsolicited response (source ffc0, tlabel 2b)
+<5>[28519.288071] firewire_core: Unsolicited response (source ffc0, tlabel 2c)
+<5>[28519.288455] firewire_core: Unsolicited response (source ffc0, tlabel 2d)
+<5>[28519.288839] firewire_core: Unsolicited response (source ffc0, tlabel 2e)
+<5>[28519.289230] firewire_core: Unsolicited response (source ffc0, tlabel 2f)
+<5>[28519.289614] firewire_core: Unsolicited response (source ffc0, tlabel 30)
+<5>[28519.289997] firewire_core: Unsolicited response (source ffc0, tlabel 31)
+<5>[28519.290387] firewire_core: Unsolicited response (source ffc0, tlabel 32)
+<5>[28519.290772] firewire_core: Unsolicited response (source ffc0, tlabel 33)
+<5>[28519.291160] firewire_core: Unsolicited response (source ffc0, tlabel 34)
+<5>[28519.291544] firewire_core: Unsolicited response (source ffc0, tlabel 35)
+<5>[28519.291928] firewire_core: Unsolicited response (source ffc0, tlabel 36)
+<5>[28519.292318] firewire_core: Unsolicited response (source ffc0, tlabel 37)
+<5>[28519.292693] firewire_core: Unsolicited response (source ffc0, tlabel 38)
+<5>[28519.293069] firewire_core: Unsolicited response (source ffc0, tlabel 39)
+<5>[28519.293452] firewire_core: Unsolicited response (source ffc0, tlabel 3a)
+<5>[28519.293833] firewire_core: Unsolicited response (source ffc0, tlabel 3b)
+<5>[28519.294221] firewire_core: Unsolicited response (source ffc0, tlabel 3c)
+<5>[28519.294603] firewire_core: Unsolicited response (source ffc0, tlabel 3d)
+<5>[28519.294988] firewire_core: Unsolicited response (source ffc0, tlabel 3e)
+<5>[28519.295377] firewire_core: Unsolicited response (source ffc0, tlabel 3f)
+<5>[28519.295761] firewire_core: Unsolicited response (source ffc0, tlabel 0)
+<5>[28519.296147] firewire_core: Unsolicited response (source ffc0, tlabel 1)
+<5>[28519.296530] firewire_core: Unsolicited response (source ffc0, tlabel 2)
+<5>[28519.296913] firewire_core: Unsolicited response (source ffc0, tlabel 3)
+<5>[28519.297302] firewire_core: Unsolicited response (source ffc0, tlabel 4)
+<5>[28519.297686] firewire_core: Unsolicited response (source ffc0, tlabel 5)
+<5>[28519.298074] firewire_core: Unsolicited response (source ffc0, tlabel 6)
+<5>[28519.298458] firewire_core: Unsolicited response (source ffc0, tlabel 7)
+<5>[28519.298840] firewire_core: Unsolicited response (source ffc0, tlabel 8)
+<5>[28519.299228] firewire_core: Unsolicited response (source ffc0, tlabel 9)
+<5>[28519.299614] firewire_core: Unsolicited response (source ffc0, tlabel a)
+<5>[28519.299996] firewire_core: Unsolicited response (source ffc0, tlabel b)
+<5>[28519.300384] firewire_core: Unsolicited response (source ffc0, tlabel c)
+<5>[28519.300768] firewire_core: Unsolicited response (source ffc0, tlabel d)
+<5>[28519.301157] firewire_core: Unsolicited response (source ffc0, tlabel e)
+<5>[28519.301542] firewire_core: Unsolicited response (source ffc0, tlabel f)
+<5>[28519.301923] firewire_core: Unsolicited response (source ffc0, tlabel 10)
+<5>[28519.302312] firewire_core: Unsolicited response (source ffc0, tlabel 11)
+<5>[28519.302698] firewire_core: Unsolicited response (source ffc0, tlabel 12)
+<5>[28519.303089] firewire_core: Unsolicited response (source ffc0, tlabel 13)
+<5>[28519.303475] firewire_core: Unsolicited response (source ffc0, tlabel 14)
+<5>[28519.303860] firewire_core: Unsolicited response (source ffc0, tlabel 15)
+<5>[28519.304250] firewire_core: Unsolicited response (source ffc0, tlabel 16)
+<5>[28519.304634] firewire_core: Unsolicited response (source ffc0, tlabel 17)
+<5>[28519.305023] firewire_core: Unsolicited response (source ffc0, tlabel 18)
+<5>[28519.305407] firewire_core: Unsolicited response (source ffc0, tlabel 19)
+<5>[28519.305790] firewire_core: Unsolicited response (source ffc0, tlabel 1a)
+<5>[28519.306180] firewire_core: Unsolicited response (source ffc0, tlabel 1b)
+<5>[28519.306565] firewire_core: Unsolicited response (source ffc0, tlabel 1c)
+<5>[28519.306945] firewire_core: Unsolicited response (source ffc0, tlabel 1d)
+<5>[28519.307333] firewire_core: Unsolicited response (source ffc0, tlabel 1e)
+<5>[28519.307715] firewire_core: Unsolicited response (source ffc0, tlabel 1f)
+<5>[28519.308103] firewire_core: Unsolicited response (source ffc0, tlabel 20)
+<5>[28519.308485] firewire_core: Unsolicited response (source ffc0, tlabel 21)
+<5>[28519.308868] firewire_core: Unsolicited response (source ffc0, tlabel 22)
+<5>[28519.309249] firewire_core: Unsolicited response (source ffc0, tlabel 23)
+<5>[28519.309621] firewire_core: Unsolicited response (source ffc0, tlabel 24)
+<5>[28519.310005] firewire_core: Unsolicited response (source ffc0, tlabel 25)
+<5>[28519.310389] firewire_core: Unsolicited response (source ffc0, tlabel 26)
+<5>[28519.310770] firewire_core: Unsolicited response (source ffc0, tlabel 27)
+<5>[28519.311159] firewire_core: Unsolicited response (source ffc0, tlabel 28)
+<5>[28519.311542] firewire_core: Unsolicited response (source ffc0, tlabel 29)
+<5>[28519.311927] firewire_core: Unsolicited response (source ffc0, tlabel 2a)
+<5>[28519.312316] firewire_core: Unsolicited response (source ffc0, tlabel 2b)
+<5>[28519.312708] firewire_core: Unsolicited response (source ffc0, tlabel 2c)
+<5>[28519.313103] firewire_core: Unsolicited response (source ffc0, tlabel 2d)
+<5>[28519.313487] firewire_core: Unsolicited response (source ffc0, tlabel 2e)
+<5>[28519.313870] firewire_core: Unsolicited response (source ffc0, tlabel 2f)
+<5>[28519.314257] firewire_core: Unsolicited response (source ffc0, tlabel 30)
+<5>[28519.314641] firewire_core: Unsolicited response (source ffc0, tlabel 31)
+<5>[28519.315028] firewire_core: Unsolicited response (source ffc0, tlabel 32)
+<5>[28519.315412] firewire_core: Unsolicited response (source ffc0, tlabel 33)
+<5>[28519.315798] firewire_core: Unsolicited response (source ffc0, tlabel 34)
+<5>[28519.316188] firewire_core: Unsolicited response (source ffc0, tlabel 35)
+<5>[28519.316574] firewire_core: Unsolicited response (source ffc0, tlabel 36)
+<5>[28519.316971] firewire_core: Unsolicited response (source ffc0, tlabel 37)
+<5>[28519.317364] firewire_core: Unsolicited response (source ffc0, tlabel 38)
+<5>[28519.317748] firewire_core: Unsolicited response (source ffc0, tlabel 39)
+<5>[28519.318135] firewire_core: Unsolicited response (source ffc0, tlabel 3a)
+<5>[28519.318573] firewire_core: Unsolicited response (source ffc0, tlabel 3b)
+<5>[28519.318984] firewire_core: Unsolicited response (source ffc0, tlabel 3c)
+<5>[28519.319377] firewire_core: Unsolicited response (source ffc0, tlabel 3d)
+<5>[28519.319781] firewire_core: Unsolicited response (source ffc0, tlabel 3e)
+<5>[28519.320216] firewire_core: Unsolicited response (source ffc0, tlabel 3f)
+<5>[28519.320823] firewire_core: Unsolicited response (source ffc0, tlabel 0)
+<5>[28519.321483] firewire_core: Unsolicited response (source ffc0, tlabel 1)
+<5>[28519.321980] firewire_core: Unsolicited response (source ffc0, tlabel 2)
+<5>[28519.322401] firewire_core: Unsolicited response (source ffc0, tlabel 3)
+<5>[28519.322790] firewire_core: Unsolicited response (source ffc0, tlabel 4)
+<5>[28519.323184] firewire_core: Unsolicited response (source ffc0, tlabel 5)
+<5>[28519.323593] firewire_core: Unsolicited response (source ffc0, tlabel 6)
+<5>[28519.324154] firewire_core: Unsolicited response (source ffc0, tlabel 7)
+<5>[28519.324579] firewire_core: Unsolicited response (source ffc0, tlabel 8)
+<5>[28519.325013] firewire_core: Unsolicited response (source ffc0, tlabel 9)
+<5>[28519.325417] firewire_core: Unsolicited response (source ffc0, tlabel a)
+<5>[28519.325804] firewire_core: Unsolicited response (source ffc0, tlabel b)
+<5>[28519.326186] firewire_core: Unsolicited response (source ffc0, tlabel c)
+<5>[28519.326570] firewire_core: Unsolicited response (source ffc0, tlabel d)
+<5>[28519.326978] firewire_core: Unsolicited response (source ffc0, tlabel e)
+<5>[28519.327373] firewire_core: Unsolicited response (source ffc0, tlabel f)
+<5>[28519.327834] firewire_core: Unsolicited response (source ffc0, tlabel 10)
+<5>[28519.328496] firewire_core: Unsolicited response (source ffc0, tlabel 11)
+<5>[28519.328926] firewire_core: Unsolicited response (source ffc0, tlabel 12)
+<5>[28519.329356] firewire_core: Unsolicited response (source ffc0, tlabel 13)
+<5>[28519.329789] firewire_core: Unsolicited response (source ffc0, tlabel 14)
+<5>[28519.330264] firewire_core: Unsolicited response (source ffc0, tlabel 15)
+<5>[28519.330764] firewire_core: Unsolicited response (source ffc0, tlabel 16)
+<5>[28519.331197] firewire_core: Unsolicited response (source ffc0, tlabel 17)
+<5>[28519.331606] firewire_core: Unsolicited response (source ffc0, tlabel 18)
+<5>[28519.332029] firewire_core: Unsolicited response (source ffc0, tlabel 19)
+<5>[28519.332446] firewire_core: Unsolicited response (source ffc0, tlabel 1a)
+<5>[28519.332860] firewire_core: Unsolicited response (source ffc0, tlabel 1b)
+<5>[28519.333274] firewire_core: Unsolicited response (source ffc0, tlabel 1c)
+<5>[28519.333691] firewire_core: Unsolicited response (source ffc0, tlabel 1d)
+<5>[28519.334115] firewire_core: Unsolicited response (source ffc0, tlabel 1e)
+<5>[28519.334530] firewire_core: Unsolicited response (source ffc0, tlabel 1f)
+<5>[28519.334947] firewire_core: Unsolicited response (source ffc0, tlabel 20)
+<5>[28519.335362] firewire_core: Unsolicited response (source ffc0, tlabel 21)
+<5>[28519.335776] firewire_core: Unsolicited response (source ffc0, tlabel 22)
+<5>[28519.336188] firewire_core: Unsolicited response (source ffc0, tlabel 23)
+<5>[28519.336600] firewire_core: Unsolicited response (source ffc0, tlabel 24)
+<5>[28519.337013] firewire_core: Unsolicited response (source ffc0, tlabel 25)
+<5>[28519.337425] firewire_core: Unsolicited response (source ffc0, tlabel 26)
+<5>[28519.337840] firewire_core: Unsolicited response (source ffc0, tlabel 27)
+<5>[28519.338256] firewire_core: Unsolicited response (source ffc0, tlabel 28)
+<5>[28519.338663] firewire_core: Unsolicited response (source ffc0, tlabel 29)
+<5>[28519.339083] firewire_core: Unsolicited response (source ffc0, tlabel 2a)
+<5>[28519.339494] firewire_core: Unsolicited response (source ffc0, tlabel 2b)
+<5>[28519.339914] firewire_core: Unsolicited response (source ffc0, tlabel 2c)
+<5>[28519.340331] firewire_core: Unsolicited response (source ffc0, tlabel 2d)
+<5>[28519.340755] firewire_core: Unsolicited response (source ffc0, tlabel 2e)
+<5>[28519.341182] firewire_core: Unsolicited response (source ffc0, tlabel 2f)
+<5>[28519.341606] firewire_core: Unsolicited response (source ffc0, tlabel 30)
+<5>[28519.342037] firewire_core: Unsolicited response (source ffc0, tlabel 31)
+<5>[28519.342444] firewire_core: Unsolicited response (source ffc0, tlabel 32)
+<5>[28519.342819] firewire_core: Unsolicited response (source ffc0, tlabel 33)
+<5>[28519.343204] firewire_core: Unsolicited response (source ffc0, tlabel 34)
+<5>[28519.343591] firewire_core: Unsolicited response (source ffc0, tlabel 35)
+<5>[28519.343977] firewire_core: Unsolicited response (source ffc0, tlabel 36)
+<5>[28519.344366] firewire_core: Unsolicited response (source ffc0, tlabel 37)
+<5>[28519.344749] firewire_core: Unsolicited response (source ffc0, tlabel 38)
+<5>[28519.345140] firewire_core: Unsolicited response (source ffc0, tlabel 39)
+<5>[28519.345526] firewire_core: Unsolicited response (source ffc0, tlabel 3a)
+<5>[28519.345911] firewire_core: Unsolicited response (source ffc0, tlabel 3b)
+<5>[28519.346302] firewire_core: Unsolicited response (source ffc0, tlabel 3c)
+<5>[28519.346689] firewire_core: Unsolicited response (source ffc0, tlabel 3d)
+<5>[28519.347078] firewire_core: Unsolicited response (source ffc0, tlabel 3e)
+<5>[28519.347462] firewire_core: Unsolicited response (source ffc0, tlabel 3f)
+<5>[28519.347847] firewire_core: Unsolicited response (source ffc0, tlabel 0)
+<5>[28519.348235] firewire_core: Unsolicited response (source ffc0, tlabel 1)
+<0>[28519.348742] ------------[ cut here ]------------
+<2>[28519.349139] kernel BUG at /home/maxim/software/kernel/linux-2.6/drivers/firewire/ohci.c:841!
+<0>[28519.349232] invalid opcode: 0000 [#1] PREEMPT SMP 
+<0>[28519.349232] last sysfs file: /sys/devices/pci0000:00/0000:00:1e.0/0000:06:03.0/net/firewire0/statistics/collisions
+<4>[28519.349232] Modules linked in: firewire_net firewire_ohci firewire_core ppdev snd_hda_codec_idt snd_hda_intel snd_hda_codec snd_hwdep snd_pcm dvb_usb_rtl2832u snd_timer snd netconsole dvb_usb cuse fuse kvm_intel kvm snd_page_alloc dvb_core ir_core i2c_dev coretemp lp usbhid ext4 jbd2 ata_piix usb_storage usb_libusual uhci_hcd ehci_hcd pata_marvell ahci e1000e usbcore libahci [last unloaded: firewire_core]
+<4>[28519.349232] 
+<4>[28519.349232] Pid: 3446, comm: nc Not tainted 2.6.37-rc1+ #7 DG965RY/        
+<4>[28519.349232] EIP: 0060:[<f9fee50f>] EFLAGS: 00010202 CPU: 0
+<4>[28519.349232] EIP is at ar_context_tasklet+0x23f/0x250 [firewire_ohci]
+<4>[28519.349232] EAX: fa01d004 EBX: f2dd9680 ECX: c085a6c0 EDX: 00000004
+<4>[28519.349232] ESI: fa01d000 EDI: fa018000 EBP: f640bf98 ESP: f640bf7c
+<4>[28519.349232]  DS: 007b ES: 007b FS: 00d8 GS: 0033 SS: 0068
+<0>[28519.349232] Process nc (pid: 3446, ti=f640a000 task=f5dfd870 task.ti=da3c4000)
+<0>[28519.349232] Stack:
+<4>[28519.349232]  de21ae5c 00000003 00001000 00000004 f2dd96b0 c0910c24 f2dd96e8 f640bfb0
+<4>[28519.349232]  c0248686 f2dd96b4 0000000b 00000018 c0857a18 f640bff8 c0248dd6 41200302
+<4>[28519.349232]  02810260 d7e3e3ff e3eb4be7 e77feffd cbffeff3 cdf3e3ff 53d353fa 00000000
+<0>[28519.349232] Call Trace:
+<4>[28519.349232]  [<c0248686>] ? tasklet_action+0xe6/0x140
+<4>[28519.349232]  [<c0248dd6>] ? __do_softirq+0xb6/0x210
+<4>[28519.349232]  [<c0248d20>] ? __do_softirq+0x0/0x210
+<0>[28519.349232]  <IRQ> 
+<4>[28519.349232]  [<c0248b9d>] ? irq_exit+0x8d/0xa0
+<4>[28519.349232]  [<c06a9368>] ? do_IRQ+0x58/0xc0
+<4>[28519.349232]  [<c02033ae>] ? common_interrupt+0x2e/0x34
+<4>[28519.349232]  [<c02d007b>] ? perf_trace_mm_vmscan_kswapd_sleep+0x8b/0xb0
+<4>[28519.349232]  [<c04580cb>] ? __clear_user+0x2b/0x40
+<4>[28519.349232]  [<c04bc0c9>] ? read_zero+0x79/0xe0
+<4>[28519.349232]  [<c0302887>] ? vfs_read+0x97/0x160
+<4>[28519.349232]  [<c04bc050>] ? read_zero+0x0/0xe0
+<4>[28519.349232]  [<c0302a12>] ? sys_read+0x42/0x70
+<4>[28519.349232]  [<c0202e90>] ? sysenter_do_call+0x12/0x36
+<0>[28519.349232] Code: 46 01 be 00 00 00 00 0f 42 f0 3b 75 f0 0f 85 79 ff ff ff 83 c4 10 5b 5e 5f c9 c3 90 8b 4d ec c7 45 f0 04 00 00 00 e9 49 fe ff ff <0f> 0b eb fe 8d b6 00 00 00 00 8d bc 27 00 00 00 00 55 89 e5 57 
+<0>[28519.349232] EIP: [<f9fee50f>] ar_context_tasklet+0x23f/0x250 [firewire_ohci] SS:ESP 0068:f640bf7c
+<4>[28519.393181] ---[ end trace 5f200c04c213ca34 ]---
+<0>[28519.394569] Kernel panic - not syncing: Fatal exception in interrupt
+<4>[28519.396007] Pid: 3446, comm: nc Tainted: G      D     2.6.37-rc1+ #7
+<4>[28519.397460] Call Trace:
+<4>[28519.398903]  [<c06a46de>] ? printk+0x2d/0x2f
+<4>[28519.400375]  [<c06a45af>] panic+0x66/0x168
+<4>[28519.401868]  [<c02068a3>] oops_end+0xc3/0xd0
+<4>[28519.403370]  [<c0206a94>] die+0x54/0x70
+<4>[28519.404867]  [<c0203581>] do_trap+0x91/0xd0
+<4>[28519.406378]  [<c0203950>] ? do_invalid_op+0x0/0xb0
+<4>[28519.407914]  [<c02039db>] do_invalid_op+0x8b/0xb0
+<4>[28519.409450]  [<f9fee50f>] ? ar_context_tasklet+0x23f/0x250 [firewire_ohci]
+<4>[28519.411040]  [<c0570e50>] ? scsi_run_queue+0xc0/0x330
+<4>[28519.412641]  [<c044f4cd>] ? kobject_put+0x1d/0x50
+<4>[28519.414241]  [<c054dbb4>] ? put_device+0x14/0x20
+<4>[28519.415850]  [<c0571cff>] ? scsi_next_command+0x3f/0x50
+<4>[28519.417480]  [<c05727c9>] ? scsi_io_completion+0x2d9/0x4d0
+<4>[28519.419232]  [<c0457ac8>] ? trace_hardirqs_off_thunk+0xc/0x14
+<4>[28519.421404]  [<c06a915b>] error_code+0x5f/0x64
+<4>[28519.423259]  [<c056007b>] ? redo_fd_request+0x52b/0x10c0
+<4>[28519.425022]  [<c0203950>] ? do_invalid_op+0x0/0xb0
+<4>[28519.426758]  [<f9fee50f>] ? ar_context_tasklet+0x23f/0x250 [firewire_ohci]
+<4>[28519.428815]  [<c0248686>] tasklet_action+0xe6/0x140
+<4>[28519.430764]  [<c0248dd6>] __do_softirq+0xb6/0x210
+<4>[28519.432555]  [<c0248d20>] ? __do_softirq+0x0/0x210
+<4>[28519.434344]  <IRQ>  [<c0248b9d>] ? irq_exit+0x8d/0xa0
+<4>[28519.436164]  [<c06a9368>] ? do_IRQ+0x58/0xc0
+<4>[28519.437961]  [<c02033ae>] ? common_interrupt+0x2e/0x34
+<4>[28519.439755]  [<c02d007b>] ? perf_trace_mm_vmscan_kswapd_sleep+0x8b/0xb0
+<4>[28519.441543]  [<c04580cb>] ? __clear_user+0x2b/0x40
+<4>[28519.443270]  [<c04bc0c9>] ? read_zero+0x79/0xe0
+<4>[28519.444950]  [<c0302887>] ? vfs_read+0x97/0x160
+<4>[28519.446586]  [<c04bc050>] ? read_zero+0x0/0xe0
+<4>[28519.448154]  [<c0302a12>] ? sys_read+0x42/0x70
+<4>[28519.449693]  [<c0202e90>] ? sysenter_do_call+0x12/0x36
+<3>[28519.451234] panic occurred, switching back to text console
+<0>[28519.452223] Rebooting in 10 seconds..
+
+
 
 
 
