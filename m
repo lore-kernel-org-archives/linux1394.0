@@ -1,34 +1,65 @@
-Date: Mon, 29 Nov 2010 16:02:31 +0100
-From: Stefan Richter <stefanr@s5r6.in-berlin.de>
-Subject: Re: [PATCH 0/5 V2] Firewire networking assorted fixes
-Message-ID: <20101129160231.2d5000a4@stein>
+From: Maxim Levitsky <maximlevitsky@gmail.com>
+Subject: [PATCH 5/5] firewire: net: ratelimit error messages
+Date: Mon, 29 Nov 2010 04:09:53 +0200
+Message-Id: <1290996593-32416-6-git-send-email-maximlevitsky@gmail.com>
 In-Reply-To: <1290996593-32416-1-git-send-email-maximlevitsky@gmail.com>
 References: <1290996593-32416-1-git-send-email-maximlevitsky@gmail.com>
-Mime-Version: 1.0
-Content-Type: text/plain; charset=US-ASCII
-Content-Transfer-Encoding: 7bit
+Content-Type: text/plain; charset="utf-8"
+Content-Transfer-Encoding: 8bit
 List-Id: <linux1394-devel.lists.sourceforge.net>
-To: Maxim Levitsky <maximlevitsky@gmail.com>
-Cc: netdev@vger.kernel.org, linux1394-devel <linux1394-devel@lists.sourceforge.net>
+To: linux1394-devel <linux1394-devel@lists.sourceforge.net>
+Cc: netdev@vger.kernel.org, Stefan Richter <stefanr@s5r6.in-berlin.de>
 
-On Nov 29 Maxim Levitsky wrote:
-> This is updated version of the patches.
-> I updated the changelogs, addressed comments on patch #2
+Unfortunelly its easy to trigger such error messages
+by removing the cable while sending streams of data
+over the link.
 
-I haven't applied and tested these patches yet but they look good to me.
+Such errors are normal, and therefore this patch
+stops firewire-net from flooding the kernel log
+with these errors,
+by combining series of same errors together.
 
-Regarding 3/5 (and 4/5 which depends on it), I need of course an ack
-from an IPv4 maintainer, or a comment on how to do it differently if
-desired.
 
-Patch 5/5 looks good for the next one or two kernel releases. If
-progress with firewire-net/-ohci stabilization keeps going like it does
-at the moment, we can later remove this logging entirely.  (There is
-still the cancel_packet issue to tackle in fw-ohci/-core.)
+Signed-off-by: Maxim Levitsky <maximlevitsky@gmail.com>
+---
+ drivers/firewire/net.c |   16 ++++++++++++----
+ 1 files changed, 12 insertions(+), 4 deletions(-)
+
+diff --git a/drivers/firewire/net.c b/drivers/firewire/net.c
+index d422519..ac563d6 100644
+--- a/drivers/firewire/net.c
++++ b/drivers/firewire/net.c
+@@ -999,15 +999,23 @@ static void fwnet_transmit_packet_failed(struct fwnet_packet_task *ptask)
+ static void fwnet_write_complete(struct fw_card *card, int rcode,
+ 				 void *payload, size_t length, void *data)
+ {
+-	struct fwnet_packet_task *ptask;
+-
+-	ptask = data;
++	struct fwnet_packet_task *ptask = data;
++	static unsigned long j;
++	static int last_rcode, errors_skipped;
+ 
+ 	if (rcode == RCODE_COMPLETE) {
+ 		fwnet_transmit_packet_done(ptask);
+ 	} else {
+-		fw_error("fwnet_write_complete: failed: %x\n", rcode);
+ 		fwnet_transmit_packet_failed(ptask);
++
++		if (printk_timed_ratelimit(&j,  1000) || rcode != last_rcode) {
++			fw_error("fwnet_write_complete: "
++				"failed: %x (skipped %d)\n", rcode, errors_skipped);
++
++			errors_skipped = 0;
++			last_rcode = rcode;
++		} else
++			errors_skipped++;
+ 	}
+ }
+ 
 -- 
-Stefan Richter
--=====-==-=- =-== ===-=
-http://arcgraph.de/sr/
+1.7.1
+
 
 
 
