@@ -1,77 +1,89 @@
-Date: Sun, 5 Dec 2010 13:56:34 +0100
-From: Stefan Richter <stefanr@s5r6.in-berlin.de>
-Subject: Re: [PATCH 3/6] firewire: ohci: properly clear posted write errors
-Message-ID: <20101205135634.10014953@stein>
-In-Reply-To: <4CF4A6B0.8040203@ladisch.de>
-References: <4CF4A639.2020405@ladisch.de>
-	<4CF4A6B0.8040203@ladisch.de>
+Subject: [PATCH net-2.6] llc: fix a device refcount imbalance
+From: Eric Dumazet <eric.dumazet@gmail.com>
+In-Reply-To: <1291548233.2806.212.camel@edumazet-laptop>
+References: <1290996593-32416-1-git-send-email-maximlevitsky@gmail.com>
+	<1290996593-32416-4-git-send-email-maximlevitsky@gmail.com>
+	<1291504514.1874.92.camel@maxim-laptop>
+	<1291537161.2806.109.camel@edumazet-laptop>
+	<1291548233.2806.212.camel@edumazet-laptop>
+Date: Sun, 05 Dec 2010 13:03:26 +0100
+Message-ID: <1291550606.2806.237.camel@edumazet-laptop>
 Mime-Version: 1.0
-Content-Type: text/plain; charset=US-ASCII
-Content-Transfer-Encoding: 7bit
+Content-Type: text/plain; charset="UTF-8"
+Content-Transfer-Encoding: 8bit
 List-Id: <linux1394-devel.lists.sourceforge.net>
-To: Clemens Ladisch <clemens@ladisch.de>
-Cc: linux1394-devel@lists.sourceforge.net
+To: Maxim Levitsky <maximlevitsky@gmail.com>, David Miller <davem@davemloft.net>
+Cc: netdev@vger.kernel.org, James Morris <jmorris@namei.org>, stable@kernel.org, Octavian Purdila <opurdila@ixiacom.com>, Stefan Richter <stefanr@s5r6.in-berlin.de>, Alexey Kuznetsov <kuznet@ms2.inr.ac.ru>, linux1394-devel <linux1394-devel@lists.sourceforge.net>, Patrick McHardy <kaber@trash.net>
 
-On Nov 30 Clemens Ladisch wrote:
-> To remove the error information from the controller's queue and to allow
-> more posted writes, the driver has to read the failed posted write
-> address before clearing the postedWriteErr interrupt bit.
+Le dimanche 05 décembre 2010 à 12:23 +0100, Eric Dumazet a écrit :
+> Le dimanche 05 décembre 2010 à 09:19 +0100, Eric Dumazet a écrit :
 > 
-> Signed-off-by: Clemens Ladisch <clemens@ladisch.de>
-> ---
->  drivers/firewire/ohci.c |   15 ++++++++++++---
->  1 file changed, 12 insertions(+), 3 deletions(-)
+> > Hmm..
+> > 
+> > If somebody can explain why RTNL is held in arp_ioctl() (and therefore
+> > in arp_req_delete()), we might first remove RTNL use in arp_ioctl() so
+> > that your patch can be applied.
+> > 
+> > Right now it is not good, because RTNL wont be necessarly held when you
+> > are going to call arp_invalidate() ?
 > 
-> --- a/drivers/firewire/ohci.c
-> +++ b/drivers/firewire/ohci.c
-> @@ -1772,8 +1772,12 @@ static irqreturn_t irq_handler(int irq,
->  	if (!event || !~event)
->  		return IRQ_NONE;
->  
-> -	/* busReset must not be cleared yet, see OHCI 1.1 clause 7.2.3.2 */
-> +	/*
-> +	 * busReset and postedWriteErr must not be cleared yet
-> +	 * (OHCI 1.1 clauses 7.2.3.2 and 13.2.8.1)
-> +	 */
-> -	reg_write(ohci, OHCI1394_IntEventClear, event & ~OHCI1394_busReset);
-> +	reg_write(ohci, OHCI1394_IntEventClear,
-> +		  event & ~(OHCI1394_busReset | OHCI1394_postedWriteErr));
->  	log_irqs(event);
->  
->  	if (event & OHCI1394_selfIDComplete)
-> @@ -1813,8 +1817,13 @@ static irqreturn_t irq_handler(int irq,
->  		fw_error("Register access failure - "
->  			 "please notify linux1394-devel@lists.sf.net\n");
->  
-> -	if (unlikely(event & OHCI1394_postedWriteErr))
-> +	if (unlikely(event & OHCI1394_postedWriteErr)) {
-> +		reg_read(ohci, OHCI1394_PostedWriteAddressHi);
-> +		reg_read(ohci, OHCI1394_PostedWriteAddressLo);
-> +		reg_write(ohci, OHCI1394_IntEventClear,
-> +			  OHCI1394_postedWriteErr);
->  		fw_error("PCI posted write error\n");
-> +	}
->  
->  	if (unlikely(event & OHCI1394_cycleTooLong)) {
->  		if (printk_ratelimit())
+> While doing this analysis, I found a refcount bug in llc, I'll send a
+> patch for net-2.6
 
-I think the spec is a bit fuzzy here.  Clause 13.2.8 is worded such
-that the reading of PostedWriteAddress is optional and the writing of
-IntEventCear.PostedWriteErr alone advances the error reporting queue.
+Oh well, of course I must first fix the bug in net-2.6, and wait David
+pull the fix in net-next-2.6 before sending this rcu conversion.
 
-Clause 13.2.8.1 on the other hand is not as firm.  While "In order to
-guarantee the accuracy of the Posted Write error registers, software
-*must* perform..." (emphasis mine) still might only mean that the
-reading of PostedWriteAddress merely is a necessity to obtain proper
-address information, a hardware implementer could interpret it the way
-that he can rely on software to read the two registers before clearing
-the IntEvent bit.
+Note: this patch should be sent to stable teams (2.6.34 and up)
 
-So I guess we better do it like you suggest.
--- 
-Stefan Richter
--=====-==-=- ==-- --=-=
-http://arcgraph.de/sr/
+[PATCH net-2.6] llc: fix a device refcount imbalance
+
+commit abf9d537fea225 (llc: add support for SO_BINDTODEVICE) added one
+refcount imbalance in llc_ui_bind(), because dev_getbyhwaddr() doesnt
+take a reference on device, while dev_get_by_index() does.
+
+Fix this using RCU locking. And since an RCU conversion will be done for
+2.6.38 for dev_getbyhwaddr(), put the rcu_read_lock/unlock exactly at
+their final place.
+
+Signed-off-by: Eric Dumazet <eric.dumazet@gmail.com>
+Cc: stable@kernel.org
+Cc: Octavian Purdila <opurdila@ixiacom.com>
+---
+ net/llc/af_llc.c |    5 +++--
+ 1 file changed, 3 insertions(+), 2 deletions(-)
+
+diff --git a/net/llc/af_llc.c b/net/llc/af_llc.c
+index 5826129..e35dbe5 100644
+--- a/net/llc/af_llc.c
++++ b/net/llc/af_llc.c
+@@ -317,8 +317,9 @@ static int llc_ui_bind(struct socket *sock, struct sockaddr *uaddr, int addrlen)
+ 		goto out;
+ 	rc = -ENODEV;
+ 	rtnl_lock();
++	rcu_read_lock();
+ 	if (sk->sk_bound_dev_if) {
+-		llc->dev = dev_get_by_index(&init_net, sk->sk_bound_dev_if);
++		llc->dev = dev_get_by_index_rcu(&init_net, sk->sk_bound_dev_if);
+ 		if (llc->dev) {
+ 			if (!addr->sllc_arphrd)
+ 				addr->sllc_arphrd = llc->dev->type;
+@@ -329,13 +330,13 @@ static int llc_ui_bind(struct socket *sock, struct sockaddr *uaddr, int addrlen)
+ 			    !llc_mac_match(addr->sllc_mac,
+ 					   llc->dev->dev_addr)) {
+ 				rc = -EINVAL;
+-				dev_put(llc->dev);
+ 				llc->dev = NULL;
+ 			}
+ 		}
+ 	} else
+ 		llc->dev = dev_getbyhwaddr(&init_net, addr->sllc_arphrd,
+ 					   addr->sllc_mac);
++	rcu_read_unlock();
+ 	rtnl_unlock();
+ 	if (!llc->dev)
+ 		goto out;
+
+
 
 
 
