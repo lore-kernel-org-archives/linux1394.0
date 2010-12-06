@@ -1,50 +1,52 @@
-Message-ID: <4CFCAF71.2050907@ladisch.de>
-Date: Mon, 06 Dec 2010 10:40:01 +0100
+Message-ID: <4CFCAA86.7060508@ladisch.de>
+Date: Mon, 06 Dec 2010 10:19:02 +0100
 From: Clemens Ladisch <clemens@ladisch.de>
 MIME-Version: 1.0
-Subject: Re: Issue with firewire from 2.6.35.9 to 2.6.36.1
-References: <1291592226.7134.1.camel@pheuri.wyrms.net>	<1291594279.9196.2.camel@maxim-laptop>
-	<20101206082918.6d1ccc41@stein>
-In-Reply-To: <20101206082918.6d1ccc41@stein>
+Subject: Re: [PATCH 3/6] firewire: ohci: properly clear posted write errors
+References: <4CF4A639.2020405@ladisch.de>	<4CF4A6B0.8040203@ladisch.de>
+	<20101205135634.10014953@stein>
+In-Reply-To: <20101205135634.10014953@stein>
 Content-Type: text/plain; charset=us-ascii
 Content-Transfer-Encoding: 7bit
 List-Id: <linux1394-devel.lists.sourceforge.net>
-To: Robin Cook <rcook@wyrms.net>
-Cc: Stefan Richter <stefanr@s5r6.in-berlin.de>, linux1394-devel <linux1394-devel@lists.sourceforge.net>, linux-kernel@vger.kernel.org
+To: Stefan Richter <stefanr@s5r6.in-berlin.de>
+Cc: linux1394-devel@lists.sourceforge.net
 
 Stefan Richter wrote:
-> > On Sun, 2010-12-05 at 17:37 -0600, Robin Cook wrote:
-> > > I recently upgraded from 26.35.9 to 2.6.36.1 and now the /dev/fwX
-> > > devices are not being created.  I have udev 164 installed.
-> > > 
-> > > 2.6.35.9 dmesg firewire lines...
-> > > 
-> > > firewire_ohci 0000:07:00.0: PCI INT A -> GSI 44 (level, low) -> IRQ 44
-> > > firewire_ohci 0000:07:00.0: setting latency timer to 64
-> > > firewire_ohci: Added fw-ohci device 0000:07:00.0, OHCI v1.10, 4 IR + 8 IT contexts, quirks 0x1
-> > > firewire_core: created device fw0: GUID 0010dc0001adc862, S400
-> > > firewire_core: created device fw1: GUID 00808803072803a5, S100
-> > > firewire_core: phy config: card 0, new root=ffc1, gap_count=5
-> > > 
-> > > 2.6.36.1 dmesg firewire lines...
-> > > 
-> > > firewire_ohci 0000:07:00.0: PCI INT A -> GSI 44 (level, low) -> IRQ 44
-> > > firewire_ohci 0000:07:00.0: setting latency timer to 64
-> > > firewire_ohci 0000:07:00.0: irq 75 for MSI/MSI-X
-> > > firewire_ohci: Added fw-ohci device 0000:07:00.0, OHCI v1.10, 4 IR + 8 IT contexts, quirks 0x1
+> On Nov 30 Clemens Ladisch wrote:
+> > To remove the error information from the controller's queue and to allow
+> > more posted writes, the driver has to read the failed posted write
+> > address before clearing the postedWriteErr interrupt bit.
 > 
-> ... Rather, MSI support
-> (messages signaled interrupts, added to firewire-ohci in kernel 2.6.36)
-> of your controller might be buggy.
+> I think the spec is a bit fuzzy here.  Clause 13.2.8 is worded such
+> that the reading of PostedWriteAddress is optional and the writing of
+> IntEventCear.PostedWriteErr alone advances the error reporting queue.
+> 
+> Clause 13.2.8.1 on the other hand is not as firm.  While "In order to
+> guarantee the accuracy of the Posted Write error registers, software
+> *must* perform..." (emphasis mine) still might only mean that the
+> reading of PostedWriteAddress merely is a necessity to obtain proper
+> address information, a hardware implementer could interpret it the way
+> that he can rely on software to read the two registers before clearing
+> the IntEvent bit.
 
-I'd guess if you check in /proc/interrupts you see that no interrupts
-have arrived for IRQ 75 (firewire-ohci).
+And the previous paragraph says "When software reads from these
+registers, that entry is removed from the queue, the next address and
+source ID are placed at the head of the queue"; but the following "and
+another interrupt is generated" implies that "reads" means all three
+steps.
 
-> Which controller do you have according to "lspci -nn"?
+Anyway, it would be a good idea to actually _use_ the error information
+to tell the SBP driver that its data is corrupted.
 
-"0010DC" is MSI.  I've heard about VT6315 and JMB381 controllers on
-their mainboards; since the driver tries to enable MSI, it must be the
-VT6315.
+
+> > Make sure that interrupt event clear bit writes are executed before the
+> > interrupt handler returns.
+> 
+> I suggest I commit this with the title "...flush MMIO writes in the
+> interrupt handler".
+
+Okay.
 
 
 Regards,
