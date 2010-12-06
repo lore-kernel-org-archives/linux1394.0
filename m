@@ -1,56 +1,78 @@
-Message-ID: <4CFCAA86.7060508@ladisch.de>
-Date: Mon, 06 Dec 2010 10:19:02 +0100
-From: Clemens Ladisch <clemens@ladisch.de>
-MIME-Version: 1.0
-Subject: Re: [PATCH 3/6] firewire: ohci: properly clear posted write errors
-References: <4CF4A639.2020405@ladisch.de>	<4CF4A6B0.8040203@ladisch.de>
-	<20101205135634.10014953@stein>
-In-Reply-To: <20101205135634.10014953@stein>
-Content-Type: text/plain; charset=us-ascii
+Date: Mon, 6 Dec 2010 08:29:18 +0100
+From: Stefan Richter <stefanr@s5r6.in-berlin.de>
+Subject: Re: Issue with firewire from 2.6.35.9 to 2.6.36.1
+Message-ID: <20101206082918.6d1ccc41@stein>
+In-Reply-To: <1291594279.9196.2.camel@maxim-laptop>
+References: <1291592226.7134.1.camel@pheuri.wyrms.net>
+	<1291594279.9196.2.camel@maxim-laptop>
+Mime-Version: 1.0
+Content-Type: text/plain; charset=US-ASCII
 Content-Transfer-Encoding: 7bit
 List-Id: <linux1394-devel.lists.sourceforge.net>
-To: Stefan Richter <stefanr@s5r6.in-berlin.de>
-Cc: linux1394-devel@lists.sourceforge.net
+To: Robin Cook <rcook@wyrms.net>
+Cc: linux1394-devel <linux1394-devel@lists.sourceforge.net>, linux-kernel@vger.kernel.org
 
-Stefan Richter wrote:
-> On Nov 30 Clemens Ladisch wrote:
-> > To remove the error information from the controller's queue and to allow
-> > more posted writes, the driver has to read the failed posted write
-> > address before clearing the postedWriteErr interrupt bit.
-> 
-> I think the spec is a bit fuzzy here.  Clause 13.2.8 is worded such
-> that the reading of PostedWriteAddress is optional and the writing of
-> IntEventCear.PostedWriteErr alone advances the error reporting queue.
-> 
-> Clause 13.2.8.1 on the other hand is not as firm.  While "In order to
-> guarantee the accuracy of the Posted Write error registers, software
-> *must* perform..." (emphasis mine) still might only mean that the
-> reading of PostedWriteAddress merely is a necessity to obtain proper
-> address information, a hardware implementer could interpret it the way
-> that he can rely on software to read the two registers before clearing
-> the IntEvent bit.
+> On Sun, 2010-12-05 at 17:37 -0600, Robin Cook wrote:
+> > Hello,
+> > 
+> > I recently upgraded from 26.35.9 to 2.6.36.1 and now the /dev/fwX
+> > devices are not being created.  I have udev 164 installed.
+> > 
+> > 2.6.35.9 dmesg firewire lines...
+> > 
+> > firewire_ohci 0000:07:00.0: PCI INT A -> GSI 44 (level, low) -> IRQ 44
+> > firewire_ohci 0000:07:00.0: setting latency timer to 64
+> > firewire_ohci: Added fw-ohci device 0000:07:00.0, OHCI v1.10, 4 IR + 8 IT contexts, quirks 0x1
+> > firewire_core: created device fw0: GUID 0010dc0001adc862, S400
+> > firewire_core: created device fw1: GUID 00808803072803a5, S100
+> > firewire_core: phy config: card 0, new root=ffc1, gap_count=5
+> > 
+> > 2.6.36.1 dmesg firewire lines...
+> > 
+> > firewire_ohci 0000:07:00.0: PCI INT A -> GSI 44 (level, low) -> IRQ 44
+> > firewire_ohci 0000:07:00.0: setting latency timer to 64
+> > firewire_ohci 0000:07:00.0: irq 75 for MSI/MSI-X
+> > firewire_ohci: Added fw-ohci device 0000:07:00.0, OHCI v1.10, 4 IR + 8 IT contexts, quirks 0x1
+> > 
+> > I have compared the difference between the two kernel configs and the
+> > only differences that I see that may apply to the firewire are:
+> > 
+> >  CONFIG_DNOTIFY=y
+> > -CONFIG_INOTIFY=y
+> >  CONFIG_INOTIFY_USER=y
+> > 
+> >  # CONFIG_IEEE1394 is not set 
+> > +CONFIG_FIREWIRE_NOSY=m  
+> >  CONFIG_I2O=m
+> > 
+> > On the ieee1394 wiki page it says that these kernel option are expected
+> > to be on for the libraw1394:
+> > 
+> > CONFIG_INOTIFY=y
+> > CONFIG_INOTIFY_USER=y
+> > CONFIG_EPOLL=y
+> > 
+> > These option are correct in the 2.6.35.9 kernel but the CONFIG_INOTIFY
+> > option is missing completely in the 2.6.36.1 kernel.
+> > 
+> > Is this a change in how the firewire works in the kernel and that udev
+> > needs to be modified or is there something else wrong?
 
-And the previous paragraph says "When software reads from these
-registers, that entry is removed from the queue, the next address and
-source ID are placed at the head of the queue"; but the following "and
-another interrupt is generated" implies that "reads" means all three
-steps.
+I hadn't noticed that the INOTIFY kconfig options changed relative to
+what is documented at the wiki.  I'll update that.
 
-Anyway, it would be a good idea to actually _use_ the error information
-to tell the SBP driver that its data is corrupted.
+It is most likely not the cause for your issue.  Rather, MSI support
+(messages signaled interrupts, added to firewire-ohci in kernel 2.6.36)
+of your controller might be buggy.  Which controller do you have
+according to "lspci -nn"?
 
-
-> > Make sure that interrupt event clear bit writes are executed before the
-> > interrupt handler returns.
-> 
-> I suggest I commit this with the title "...flush MMIO writes in the
-> interrupt handler".
-
-Okay.
-
-
-Regards,
-Clemens
+Try "modprobe -r firewire-ohci", "modprobe firewire-ohci quirks=17".
+The unrelated quirks flag 1 is already present in firewire-ohci's
+quirks list; the additional flag 16 switches off MSI.
+-- 
+Stefan Richter
+-=====-==-=- ==-- --==-
+http://arcgraph.de/sr/
 
 
 
