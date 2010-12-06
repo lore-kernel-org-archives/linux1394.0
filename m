@@ -1,57 +1,54 @@
-Message-ID: <4CFCE319.6060808@drcomp.erfurt.thur.de>
-Date: Mon, 06 Dec 2010 14:20:25 +0100
-From: Adrian Knoth <adi@drcomp.erfurt.thur.de>
+Message-ID: <4CFCAF71.2050907@ladisch.de>
+Date: Mon, 06 Dec 2010 10:40:01 +0100
+From: Clemens Ladisch <clemens@ladisch.de>
 MIME-Version: 1.0
-Subject: kerneloops with FFADO on RT kernel
-Content-Type: text/plain; charset=UTF-8
+Subject: Re: Issue with firewire from 2.6.35.9 to 2.6.36.1
+References: <1291592226.7134.1.camel@pheuri.wyrms.net>	<1291594279.9196.2.camel@maxim-laptop>
+	<20101206082918.6d1ccc41@stein>
+In-Reply-To: <20101206082918.6d1ccc41@stein>
+Content-Type: text/plain; charset=us-ascii
 Content-Transfer-Encoding: 7bit
 List-Id: <linux1394-devel.lists.sourceforge.net>
-To: linux1394-devel@lists.sourceforge.net
+To: Robin Cook <rcook@wyrms.net>
+Cc: Stefan Richter <stefanr@s5r6.in-berlin.de>, linux1394-devel <linux1394-devel@lists.sourceforge.net>, linux-kernel@vger.kernel.org
 
-Hi!
+Stefan Richter wrote:
+> > On Sun, 2010-12-05 at 17:37 -0600, Robin Cook wrote:
+> > > I recently upgraded from 26.35.9 to 2.6.36.1 and now the /dev/fwX
+> > > devices are not being created.  I have udev 164 installed.
+> > > 
+> > > 2.6.35.9 dmesg firewire lines...
+> > > 
+> > > firewire_ohci 0000:07:00.0: PCI INT A -> GSI 44 (level, low) -> IRQ 44
+> > > firewire_ohci 0000:07:00.0: setting latency timer to 64
+> > > firewire_ohci: Added fw-ohci device 0000:07:00.0, OHCI v1.10, 4 IR + 8 IT contexts, quirks 0x1
+> > > firewire_core: created device fw0: GUID 0010dc0001adc862, S400
+> > > firewire_core: created device fw1: GUID 00808803072803a5, S100
+> > > firewire_core: phy config: card 0, new root=ffc1, gap_count=5
+> > > 
+> > > 2.6.36.1 dmesg firewire lines...
+> > > 
+> > > firewire_ohci 0000:07:00.0: PCI INT A -> GSI 44 (level, low) -> IRQ 44
+> > > firewire_ohci 0000:07:00.0: setting latency timer to 64
+> > > firewire_ohci 0000:07:00.0: irq 75 for MSI/MSI-X
+> > > firewire_ohci: Added fw-ohci device 0000:07:00.0, OHCI v1.10, 4 IR + 8 IT contexts, quirks 0x1
+> 
+> ... Rather, MSI support
+> (messages signaled interrupts, added to firewire-ohci in kernel 2.6.36)
+> of your controller might be buggy.
 
-I just noticed there is a kerneloops when using FFADO on 2.6.33.7-rt:
+I'd guess if you check in /proc/interrupts you see that no interrupts
+have arrived for IRQ 75 (firewire-ohci).
 
-Kernel failure message 13:
-BUG: sleeping function called from invalid context at kernel/rtmutex.c:707
-pcnt: 1 0 in_atomic(): 1, irqs_disabled(): 0, pid: 10, name: sirq-tasklet/0
-Pid: 10, comm: sirq-tasklet/0 Not tainted 2.6.33.7-rt29rt #3
-Call Trace:
- [<c1025318>] __might_sleep+0xcc/0xd4
- [<c10593a5>] T.503+0x26/0x5f
- [<c12365f2>] rt_spin_lock+0x8/0xa
- [<c10d8b9a>] T.543+0x1e/0xad
- [<c10d89b3>] ? ep_poll_wakeup_proc+0x0/0x1a
- [<c102bc6f>] ? try_to_wake_up+0x374/0x388
- [<c10d8c99>] ep_poll_safewake+0x28/0x4b
- [<c10d91b4>] ep_poll_callback+0x9c/0xa6
- [<c1022502>] __wake_up_common+0x34/0x5c
- [<c1029cec>] __wake_up+0x26/0x34
- [<f813ffdc>] queue_event+0x66/0x6f [firewire_core]
- [<f8140c23>] handle_request+0x11d/0x157 [firewire_core]
- [<f8144302>] fw_core_handle_request+0x32b/0x395 [firewire_core]
- [<c123676b>] ? _raw_spin_unlock_irqrestore+0x1a/0x2e
- [<f817ce58>] handle_ar_packet+0xf3/0x10b [firewire_ohci]
- [<c1001f40>] ? __switch_to+0xda/0x161
- [<c123678f>] ? _raw_spin_unlock+0x10/0x24
- [<f817d3e7>] ar_context_tasklet+0xcf/0xdd [firewire_ohci]
- [<c1235439>] ? __schedule+0x772/0x7b1
- [<c1037967>] __tasklet_action+0x78/0xd8
- [<c1037aa1>] tasklet_action+0x6a/0x70
- [<c1038215>] run_ksoftirqd+0x13f/0x24b
- [<c10380d6>] ? run_ksoftirqd+0x0/0x24b
- [<c10492ab>] kthread+0x5f/0x64
- [<c104924c>] ? kthread+0x0/0x64
- [<c1003616>] kernel_thread_helper+0x6/0x10
+> Which controller do you have according to "lspci -nn"?
 
-I have plenty of those, one per second, but I'm not sure if there's
-really something wrong or if this "bug" is introduced by the RT
-patchset. FFADO works fine, and 2.6.33 is also pretty old wrt Juju, so
-this might all be noise.
+"0010DC" is MSI.  I've heard about VT6315 and JMB381 controllers on
+their mainboards; since the driver tries to enable MSI, it must be the
+VT6315.
 
 
-
-Cheers
+Regards,
+Clemens
 
 
 
