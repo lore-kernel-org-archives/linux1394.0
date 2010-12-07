@@ -1,155 +1,115 @@
-Subject: Re: [PATCH 0/5 V2] Firewire networking assorted fixes
-From: Maxim Levitsky <maximlevitsky@gmail.com>
-In-Reply-To: <1290996593-32416-1-git-send-email-maximlevitsky@gmail.com>
-References: <1290996593-32416-1-git-send-email-maximlevitsky@gmail.com>
-Content-Type: multipart/mixed; boundary="=-ROtFg9W/HFG66skVfIWX"
-Date: Wed, 08 Dec 2010 05:32:57 +0200
-Message-ID: <1291779177.32420.8.camel@maxim-laptop>
+Date: Tue, 7 Dec 2010 19:18:55 +0100
+From: Stefan Richter <stefanr@s5r6.in-berlin.de>
+Subject: [PATCH 1/2] firewire: ohci: fix regression with Agere FW643 rev 06,
+	disable MSI
+Message-ID: <20101207191855.4aae8bf9@stein>
+In-Reply-To: <20101207191602.50419f9e@stein>
+References: <20101207191602.50419f9e@stein>
 Mime-Version: 1.0
+Content-Type: text/plain; charset=US-ASCII
+Content-Transfer-Encoding: 7bit
 List-Id: <linux1394-devel.lists.sourceforge.net>
-To: linux1394-devel <linux1394-devel@lists.sourceforge.net>
-Cc: netdev@vger.kernel.org, Stefan Richter <stefanr@s5r6.in-berlin.de>
+To: linux1394-devel@lists.sourceforge.net
+Cc: Isom <jeisom@gmail.com>, linux-kernel@vger.kernel.org, Robin Cook <rcook@wyrms.net>, Clemens, Jonathan
 
---=-ROtFg9W/HFG66skVfIWX
-Content-Type: text/plain; charset="UTF-8"
-Content-Transfer-Encoding: 7bit
+Agere FW643 rev 06, listed as "11c1:5901 (rev 06) (prog-if 10 [OHCI])",
+produced SBP-2 I/O errors since kernel 2.6.36.  Disabling MSI fixes it.
 
-On Mon, 2010-11-29 at 04:09 +0200, Maxim Levitsky wrote:
-> Hi,
-> 
-> This is updated version of the patches.
-> I updated the changelogs, addressed comments on patch #2
-> 
-> Best regards,
-> 	Maxim Levitsky
-> 
+Since MSI work on Agere FW643-E (same vendor and device ID, but rev 07),
+introduce a device revision field into firewire-ohci's quirks list so
+that different quirks can be defined for older and newer revisions.
 
-Today I have achieved the ultimate goal,
-full support of firewire networking via NetworkManager.
-
-Currently it is patched with few hacks but much less that I expected.
-
-I also had to patch dhclient as it unfortunately sends raw packets
-together with hardware header (ethernet of course...)
-
-I will soon clean up these hacks to turn them into patches and send to
-developers.
-
-The kernel side needs only the attached patch.
-It adds the link state detection to firewire-net
-
-Just for fun, this is screenshot that proves that NM works:
-http://img210.imageshack.us/img210/6019/screenshotdjk.png
-
-Of course, I still need to clean up the patches to NM and dhclient, so
-more correctly I am not fully done yet.
-
-Best regards,
-	Maxim Levitsky
-
---=-ROtFg9W/HFG66skVfIWX
-Content-Disposition: attachment;
-	filename="0001-firewire-net-add-carrier-detection.patch"
-Content-Type: text/x-patch;
-	name="0001-firewire-net-add-carrier-detection.patch";
-	charset="UTF-8"
-Content-Transfer-Encoding: 7bit
-
->>>From d42274653bc06583871ec3230f8308236aff92c2 Mon Sep 17 00:00:00 2001
-From: Maxim Levitsky <maximlevitsky@gmail.com>
-Date: Wed, 8 Dec 2010 04:22:57 +0200
-Subject: [PATCH] firewire: net: add carrier detection
-
-To make userland, eg NM work with firewire
-we need to be able if cable is plugged or not.
-
-Simple and correct way of doing that is just couning number
-of peers.
-
-No peers - no link and vise versa.
-
-Best regards,
-	Maxim Levitsky
+Reported-by: Jonathan Isom <jeisom@gmail.com>
+Signed-off-by: Stefan Richter <stefanr@s5r6.in-berlin.de>
+Cc: <stable@kernel.org> # 2.6.36.y
 ---
- drivers/firewire/net.c |   17 +++++++++++++++++
- 1 files changed, 17 insertions(+), 0 deletions(-)
+Jonathan, can you confirm that this changed blacklist setup works for you?
+You need to apply patch 1/2 first to get patch 2/2 to apply without editing.
 
-diff --git a/drivers/firewire/net.c b/drivers/firewire/net.c
-index ac563d6..67bad9c 100644
---- a/drivers/firewire/net.c
-+++ b/drivers/firewire/net.c
-@@ -178,6 +178,7 @@ struct fwnet_device {
+ drivers/firewire/ohci.c |   49 ++++++++++++++++++++++++++++------------
+ 1 file changed, 34 insertions(+), 15 deletions(-)
+
+Index: b/drivers/firewire/ohci.c
+===================================================================
+--- a/drivers/firewire/ohci.c
++++ b/drivers/firewire/ohci.c
+@@ -242,6 +242,8 @@ static inline struct fw_ohci *fw_ohci(st
  
- 	/* Number of tx datagrams that have been queued but not yet acked */
- 	int queued_datagrams;
-+	int peer_count;
+ static char ohci_driver_name[] = KBUILD_MODNAME;
  
- 	struct list_head peer_list;
- 	struct fw_card *card;
-@@ -1408,6 +1409,10 @@ static int fwnet_change_mtu(struct net_device *net, int new_mtu)
- 	return 0;
- }
++#define PCI_VENDOR_ID_AGERE		PCI_VENDOR_ID_ATT
++#define PCI_DEVICE_ID_FW643		0x5901
+ #define PCI_DEVICE_ID_JMICRON_JMB38X_FW	0x2380
+ #define PCI_DEVICE_ID_TI_TSB12LV22	0x8009
  
-+static const struct ethtool_ops fwnet_ethtool_ops = {
-+	.get_link	= ethtool_op_get_link,
-+};
+@@ -253,19 +255,34 @@ static char ohci_driver_name[] = KBUILD_
+ 
+ /* In case of multiple matches in ohci_quirks[], only the first one is used. */
+ static const struct {
+-	unsigned short vendor, device, flags;
++	unsigned short vendor, device, revision, flags;
+ } ohci_quirks[] = {
+-	{PCI_VENDOR_ID_TI,	PCI_DEVICE_ID_TI_TSB12LV22, QUIRK_CYCLE_TIMER |
+-							    QUIRK_RESET_PACKET |
+-							    QUIRK_NO_1394A},
+-	{PCI_VENDOR_ID_TI,	PCI_ANY_ID,	QUIRK_RESET_PACKET},
+-	{PCI_VENDOR_ID_AL,	PCI_ANY_ID,	QUIRK_CYCLE_TIMER},
+-	{PCI_VENDOR_ID_JMICRON,	PCI_DEVICE_ID_JMICRON_JMB38X_FW, QUIRK_NO_MSI},
+-	{PCI_VENDOR_ID_NEC,	PCI_ANY_ID,	QUIRK_CYCLE_TIMER},
+-	{PCI_VENDOR_ID_VIA,	PCI_ANY_ID,	QUIRK_CYCLE_TIMER |
+-						QUIRK_NO_MSI},
+-	{PCI_VENDOR_ID_RICOH,	PCI_ANY_ID,	QUIRK_CYCLE_TIMER},
+-	{PCI_VENDOR_ID_APPLE,	PCI_DEVICE_ID_APPLE_UNI_N_FW, QUIRK_BE_HEADERS},
++	{PCI_VENDOR_ID_AGERE, PCI_DEVICE_ID_FW643, 6,
++		QUIRK_NO_MSI},
 +
- static const struct net_device_ops fwnet_netdev_ops = {
- 	.ndo_open       = fwnet_open,
- 	.ndo_stop	= fwnet_stop,
-@@ -1426,6 +1431,8 @@ static void fwnet_init_dev(struct net_device *net)
- 	net->hard_header_len	= FWNET_HLEN;
- 	net->type		= ARPHRD_IEEE1394;
- 	net->tx_queue_len	= FWNET_TX_QUEUE_LEN;
-+	net->ethtool_ops	= &fwnet_ethtool_ops;
++	{PCI_VENDOR_ID_AL, PCI_ANY_ID, PCI_ANY_ID,
++		QUIRK_CYCLE_TIMER},
 +
- }
++	{PCI_VENDOR_ID_APPLE, PCI_DEVICE_ID_APPLE_UNI_N_FW, PCI_ANY_ID,
++		QUIRK_BE_HEADERS},
++
++	{PCI_VENDOR_ID_JMICRON, PCI_DEVICE_ID_JMICRON_JMB38X_FW, PCI_ANY_ID,
++		QUIRK_NO_MSI},
++
++	{PCI_VENDOR_ID_NEC, PCI_ANY_ID, PCI_ANY_ID,
++		QUIRK_CYCLE_TIMER},
++
++	{PCI_VENDOR_ID_RICOH, PCI_ANY_ID, PCI_ANY_ID,
++		QUIRK_CYCLE_TIMER},
++
++	{PCI_VENDOR_ID_TI, PCI_DEVICE_ID_TI_TSB12LV22, PCI_ANY_ID,
++		QUIRK_CYCLE_TIMER | QUIRK_RESET_PACKET | QUIRK_NO_1394A},
++
++	{PCI_VENDOR_ID_TI, PCI_ANY_ID, PCI_ANY_ID,
++		QUIRK_RESET_PACKET},
++
++	{PCI_VENDOR_ID_VIA, PCI_ANY_ID, PCI_ANY_ID,
++		QUIRK_CYCLE_TIMER | QUIRK_NO_MSI},
+ };
  
- /* caller must hold fwnet_device_mutex */
-@@ -1467,6 +1474,7 @@ static int fwnet_add_peer(struct fwnet_device *dev,
- 
- 	spin_lock_irq(&dev->lock);
- 	list_add_tail(&peer->peer_link, &dev->peer_list);
-+	dev->peer_count++;
- 	spin_unlock_irq(&dev->lock);
- 
- 	return 0;
-@@ -1538,6 +1546,9 @@ static int fwnet_probe(struct device *_dev)
- 		unregister_netdev(net);
- 		list_del(&dev->dev_link);
+ /* This overrides anything that was found in ohci_quirks[]. */
+@@ -2931,9 +2948,11 @@ static int __devinit pci_probe(struct pc
  	}
-+
-+	if (dev->peer_count > 1)
-+		netif_carrier_on(net);
-  out:
- 	if (ret && allocated_netdev)
- 		free_netdev(net);
-@@ -1553,6 +1564,7 @@ static void fwnet_remove_peer(struct fwnet_peer *peer)
  
- 	spin_lock_irq(&peer->dev->lock);
- 	list_del(&peer->peer_link);
-+	peer->dev->peer_count--;
- 	spin_unlock_irq(&peer->dev->lock);
- 
- 	list_for_each_entry_safe(pd, pd_next, &peer->pd_list, pd_link)
-@@ -1575,6 +1587,11 @@ static int fwnet_remove(struct device *_dev)
- 
- 	fwnet_remove_peer(peer);
- 
-+	/* If we serve just one node, that means we lost link
-+		with outer world */
-+	if (dev->peer_count == 1)
-+		netif_carrier_off(dev->netdev);
-+
- 	if (list_empty(&dev->peer_list)) {
- 		net = dev->netdev;
- 		unregister_netdev(net);
+ 	for (i = 0; i < ARRAY_SIZE(ohci_quirks); i++)
+-		if (ohci_quirks[i].vendor == dev->vendor &&
+-		    (ohci_quirks[i].device == dev->device ||
+-		     ohci_quirks[i].device == (unsigned short)PCI_ANY_ID)) {
++		if ((ohci_quirks[i].vendor == dev->vendor) &&
++		    (ohci_quirks[i].device == (unsigned short)PCI_ANY_ID ||
++		     ohci_quirks[i].device == dev->device) &&
++		    (ohci_quirks[i].revision == (unsigned short)PCI_ANY_ID ||
++		     ohci_quirks[i].revision >= dev->revision)) {
+ 			ohci->quirks = ohci_quirks[i].flags;
+ 			break;
+ 		}
+
+
 -- 
-1.7.1
-
-
---=-ROtFg9W/HFG66skVfIWX--
-
+Stefan Richter
+-=====-==-=- ==-- --===
+http://arcgraph.de/sr/
 
 
 
