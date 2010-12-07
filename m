@@ -1,129 +1,68 @@
-Subject: Re: [PATCH 3/5] NET: IPV4: ARP: allow to invalidate specific ARP
-	entries
-From: Eric Dumazet <eric.dumazet@gmail.com>
-In-Reply-To: <1291504514.1874.92.camel@maxim-laptop>
-References: <1290996593-32416-1-git-send-email-maximlevitsky@gmail.com>
-	<1290996593-32416-4-git-send-email-maximlevitsky@gmail.com>
-	<1291504514.1874.92.camel@maxim-laptop>
-Date: Sun, 05 Dec 2010 09:19:21 +0100
-Message-ID: <1291537161.2806.109.camel@edumazet-laptop>
+Date: Tue, 7 Dec 2010 15:35:25 +0100
+From: Stefan Richter <stefanr@s5r6.in-berlin.de>
+Subject: Re: [PATCH 3/6] firewire: ohci: properly clear posted write errors
+Message-ID: <20101207153525.09e73029@stein>
+In-Reply-To: <4CFDFFAA.9090705@ladisch.de>
+References: <4CF4A639.2020405@ladisch.de> <4CF4A6B0.8040203@ladisch.de>
+	<20101205135634.10014953@stein> <4CFCAA86.7060508@ladisch.de>
+	<20101206170853.4616bb59@stein> <4CFDFFAA.9090705@ladisch.de>
 Mime-Version: 1.0
-Content-Type: text/plain; charset="UTF-8"
-Content-Transfer-Encoding: 8bit
+Content-Type: text/plain; charset=US-ASCII
+Content-Transfer-Encoding: 7bit
 List-Id: <linux1394-devel.lists.sourceforge.net>
-To: Maxim Levitsky <maximlevitsky@gmail.com>
-Cc: netdev@vger.kernel.org, Morris <jmorris@namei.org>, Patrick McHardy <kaber@trash.net>, Stefan Richter <stefanr@s5r6.in-berlin.de>, James, Alexey Kuznetsov <kuznet@ms2.inr.ac.ru>, linux1394-devel <linux1394-devel@lists.sourceforge.net>, "David S. Miller" <davem@davemloft.net>
+To: Clemens Ladisch <clemens@ladisch.de>
+Cc: linux1394-devel@lists.sourceforge.net
 
-Le dimanche 05 décembre 2010 à 01:15 +0200, Maxim Levitsky a écrit :
-> On Mon, 2010-11-29 at 04:09 +0200, Maxim Levitsky wrote:
-> > IPv4 over firewire needs to be able to remove ARP entries
-> > from the ARP cache that belong to nodes that are removed, because
-> > IPv4 over firewire uses ARP packets for private information
-> > about nodes.
+On Dec 07 Clemens Ladisch wrote:
+> Stefan Richter wrote:
+> > On Dec 06 Clemens Ladisch wrote:
+> > > Anyway, it would be a good idea to actually _use_ the error information
+> > > to tell the SBP driver that its data is corrupted.
 > > 
-> > This information becomes invalid as soon as node drops
-> > off the bus and when it reconnects, its only possible
-> > to start takling to is after it responded to an ARP packet.
-> > But ARP cache prevents such packets from being sent.
-> > 
-> > CC: netdev@vger.kernel.org
-> > CC: "David S. Miller" <davem@davemloft.net>
-> > CC: Alexey Kuznetsov <kuznet@ms2.inr.ac.ru>
-> > CC: James Morris <jmorris@namei.org>
-> > CC: Patrick McHardy <kaber@trash.net>
+> > Which alas becomes guesswork on a controller which does not implement
+> > PostedWriteAddress.
 > 
-> Anybody?
+> Such a controller, if spec-compliant, wouldn't do posted writes:
+> | A Host Controller implementation may support any number of physical
+> | posted writes. However, for each physical posted write, there shall be
+> | an error reporting register
+
+Oh, right.  Section 3.3.3 is even more explicit about
+PostedWriteAddress being mandatory if there is any write posting
+support at all.  (The section you quoted differentiates between
+internal error reporting registers and the software facing registers.)
+
+> > correlation of sourceID with bus generation may turn out to be an
+> > exercise in fuzzy logic.
 > 
-> Best regards,
-> 	Maxim Levitsky
-> > 
-> > 
-> > Signed-off-by: Maxim Levitsky <maximlevitsky@gmail.com>
-> > ---
-> >  include/net/arp.h |    1 +
-> >  net/ipv4/arp.c    |   29 ++++++++++++++++++-----------
-> >  2 files changed, 19 insertions(+), 11 deletions(-)
-> > 
-> > diff --git a/include/net/arp.h b/include/net/arp.h
-> > index f4cf6ce..91f0568 100644
-> > --- a/include/net/arp.h
-> > +++ b/include/net/arp.h
-> > @@ -25,5 +25,6 @@ extern struct sk_buff *arp_create(int type, int ptype, __be32 dest_ip,
-> >  				  const unsigned char *src_hw,
-> >  				  const unsigned char *target_hw);
-> >  extern void arp_xmit(struct sk_buff *skb);
-> > +int arp_invalidate(struct net_device *dev, __be32 ip);
-> >  
-> >  #endif	/* _ARP_H */
-> > diff --git a/net/ipv4/arp.c b/net/ipv4/arp.c
-> > index d8e540c..35b1272 100644
-> > --- a/net/ipv4/arp.c
-> > +++ b/net/ipv4/arp.c
-> > @@ -1142,6 +1142,23 @@ static int arp_req_get(struct arpreq *r, struct net_device *dev)
-> >  	return err;
-> >  }
-> >  
-> > +int arp_invalidate(struct net_device *dev, __be32 ip)
-> > +{
-> > +	int err = -ENXIO;
-> > +	struct neighbour *neigh = neigh_lookup(&arp_tbl, &ip, dev);
-> > +
-> > +	if (neigh) {
-> > +		if (neigh->nud_state & ~NUD_NOARP)
-> > +			err = neigh_update(neigh, NULL, NUD_FAILED,
-> > +					   NEIGH_UPDATE_F_OVERRIDE|
-> > +					   NEIGH_UPDATE_F_ADMIN);
-> > +		neigh_release(neigh);
-> > +	}
-> > +
-> > +	return err;
-> > +}
-> > +EXPORT_SYMBOL(arp_invalidate);
-> > +
-> >  static int arp_req_delete_public(struct net *net, struct arpreq *r,
-> >  		struct net_device *dev)
-> >  {
-> > @@ -1162,7 +1179,6 @@ static int arp_req_delete(struct net *net, struct arpreq *r,
-> >  {
-> >  	int err;
-> >  	__be32 ip;
-> > -	struct neighbour *neigh;
-> >  
-> >  	if (r->arp_flags & ATF_PUBL)
-> >  		return arp_req_delete_public(net, r, dev);
-> > @@ -1180,16 +1196,7 @@ static int arp_req_delete(struct net *net, struct arpreq *r,
-> >  		if (!dev)
-> >  			return -EINVAL;
-> >  	}
-> > -	err = -ENXIO;
-> > -	neigh = neigh_lookup(&arp_tbl, &ip, dev);
-> > -	if (neigh) {
-> > -		if (neigh->nud_state & ~NUD_NOARP)
-> > -			err = neigh_update(neigh, NULL, NUD_FAILED,
-> > -					   NEIGH_UPDATE_F_OVERRIDE|
-> > -					   NEIGH_UPDATE_F_ADMIN);
-> > -		neigh_release(neigh);
-> > -	}
-> > -	return err;
-> > +	return arp_invalidate(dev, ip);
-> >  }
-> >  
-> >  /*
+> The buffer memory address is guaranteed to be unique.  And if that
+> buffer was already completed by the driver, there is nothing we could do
+> about it later anyway.
+
+OK, the affected request can be identified by walking through each
+logical unit, each ORB, each SG element.  (The status FIFO can be
+affected too, in which case the SCSI request would time out currently.)
+
+> > BTW, Google does not find bug reports with firewire-ohci's "PCI posted
+> > write error" message.  It does find some reports with ohci1394's
+> > "physical posted write error" which was added in kernel 2.6.17,
+> > released June 2006.  But from a few quick looks, they all look like
+> > MMIO problems, IRQ routing problems etc., not like actual posted write
+> > failures.
 > 
+> Posted writes wouldn't fail because of temporarily unavailable bandwidth;
+> this is what the buffers are for.  An error would imply something like
+> a PCI target abort from the memory controller, which could, in theory,
+> only happen when the address in the ORB became corrupted, or when the
+> buffer wasn't mapped correctly in the IOMMU.  So poisoning that single
+> buffer and retrying it turns out not to be a good idea, because there
+> is likely to be a worse error elsewhere.
 
-Hmm..
-
-If somebody can explain why RTNL is held in arp_ioctl() (and therefore
-in arp_req_delete()), we might first remove RTNL use in arp_ioctl() so
-that your patch can be applied.
-
-Right now it is not good, because RTNL wont be necessarly held when you
-are going to call arp_invalidate() ?
-
-
-
-
-
+OK.
+-- 
+Stefan Richter
+-=====-==-=- ==-- --===
+http://arcgraph.de/sr/
 
 
 
