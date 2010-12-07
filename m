@@ -1,29 +1,49 @@
-Date: Tue, 7 Dec 2010 09:27:35 +0100
+Date: Tue, 7 Dec 2010 08:46:26 +0100
 From: Stefan Richter <stefanr@s5r6.in-berlin.de>
-Subject: Re: Issue with firewire from 2.6.35.9 to 2.6.36.1
-Message-ID: <20101207092735.48b82c40@stein>
-In-Reply-To: <1291673087.4022.2.camel@pheuri.wyrms.net>
-References: <1291592226.7134.1.camel@pheuri.wyrms.net>
-	<1291594279.9196.2.camel@maxim-laptop>
-	<20101206082918.6d1ccc41@stein>
-	<1291673087.4022.2.camel@pheuri.wyrms.net>
+Subject: [2.6.33.7-rt, epoll] kerneloops with FFADO on RT kernel
+Message-ID: <20101207084626.76b386cb@stein>
+In-Reply-To: <4CFCE319.6060808@drcomp.erfurt.thur.de>
+References: <4CFCE319.6060808@drcomp.erfurt.thur.de>
 Mime-Version: 1.0
 Content-Type: text/plain; charset=US-ASCII
 Content-Transfer-Encoding: 7bit
 List-Id: <linux1394-devel.lists.sourceforge.net>
-To: Robin Cook <rcook@wyrms.net>, Clemens Ladisch <clemens@ladisch.de>
-Cc: linux1394-devel <linux1394-devel@lists.sourceforge.net>, linux-kernel@vger.kernel.org
+To: Adrian Knoth <adi@drcomp.erfurt.thur.de>
+Cc: linux1394-devel@lists.sourceforge.net, linux-kernel@vger.kernel.org
 
-On Dec 06 Robin Cook wrote:
-> 07:00.0 FireWire (IEEE 1394) [0c00]: VIA Technologies, Inc. VT6315 Series Firewire Controller [1106:3403]
+On Dec 06 Adrian Knoth wrote at linux1394-devel:
+> I just noticed there is a kerneloops when using FFADO on 2.6.33.7-rt:
 > 
-> The modprobe firewire-ohci quirks=17 worked to get the devices being
-> created again.
+> Kernel failure message 13:
+> BUG: sleeping function called from invalid context at kernel/rtmutex.c:707
+> pcnt: 1 0 in_atomic(): 1, irqs_disabled(): 0, pid: 10, name: sirq-tasklet/0
+> Pid: 10, comm: sirq-tasklet/0 Not tainted 2.6.33.7-rt29rt #3
+> Call Trace:
+>  [<c1025318>] __might_sleep+0xcc/0xd4
+>  [<c10593a5>] T.503+0x26/0x5f
+>  [<c12365f2>] rt_spin_lock+0x8/0xa
+>  [<c10d8b9a>] T.543+0x1e/0xad
+>  [<c10d89b3>] ? ep_poll_wakeup_proc+0x0/0x1a
+>  [<c102bc6f>] ? try_to_wake_up+0x374/0x388
+>  [<c10d8c99>] ep_poll_safewake+0x28/0x4b
+>  [<c10d91b4>] ep_poll_callback+0x9c/0xa6
+>  [<c1022502>] __wake_up_common+0x34/0x5c
+>  [<c1029cec>] __wake_up+0x26/0x34
+>  [<f813ffdc>] queue_event+0x66/0x6f [firewire_core]
+>  [<f8140c23>] handle_request+0x11d/0x157 [firewire_core]
+>  [<f8144302>] fw_core_handle_request+0x32b/0x395 [firewire_core]
+[...]
+> I have plenty of those, one per second, but I'm not sure if there's
+> really something wrong or if this "bug" is introduced by the RT
+> patchset. FFADO works fine, and 2.6.33 is also pretty old wrt Juju, so
+> this might all be noise.
 
-I wonder which of our options is preferable:
-  - Change fw-ohci from MSI blacklisting to whitelisting.  Agere FW643
-    rev 07 is the only chip that can be whitelisted.
-  - Simply drop MSI support altogether.
+There were issues with epoll in the mainline kernel before, but I
+don't remember which kernels were affected.  But it could also be an
+-rt specific problem.
+
+We are definitely entitled to use wake_up_interruptible() in atomic
+context (here: tasklet context), i.e. it is not a firewire bug.
 -- 
 Stefan Richter
 -=====-==-=- ==-- --===
