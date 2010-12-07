@@ -1,51 +1,25 @@
-Message-ID: <4CFDFFAA.9090705@ladisch.de>
-Date: Tue, 07 Dec 2010 10:34:34 +0100
+Message-ID: <4CFDFBB0.8050804@ladisch.de>
+Date: Tue, 07 Dec 2010 10:17:36 +0100
 From: Clemens Ladisch <clemens@ladisch.de>
 MIME-Version: 1.0
-Subject: Re: [PATCH 3/6] firewire: ohci: properly clear posted write errors
-References: <4CF4A639.2020405@ladisch.de>	<4CF4A6B0.8040203@ladisch.de>	<20101205135634.10014953@stein>	<4CFCAA86.7060508@ladisch.de>
-	<20101206170853.4616bb59@stein>
-In-Reply-To: <20101206170853.4616bb59@stein>
+Subject: Re: Issue with firewire from 2.6.35.9 to 2.6.36.1
+References: <1291592226.7134.1.camel@pheuri.wyrms.net>	<1291594279.9196.2.camel@maxim-laptop>	<20101206082918.6d1ccc41@stein>	<1291673087.4022.2.camel@pheuri.wyrms.net>
+	<20101207092735.48b82c40@stein>
+In-Reply-To: <20101207092735.48b82c40@stein>
 Content-Type: text/plain; charset=us-ascii
 Content-Transfer-Encoding: 7bit
 List-Id: <linux1394-devel.lists.sourceforge.net>
 To: Stefan Richter <stefanr@s5r6.in-berlin.de>
-Cc: linux1394-devel@lists.sourceforge.net
+Cc: linux1394-devel <linux1394-devel@lists.sourceforge.net>, linux-kernel@vger.kernel.org
 
 Stefan Richter wrote:
-> On Dec 06 Clemens Ladisch wrote:
-> > Anyway, it would be a good idea to actually _use_ the error information
-> > to tell the SBP driver that its data is corrupted.
-> 
-> Which alas becomes guesswork on a controller which does not implement
-> PostedWriteAddress.
+> I wonder which of our options is preferable:
+>   - Change fw-ohci from MSI blacklisting to whitelisting.  Agere FW643
+>     rev 07 is the only chip that can be whitelisted.
+>   - Simply drop MSI support altogether.
 
-Such a controller, if spec-compliant, wouldn't do posted writes:
-| A Host Controller implementation may support any number of physical
-| posted writes. However, for each physical posted write, there shall be
-| an error reporting register
-
-> correlation of sourceID with bus generation may turn out to be an
-> exercise in fuzzy logic.
-
-The buffer memory address is guaranteed to be unique.  And if that
-buffer was already completed by the driver, there is nothing we could do
-about it later anyway.
-
-> BTW, Google does not find bug reports with firewire-ohci's "PCI posted
-> write error" message.  It does find some reports with ohci1394's
-> "physical posted write error" which was added in kernel 2.6.17,
-> released June 2006.  But from a few quick looks, they all look like
-> MMIO problems, IRQ routing problems etc., not like actual posted write
-> failures.
-
-Posted writes wouldn't fail because of temporarily unavailable bandwidth;
-this is what the buffers are for.  An error would imply something like
-a PCI target abort from the memory controller, which could, in theory,
-only happen when the address in the ORB became corrupted, or when the
-buffer wasn't mapped correctly in the IOMMU.  So poisoning that single
-buffer and retrying it turns out not to be a good idea, because there
-is likely to be a worse error elsewhere.
+That depends on whether the maintainer can afford the effort of
+maintaining the whitelist.
 
 
 Regards,
