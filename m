@@ -1,60 +1,42 @@
-Date: Sun, 12 Dec 2010 16:03:21 +0100
-From: Stefan Richter <stefanr@s5r6.in-berlin.de>
-Subject: linux1394-2.6.git rebased
-Message-ID: <20101212160321.25d6794f@stein>
-Mime-Version: 1.0
-Content-Type: text/plain; charset=US-ASCII
+Message-ID: <4D024FB1.9040809@ladisch.de>
+Date: Fri, 10 Dec 2010 17:05:05 +0100
+From: Clemens Ladisch <clemens@ladisch.de>
+MIME-Version: 1.0
+Subject: Re: 1394 driver sending short packets
+References: <C5029C549AA03148AF1B73C0F27DC86D01AD8415@mse2003.vanteonrdc.vanteon.com>	<1291934758.20378.3.camel@maxim-laptop>
+	<20101210003700.5e6b65f3@stein> <4D01D75B.2050102@ladisch.de>
+	<C5029C549AA03148AF1B73C0F27DC86D01AD8518@mse2003.vanteonrdc.vanteon.com>
+In-Reply-To: <C5029C549AA03148AF1B73C0F27DC86D01AD8518@mse2003.vanteonrdc.vanteon.com>
+Content-Type: text/plain; charset=us-ascii
 Content-Transfer-Encoding: 7bit
 List-Id: <linux1394-devel.lists.sourceforge.net>
-To: linux1394-devel@lists.sourceforge.net
+To: "Thireos, Mike" <mthireos@vanteon.com>
+Cc: Stefan Richter <stefanr@s5r6.in-berlin.de>, linux1394-devel@lists.sourceforge.net
 
-I discarded one or two top commits at the fixes branch and master
-branch of linux1394-2.6.git.  Then I fast-forwarded them to v2.6.37-rc5
-and committed most of the presently pending patches.
+Thireos, Mike wrote:
+> Actually, I am using PCI SIIG 1394a cards with the TI chip set.
 
-v2.6.37-rc5..fixes
-------------------
-Stefan Richter (2):
-      firewire: ohci: fix regression with VIA VT6315, disable MSI
-      firewire: ohci: fix regression with Agere FW643 rev 06, disable MSI
+There are many TI chip sets.  I'd guess yours is a TSB43AB23.
 
- drivers/firewire/ohci.c |   47 +++++++++++++++++++++++++++++++++--------------
- 1 files changed, 33 insertions(+), 14 deletions(-)
+> My receiving machine is an iCore7 running nothing else than an
+> application that receives and transmits data using libraw1394. 
+> 
+> It may make sense that the responder is overstressed to cause the data
+> error on the transmission side, but with no other load on the system it
+> seems to point to inefficiencies or bugs in the kernel driver.
 
-fixes..master
--------------
-Clemens Ladisch (7):
-      firewire: ohci: Asynchronous Reception rewrite
-      firewire: ohci: fix AT context initialization error handling
-      firewire: ohci: flush MMIO writes in the interrupt handler
-      firewire: ohci: properly clear posted write errors
-      firewire: make PHY packet header format consistent
-      firewire: ohci: optimize iso context checks in the interrupt handler
-      firewire: ohci: use common buffer for self IDs and AR descriptors
+Data errors cannot be caused by software, and result from some problem
+on the sending computer.  What is your sending machine?
 
-Joe Perches (1):
-      firewire: core: Update WARN uses
+> I assume the recent changes in 2.6.37 related to DMA and AR were for
+> this purpose?
 
-Maxim Levitsky (3):
-      firewire: ohci: restore GUID on resume.
-      firewire: ohci: restart iso DMA contexts on resume from low power mode
-      firewire: net: ratelimit error messages
+No, those were for crashes that happened when the driver tried to
+interpret received packets.
 
-Stefan Richter (1):
-      firewire: nosy: char device is not seekable
 
- drivers/firewire/Kconfig            |    2 +-
- drivers/firewire/core-cdev.c        |    7 +-
- drivers/firewire/core-transaction.c |   13 +-
- drivers/firewire/core.h             |    4 +-
- drivers/firewire/net.c              |   16 +-
- drivers/firewire/nosy.c             |    3 +-
- drivers/firewire/ohci.c             |  613 +++++++++++++++++++++++------------
- 7 files changed, 440 insertions(+), 218 deletions(-)
--- 
-Stefan Richter
--=====-==-=- ==-- -==--
-http://arcgraph.de/sr/
+Regards,
+Clemens
 
 
 
