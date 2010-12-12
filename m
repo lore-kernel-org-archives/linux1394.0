@@ -1,83 +1,164 @@
-Date: Sun, 12 Dec 2010 18:09:16 +0100
+Date: Sun, 12 Dec 2010 16:29:35 +0100
 From: Stefan Richter <stefanr@s5r6.in-berlin.de>
-Subject: [PATCH update] firewire: net: add carrier detection
-Message-ID: <20101212180916.71a57a71@stein>
-In-Reply-To: <1291809485.5421.0.camel@maxim-laptop>
-References: <1290996593-32416-1-git-send-email-maximlevitsky@gmail.com>
-	<1291779177.32420.8.camel@maxim-laptop>
-	<20101208040559.20639.qmail@stuge.se>
-	<1291809485.5421.0.camel@maxim-laptop>
+Subject: [git pull] FireWire regression fixes
+Message-ID: <20101212162935.1a1474d7@stein>
 Mime-Version: 1.0
 Content-Type: text/plain; charset=US-ASCII
 Content-Transfer-Encoding: 7bit
 List-Id: <linux1394-devel.lists.sourceforge.net>
-To: Maxim Levitsky <maximlevitsky@gmail.com>
-Cc: netdev@vger.kernel.org, linux1394-devel@lists.sourceforge.net, Peter Stuge <peter@stuge.se>
+To: Linus Torvalds <torvalds@linux-foundation.org>, Andrew Morton <akpm@linux-foundation.org>
+Cc: linux1394-devel@lists.sourceforge.net, linux-kernel@vger.kernel.org
 
-From: Maxim Levitsky <maximlevitsky@gmail.com>
+Linus, please pull from the fixes branch at
 
-To make userland, e.g. NetworkManager work with firewire, we need to
-detect whether cable is plugged or not.  Simple and correct way of doing
-that is just counting number of peers.  No peers - no link and vice
-versa.
+    git://git.kernel.org/pub/scm/linux/kernel/git/ieee1394/linux1394-2.6.git fixes
 
-Signed-off-by: Stefan Richter <stefanr@s5r6.in-berlin.de>
----
-Update:  Moved netif_carrier_on/off calls into lock-protected sections.
+to receive two IEEE 1394 (FireWire) subsystem fixes.  Thanks.
 
- drivers/firewire/net.c |   10 ++++++++++
- 1 file changed, 10 insertions(+)
+A side note:  During the coexistence of drivers/ieee1394/ and
+drivers/firewire/, we explored previously unused hardware features in
+the latter in order to expand the driver capabilities (example:
+dual-buffer isochronous DMA mode) or to rely more on hardware for
+correctness (example: observing reset packets in the asynchronous
+reception queue).  Consequently we had quite a number of regressions in
+drivers/firewire/ relative to drivers/ieee1394/ or even relative to
+itself (example: MSI support).
 
-Index: b/drivers/firewire/net.c
-===================================================================
---- a/drivers/firewire/net.c
-+++ b/drivers/firewire/net.c
-@@ -179,6 +179,7 @@ struct fwnet_device {
- 	/* Number of tx datagrams that have been queued but not yet acked */
- 	int queued_datagrams;
+Now that drivers/ieee1394/ is no longer present in the mainline as a
+fallback --- and that drivers/firewire/ had become feature-complete ---
+I plan to maintain drivers/firewire/ in a much more conservative
+fashion.
+
+Shortlog, diffstat, full logs and diffs:
+
+Stefan Richter (2):
+      firewire: ohci: fix regression with VIA VT6315, disable MSI
+      firewire: ohci: fix regression with Agere FW643 rev 06, disable MSI
+
+ drivers/firewire/ohci.c |   47 +++++++++++++++++++++++++++++++++--------------
+ 1 files changed, 33 insertions(+), 14 deletions(-)
+
+commit 9993e0fe0f5f29c69e79efcb271ffc9843002985
+Author: Stefan Richter <stefanr@s5r6.in-berlin.de>
+Date:   Tue Dec 7 20:32:40 2010 +0100
+
+    firewire: ohci: fix regression with Agere FW643 rev 06, disable MSI
+    
+    Agere FW643 rev 06, listed as "11c1:5901 (rev 06) (prog-if 10 [OHCI])",
+    produced SBP-2 I/O errors since kernel 2.6.36.  Disabling MSI fixes it.
+    
+    Since MSI work on Agere FW643-E (same vendor and device ID, but rev 07),
+    introduce a device revision field into firewire-ohci's quirks list so
+    that different quirks can be defined for older and newer revisions.
+    
+    Reported-by: Jonathan Isom <jeisom@gmail.com>
+    Signed-off-by: Stefan Richter <stefanr@s5r6.in-berlin.de>
+    Cc: <stable@kernel.org> # 2.6.36.y
+
+diff --git a/drivers/firewire/ohci.c b/drivers/firewire/ohci.c
+index 5697cf2..e3c8b60 100644
+--- a/drivers/firewire/ohci.c
++++ b/drivers/firewire/ohci.c
+@@ -242,6 +242,7 @@ static inline struct fw_ohci *fw_ohci(struct fw_card *card)
  
-+	int peer_count;
- 	struct list_head peer_list;
- 	struct fw_card *card;
- 	struct net_device *netdev;
-@@ -1405,6 +1406,10 @@ static int fwnet_change_mtu(struct net_d
- 	return 0;
- }
+ static char ohci_driver_name[] = KBUILD_MODNAME;
  
-+static const struct ethtool_ops fwnet_ethtool_ops = {
-+	.get_link	= ethtool_op_get_link,
-+};
++#define PCI_DEVICE_ID_AGERE_FW643	0x5901
+ #define PCI_DEVICE_ID_JMICRON_JMB38X_FW	0x2380
+ #define PCI_DEVICE_ID_TI_TSB12LV22	0x8009
+ 
+@@ -253,19 +254,34 @@ static char ohci_driver_name[] = KBUILD_MODNAME;
+ 
+ /* In case of multiple matches in ohci_quirks[], only the first one is used. */
+ static const struct {
+-	unsigned short vendor, device, flags;
++	unsigned short vendor, device, revision, flags;
+ } ohci_quirks[] = {
+-	{PCI_VENDOR_ID_TI,	PCI_DEVICE_ID_TI_TSB12LV22, QUIRK_CYCLE_TIMER |
+-							    QUIRK_RESET_PACKET |
+-							    QUIRK_NO_1394A},
+-	{PCI_VENDOR_ID_TI,	PCI_ANY_ID,	QUIRK_RESET_PACKET},
+-	{PCI_VENDOR_ID_AL,	PCI_ANY_ID,	QUIRK_CYCLE_TIMER},
+-	{PCI_VENDOR_ID_JMICRON,	PCI_DEVICE_ID_JMICRON_JMB38X_FW, QUIRK_NO_MSI},
+-	{PCI_VENDOR_ID_NEC,	PCI_ANY_ID,	QUIRK_CYCLE_TIMER},
+-	{PCI_VENDOR_ID_VIA,	PCI_ANY_ID,	QUIRK_CYCLE_TIMER |
+-						QUIRK_NO_MSI},
+-	{PCI_VENDOR_ID_RICOH,	PCI_ANY_ID,	QUIRK_CYCLE_TIMER},
+-	{PCI_VENDOR_ID_APPLE,	PCI_DEVICE_ID_APPLE_UNI_N_FW, QUIRK_BE_HEADERS},
++	{PCI_VENDOR_ID_AL, PCI_ANY_ID, PCI_ANY_ID,
++		QUIRK_CYCLE_TIMER},
 +
- static const struct net_device_ops fwnet_netdev_ops = {
- 	.ndo_open       = fwnet_open,
- 	.ndo_stop	= fwnet_stop,
-@@ -1423,6 +1428,7 @@ static void fwnet_init_dev(struct net_de
- 	net->hard_header_len	= FWNET_HLEN;
- 	net->type		= ARPHRD_IEEE1394;
- 	net->tx_queue_len	= FWNET_TX_QUEUE_LEN;
-+	net->ethtool_ops	= &fwnet_ethtool_ops;
- }
++	{PCI_VENDOR_ID_APPLE, PCI_DEVICE_ID_APPLE_UNI_N_FW, PCI_ANY_ID,
++		QUIRK_BE_HEADERS},
++
++	{PCI_VENDOR_ID_ATT, PCI_DEVICE_ID_AGERE_FW643, 6,
++		QUIRK_NO_MSI},
++
++	{PCI_VENDOR_ID_JMICRON, PCI_DEVICE_ID_JMICRON_JMB38X_FW, PCI_ANY_ID,
++		QUIRK_NO_MSI},
++
++	{PCI_VENDOR_ID_NEC, PCI_ANY_ID, PCI_ANY_ID,
++		QUIRK_CYCLE_TIMER},
++
++	{PCI_VENDOR_ID_RICOH, PCI_ANY_ID, PCI_ANY_ID,
++		QUIRK_CYCLE_TIMER},
++
++	{PCI_VENDOR_ID_TI, PCI_DEVICE_ID_TI_TSB12LV22, PCI_ANY_ID,
++		QUIRK_CYCLE_TIMER | QUIRK_RESET_PACKET | QUIRK_NO_1394A},
++
++	{PCI_VENDOR_ID_TI, PCI_ANY_ID, PCI_ANY_ID,
++		QUIRK_RESET_PACKET},
++
++	{PCI_VENDOR_ID_VIA, PCI_ANY_ID, PCI_ANY_ID,
++		QUIRK_CYCLE_TIMER | QUIRK_NO_MSI},
+ };
  
- /* caller must hold fwnet_device_mutex */
-@@ -1463,6 +1469,8 @@ static int fwnet_add_peer(struct fwnet_d
+ /* This overrides anything that was found in ohci_quirks[]. */
+@@ -2928,9 +2944,11 @@ static int __devinit pci_probe(struct pci_dev *dev,
+ 	}
  
- 	spin_lock_irq(&dev->lock);
- 	list_add_tail(&peer->peer_link, &dev->peer_list);
-+	if (++dev->peer_count > 1)
-+		netif_carrier_on(dev->netdev);
- 	spin_unlock_irq(&dev->lock);
- 
- 	return 0;
-@@ -1549,6 +1557,8 @@ static void fwnet_remove_peer(struct fwn
- 
- 	spin_lock_irq(&peer->dev->lock);
- 	list_del(&peer->peer_link);
-+	if (--peer->dev->peer_count == 1)
-+		netif_carrier_off(peer->dev->netdev);
- 	spin_unlock_irq(&peer->dev->lock);
- 
- 	list_for_each_entry_safe(pd, pd_next, &peer->pd_list, pd_link)
+ 	for (i = 0; i < ARRAY_SIZE(ohci_quirks); i++)
+-		if (ohci_quirks[i].vendor == dev->vendor &&
+-		    (ohci_quirks[i].device == dev->device ||
+-		     ohci_quirks[i].device == (unsigned short)PCI_ANY_ID)) {
++		if ((ohci_quirks[i].vendor == dev->vendor) &&
++		    (ohci_quirks[i].device == (unsigned short)PCI_ANY_ID ||
++		     ohci_quirks[i].device == dev->device) &&
++		    (ohci_quirks[i].revision == (unsigned short)PCI_ANY_ID ||
++		     ohci_quirks[i].revision >= dev->revision)) {
+ 			ohci->quirks = ohci_quirks[i].flags;
+ 			break;
+ 		}
 
+commit af0cdf4947818becfe209610b209315578645ab4
+Author: Stefan Richter <stefanr@s5r6.in-berlin.de>
+Date:   Tue Dec 7 19:16:02 2010 +0100
+
+    firewire: ohci: fix regression with VIA VT6315, disable MSI
+    
+    "VIA Technologies, Inc. VT6315 Series Firewire Controller [1106:3403]"
+    does not generate any interrupts if Message Signaled Interrupts were
+    enabled.  This is a regression since kernel 2.6.36 in which MSI support
+    was added to firewire-ohci.  Hence blacklist MSI on all VIA controllers.
+    
+    Reported-by: Robin Cook <rcook@wyrms.net>
+    Signed-off-by: Stefan Richter <stefanr@s5r6.in-berlin.de>
+    Cc: <stable@kernel.org> # 2.6.36.y
+
+diff --git a/drivers/firewire/ohci.c b/drivers/firewire/ohci.c
+index 84eb607..5697cf2 100644
+--- a/drivers/firewire/ohci.c
++++ b/drivers/firewire/ohci.c
+@@ -262,7 +262,8 @@ static const struct {
+ 	{PCI_VENDOR_ID_AL,	PCI_ANY_ID,	QUIRK_CYCLE_TIMER},
+ 	{PCI_VENDOR_ID_JMICRON,	PCI_DEVICE_ID_JMICRON_JMB38X_FW, QUIRK_NO_MSI},
+ 	{PCI_VENDOR_ID_NEC,	PCI_ANY_ID,	QUIRK_CYCLE_TIMER},
+-	{PCI_VENDOR_ID_VIA,	PCI_ANY_ID,	QUIRK_CYCLE_TIMER},
++	{PCI_VENDOR_ID_VIA,	PCI_ANY_ID,	QUIRK_CYCLE_TIMER |
++						QUIRK_NO_MSI},
+ 	{PCI_VENDOR_ID_RICOH,	PCI_ANY_ID,	QUIRK_CYCLE_TIMER},
+ 	{PCI_VENDOR_ID_APPLE,	PCI_DEVICE_ID_APPLE_UNI_N_FW, QUIRK_BE_HEADERS},
+ };
 
 -- 
 Stefan Richter
