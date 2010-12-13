@@ -1,73 +1,138 @@
-Message-ID: <4D072365.7090907@ladisch.de>
-Date: Tue, 14 Dec 2010 08:57:25 +0100
-From: Clemens Ladisch <clemens@ladisch.de>
-MIME-Version: 1.0
-Subject: Re: [PATCH] firewire: use split transaction timeout only for split
-	transactions
-References: <4D0625F2.4080508@ladisch.de> <20101213192621.53602727@stein>
-In-Reply-To: <20101213192621.53602727@stein>
-Content-Type: text/plain; charset=us-ascii
+Date: Tue, 14 Dec 2010 00:01:54 +0100
+From: Stefan Richter <stefanr@s5r6.in-berlin.de>
+Subject: [PATCH update 3] firewire: net: add carrier detection
+Message-ID: <20101214000154.06ec5153@stein>
+In-Reply-To: <20101213014602.6bc2727b@stein>
+References: <1290996593-32416-1-git-send-email-maximlevitsky@gmail.com>
+	<1291779177.32420.8.camel@maxim-laptop>
+	<20101208040559.20639.qmail@stuge.se>
+	<1291809485.5421.0.camel@maxim-laptop>
+	<20101212180916.71a57a71@stein>
+	<1292195134.3136.296.camel@localhost>
+	<20101213014602.6bc2727b@stein>
+Mime-Version: 1.0
+Content-Type: text/plain; charset=US-ASCII
 Content-Transfer-Encoding: 7bit
 List-Id: <linux1394-devel.lists.sourceforge.net>
-To: Stefan Richter <stefanr@s5r6.in-berlin.de>
-Cc: linux1394-devel@lists.sourceforge.net
+To: Maxim Levitsky <maximlevitsky@gmail.com>
+Cc: Ben Hutchings <bhutchings@solarflare.com>, netdev@vger.kernel.org, linux1394-devel@lists.sourceforge.net, Peter Stuge <peter@stuge.se>
 
-Stefan Richter wrote:
-> On Dec 13 Clemens Ladisch wrote:
-> > Instead of starting the split transaction timeout timer when any request
-> > is submitted, start it only when the destination's ACK_PENDING has been
-> > received.  This prevents us from using a timeout that is too short, and,
-> > if the controller's AT queue is emptying very slowly, from cancelling
-> > a packet that has not yet been sent.
-> 
-> Good idea overall.  
-> 
-> Alas it will worsen the effects seen when a JMicron controller lets its
-> DMAs die.  (My observation with a JMB381 [197b:2380] revision 0:  This
-> happens rarely when a bus reset happens during asynchronous I/O, rarely
-> when asynchronous I/O and low-bandwidth isochronous I/O is mixed, very
-> very quickly when async I/O and high-bandwidth isochronous I/O is
-> mixed.)  Then, AT-req events won't come in anymore -> transactions will
-> never finish -> e.g. workqueue jobs will get stuck.
-> 
-> How do we handle this?  Just add a printk to fw-ohci's pci_probe that
-> advises people not to use a FireWire controller if it is a JMicron one?
+From: Maxim Levitsky <maximlevitsky@gmail.com>
 
-Somehow detect this condition, log an error message, and cancel all
-submitted packets.
+To make userland, e.g. NetworkManager work with firewire, we need to
+detect whether cable is plugged or not.  Simple and correct way of doing
+that is just counting number of peers.  No peers - no link and vice
+versa.
 
-Does the DMA context actually die, i.e., set the "dead" bit?  If not, we
-need some watchdog timer (and then we might run the context tasklet
-anyway, maybe only the interrupt reporting is broken).
+(Stefan R.:  Combined peer_count inc/dec with tests, added link-down
+recognition in fwnet_open, added include.)
 
-In any case, the interrupt handler should check for unrecoverableError.
+Signed-off-by: Stefan Richter <stefanr@s5r6.in-berlin.de>
+---
+Update 3: added fwnet_open (ifup) hunk
+
+ drivers/firewire/net.c |   29 +++++++++++++++++++++++++----
+ 1 file changed, 25 insertions(+), 4 deletions(-)
+
+Index: b/drivers/firewire/net.c
+===================================================================
+--- a/drivers/firewire/net.c
++++ b/drivers/firewire/net.c
+@@ -9,6 +9,7 @@
+ #include <linux/bug.h>
+ #include <linux/delay.h>
+ #include <linux/device.h>
++#include <linux/ethtool.h>
+ #include <linux/firewire.h>
+ #include <linux/firewire-constants.h>
+ #include <linux/highmem.h>
+@@ -179,6 +180,7 @@ struct fwnet_device {
+ 	/* Number of tx datagrams that have been queued but not yet acked */
+ 	int queued_datagrams;
+ 
++	int peer_count;
+ 	struct list_head peer_list;
+ 	struct fw_card *card;
+ 	struct net_device *netdev;
+@@ -1234,6 +1236,13 @@ static int fwnet_open(struct net_device 
+ 	}
+ 	netif_start_queue(net);
+ 
++	mutex_lock(&fwnet_device_mutex);
++	if (dev->peer_count > 1)
++		netif_carrier_on(net);
++	else
++		netif_carrier_off(net);
++	mutex_unlock(&fwnet_device_mutex);
++
+ 	return 0;
+ }
+ 
+@@ -1412,6 +1421,10 @@ static const struct net_device_ops fwnet
+ 	.ndo_change_mtu = fwnet_change_mtu,
+ };
+ 
++static const struct ethtool_ops fwnet_ethtool_ops = {
++	.get_link	= ethtool_op_get_link,
++};
++
+ static void fwnet_init_dev(struct net_device *net)
+ {
+ 	net->header_ops		= &fwnet_header_ops;
+@@ -1423,6 +1436,7 @@ static void fwnet_init_dev(struct net_de
+ 	net->hard_header_len	= FWNET_HLEN;
+ 	net->type		= ARPHRD_IEEE1394;
+ 	net->tx_queue_len	= FWNET_TX_QUEUE_LEN;
++	net->ethtool_ops	= &fwnet_ethtool_ops;
+ }
+ 
+ /* caller must hold fwnet_device_mutex */
+@@ -1465,6 +1479,10 @@ static int fwnet_add_peer(struct fwnet_d
+ 	list_add_tail(&peer->peer_link, &dev->peer_list);
+ 	spin_unlock_irq(&dev->lock);
+ 
++	/* serialized by fwnet_device_mutex */
++	if (++dev->peer_count > 1)
++		netif_carrier_on(dev->netdev);
++
+ 	return 0;
+ }
+ 
+@@ -1543,13 +1561,16 @@ static int fwnet_probe(struct device *_d
+ 	return ret;
+ }
+ 
+-static void fwnet_remove_peer(struct fwnet_peer *peer)
++static void fwnet_remove_peer(struct fwnet_peer *peer, struct fwnet_device *dev)
+ {
+ 	struct fwnet_partial_datagram *pd, *pd_next;
+ 
+-	spin_lock_irq(&peer->dev->lock);
++	if (--dev->peer_count == 1)
++		netif_carrier_off(dev->netdev);
++
++	spin_lock_irq(&dev->lock);
+ 	list_del(&peer->peer_link);
+-	spin_unlock_irq(&peer->dev->lock);
++	spin_unlock_irq(&dev->lock);
+ 
+ 	list_for_each_entry_safe(pd, pd_next, &peer->pd_list, pd_link)
+ 		fwnet_pd_delete(pd);
+@@ -1566,7 +1587,7 @@ static int fwnet_remove(struct device *_
+ 
+ 	mutex_lock(&fwnet_device_mutex);
+ 
+-	fwnet_remove_peer(peer);
++	fwnet_remove_peer(peer, dev);
+ 
+ 	if (list_empty(&dev->peer_list)) {
+ 		net = dev->netdev;
 
 
-BTW, JMicron has a Windows filter driver to work around this(?) bug.
-Its setup.ini contains the following:
-| ; [CustomSettings Definition]
-| ;  CustomSetting1:  Customized Setting Flag. Bit Defintion would be appened later
-| ;  CustomSetting2:  D3E Waiting Minutes (Max 65535)
-| 
-| ; [CustomSetting1 Bit Definition]
-| ; Bit[0]  (0x00000001): Force D3E Always Enable. Ignore PCI Config ACh Bit[6] BIOS Setting.
-| ; Bit[1]  (0x00000002): Enable D3E Supporting.
-| ; Bit[3]  (0x00000008): Setup 1394 setting when Disk resume form S4.
-| ; Bit[8]  (0x00000100): Monitor Hotplug Status
-| ; Bit[9]  (0x00000200): Monitor 1394 Isochronous Interrupt
-| ; Bit[10] (0x00000400): Set 1394 FIFO Settings V1.9
-| ; Bit[11] (0x00000800): Set 1394 FIFO Settings for DV Compatibility
-| ; Bit[16] (0x00010000): Do not check the Controller is 380 or 381.
-|                         Default the Filter Driver would skip D3E operation if controller is 380.
-| 
-| CustomSetting1=0x00000200
-| CustomSetting2=0x00000005
-
-I don't know what "Monitor 1394 Isochronous Interrupt" means.
-
-
-Regards,
-Clemens
+-- 
+Stefan Richter
+-=====-==-=- ==-- -==-=
+http://arcgraph.de/sr/
 
 
 
