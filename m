@@ -1,59 +1,101 @@
-Date: Mon, 13 Dec 2010 15:44:44 +1100
-From: Stephen Rothwell <sfr@canb.auug.org.au>
-Subject: linux-next: build failure after merge of the final tree (ieee1394
-	tree related)
-Message-Id: <20101213154444.eba34b5d.sfr@canb.auug.org.au>
+Date: Mon, 13 Dec 2010 01:46:02 +0100
+From: Stefan Richter <stefanr@s5r6.in-berlin.de>
+Subject: [PATCH update 2] firewire: net: add carrier detection
+Message-ID: <20101213014602.6bc2727b@stein>
+In-Reply-To: <1292195134.3136.296.camel@localhost>
+References: <1290996593-32416-1-git-send-email-maximlevitsky@gmail.com>
+	<1291779177.32420.8.camel@maxim-laptop>
+	<20101208040559.20639.qmail@stuge.se>
+	<1291809485.5421.0.camel@maxim-laptop>
+	<20101212180916.71a57a71@stein>
+	<1292195134.3136.296.camel@localhost>
 Mime-Version: 1.0
-Content-Type: multipart/signed; protocol="application/pgp-signature";
-	micalg="PGP-SHA1";
-	boundary="Signature=_Mon__13_Dec_2010_15_44_44_+1100_=s941E.0OQ=BuNJX"
+Content-Type: text/plain; charset=US-ASCII
+Content-Transfer-Encoding: 7bit
 List-Id: <linux1394-devel.lists.sourceforge.net>
-To: Stefan Richter <stefanr@s5r6.in-berlin.de>, linux1394-devel@lists.sourceforge.net
-Cc: Clemens, linux-next@vger.kernel.org, linux-kernel@vger.kernel.org
+To: Ben Hutchings <bhutchings@solarflare.com>, Maxim Levitsky <maximlevitsky@gmail.com>
+Cc: netdev@vger.kernel.org, linux1394-devel@lists.sourceforge.net, Peter Stuge <peter@stuge.se>
 
---Signature=_Mon__13_Dec_2010_15_44_44_+1100_=s941E.0OQ=BuNJX
-Content-Type: text/plain; charset="US-ASCII"
-Content-Transfer-Encoding: quoted-printable
-Content-Disposition: inline
+From: Maxim Levitsky <maximlevitsky@gmail.com>
 
-Hi all,
+To make userland, e.g. NetworkManager work with firewire, we need to
+detect whether cable is plugged or not.  Simple and correct way of doing
+that is just counting number of peers.  No peers - no link and vice
+versa.
 
-After merging the final tree, today's linux-next build (powerpc allyesconfi=
-g)
-failed like this:
+(Stefan R.:  Drop ethtool_ops.get_link)
 
-drivers/firewire/ohci.c: In function 'ar_context_release':
-drivers/firewire/ohci.c:635: error: implicit declaration of function 'vm_un=
-map_ram'
-drivers/firewire/ohci.c: In function 'ar_context_init':
-drivers/firewire/ohci.c:961: error: implicit declaration of function 'vm_ma=
-p_ram'
+Signed-off-by: Stefan Richter <stefanr@s5r6.in-berlin.de>
+---
+Update 2:  Removed ethtool related hunks; dev->peer_count does not need
+to be accessed within the spinlock as I first thought; reduced pointer
+reference depth in fwnet_remove_peer.
 
-Caused by commit 713c11a3fd56c8324b5cd63d02cb270866095ea4 ("firewire:
-ohci: Asynchronous Reception rewrite").
+Maxim, do you observe a remaining need for a get_link implementation?
+I can't tell, I use rather minimal userland that doesn't care for link
+status.
 
-I have used the version of the ieee1394 from next-20101210 for today.
---=20
-Cheers,
-Stephen Rothwell                    sfr@canb.auug.org.au
-http://www.canb.auug.org.au/~sfr/
+ drivers/firewire/net.c |   16 ++++++++++++----
+ 1 file changed, 12 insertions(+), 4 deletions(-)
 
---Signature=_Mon__13_Dec_2010_15_44_44_+1100_=s941E.0OQ=BuNJX
-Content-Type: application/pgp-signature
+Index: b/drivers/firewire/net.c
+===================================================================
+--- a/drivers/firewire/net.c
++++ b/drivers/firewire/net.c
+@@ -179,6 +179,7 @@ struct fwnet_device {
+ 	/* Number of tx datagrams that have been queued but not yet acked */
+ 	int queued_datagrams;
+ 
++	int peer_count;
+ 	struct list_head peer_list;
+ 	struct fw_card *card;
+ 	struct net_device *netdev;
+@@ -1465,6 +1466,10 @@ static int fwnet_add_peer(struct fwnet_d
+ 	list_add_tail(&peer->peer_link, &dev->peer_list);
+ 	spin_unlock_irq(&dev->lock);
+ 
++	/* dev->peer_count acess is serialized by fwnet_device_mutex. */
++	if (++dev->peer_count > 1)
++		netif_carrier_on(dev->netdev);
++
+ 	return 0;
+ }
+ 
+@@ -1543,13 +1548,16 @@ static int fwnet_probe(struct device *_d
+ 	return ret;
+ }
+ 
+-static void fwnet_remove_peer(struct fwnet_peer *peer)
++static void fwnet_remove_peer(struct fwnet_peer *peer, struct fwnet_device *dev)
+ {
+ 	struct fwnet_partial_datagram *pd, *pd_next;
+ 
+-	spin_lock_irq(&peer->dev->lock);
++	if (--dev->peer_count == 1)
++		netif_carrier_off(dev->netdev);
++
++	spin_lock_irq(&dev->lock);
+ 	list_del(&peer->peer_link);
+-	spin_unlock_irq(&peer->dev->lock);
++	spin_unlock_irq(&dev->lock);
+ 
+ 	list_for_each_entry_safe(pd, pd_next, &peer->pd_list, pd_link)
+ 		fwnet_pd_delete(pd);
+@@ -1566,7 +1574,7 @@ static int fwnet_remove(struct device *_
+ 
+ 	mutex_lock(&fwnet_device_mutex);
+ 
+-	fwnet_remove_peer(peer);
++	fwnet_remove_peer(peer, dev);
+ 
+ 	if (list_empty(&dev->peer_list)) {
+ 		net = dev->netdev;
 
------BEGIN PGP SIGNATURE-----
-Version: GnuPG v1.4.10 (GNU/Linux)
 
-iQEcBAEBAgAGBQJNBaS8AAoJEDMEi1NhKgbss0YH/3s+/TtkIvA6hzPjcr6z+C7T
-tILd9yboy7lFmpVq8EnvBPp4orNfHv6rgms7fd7SnnBUgX/T1S75d24bL84XowXd
-eJpmVIyUNmc1x7Iz/Yljzpn7goXJEGyfR8QwFWRWlbYzx7dAiDg1J7jt2ezdc5zq
-ajunspNv9D7vkjEWVMVyJUPGB6pcivjRpOroJpjsxlepgAXqJvwkCWwjFgBaO/4u
-tpFh5vJTkTEWCe/wWOC3yKNNz30uDh5YhtNaQOzKwiama/21zn5Q4IThqdo7ryvp
-v9VAKYYuFIsVY62YonMfuXvCwOQO1YHGtdC2UWdDwt31hUY6BqrZKGfeF+kdE5M=
-=9pIQ
------END PGP SIGNATURE-----
-
---Signature=_Mon__13_Dec_2010_15_44_44_+1100_=s941E.0OQ=BuNJX--
+-- 
+Stefan Richter
+-=====-==-=- ==-- -==-=
+http://arcgraph.de/sr/
 
 
 
