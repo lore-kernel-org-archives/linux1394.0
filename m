@@ -1,6 +1,5 @@
 Subject: Re: [PATCH update 3] firewire: net: add carrier detection
-From: Dan Williams <dcbw@redhat.com>
-Date: Wed, 15 Dec 2010 19:17:35 -0600
+From: Maxim Levitsky <maximlevitsky@gmail.com>
 In-Reply-To: <20101214000154.06ec5153@stein>
 References: <1290996593-32416-1-git-send-email-maximlevitsky@gmail.com>
 	<1291779177.32420.8.camel@maxim-laptop>
@@ -8,7 +7,8 @@ References: <1290996593-32416-1-git-send-email-maximlevitsky@gmail.com>
 	<1291809485.5421.0.camel@maxim-laptop> <20101212180916.71a57a71@stein>
 	<1292195134.3136.296.camel@localhost> <20101213014602.6bc2727b@stein>
 	<20101214000154.06ec5153@stein>
-Message-ID: <1292462257.31873.29.camel@dcbw.foobar.com>
+Date: Wed, 15 Dec 2010 01:46:14 +0200
+Message-ID: <1292370374.28932.9.camel@maxim-laptop>
 Mime-Version: 1.0
 Content-Type: text/plain; charset="UTF-8"
 Content-Transfer-Encoding: 7bit
@@ -23,17 +23,27 @@ On Tue, 2010-12-14 at 00:01 +0100, Stefan Richter wrote:
 > detect whether cable is plugged or not.  Simple and correct way of doing
 > that is just counting number of peers.  No peers - no link and vice
 > versa.
-
-Oh you rock.  Good stuff.
-
-Dan
-
+> 
 > (Stefan R.:  Combined peer_count inc/dec with tests, added link-down
 > recognition in fwnet_open, added include.)
 > 
 > Signed-off-by: Stefan Richter <stefanr@s5r6.in-berlin.de>
 > ---
 > Update 3: added fwnet_open (ifup) hunk
+
+Thank you very much.
+I tested this just in case, and it works just fine.
+Especially thanks for the missing carrier state initialization,
+Just one note, since you pretty much rewrite that little patch, it would
+be correct to attribute you as an author of it.
+I was recently (and still am) busy with my DVB card, so I didn't test my
+original patch enough.
+
+Beyond this patch, firewire networking is pretty much complete.
+
+The only missing parts are IPV6 and multicast, and the latter works by
+using broadcast which for all means is enough.
+
 > 
 >  drivers/firewire/net.c |   29 +++++++++++++++++++++++++----
 >  1 file changed, 25 insertions(+), 4 deletions(-)
