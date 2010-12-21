@@ -1,134 +1,75 @@
-Message-Id: <1293198015.25617.1412105065@webmail.messagingengine.com>
-From: "Clemens Ladisch" <clemens@ladisch.de>
-MIME-Version: 1.0
-References: <4D0625F2.4080508@ladisch.de><20101213192621.53602727@stein><4D072365.7090907@ladisch.de>
-	<20101214204204.18b6de2b@stein>
-Subject: Re: [PATCH] firewire: use split transaction timeout only for split
-	transactions
-In-Reply-To: <20101214204204.18b6de2b@stein>
-Date: Fri, 24 Dec 2010 14:40:15 +0100
-Content-Type: text/plain; charset="us-ascii"
+Date: Tue, 21 Dec 2010 14:28:28 +0100
+From: Stefan Richter <stefanr@s5r6.in-berlin.de>
+Subject: Re: General firewire questions
+Message-ID: <20101221142828.344baba7@stein>
+In-Reply-To: <22B82470181E99469D89E85B3A603F341F9B19@INSPIROSBS01.inspiro.local>
+References: <22B82470181E99469D89E85B3A603F341F9B19@INSPIROSBS01.inspiro.local>
+Mime-Version: 1.0
+Content-Type: text/plain; charset=US-ASCII
 Content-Transfer-Encoding: 7bit
 List-Id: <linux1394-devel.lists.sourceforge.net>
-To: Stefan Richter <stefanr@s5r6.in-berlin.de>
-Cc: linux1394-devel@lists.sourceforge.net, Jarod Wilson <jarod@redhat.com>
+To: Ruud Beukema <Ruud.Beukema@inspiro.nl>
+Cc: linux1394-devel@lists.sourceforge.net
 
-Stefan Richter wrote:
-> On Dec 14 Clemens Ladisch wrote:
-> > [JMicron]
-> 
-> I am not yet convinced that these devices are worth a lot of effort.
+On Dec 21 Ruud Beukema wrote:
+> I am new to this forum and I have some firewire-questions to which I
+> couldn't find an answer in the mailing-list archives (partly because
+> I can't find a search function other than the general sourceforge
+> search function).
 
-Okay, I'm not mentioning the J-word.  ;-)
+There are other list archives which have a search function or are
+indexed by web search engines.
+https://ieee1394.wiki.kernel.org/index.php/Contact#Mailing_list_archives
+But you probably won't find anything about an issue like yours there.
 
---8<---------------------------------------------------------------->8--
-firewire: ohci: flush AT contexts after bus reset for OHCI 1.2
+> I recently started development of a Link Layer in
+> firmware (FPGA). The goal for the FPGA is to become root of a
+> firewire tree that has only one other node than the FPGA, namely a
+> firewire camera. What I have achieved is that I am able to force a
+> bus reset and become root of the bus. I can also access and configure
+> the remote (camera) PHY registers. The camera's Self-ID reflects an
+> active Link Layer. Now the problem I have is when I start sending
+> asynchronous quadlet read or write requests to the camera, I get an
+> ACK_PENDING back from the camera, but no response is sent back by the
+> camera after that.
 
-The OHCI 1.2 (draft) specification, clause 7.2.3.3, allows and
-recommends that, after a bus reset, the controller does not flush all
-the packets in the AT queues.  Therefore, the driver has to do this
-itself.
+Did you confirm with a bus analyzer or packet sniffer that there is no
+response subaction on the bus?  (A PCILynx card + Linux' driver "nosy"
+can be used as packet sniffer for such purposes.)
 
-Signed-off-by: Clemens Ladisch <clemens@ladisch.de>
----
- drivers/firewire/ohci.c |   46 +++++++++++++++++++++++++++++++++-------
- 1 file changed, 39 insertions(+), 7 deletions(-)
+If so, maybe the camera's transaction layer is somehow tied to cycle
+start reception and is unresponsive without that.  Or its firmware
+expects configuration ROM read requests before control register
+accesses.  In either case, the camera would not be quite spec compliant.
 
-Untested on such a controller.
-I don't know if this patch might allow reverting 76f73ca1b291.
+Or you simply have a mistake in [ bus ID | phy ID | offset ] or other
+fields of your read/write requests.  In that case, the camera should
+send something else than ack_pending or it should send ack_pending plus
+a response that indicates an error condition though, depending on what
+went wrong.  But a firmware might get it wrong.
 
---- a/drivers/firewire/ohci.c
-+++ b/drivers/firewire/ohci.c
-@@ -123,6 +123,7 @@ struct context {
- 	struct fw_ohci *ohci;
- 	u32 regs;
- 	int total_allocation;
-+	bool flushing;
- 
- 	/*
- 	 * List of page-sized buffers for storing DMA descriptors.
-@@ -1329,6 +1330,17 @@ static int at_context_queue_packet(struc
- 	return 0;
- }
- 
-+static void at_context_flush(struct context *ctx)
-+{
-+	tasklet_disable(&ctx->tasklet);
-+
-+	ctx->flushing = true;
-+	context_tasklet((unsigned long)ctx);
-+	ctx->flushing = false;
-+
-+	tasklet_enable(&ctx->tasklet);
-+}
-+
- static int handle_at_packet(struct context *context,
- 			    struct descriptor *d,
- 			    struct descriptor *last)
-@@ -1338,7 +1350,7 @@ static int handle_at_packet(struct conte
- 	struct fw_ohci *ohci = context->ohci;
- 	int evt;
- 
--	if (last->transfer_status == 0)
-+	if (last->transfer_status == 0 && !context->flushing)
- 		/* This descriptor isn't done yet, stop iteration. */
- 		return 0;
- 
-@@ -1372,11 +1384,15 @@ static int handle_at_packet(struct conte
- 		break;
- 
- 	case OHCI1394_evt_missing_ack:
--		/*
--		 * Using a valid (current) generation count, but the
--		 * node is not on the bus or not sending acks.
--		 */
--		packet->ack = RCODE_NO_ACK;
-+		if (context->flushing)
-+			packet->ack = RCODE_GENERATION;
-+		else {
-+			/*
-+			 * Using a valid (current) generation count, but the
-+			 * node is not on the bus or not sending acks.
-+			 */
-+			packet->ack = RCODE_NO_ACK;
-+		}
- 		break;
- 
- 	case ACK_COMPLETE + 0x10:
-@@ -1389,6 +1405,13 @@ static int handle_at_packet(struct conte
- 		packet->ack = evt - 0x10;
- 		break;
- 
-+	case OHCI1394_evt_no_status:
-+		if (context->flushing) {
-+			packet->ack = RCODE_GENERATION;
-+			break;
-+		}
-+		/* fall through */
-+
- 	default:
- 		packet->ack = RCODE_SEND_ERROR;
- 		break;
-@@ -1694,9 +1717,18 @@ static void bus_reset_tasklet(unsigned l
- 	/* FIXME: Document how the locking works. */
- 	spin_lock_irqsave(&ohci->lock, flags);
- 
--	ohci->generation = generation;
-+	ohci->generation = -1; /* prevent AT packet queueing */
- 	context_stop(&ohci->at_request_ctx);
- 	context_stop(&ohci->at_response_ctx);
-+
-+	spin_unlock_irqrestore(&ohci->lock, flags);
-+
-+	at_context_flush(&ohci->at_request_ctx);
-+	at_context_flush(&ohci->at_response_ctx);
-+
-+	spin_lock_irqsave(&ohci->lock, flags);
-+
-+	ohci->generation = generation;
- 	reg_write(ohci, OHCI1394_IntEventClear, OHCI1394_busReset);
- 
- 	if (ohci->quirks & QUIRK_RESET_PACKET)
+Also make sure that the self ID packet of the FPGA node is well-formed.
+
+Otherwise, you might have an issue with the phy--link interface of your
+FPGA or with the link layer's asynchronous response reception I/O.
+
+> What I've been asking myself is: do I have to do more (e.g.
+> configuration of some kind) with the camera after I force a bus
+> reset? I now just collect the 2 Self-ID's (my own and the one of the
+> camera) and check if the camera's link is active. I then start
+> asynchronous transmission, so no isochronous cycles are started yet.
+> I can't seem to find anything useful on this in the ieee1394
+> specifications.
+
+There is nothing more that you should have to do in terms of bus
+management and self identification.  Most (but, so I heard, not all)
+popular IEEE 1394 bus manager implementations immediately enable cycle
+start transmission on the cycle master node, but this is not necessary
+for asynchronous traffic (at least not per the specifications).
+-- 
+Stefan Richter
+-=====-==-=- ==-- =-=-=
+http://arcgraph.de/sr/
 
 
 
