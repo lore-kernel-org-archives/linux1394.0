@@ -1,22 +1,41 @@
-Message-Id: <1293198166.26698.1412105337@webmail.messagingengine.com>
-From: "Clemens Ladisch" <cladisch@fastmail.net>
+Message-Id: <1293198015.25617.1412105065@webmail.messagingengine.com>
+From: "Clemens Ladisch" <clemens@ladisch.de>
 MIME-Version: 1.0
-Subject: [PATCH] firewire: ohci: cache the context run bit
-Date: Fri, 24 Dec 2010 14:42:46 +0100
+References: <4D0625F2.4080508@ladisch.de><20101213192621.53602727@stein><4D072365.7090907@ladisch.de>
+	<20101214204204.18b6de2b@stein>
+Subject: Re: [PATCH] firewire: use split transaction timeout only for split
+	transactions
+In-Reply-To: <20101214204204.18b6de2b@stein>
+Date: Fri, 24 Dec 2010 14:40:15 +0100
 Content-Type: text/plain; charset="us-ascii"
 Content-Transfer-Encoding: 7bit
 List-Id: <linux1394-devel.lists.sourceforge.net>
 To: Stefan Richter <stefanr@s5r6.in-berlin.de>
-Cc: linux1394-devel@lists.sourceforge.net
+Cc: linux1394-devel@lists.sourceforge.net, Jarod Wilson <jarod@redhat.com>
 
-The DMA context run control bit is entirely controlled by software, so
-it is safe to cache it.  This allows the driver to avoid doing an
-additional MMIO read when queueing an AT packet.
+Stefan Richter wrote:
+> On Dec 14 Clemens Ladisch wrote:
+> > [JMicron]
+> 
+> I am not yet convinced that these devices are worth a lot of effort.
+
+Okay, I'm not mentioning the J-word.  ;-)
+
+--8<---------------------------------------------------------------->8--
+firewire: ohci: flush AT contexts after bus reset for OHCI 1.2
+
+The OHCI 1.2 (draft) specification, clause 7.2.3.3, allows and
+recommends that, after a bus reset, the controller does not flush all
+the packets in the AT queues.  Therefore, the driver has to do this
+itself.
 
 Signed-off-by: Clemens Ladisch <clemens@ladisch.de>
 ---
- drivers/firewire/ohci.c |    8 ++++----
- 1 file changed, 4 insertions(+), 4 deletions(-)
+ drivers/firewire/ohci.c |   46 +++++++++++++++++++++++++++++++++-------
+ 1 file changed, 39 insertions(+), 7 deletions(-)
+
+Untested on such a controller.
+I don't know if this patch might allow reverting 76f73ca1b291.
 
 --- a/drivers/firewire/ohci.c
 +++ b/drivers/firewire/ohci.c
@@ -24,45 +43,92 @@ Signed-off-by: Clemens Ladisch <clemens@ladisch.de>
  	struct fw_ohci *ohci;
  	u32 regs;
  	int total_allocation;
-+	bool running;
- 	bool flushing;
++	bool flushing;
  
  	/*
-@@ -1148,6 +1149,7 @@ static void context_run(struct context *
- 		  le32_to_cpu(ctx->last->branch_address));
- 	reg_write(ohci, CONTROL_CLEAR(ctx->regs), ~0);
- 	reg_write(ohci, CONTROL_SET(ctx->regs), CONTEXT_RUN | extra);
-+	ctx->running = true;
- 	flush_writes(ohci);
+ 	 * List of page-sized buffers for storing DMA descriptors.
+@@ -1329,6 +1330,17 @@ static int at_context_queue_packet(struc
+ 	return 0;
  }
  
-@@ -1175,6 +1177,7 @@ static void context_stop(struct context
- 	int i;
++static void at_context_flush(struct context *ctx)
++{
++	tasklet_disable(&ctx->tasklet);
++
++	ctx->flushing = true;
++	context_tasklet((unsigned long)ctx);
++	ctx->flushing = false;
++
++	tasklet_enable(&ctx->tasklet);
++}
++
+ static int handle_at_packet(struct context *context,
+ 			    struct descriptor *d,
+ 			    struct descriptor *last)
+@@ -1338,7 +1350,7 @@ static int handle_at_packet(struct conte
+ 	struct fw_ohci *ohci = context->ohci;
+ 	int evt;
  
- 	reg_write(ctx->ohci, CONTROL_CLEAR(ctx->regs), CONTEXT_RUN);
-+	ctx->running = false;
- 	flush_writes(ctx->ohci);
+-	if (last->transfer_status == 0)
++	if (last->transfer_status == 0 && !context->flushing)
+ 		/* This descriptor isn't done yet, stop iteration. */
+ 		return 0;
  
- 	for (i = 0; i < 10; i++) {
-@@ -1205,7 +1208,6 @@ static int at_context_queue_packet(struc
- 	struct descriptor *d, *last;
- 	__le32 *header;
- 	int z, tcode;
--	u32 reg;
+@@ -1372,11 +1384,15 @@ static int handle_at_packet(struct conte
+ 		break;
  
- 	d = context_get_descriptors(ctx, 4, &d_bus);
- 	if (d == NULL) {
-@@ -1322,9 +1324,7 @@ static int at_context_queue_packet(struc
+ 	case OHCI1394_evt_missing_ack:
+-		/*
+-		 * Using a valid (current) generation count, but the
+-		 * node is not on the bus or not sending acks.
+-		 */
+-		packet->ack = RCODE_NO_ACK;
++		if (context->flushing)
++			packet->ack = RCODE_GENERATION;
++		else {
++			/*
++			 * Using a valid (current) generation count, but the
++			 * node is not on the bus or not sending acks.
++			 */
++			packet->ack = RCODE_NO_ACK;
++		}
+ 		break;
  
- 	context_append(ctx, d, z, 4 - z);
+ 	case ACK_COMPLETE + 0x10:
+@@ -1389,6 +1405,13 @@ static int handle_at_packet(struct conte
+ 		packet->ack = evt - 0x10;
+ 		break;
  
--	/* If the context isn't already running, start it up. */
--	reg = reg_read(ctx->ohci, CONTROL_SET(ctx->regs));
--	if ((reg & CONTEXT_RUN) == 0)
-+	if (!ctx->running)
- 		context_run(ctx, 0);
++	case OHCI1394_evt_no_status:
++		if (context->flushing) {
++			packet->ack = RCODE_GENERATION;
++			break;
++		}
++		/* fall through */
++
+ 	default:
+ 		packet->ack = RCODE_SEND_ERROR;
+ 		break;
+@@ -1694,9 +1717,18 @@ static void bus_reset_tasklet(unsigned l
+ 	/* FIXME: Document how the locking works. */
+ 	spin_lock_irqsave(&ohci->lock, flags);
  
- 	return 0;
+-	ohci->generation = generation;
++	ohci->generation = -1; /* prevent AT packet queueing */
+ 	context_stop(&ohci->at_request_ctx);
+ 	context_stop(&ohci->at_response_ctx);
++
++	spin_unlock_irqrestore(&ohci->lock, flags);
++
++	at_context_flush(&ohci->at_request_ctx);
++	at_context_flush(&ohci->at_response_ctx);
++
++	spin_lock_irqsave(&ohci->lock, flags);
++
++	ohci->generation = generation;
+ 	reg_write(ohci, OHCI1394_IntEventClear, OHCI1394_busReset);
+ 
+ 	if (ohci->quirks & QUIRK_RESET_PACKET)
 
 
 
