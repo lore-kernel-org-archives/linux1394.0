@@ -1,72 +1,88 @@
-Date: Sat, 1 Jan 2011 20:32:28 +0100
+Date: Sat, 1 Jan 2011 15:17:05 +0100
 From: Stefan Richter <stefanr@s5r6.in-berlin.de>
-Subject: Changes to the FireWire kernel drivers in Linux 2.6.37
-Message-ID: <20110101203228.1a612a27@stein>
+Subject: [PATCH] firewire: ohci: consolidate context status flags
+Message-ID: <20110101151705.0e0705e3@stein>
+In-Reply-To: <1293198166.26698.1412105337@webmail.messagingengine.com>
+References: <1293198166.26698.1412105337@webmail.messagingengine.com>
 Mime-Version: 1.0
 Content-Type: text/plain; charset=US-ASCII
 Content-Transfer-Encoding: 7bit
 List-Id: <linux1394-devel.lists.sourceforge.net>
-To: linux1394-user@lists.sourceforge.net
-Cc: linux1394-devel@lists.sourceforge.net
+To: linux1394-devel@lists.sourceforge.net
+Cc: Clemens Ladisch <cladisch@fastmail.net>
 
-Hi all,
+"firewire: ohci: restart iso DMA contexts on resume from low power mode"
+added the flag struct context.active and "firewire: ohci: cache the
+context run bit" added struct context.running.
 
-Linux kernel 2.6.37 is going to be released very soon now.  It brings
-among else the following changes to the FireWire drivers:
+These flags contain the same information; combine them.
+Also, normalize whitespace in pci_resume().
 
-firewire-net:
-  - Fix memory leaks.
-  - Fix counting of transmit statistics.
-  - Fix firewire-net blocking other FireWire I/O due to using up all
-    transaction labels.
+Signed-off-by: Stefan Richter <stefanr@s5r6.in-berlin.de>
+---
+ drivers/firewire/ohci.c |    9 +++------
+ 1 file changed, 3 insertions(+), 6 deletions(-)
 
-firewire-ohci:
-  - Fix crashes or memory corruption during reception of large
-    asynchronous requests or responses.  These bugs were for example
-    experienced when using firewire-net.  Also fixed in 2.6.36.2,
-    2.6.35.10, and 2.6.32.27.
-  - Fix bugs with some PCI Express cards since 2.6.36, i.e. regressions
-    after 2.6.35:  No interrupts were received from VIA VT6315, SBP-2
-    traffic was corrupted with Agere FW643 rev 06.  (FW643 rev 07 was
-    not affected.)  The fixes are also submitted for an upcoming
-    2.6.36.y release.
+Index: b/drivers/firewire/ohci.c
+===================================================================
+--- a/drivers/firewire/ohci.c
++++ b/drivers/firewire/ohci.c
+@@ -156,7 +156,6 @@ struct context {
+ 	descriptor_callback_t callback;
+ 
+ 	struct tasklet_struct tasklet;
+-	bool active;
+ };
+ 
+ #define IT_HEADER_SY(v)          ((v) <<  0)
+@@ -1169,7 +1168,6 @@ static struct descriptor *context_get_de
+ static void context_run(struct context *ctx, u32 extra)
+ {
+ 	struct fw_ohci *ohci = ctx->ohci;
+-	ctx->active = true;
+ 
+ 	reg_write(ohci, COMMAND_PTR(ctx->regs),
+ 		  le32_to_cpu(ctx->last->branch_address));
+@@ -1202,7 +1200,6 @@ static void context_stop(struct context 
+ 	u32 reg;
+ 	int i;
+ 
+-	ctx->active = false;
+ 	reg_write(ctx->ohci, CONTROL_CLEAR(ctx->regs), CONTEXT_RUN);
+ 	ctx->running = false;
+ 	flush_writes(ctx->ohci);
+@@ -2797,13 +2794,13 @@ static void ohci_resume_iso_dma(struct f
+ 
+ 	for (i = 0 ; i < ohci->n_ir ; i++) {
+ 		ctx = &ohci->ir_context_list[i];
+-		if (ctx->context.active)
++		if (ctx->context.running)
+ 			ohci_start_iso(&ctx->base, 0, ctx->sync, ctx->tags);
+ 	}
+ 
+ 	for (i = 0 ; i < ohci->n_it ; i++) {
+ 		ctx = &ohci->it_context_list[i];
+-		if (ctx->context.active)
++		if (ctx->context.running)
+ 			ohci_start_iso(&ctx->base, 0, ctx->sync, ctx->tags);
+ 	}
+ }
+@@ -3363,11 +3360,11 @@ static int pci_resume(struct pci_dev *de
+ 	}
+ 
+ 	err = ohci_enable(&ohci->card, NULL, 0);
+-
+ 	if (err)
+ 		return err;
+ 
+ 	ohci_resume_iso_dma(ohci);
++
+ 	return 0;
+ }
+ #endif
 
-firedtv:
-  - Add support for DVB-S2 HD channels.  Finally!  (HD already worked
-    on DVB-C and, I guess, DVB-T.)
-  - Add a module parameter to adjust CA system IDs.  This is a
-    workaround for users of Content Access Module and applications
-    like MythTV, in cases when manufacturer ID of a CAM and CA system ID
-    differ.
 
-dv1394, eth1394, ieee1394, ohci1394, pcilynx, raw1394, sbp2, video1394:
-  - These drivers, a.k.a. the Linux1394 driver stack, have been removed.
-    firewire-ohci replaces ohci1394.
-    firewire-core replaces ieee1394, raw1394, video1394.
-    firewire-net replaces eth1394.
-    firewire-sbp2 replaces sbp2.
-    There is no replacement for dv1394 and pcilynx.
-    The drivers firedtv, init_ohci1394_dma, and nosy are not affected
-    by these replacements.
 
-Known issues:
-  - The rare and quirky controllers ALi M52xx, Apple UniNorth v1, NVIDIA
-    NForce2 are even less well supported by firewire-ohci than by
-    ohci1394.  I have an ALi M5271 + TI TSB41AB3 based card myself and
-    hope to get around to fix the ALi issue eventually.
-  - firewire-net still performs poorly.  Fixes for this by Clemens
-    Ladisch and Maxim Levitsky are already queued up for merge in Linux
-    2.6.38.
-  - Audio playback of a certain group of audio devices (ones based on
-    DICE chipset with EAP; supported by prerelease FFADO code) does not
-    work yet.  This issue is still under investigation; I too have an
-    affected device.
-  - There were some ieee1394 based out-of-the-mainline drivers.  Of
-    them, only lisight, an audio driver for iSight webcams, seems still
-    useful.  I already started to reimplement lisight on top of
-    firewire-core last summer but got distracted by work.
-
-A happy new Gregorian calendar year to you all,
 -- 
 Stefan Richter
 -=====-==-== ---= ----=
