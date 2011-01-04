@@ -1,39 +1,36 @@
-Subject: RAW1394_ISO_ERROR
-From: Armin Singer <asi@equicon.de>
-Date: Wed, 05 Jan 2011 12:37:52 +0100
-Message-Id: <1294227472.3220.418.camel@eqp026.equicon.de>
+Date: Tue, 4 Jan 2011 09:04:08 +0100
+From: Stefan Richter <stefanr@s5r6.in-berlin.de>
+Subject: Re: [PATCH] firewire: ohci: flush AT contexts after bus reset -
+	addendum
+Message-ID: <20110104090408.283065bc@stein>
+In-Reply-To: <20110103215303.GC10810@redhat.com>
+References: <4D0625F2.4080508@ladisch.de> <20101213192621.53602727@stein>
+	<4D072365.7090907@ladisch.de> <20101214204204.18b6de2b@stein>
+	<1293198015.25617.1412105065@webmail.messagingengine.com>
+	<20110101151540.7537faea@stein> <20110103215303.GC10810@redhat.com>
 Mime-Version: 1.0
-Reply-To: asi.rply00g000@equicon.de
-Content-Type: text/plain; charset="utf-8"
+Content-Type: text/plain; charset=US-ASCII
 Content-Transfer-Encoding: 7bit
 List-Id: <linux1394-devel.lists.sourceforge.net>
-To: linux1394-devel@lists.sourceforge.net
+To: Jarod Wilson <jarod@redhat.com>
+Cc: linux1394-devel@lists.sourceforge.net
 
-Hi,
+On Jan 03 Jarod Wilson wrote:
+> On Sat, Jan 01, 2011 at 03:15:40PM +0100, Stefan Richter wrote:
+> > Add comments
+> >   - on why bus_reset_tasklet flushes AT queues,
+> >   - that commit 76f73ca1b291 can possibly be reverted now.
+> > 
+> > Signed-off-by: Stefan Richter <stefanr@s5r6.in-berlin.de>
+> 
+> Acked-by: Jarod Wilson <jarod@redhat.com>
 
-I am using libraw1394-2.0.5 for some image acquisition application.
-It works well but with a little problem.
-Returning RAW1394_ISO_ERROR from my callback routine for isochronous
-data receiving causes havoc.
-Doing some debugging (some hours) turned out a stack problem.
-When returning RAW1394_ISO_ERROR, a later raw1394_read/ieee1349_read
-could be left too early because the raw1394_loop_iterate in
-SYNCFUNC_BODY_WO_RETURN reports just that error. (See readwrite.c for
-this.)
-Later on, another raw1394_loop_iterate tries to update stack variables
-once defined by ieee1349_read which in fact are all gone.
-Consequently, the stack is corrupted and the process dies because of
-SIGSEGV.
-What am I doing wrong? Of course, I need not return that
-RAW1394_ISO_ERROR. Ignoring the call and pretending RAW1394_ISO_OK 
-works.
-
-Best regards,
-Armin
-
-
-
-
+I will start to test the revert on my JMB381 and other controllers
+after the next merge with Linus.
+-- 
+Stefan Richter
+-=====-==-== ---= --=--
+http://arcgraph.de/sr/
 
 
 
