@@ -1,39 +1,34 @@
-Date: Sat, 8 Jan 2011 18:09:49 +0100
-From: =?ISO-8859-15?Q?H=E5kan_Johansson?= <f96hajo@chalmers.se>
-Subject: Sending time over serial cable and firewire
-Message-ID: <alpine.DEB.1.10.1101081743540.9876@org-pc51.fy.chalmers.se>
+Message-ID: <4D283976.4070809@s5r6.in-berlin.de>
+Date: Sat, 08 Jan 2011 11:16:22 +0100
+From: Stefan Richter <stefanr@s5r6.in-berlin.de>
 MIME-Version: 1.0
-Content-Type: multipart/mixed; boundary="276953968-302052221-1294506592=:9876"
+Subject: Re: Issue with firewire from 2.6.35.9 to 2.6.36.1
+References: <1291592226.7134.1.camel@pheuri.wyrms.net>	
+	<1291594279.9196.2.camel@maxim-laptop>
+	<20101206082918.6d1ccc41@stein>
+	<1291673087.4022.2.camel@pheuri.wyrms.net>
+In-Reply-To: <1291673087.4022.2.camel@pheuri.wyrms.net>
+Content-Type: text/plain; charset=ISO-8859-1
+Content-Transfer-Encoding: 7bit
 List-Id: <linux1394-devel.lists.sourceforge.net>
-To: hackers@lists.ntp.org, chrony-dev@chrony.tuxfamily.org, linux1394-devel@lists.sourceforge.net, gpsd-dev@lists.berlios.de
+To: Robin Cook <rcook@wyrms.net>
+Cc: linux1394-devel@lists.sourceforge.net, linux-kernel@vger.kernel.org
 
---276953968-302052221-1294506592=:9876
-Content-Type: text/plain; charset="ISO-8859-15"; format=flowed
-Content-Transfer-Encoding: 8bit
+Robin Cook wrote on 2010-12-06:
+> Output from lspci -nn on the firewire controller.
+> 
+> 07:00.0 FireWire (IEEE 1394) [0c00]: VIA Technologies, Inc. VT6315 Series Firewire Controller [1106:3403]
+> 
+> The modprobe firewire-ohci quirks=17 worked to get the devices being
+> created again.
 
+Thanks Robin,
 
-Two programs, serial_ntpshm and ieee1394_ntpshm, to send and receive time 
-stamps over a serial null-modem line or firewire bus are available at
-
-http://fy.chalmers.se/~f96hajo/serial_ntpshm/serial_ntpshm_20110108.tar.gz
-
-The serial transmission is with RTS/CTS and DTR/DTS, with the time of the 
-latched signals transmitted in cleartext.  The receiving end does 
-time-limited polling.  For firewire the bus cycle timer is used, with the 
-transmitter broadcasting local measurements of it.  (See attached README 
-for more details.)  Accuracy for both seems to be a few us or better.
-
-For firewire, I suspect that the unsolicited direct broadcasting on a 
-fixed isochronous channel is a bit 'impolite', perhaps there is a better 
-way?
-
-Sorry for the cross-posting, I imagine the topic (of PPS and such) to be 
-of interest to some readers on all.  (Or suggestions on how to abuse a 
-firewire bus less.)
-
-Cheers,
-Håkan
---276953968-302052221-1294506592=:9876--
+the regression fix has been released in 2.6.36.3 now.
+-- 
+Stefan Richter
+-=====-==-== ---= -=---
+http://arcgraph.de/sr/
 
 
 
