@@ -1,38 +1,32 @@
-Date: Mon, 17 Jan 2011 00:17:03 -0800
-From: Dmitry Torokhov <dmitry.torokhov@gmail.com>
-Subject: Re: [PATCH] firedtv: fix remote control with newer Xorg evdev
-Message-ID: <20110117081703.GA22802@core.coreip.homeip.net>
-References: <20110116093921.6275ac89@stein>
-MIME-Version: 1.0
-In-Reply-To: <20110116093921.6275ac89@stein>
-Content-Type: text/plain; charset=us-ascii
-Content-Transfer-Encoding: 8bit
-Content-Disposition: inline
+Date: Mon, 17 Jan 2011 08:54:33 +0100
+From: Stefan Richter <stefanr@s5r6.in-berlin.de>
+Subject: Re: [Bug 26902] New: Firewire/V4L Losing Nodes
+Message-ID: <20110117085433.172a26fb@stein>
+In-Reply-To: <20110117084729.4c00ea72@stein>
+References: <bug-26902-4803@https.bugzilla.kernel.org/>
+	<20110117084729.4c00ea72@stein>
+Mime-Version: 1.0
+Content-Type: text/plain; charset=US-ASCII
+Content-Transfer-Encoding: 7bit
 List-Id: <linux1394-devel.lists.sourceforge.net>
-To: Stefan Richter <stefanr@s5r6.in-berlin.de>
-Cc: linux-input@vger.kernel.org, linux1394-devel@lists.sourceforge.net, linux-media@vger.kernel.org
+To: bugzilla-daemon@bugzilla.kernel.org
+Cc: linux1394-devel@lists.sourceforge.net
 
-Hi Stefan,
+What hardware do you use?  (FireWire controller according to lspci -nn, if
+known make and model of the controller, whether it is PCI, PCIe, CardBus,
+ExpressCard; and of course make and model of the attached FireWire device)
 
-On Sun, Jan 16, 2011 at 09:39:21AM +0100, Stefan Richter wrote:
-> @@ -188,6 +189,7 @@ void fdtv_handle_rc(struct firedtv *fdtv
->  		return;
->  	}
->  
-> -	input_report_key(fdtv->remote_ctrl_dev, code, 1);
-> -	input_report_key(fdtv->remote_ctrl_dev, code, 0);
-> +	input_report_key(idev, code, 1);
+How do you supply power to the FireWire device?  (By its own PSU, or by
+bus power; if the latter, does the FireWire controller have a direct
+connection to the PC's PSU?)
 
-input_sync() is needed here as well - userspace is free to accumulate
-device state between EV_SYN events.
-
-> +	input_report_key(idev, code, 0);
-> +	input_sync(idev);
->  }
-> 
-
+Do you mean by watching video that you are getting the video from the
+FireWire device, or is this simply video from a harddisk and the FireWire
+device is not even used while the problems happen?
 -- 
-Dmitry
+Stefan Richter
+-=====-==-== ---= =---=
+http://arcgraph.de/sr/
 
 
 
