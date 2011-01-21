@@ -1,96 +1,156 @@
-Message-Id: <1295705103.22847.1416647805@webmail.messagingengine.com>
-From: "Clemens Ladisch" <clemens@ladisch.de>
-MIME-Version: 1.0
-Subject: [PATCH] firewire: core: fix card->reset_jiffies overflow
-Date: Sat, 22 Jan 2011 15:05:03 +0100
-Content-Type: text/plain; charset="us-ascii"
+Date: Fri, 21 Jan 2011 15:28:28 +0100
+From: Stefan Richter <stefanr@s5r6.in-berlin.de>
+Subject: [git pull] FireWire updates post 2.6.38-rc1
+Message-ID: <20110121152828.0c9a308d@stein>
+Mime-Version: 1.0
+Content-Type: text/plain; charset=US-ASCII
 Content-Transfer-Encoding: 7bit
 List-Id: <linux1394-devel.lists.sourceforge.net>
-To: Stefan Richter <stefanr@s5r6.in-berlin.de>
-Cc: linux1394-devel@lists.sourceforge.net
+To: Linus Torvalds <torvalds@linux-foundation.org>, Andrew Morton <akpm@linux-foundation.org>
+Cc: linux1394-devel@lists.sourceforge.net, linux-kernel@vger.kernel.org
 
-On a 32-bit machine with, e.g., HZ=1000, jiffies will overflow after
-about 50 days, so if there are between 25 and 50 days between bus
-resets, the card->reset_jiffies comparisons can get wrong results.
+Linus, please pull from the fixes and fwnet branches at
 
-To fix this, ensure that this timestamp always uses 64 bits.
+    git://git.kernel.org/pub/scm/linux/kernel/git/ieee1394/linux1394-2.6.git fixes
+    git://git.kernel.org/pub/scm/linux/kernel/git/ieee1394/linux1394-2.6.git fwnet
 
-Signed-off-by: Clemens Ladisch <clemens@ladisch.de>
----
- drivers/firewire/core-card.c     |    5 +++--
- drivers/firewire/core-cdev.c     |    3 ++-
- drivers/firewire/core-device.c   |    3 ++-
- drivers/firewire/core-topology.c |    2 +-
- include/linux/firewire.h         |    2 +-
- 5 files changed, 9 insertions(+), 6 deletions(-)
+to receive (a) an update which waited on a new net/ EXPORT_SYMBOL,
+(b) a regression fix for the IEEE 1394 (FireWire) subsystem.  Thanks.
 
---- a/include/linux/firewire.h
-+++ b/include/linux/firewire.h
-@@ -93,7 +93,7 @@ struct fw_card {
- 	int current_tlabel;
- 	u64 tlabel_mask;
- 	struct list_head transaction_list;
--	unsigned long reset_jiffies;
-+	u64 reset_jiffies;
+Maxim Levitsky (1):
+      firewire: net: invalidate ARP entries of removed nodes
+
+Stefan Richter (2):
+      firewire: core: fix unstable I/O with Canon camcorder
+      firewire: net: is not experimental anymore
+
+ drivers/firewire/Kconfig     |    6 ++----
+ drivers/firewire/core-card.c |   11 +++++++++--
+ drivers/firewire/net.c       |    9 ++++++++-
+ 3 files changed, 19 insertions(+), 7 deletions(-)
+
+
+diff --git a/drivers/firewire/Kconfig b/drivers/firewire/Kconfig
+index 68f942c..0c56989 100644
+--- a/drivers/firewire/Kconfig
++++ b/drivers/firewire/Kconfig
+@@ -49,15 +49,13 @@ config FIREWIRE_SBP2
+ 	  configuration section.
  
- 	u32 split_timeout_hi;
- 	u32 split_timeout_lo;
---- a/drivers/firewire/core-topology.c
-+++ b/drivers/firewire/core-topology.c
-@@ -545,7 +545,7 @@ void fw_core_handle_bus_reset(struct fw_
- 	 */
- 	smp_wmb();
- 	card->generation = generation;
--	card->reset_jiffies = jiffies;
-+	card->reset_jiffies = get_jiffies_64();
- 	card->bm_node_id  = 0xffff;
- 	card->bm_abdicate = bm_abdicate;
- 	fw_schedule_bm_work(card, 0);
+ config FIREWIRE_NET
+-	tristate "IP networking over 1394 (EXPERIMENTAL)"
+-	depends on FIREWIRE && INET && EXPERIMENTAL
++	tristate "IP networking over 1394"
++	depends on FIREWIRE && INET
+ 	help
+ 	  This enables IPv4 over IEEE 1394, providing IP connectivity with
+ 	  other implementations of RFC 2734 as found on several operating
+ 	  systems.  Multicast support is currently limited.
+ 
+-	  NOTE, this driver is not stable yet!
+-
+ 	  To compile this driver as a module, say M here:  The module will be
+ 	  called firewire-net.
+ 
+diff --git a/drivers/firewire/core-card.c b/drivers/firewire/core-card.c
+index be04923..24ff355 100644
 --- a/drivers/firewire/core-card.c
 +++ b/drivers/firewire/core-card.c
-@@ -231,7 +231,7 @@ static void br_work(struct work_struct *
+@@ -75,6 +75,8 @@ static size_t config_rom_length = 1 + 4 + 1 + 1;
+ #define BIB_IRMC		((1) << 31)
+ #define NODE_CAPABILITIES	0x0c0083c0 /* per IEEE 1394 clause 8.3.2.6.5.2 */
  
- 	/* Delay for 2s after last reset per IEEE 1394 clause 8.2.1. */
- 	if (card->reset_jiffies != 0 &&
--	    time_is_after_jiffies(card->reset_jiffies + 2 * HZ)) {
-+	    time_before64(get_jiffies_64(), card->reset_jiffies + 2 * HZ)) {
- 		if (!schedule_delayed_work(&card->br_work, 2 * HZ))
- 			fw_card_put(card);
- 		return;
-@@ -309,7 +309,8 @@ static void bm_work(struct work_struct *
++#define CANON_OUI		0x000085
++
+ static void generate_config_rom(struct fw_card *card, __be32 *config_rom)
+ {
+ 	struct fw_descriptor *desc;
+@@ -284,6 +286,7 @@ static void bm_work(struct work_struct *work)
+ 	bool root_device_is_running;
+ 	bool root_device_is_cmc;
+ 	bool irm_is_1394_1995_only;
++	bool keep_this_irm;
+ 
+ 	spin_lock_irq(&card->lock);
+ 
+@@ -305,6 +308,10 @@ static void bm_work(struct work_struct *work)
+ 	irm_is_1394_1995_only = irm_device && irm_device->config_rom &&
+ 			(irm_device->config_rom[2] & 0x000000f0) == 0;
+ 
++	/* Canon MV5i works unreliably if it is not root node. */
++	keep_this_irm = irm_device && irm_device->config_rom &&
++			irm_device->config_rom[3] >> 8 == CANON_OUI;
++
+ 	root_id  = root_node->node_id;
  	irm_id   = card->irm_node->node_id;
  	local_id = card->local_node->node_id;
+@@ -333,7 +340,7 @@ static void bm_work(struct work_struct *work)
+ 			goto pick_me;
+ 		}
  
--	grace = time_after(jiffies, card->reset_jiffies + DIV_ROUND_UP(HZ, 8));
-+	grace = time_after64(get_jiffies_64(),
-+			     card->reset_jiffies + DIV_ROUND_UP(HZ, 8));
+-		if (irm_is_1394_1995_only) {
++		if (irm_is_1394_1995_only && !keep_this_irm) {
+ 			new_root_id = local_id;
+ 			fw_notify("%s, making local node (%02x) root.\n",
+ 				  "IRM is not 1394a compliant", new_root_id);
+@@ -382,7 +389,7 @@ static void bm_work(struct work_struct *work)
  
- 	if ((is_next_generation(generation, card->bm_generation) &&
- 	     !card->bm_abdicate) ||
---- a/drivers/firewire/core-cdev.c
-+++ b/drivers/firewire/core-cdev.c
-@@ -1205,7 +1205,8 @@ static void iso_resource_work(struct wor
- 	todo = r->todo;
- 	/* Allow 1000ms grace period for other reallocations. */
- 	if (todo == ISO_RES_ALLOC &&
--	    time_is_after_jiffies(client->device->card->reset_jiffies + HZ)) {
-+	    time_before64(get_jiffies_64(),
-+			  client->device->card->reset_jiffies + HZ)) {
- 		schedule_iso_resource(r, DIV_ROUND_UP(HZ, 3));
- 		skip = true;
- 	} else {
---- a/drivers/firewire/core-device.c
-+++ b/drivers/firewire/core-device.c
-@@ -747,7 +747,8 @@ static void fw_device_shutdown(struct wo
- 		container_of(work, struct fw_device, work.work);
- 	int minor = MINOR(device->device.devt);
+ 		spin_lock_irq(&card->lock);
  
--	if (time_is_after_jiffies(device->card->reset_jiffies + SHUTDOWN_DELAY)
-+	if (time_before64(get_jiffies_64(),
-+			  device->card->reset_jiffies + SHUTDOWN_DELAY)
- 	    && !list_empty(&device->card->link)) {
- 		schedule_delayed_work(&device->work, SHUTDOWN_DELAY);
- 		return;
+-		if (rcode != RCODE_COMPLETE) {
++		if (rcode != RCODE_COMPLETE && !keep_this_irm) {
+ 			/*
+ 			 * The lock request failed, maybe the IRM
+ 			 * isn't really IRM capable after all. Let's
+diff --git a/drivers/firewire/net.c b/drivers/firewire/net.c
+index c2e194c..7ed08fd 100644
+--- a/drivers/firewire/net.c
++++ b/drivers/firewire/net.c
+@@ -191,6 +191,7 @@ struct fwnet_peer {
+ 	struct fwnet_device *dev;
+ 	u64 guid;
+ 	u64 fifo;
++	__be32 ip;
+ 
+ 	/* guarded by dev->lock */
+ 	struct list_head pd_list; /* received partial datagrams */
+@@ -570,6 +571,8 @@ static int fwnet_finish_incoming_packet(struct net_device *net,
+ 				peer->speed = sspd;
+ 			if (peer->max_payload > max_payload)
+ 				peer->max_payload = max_payload;
++
++			peer->ip = arp1394->sip;
+ 		}
+ 		spin_unlock_irqrestore(&dev->lock, flags);
+ 
+@@ -1470,6 +1473,7 @@ static int fwnet_add_peer(struct fwnet_device *dev,
+ 	peer->dev = dev;
+ 	peer->guid = (u64)device->config_rom[3] << 32 | device->config_rom[4];
+ 	peer->fifo = FWNET_NO_FIFO_ADDR;
++	peer->ip = 0;
+ 	INIT_LIST_HEAD(&peer->pd_list);
+ 	peer->pdg_size = 0;
+ 	peer->datagram_label = 0;
+@@ -1589,10 +1593,13 @@ static int fwnet_remove(struct device *_dev)
+ 
+ 	mutex_lock(&fwnet_device_mutex);
+ 
++	net = dev->netdev;
++	if (net && peer->ip)
++		arp_invalidate(net, peer->ip);
++
+ 	fwnet_remove_peer(peer, dev);
+ 
+ 	if (list_empty(&dev->peer_list)) {
+-		net = dev->netdev;
+ 		unregister_netdev(net);
+ 
+ 		if (dev->local_fifo != FWNET_NO_FIFO_ADDR)
+
+-- 
+Stefan Richter
+-=====-==-== ---= =-=-=
+http://arcgraph.de/sr/
 
 
 
