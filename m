@@ -1,33 +1,37 @@
-Date: Sun, 23 Jan 2011 12:43:22 +0100
+Date: Sun, 23 Jan 2011 12:26:51 +0100
 From: Stefan Richter <stefanr@s5r6.in-berlin.de>
-Subject: Re: [PATCH] firewire: core: fix card->reset_jiffies overflow
-Message-ID: <20110123124322.1de3ad3e@stein>
-In-Reply-To: <1295705103.22847.1416647805@webmail.messagingengine.com>
-References: <1295705103.22847.1416647805@webmail.messagingengine.com>
+Subject: [PATCH] firewire: nosy: should work on Power Mac G4 PCI too
+Message-ID: <20110123122651.1097c23b@stein>
 Mime-Version: 1.0
 Content-Type: text/plain; charset=US-ASCII
 Content-Transfer-Encoding: 7bit
 List-Id: <linux1394-devel.lists.sourceforge.net>
-To: Clemens Ladisch <clemens@ladisch.de>
-Cc: linux1394-devel@lists.sourceforge.net
+To: linux1394-devel@lists.sourceforge.net
 
-On Jan 22 Clemens Ladisch wrote:
-> On a 32-bit machine with, e.g., HZ=1000, jiffies will overflow after
-> about 50 days, so if there are between 25 and 50 days between bus
-> resets, the card->reset_jiffies comparisons can get wrong results.
-> 
-> To fix this, ensure that this timestamp always uses 64 bits.
+Jonathan Woithe pointed out that the first board generation of Power Mac
+G4 ("Yikes", those with PCI graphics) still had a PCILynx controller
+like their G3 predecessors (but not the later AGP models).
 
-Committed to linux1394-2.6.git master:
+Signed-off-by: Stefan Richter <stefanr@s5r6.in-berlin.de>
+---
+ drivers/firewire/Kconfig |    3 ++-
+ 1 file changed, 2 insertions(+), 1 deletion(-)
 
-Clemens Ladisch (5):
-      firewire: ohci: log dead DMA contexts
-      firewire: cdev: remove unneeded idr_find() from complete_transaction()
-      firewire: cdev: always wait for outbound transactions to complete
-      firewire: cdev: remove unneeded reference
-      firewire: core: fix card->reset_jiffies overflow
+Index: b/drivers/firewire/Kconfig
+===================================================================
+--- a/drivers/firewire/Kconfig
++++ b/drivers/firewire/Kconfig
+@@ -75,7 +75,8 @@ config FIREWIRE_NOSY
+ 	  The following cards are known to be based on PCILynx or PCILynx-2:
+ 	  IOI IOI-1394TT (PCI card), Unibrain Fireboard 400 PCI Lynx-2
+ 	  (PCI card), Newer Technology FireWire 2 Go (CardBus card),
+-	  Apple Power Mac G3 blue & white (onboard controller).
++	  Apple Power Mac G3 blue & white and G4 with PCI graphics
++	  (onboard controller).
+ 
+ 	  To compile this driver as a module, say M here:  The module will be
+ 	  called nosy.  Source code of a userspace interface to nosy, called
 
-Thanks.  (Now I shall revisit the fw_cancel_transaction usage by fw-sbp2...)
 -- 
 Stefan Richter
 -=====-==-== ---= =-===
