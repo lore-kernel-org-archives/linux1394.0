@@ -1,80 +1,55 @@
-Date: Tue, 8 Feb 2011 22:10:52 +0100
-From: Stefan Richter <stefanr@s5r6.in-berlin.de>
+Message-ID: <4D50F950.5090104@ladisch.de>
+Date: Tue, 08 Feb 2011 09:05:36 +0100
+From: Clemens Ladisch <clemens@ladisch.de>
+MIME-Version: 1.0
 Subject: Re: [PATCH 1/2] ALSA: add LaCie Firewire Speakers/Griffin FireWave
 	surround driver
-Message-ID: <20110208221052.1c9faa9f@stein>
-In-Reply-To: <4D5146FC.7050708@ladisch.de>
-References: <4D46933D.5050609@ladisch.de> <4D4FB7C8.7090501@ladisch.de>
-	<4D4FB7F6.8000801@ladisch.de> <20110207154025.13fdeba3@stein>
-	<20110207225604.3fe43920@stein> <4D5146FC.7050708@ladisch.de>
-Mime-Version: 1.0
-Content-Type: text/plain; charset="UTF-8"
-Content-Transfer-Encoding: quoted-printable
+References: <4D46933D.5050609@ladisch.de>	<4D4FB7C8.7090501@ladisch.de>	<4D4FB7F6.8000801@ladisch.de>	<20110207154025.13fdeba3@stein>
+	<20110207225604.3fe43920@stein>
+In-Reply-To: <20110207225604.3fe43920@stein>
+Content-Type: text/plain; charset=us-ascii
+Content-Transfer-Encoding: 7bit
 List-Id: <linux1394-devel.lists.sourceforge.net>
-To: Clemens Ladisch <clemens@ladisch.de>
+To: Stefan Richter <stefanr@s5r6.in-berlin.de>
 Cc: alsa-devel@alsa-project.org, linux1394-devel@lists.sourceforge.net, Jay Fenlason <fenlason@redhat.com>
 
-On Feb 08 Clemens Ladisch wrote:
-> Stefan Richter wrote:
-> > Next test:  Plugged the Speakers in, unloaded snd_hda_intel, loaded
-> > firewire-ohci, snd_firewire_speakers now gets bound to devie right away.
-> > Started xine and played a file.  No complaint.  (Hmm, I wonder whether I
-> > had an operator error in my earlier session with FireWave.)  There is t=
-he
-> > same problem as in the first KDE4 control panel test:  Playback starts
-> > with an Autechre remix during the first few seconds. ;-)
+Stefan Richter wrote:
+> BUG: unable to handle kernel paging request at [...]
+> IP: [...] iso_packets_buffer_destroy+0x8/0x1d [snd_firewire_lib]
+> [...]
+> Call Trace:
+>  [...] amdtp_out_stream_stop+0x3b/0x46 [snd_firewire_lib]
+>  [...]
 
-I cannot reproduce the noise (clicks) at the start.  But clicks or pops
-during playback are fully reproducible with the FireWave.  I am not 100%
-sure but I think the Speakers are not affected.
+f8cc3400:   55                      push   %ebp
+f8cc3401:   89 e5                   mov    %esp,%ebp
+f8cc3403:   53                      push   %ebx
+f8cc3404:   89 c3                   mov    %eax,%ebx
+f8cc3406:   8b 02                   mov    (%edx),%eax
+f8cc3408:  <8b>50 fc                mov    -0x4(%eax),%edx
+f8cc340b:   89 d8                   mov    %ebx,%eax
+f8cc340d:   e8 9a fe 02 00          call   0xf8cf32ac
+f8cc3412:   8b 43 0c                mov    0xc(%ebx),%eax
+f8cc3415:   e8 1f 62 3c c8          call   0xc1089639
+f8cc341a:   5b                      pop    %ebx
+f8cc341b:   c9                      leave
+f8cc341c:   c3                      ret
 
-These clicks or pops occur at a fast rate whenever there is a louder
-passage in the sound stream.  The pitch and rate of clicks or pops
-apparently depends on the spectrum of of the sound stream.  They happen
-alongside the normal expected sound.
+The crash happens when iso_packets_buffer_destroy() tries to read
+fw_parent_device(unit)->card.
 
-> If it is the same with both devices, the problem is probably not a wrong
-> number of channels.
->=20
-> Choppy sound could indicate a wrong sample rate.  Jay used speaker-test,
-> which uses 48 kHz by default, but most music files are 44.1 kHz, so it
-> looks as if switching the sample rate does not work correctly.
->=20
-> > Alas the missing mixer makes the whole affair not quite usable yet:  The
-> > LaCie FireWire Speakers are very loud; too loud for the desk or living
-> > room.  On OS X, I had their volume pulled down to the lowest mark.
->=20
-> Attached are .conf files that enable software volume emulation for
-> devices "default", "front", "surround40", and "surround51", but not "hw".
-> Put them into /usr/share/alsa/cards/ (or wherever your distribution puts
-> them).
+b points to address 0xf3120c58, unit to 0xf1164df0.
+fw_parent_device(unit) results in 0xf12e8bf4, which looks more or less
+like a kmalloc()ed pointer, but is not correctly aligned if the standard
+buddy allocator is used, and turns out not to be in a valid address
+range.
 
-This works indeed... most of the time.  Eventually (after device replugs
-or driver reloading), somehow this software mixer/ volume control was not
-found anymore.  It was back again in a later session.
+There must be a wrong pointer somewhere in this chain, but I have no
+clue where.
 
-But I learned that Audacious has an option to add such a software mixer/
-volume control itself.
 
-The effect of either way of volume control on the Speakers is that they
-become usable (as far as desktop speakers can be considered usable).
-
-The effect on the FireWave is that above mentioned clicks or pops are
-avoided if the volume is turned down far enough.  However, at this state
-the right channel puts out a high-frequency tone, close to what I suspect
-is the upper frequency of the hearing capability of a well-maintained ear.
-The left channel doesn't do that.
-
-Furthermore, the muffled sound that the C/S port (the S channel) puts out
-under OS X by Apple's stock driver=C2=B9 does not occur under Linux.
-
-=C2=B9) as if it was driven as a 2.1 system, but it is probably just accide=
-ntal
-because it is too quiet and there are occasional pops on this channel
---=20
-Stefan Richter
--=3D=3D=3D=3D=3D-=3D=3D-=3D=3D --=3D- -=3D---
-http://arcgraph.de/sr/
+Regards,
+Clemens
 
 
 
