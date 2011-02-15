@@ -1,62 +1,58 @@
-Date: Tue, 15 Feb 2011 21:31:52 +0100
-From: Stefan Richter <stefanr@s5r6.in-berlin.de>
-Subject: Re: [PATCH] ALSA: add LaCie Firewire Speakers/Griffin FireWave
-	surround driver
-Message-ID: <20110215213152.0a254662@stein>
-In-Reply-To: <4D5A3E57.1020800@ladisch.de>
+Date: Tue, 15 Feb 2011 10:14:40 -0500
+From: Jay Fenlason <fenlason@redhat.com>
+Subject: Re: [PATCH v4] ALSA: add Griffin FireWave/LaCie FireWire Speakers
+	driver
+Message-ID: <20110215151439.GS17349@redhat.com>
 References: <4D46933D.5050609@ladisch.de> <4D4FB7C8.7090501@ladisch.de>
 	<4D4FB7F6.8000801@ladisch.de> <4D53B412.9020201@ladisch.de>
-	<20110210221918.GN17349@redhat.com> <4D54E78D.3060100@ladisch.de>
-	<20110214211629.GP17349@redhat.com> <4D5A3E57.1020800@ladisch.de>
-Mime-Version: 1.0
-Content-Type: text/plain; charset=US-ASCII
-Content-Transfer-Encoding: 7bit
+	<4D5928AA.4060609@ladisch.de> <20110214224106.GQ17349@redhat.com>
+	<4D5A3819.2030105@ladisch.de>
+MIME-Version: 1.0
+In-Reply-To: <4D5A3819.2030105@ladisch.de>
+Content-Type: text/plain; charset=us-ascii
+Content-Transfer-Encoding: 8bit
+Content-Disposition: inline
 List-Id: <linux1394-devel.lists.sourceforge.net>
 To: Clemens Ladisch <clemens@ladisch.de>
-Cc: linux1394-devel@lists.sourceforge.net, Jay Fenlason <fenlason@redhat.com>
+Cc: Stefan Richter <stefanr@s5r6.in-berlin.de>, linux1394-devel@lists.sourceforge.net
 
-On Feb 15 Clemens Ladisch wrote:
+On Tue, Feb 15, 2011 at 09:23:53AM +0100, Clemens Ladisch wrote:
 > Jay Fenlason wrote:
-> > [test@fenlason-lab4 ~]$ for ((i=0;i<256;i++)); do /local/pkgs/jujuutils-0.0/bin/firewire-request /dev/fw2 fcp 04ff$(printf "%02x" $i) ; done | grep -v '000: 08'
-> > response: 000: 0c ff 00                                        ...
-> > response: 000: 0c ff 02 00 01 00 00 01                         ........
-> > response: 000: 0c ff 19                                        ...
-> > response: 000: 0c ff 30 07 08 00 00 00                         ..0.....
-> > response: 000: 0c ff 31 07 08 ff ff ff                         ..1.....
-> > response: 000: 0c ff b8                                        ...
+> > I had nosy running at the time, but unfortunately, I wasn't capturing
+> > ISO packets, only async.  The async traffic looked fine:
+> > 
+> > 417871 offs=0xfffff0000b00, data=[00ff1900 9001ffff]
+> > 418721 offs=0xfffff0000984, data=[80000000 81000000]
 > 
-> I wonder if returning parameters for some of the General Inquiry
-> commands is a bug of Oxford's firmware, or if some of these parts
-> of the firmware were written by Griffin.
+> This sets the sample rate to 44.1 kHz, and starts the stream.
 > 
-> Stefan, do the LaCie speakers return the same?
+> > 266522 offs=0xfffff0000984, data=[81000000 80000000]
+> 
+> This stops the stream again.  I'd guess this is immediately before the
+> crash.
+> 
+> > BUG: unable to handle kernel NULL pointer dereference at 00000c0
+> > IP: out_packet_callback+0x268/2d7 [snd_firewire_lib]
+> > 
+> > I had just played a song with ogg123, and I think PulseAudio was
+> > suspending the device.
+> 
+> > My guess is a race in the shutdown code...
+> 
+> The driver assumes that the last callback invocation will happen before
+> fw_iso_context_stop() has returned.  With tasklets, this is not actually
+> true.  (The firedtv driver should have the same problem.)
+> 
+> I'll look into fixing the OHCI driver.
 
-fw9: LaCie SA OXFW 970
+I ran
+  for X in `cat /tmp/a`; do echo $X ; ogg123 -q -K 5 $X ; sleep 10; done
+on my machine right before I went home last night.  It got through
+about a hundred songs before killing the machine, so it's not a
+particularly common race, but I'm now confident I can reproduce it
+(slowly) as needed.
 
-$ for ((i=0;i<256;i++)); do firewire-request /dev/fw9 fcp 04ff$(printf "%02x" $i); done | grep -v ': 08'
-response: 000: 0c ff 00                                        ...
-response: 000: 0c ff 02 00 01 00 00 01                         ........
-response: 000: 0c ff 08                                        ...
-response: 000: 0c ff 09                                        ...
-response: 000: 0c ff 19                                        ...
-response: 000: 0c ff 30 07 08 00 d0 4b                         ..0....K
-response: 000: 0c ff b8                                        ...
-
-
-FWIW, opcode 31 alias SUBUNIT INFO is absent in my FireWave.
-
-fw5: Griffin Technology FireWave
-
-$ for ((i=0;i<256;i++)); do firewire-request /dev/fw5 fcp 04ff$(printf "%02x" $i); done | grep -v ': 08'
-response: 000: 0c ff 00                                        ...
-response: 000: 0c ff 02 00 01 00 00 01                         ........
-response: 000: 0c ff 19                                        ...
-response: 000: 0c ff 30 07 08 00 00 00                         ..0.....
-response: 000: 0c ff b8                                        ...
--- 
-Stefan Richter
--=====-==-== --=- -====
-http://arcgraph.de/sr/
+		-- JF
 
 
 
