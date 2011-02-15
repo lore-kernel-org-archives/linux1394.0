@@ -1,58 +1,47 @@
-Message-ID: <4D5A3E57.1020800@ladisch.de>
-Date: Tue, 15 Feb 2011 09:50:31 +0100
-From: Clemens Ladisch <clemens@ladisch.de>
-MIME-Version: 1.0
-Subject: Re: [PATCH] ALSA: add LaCie Firewire Speakers/Griffin FireWave
-	surround driver
+Date: Tue, 15 Feb 2011 09:36:27 +0100
+From: Stefan Richter <stefanr@s5r6.in-berlin.de>
+Subject: Re: [PATCH v4] ALSA: add Griffin FireWave/LaCie FireWire Speakers
+	driver
+Message-ID: <20110215093627.701129ce@stein>
+In-Reply-To: <4D5A3819.2030105@ladisch.de>
 References: <4D46933D.5050609@ladisch.de> <4D4FB7C8.7090501@ladisch.de>
 	<4D4FB7F6.8000801@ladisch.de> <4D53B412.9020201@ladisch.de>
-	<20110210221918.GN17349@redhat.com> <4D54E78D.3060100@ladisch.de>
-	<20110214211629.GP17349@redhat.com>
-In-Reply-To: <20110214211629.GP17349@redhat.com>
-Content-Type: text/plain; charset=us-ascii
+	<4D5928AA.4060609@ladisch.de> <20110214224106.GQ17349@redhat.com>
+	<4D5A3819.2030105@ladisch.de>
+Mime-Version: 1.0
+Content-Type: text/plain; charset=US-ASCII
 Content-Transfer-Encoding: 7bit
 List-Id: <linux1394-devel.lists.sourceforge.net>
-To: Jay Fenlason <fenlason@redhat.com>
-Cc: Stefan Richter <stefanr@s5r6.in-berlin.de>, linux1394-devel@lists.sourceforge.net
+To: Clemens Ladisch <clemens@ladisch.de>
+Cc: linux1394-devel@lists.sourceforge.net, Jay Fenlason <fenlason@redhat.com>
 
-Jay Fenlason wrote:
-> [test@fenlason-lab4 ~]$ for ((i=0;i<256;i++)); do /local/pkgs/jujuutils-0.0/bin/firewire-request /dev/fw2 fcp 04ff$(printf "%02x" $i) ; done | grep -v '000: 08'
-> response: 000: 0c ff 00                                        ...
-> response: 000: 0c ff 02 00 01 00 00 01                         ........
-> response: 000: 0c ff 19                                        ...
-> response: 000: 0c ff 30 07 08 00 00 00                         ..0.....
-> response: 000: 0c ff 31 07 08 ff ff ff                         ..1.....
-> response: 000: 0c ff b8                                        ...
+On Feb 15 Clemens Ladisch wrote:
+> Jay Fenlason wrote:
+> > BUG: unable to handle kernel NULL pointer dereference at 00000c0
+> > IP: out_packet_callback+0x268/2d7 [snd_firewire_lib]
+> > 
+> > I had just played a song with ogg123, and I think PulseAudio was
+> > suspending the device.
+> 
+> > My guess is a race in the shutdown code...
+> 
+> The driver assumes that the last callback invocation will happen before
+> fw_iso_context_stop() has returned.  With tasklets, this is not actually
+> true.  (The firedtv driver should have the same problem.)
+> 
+> I'll look into fixing the OHCI driver.
 
-I wonder if returning parameters for some of the General Inquiry
-commands is a bug of Oxford's firmware, or if some of these parts
-of the firmware were written by Griffin.
+The only crash that I experienced with firedtv so far was a NULL pointer
+dereference in fw_iso_context_stop after accidental hot plug-out:
+https://bugzilla.kernel.org/show_bug.cgi?id=16243
+Looks different, but I may be mistaken.
 
-Stefan, do the LaCie speakers return the same?
-
-> b8 is the interesting one.
-
-According to FFADO's avc_function_block.h, this is exactly what we need.
-(Well, let's hope that this isn't only for enabling the AC-3 decoder.)
-
-> I'm going to do more poking around and see what I can find out.
-
-If I've interpreted the FFADO code correctly, try 0208b881??100200020000:
-02 Specific Inquiry
-08 audio subunit 0
-b8 Function Block
-81 function block type: feature
-?? function block ID  (FFADO's test-volume.cpp gets this as command line parameter)
-10 control attribute: current (02/03 = min/max)
-02 selector length
-00 audio channel number (00 = all or left?)
-02 control selector: volume (01 = mute)
-xx volume MSB
-xx volume LSB
-
-
-Regards,
-Clemens
+Anyway, I think you are right about context tasklets running still after
+fw_iso_context_stop.  Would be good if firewire-ohci took care of that.
+-- 
+Stefan Richter
+-=====-==-== --=- -====
+http://arcgraph.de/sr/
 
 
 
