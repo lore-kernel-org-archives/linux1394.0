@@ -1,58 +1,58 @@
-Date: Tue, 15 Feb 2011 10:14:40 -0500
-From: Jay Fenlason <fenlason@redhat.com>
-Subject: Re: [PATCH v4] ALSA: add Griffin FireWave/LaCie FireWire Speakers
-	driver
-Message-ID: <20110215151439.GS17349@redhat.com>
+Message-ID: <4D5A3E57.1020800@ladisch.de>
+Date: Tue, 15 Feb 2011 09:50:31 +0100
+From: Clemens Ladisch <clemens@ladisch.de>
+MIME-Version: 1.0
+Subject: Re: [PATCH] ALSA: add LaCie Firewire Speakers/Griffin FireWave
+	surround driver
 References: <4D46933D.5050609@ladisch.de> <4D4FB7C8.7090501@ladisch.de>
 	<4D4FB7F6.8000801@ladisch.de> <4D53B412.9020201@ladisch.de>
-	<4D5928AA.4060609@ladisch.de> <20110214224106.GQ17349@redhat.com>
-	<4D5A3819.2030105@ladisch.de>
-MIME-Version: 1.0
-In-Reply-To: <4D5A3819.2030105@ladisch.de>
+	<20110210221918.GN17349@redhat.com> <4D54E78D.3060100@ladisch.de>
+	<20110214211629.GP17349@redhat.com>
+In-Reply-To: <20110214211629.GP17349@redhat.com>
 Content-Type: text/plain; charset=us-ascii
-Content-Transfer-Encoding: 8bit
-Content-Disposition: inline
+Content-Transfer-Encoding: 7bit
 List-Id: <linux1394-devel.lists.sourceforge.net>
-To: Clemens Ladisch <clemens@ladisch.de>
+To: Jay Fenlason <fenlason@redhat.com>
 Cc: Stefan Richter <stefanr@s5r6.in-berlin.de>, linux1394-devel@lists.sourceforge.net
 
-On Tue, Feb 15, 2011 at 09:23:53AM +0100, Clemens Ladisch wrote:
-> Jay Fenlason wrote:
-> > I had nosy running at the time, but unfortunately, I wasn't capturing
-> > ISO packets, only async.  The async traffic looked fine:
-> > 
-> > 417871 offs=0xfffff0000b00, data=[00ff1900 9001ffff]
-> > 418721 offs=0xfffff0000984, data=[80000000 81000000]
-> 
-> This sets the sample rate to 44.1 kHz, and starts the stream.
-> 
-> > 266522 offs=0xfffff0000984, data=[81000000 80000000]
-> 
-> This stops the stream again.  I'd guess this is immediately before the
-> crash.
-> 
-> > BUG: unable to handle kernel NULL pointer dereference at 00000c0
-> > IP: out_packet_callback+0x268/2d7 [snd_firewire_lib]
-> > 
-> > I had just played a song with ogg123, and I think PulseAudio was
-> > suspending the device.
-> 
-> > My guess is a race in the shutdown code...
-> 
-> The driver assumes that the last callback invocation will happen before
-> fw_iso_context_stop() has returned.  With tasklets, this is not actually
-> true.  (The firedtv driver should have the same problem.)
-> 
-> I'll look into fixing the OHCI driver.
+Jay Fenlason wrote:
+> [test@fenlason-lab4 ~]$ for ((i=0;i<256;i++)); do /local/pkgs/jujuutils-0.0/bin/firewire-request /dev/fw2 fcp 04ff$(printf "%02x" $i) ; done | grep -v '000: 08'
+> response: 000: 0c ff 00                                        ...
+> response: 000: 0c ff 02 00 01 00 00 01                         ........
+> response: 000: 0c ff 19                                        ...
+> response: 000: 0c ff 30 07 08 00 00 00                         ..0.....
+> response: 000: 0c ff 31 07 08 ff ff ff                         ..1.....
+> response: 000: 0c ff b8                                        ...
 
-I ran
-  for X in `cat /tmp/a`; do echo $X ; ogg123 -q -K 5 $X ; sleep 10; done
-on my machine right before I went home last night.  It got through
-about a hundred songs before killing the machine, so it's not a
-particularly common race, but I'm now confident I can reproduce it
-(slowly) as needed.
+I wonder if returning parameters for some of the General Inquiry
+commands is a bug of Oxford's firmware, or if some of these parts
+of the firmware were written by Griffin.
 
-		-- JF
+Stefan, do the LaCie speakers return the same?
+
+> b8 is the interesting one.
+
+According to FFADO's avc_function_block.h, this is exactly what we need.
+(Well, let's hope that this isn't only for enabling the AC-3 decoder.)
+
+> I'm going to do more poking around and see what I can find out.
+
+If I've interpreted the FFADO code correctly, try 0208b881??100200020000:
+02 Specific Inquiry
+08 audio subunit 0
+b8 Function Block
+81 function block type: feature
+?? function block ID  (FFADO's test-volume.cpp gets this as command line parameter)
+10 control attribute: current (02/03 = min/max)
+02 selector length
+00 audio channel number (00 = all or left?)
+02 control selector: volume (01 = mute)
+xx volume MSB
+xx volume LSB
+
+
+Regards,
+Clemens
 
 
 
