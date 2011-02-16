@@ -1,5 +1,5 @@
-Message-ID: <4D5BA35D.4070702@ladisch.de>
-Date: Wed, 16 Feb 2011 11:13:49 +0100
+Message-ID: <4D5BA10E.8060501@ladisch.de>
+Date: Wed, 16 Feb 2011 11:03:58 +0100
 From: Clemens Ladisch <clemens@ladisch.de>
 MIME-Version: 1.0
 Subject: Re: [PATCH] ALSA: add LaCie Firewire Speakers/Griffin FireWave
@@ -17,186 +17,64 @@ To: Jay Fenlason <fenlason@redhat.com>
 Cc: Stefan Richter <stefanr@s5r6.in-berlin.de>, linux1394-devel@lists.sourceforge.net
 
 Jay Fenlason wrote:
-> I have not yet managed to map out how the volume control(s) work(s).
+> On Tue, Feb 15, 2011 at 09:50:31AM +0100, Clemens Ladisch wrote:
+> > If I've interpreted the FFADO code correctly, try 0208b881??100200020000:
+> > 02 Specific Inquiry
+> > 08 audio subunit 0
+> > b8 Function Block
+> > 81 function block type: feature
+> > ?? function block ID  (FFADO's test-volume.cpp gets this as command line parameter)
+> > 10 control attribute: current (02/03 = min/max)
+> > 02 selector length
+> > 00 audio channel number (00 = all or left?)
+> > 02 control selector: volume (01 = mute)
 
-If you do, you can try the untested patch below, after adjusting the
-appropriate command bytes, and probably replacing u16 with s16.
-(I'm going to add mute later.)
+And here I forgot a byte:
+
+    02 control data length
+
+> > xx volume MSB
+> > xx volume LSB
+
+> Playing with mute
+> [test@fenlason-lab4 ~]$ for ((i=0;i<5;i++)); do /local/pkgs/jujuutils-0.0/bin/firewire-request /dev/fw2 fcp 0108b881$(printf "%02x" $i)100200010000 ; done
+> response: 000: 0c 08 b8 81 00 10 02 00 01 00 60		       ..........`
+> response: 000: 0c 08 b8 81 01 10 02 00 01 00 60		       ..........`
+> response: 000: 0c 08 b8 81 02 10 02 00 01 00 60		       ..........`
+> response: 000: 08 08 b8 81 03 10 02 00 01 00 00		       ...........
+> response: 000: 08 08 b8 81 04 10 02 00 01 00 00		       ...........
+> 
+> The min and max queries don't appear to work, they both report 60,
+> like current does.
+
+Well, mute not having min/max is okay.  :)
+
+> Function block 1:
+> firewire-request /dev/fw2 fcp 0008b8810110010001ff70
+> response: 000: 09 08 b8 81 01 10 01 00 01 ff 70 ..........p
+> 
+> Mutes the whole device (all six channels).
+> 
+> firewire-request /dev/fw2 fcp 0008b8810110010001ff60
+> response: 000: 09 08 b8 81 01 10 01 00 01 ff 60 ..........
+> 
+> unmutes it.
+
+Good to know.
+
+I'd guess that the ff byte (control data length) is supposed to be 01
+here, and the firmware just ignores it.
+
+> Poking at the function blocks needs to be done carefully, because
+> writing the wrong values appears to hang or break the state machine:
+
+Might be because the command was too short.
+
+I hope reading (or Specific Inquiry) works?
 
 
 Regards,
 Clemens
-
-
---- a/sound/firewire/speakers.c
-+++ b/sound/firewire/speakers.c
-@@ -12,6 +12,7 @@
- #include <linux/mod_devicetable.h>
- #include <linux/mutex.h>
- #include <linux/slab.h>
-+#include <sound/control.h>
- #include <sound/core.h>
- #include <sound/initval.h>
- #include <sound/pcm.h>
-@@ -50,6 +51,8 @@ struct fwspk {
- 	struct cmp_connection connection;
- 	struct amdtp_out_stream stream;
- 	bool stream_running;
-+	u16 volume_min; /* XXX signed? */
-+	u16 volume_max;
- };
- 
- MODULE_DESCRIPTION("FireWire speakers driver");
-@@ -357,6 +360,138 @@ static int fwspk_create_pcm(struct fwspk *fwspk)
- 	return 0;
- }
- 
-+#define CTL_ATTR_MIN		0x02
-+#define CTL_ATTR_MAX		0x03
-+#define CTL_ATTR_CURRENT	0x10
-+static int fwspk_volume_command(struct fwspk *fwspk, unsigned int ctl_attr,
-+				u16 *value, bool set)
-+{
-+	u8 *buf;
-+	int err;
-+
-+	buf = kmalloc(12, GFP_KERNEL);
-+	if (!buf)
-+		return -ENOMEM;
-+
-+	if (set)
-+		buf[0] = 0x00;	/* AV/C, CONTROL */
-+	else
-+		buf[0] = 0x01;	/* AV/C, STATUS */
-+	buf[1] = 0x08;		/* audio unit 0 */
-+	buf[2] = 0xb8;		/* FUNCTION BLOCK */
-+	buf[3] = 0x81;		/* function block type: feature */
-+	buf[4] = 0x00;		/* function block ID */
-+	buf[5] = ctl_attr;	/* control attribute */
-+	buf[6] = 0x02;		/* selector length */
-+	buf[7] = 0x00;		/* audio channel number */
-+	buf[8] = 0x02;		/* control selector: volume */
-+	buf[9] = 0x02;		/* control data length */
-+	if (set) {
-+		buf[10] = *value >> 8;
-+		buf[11] = *value;
-+	} else {
-+		buf[10] = 0;
-+		buf[11] = 0;
-+	}
-+
-+	err = fcp_avc_transaction(fwspk->unit, buf, 12, buf, 12, 0xfe);
-+	if (err < 0)
-+		goto error;
-+	if (err < 12) {
-+		dev_err(&fwspk->unit->device, "short FCP response\n");
-+		err = -EIO;
-+		goto error;
-+	}
-+	if (set && buf[0] != 0x09 /* ACCEPTED */) {
-+		dev_err(&fwspk->unit->device, "setting volume failed\n");
-+		err = -EIO;
-+		goto error;
-+	}
-+	if (!set && buf[0] != 0x0c /* STABLE */) {
-+		dev_err(&fwspk->unit->device, "reading volume failed\n");
-+		err = -EIO;
-+		goto error;
-+	}
-+	if (!set)
-+		*value = (buf[10] << 8) | buf[11];
-+
-+	err = 0;
-+
-+error:
-+	kfree(buf);
-+
-+	return err;
-+}
-+
-+static int fwspk_volume_info(struct snd_kcontrol *control,
-+			     struct snd_ctl_elem_info *info)
-+{
-+	struct fwspk *fwspk = control->private_data;
-+
-+	info->type = SNDRV_CTL_ELEM_TYPE_INTEGER;
-+	info->count = 1;
-+	info->value.integer.min = fwspk->volume_min;
-+	info->value.integer.max = fwspk->volume_max;
-+	return 0;
-+}
-+
-+static int fwspk_volume_get(struct snd_kcontrol *control,
-+			    struct snd_ctl_elem_value *value)
-+{
-+	struct fwspk *fwspk = control->private_data;
-+	u16 volume;
-+	int err;
-+
-+	err = fwspk_volume_command(fwspk, CTL_ATTR_CURRENT, &volume, false);
-+	if (err < 0)
-+		return err;
-+	value->value.integer.value[0] = volume;
-+	return 0;
-+}
-+
-+static int fwspk_volume_put(struct snd_kcontrol *control,
-+			    struct snd_ctl_elem_value *value)
-+{
-+	struct fwspk *fwspk = control->private_data;
-+	u16 volume;
-+	int err;
-+
-+	volume = value->value.integer.value[0];
-+	if (volume < fwspk->volume_min || volume > fwspk->volume_max)
-+		return -EINVAL;
-+	err = fwspk_volume_command(fwspk, CTL_ATTR_CURRENT, &volume, true);
-+	if (err < 0)
-+		return err;
-+	return 1;
-+}
-+
-+static int fwspk_create_mixer(struct fwspk *fwspk)
-+{
-+	static const struct snd_kcontrol_new control = {
-+		.iface = SNDRV_CTL_ELEM_IFACE_MIXER,
-+		.name = "PCM Playback Volume",
-+		.info = fwspk_volume_info,
-+		.get = fwspk_volume_get,
-+		.put = fwspk_volume_put,
-+	};
-+	int err;
-+
-+	err = fwspk_volume_command(fwspk, CTL_ATTR_MIN,
-+				   &fwspk->volume_min, false);
-+	if (err < 0)
-+		return 0;
-+	err = fwspk_volume_command(fwspk, CTL_ATTR_MAX,
-+				   &fwspk->volume_max, false);
-+	if (err < 0)
-+		return 0;
-+
-+	err = snd_ctl_add(fwspk->card, snd_ctl_new1(&control, fwspk));
-+	if (err < 0)
-+		return err;
-+
-+	return 0;
-+}
-+
- static u32 fwspk_read_firmware_version(struct fw_unit *unit)
- {
- 	__be32 data;
-@@ -459,6 +594,10 @@ static int __devinit fwspk_probe(struct device *unit_dev)
- 	if (err < 0)
- 		goto error;
- 
-+	err = fwspk_create_mixer(fwspk);
-+	if (err < 0)
-+		goto error;
-+
- 	err = snd_card_register(card);
- 	if (err < 0)
- 		goto error;
 
 
 
