@@ -1,44 +1,49 @@
-From: Jonathan Woithe <jwoithe@localhost>
-Message-Id: <201102250039.p1P0d1ej017789@turbo.physics.adelaide.edu.au>
-Subject: Re: [FFADO-devel] [PATCH libraw1394] fix start_on_cycle on
-	firewire-core
-Date: Fri, 25 Feb 2011 11:09:01 +1030 (CST)
-In-Reply-To: <mailman.47747.1298565180.16049.ffado-devel@lists.sourceforge.net>
-	from "ffado-devel-request@lists.sourceforge.net" at Feb 24,
-	2011 04:33:00 PM
-MIME-Version: 1.0
-Content-Type: text/plain; charset=us-ascii
+Date: Thu, 24 Feb 2011 23:15:47 +0100
+From: Stefan Richter <stefanr@s5r6.in-berlin.de>
+Subject: Re: [PATCH libraw1394] fix start_on_cycle on firewire-core
+Message-ID: <20110224231547.268422bc@stein>
+In-Reply-To: <4D668882.9020702@ladisch.de>
+References: <4D5AA7CC.6000706@weiss.ch> <20110215210246.10d46811@stein>
+	<4D5EA630.109@weiss.ch> <20110221154817.5bb384c1@stein>
+	<4D660F54.400@ladisch.de> <4D6679A8.10200@ladisch.de>
+	<4D668882.9020702@ladisch.de>
+Mime-Version: 1.0
+Content-Type: text/plain; charset=US-ASCII
 Content-Transfer-Encoding: 7bit
 List-Id: <linux1394-devel.lists.sourceforge.net>
-To: ffado-devel@lists.sourceforge.net
-Cc: linux1394-devel@lists.sourceforge.net, Jonathan Woithe <jwoithe@localhost>
+To: Clemens Ladisch <clemens@ladisch.de>
+Cc: linux1394-devel@lists.sourceforge.net, ffado-devel@lists.sourceforge.net, Rolf Anderegg <rolf.anderegg@weiss.ch>
 
-Hi Clemens
-
+On Feb 24 Clemens Ladisch wrote:
 > Libraw1394 uses raw1394's convention of cycle numbers always being less
 > than one second, i.e., in the range 0..7999.
+> 
+> Firewire-core uses raw cycle numbers as used by the hardware, i.e., with
+> several additional bits for the seconds.  This was correctly handled
+> when presenting timestamps returned by the kernel to the application,
+> but the application's start_on_cycle value was passed directly to the
+> kernel.
+> 
+> To fix this, do the same calculations that ohci1394 did internally,
+> i.e., interpret the start_on_cycle value as relative to the current
+> seconds value of the cycle timer.
 
-Yeah, and that very issue has bitten me in the past at least under the old
-stack.  From what I recall the old stack's kernel driver actually carries 2
-bits for a seconds field and includes these in the comparison when working
-out if it's time to start or not.  If this wasn't taken into account one
-could see a delay of up to 4 seconds before the iso streaming was started
-(at least on the transmit side).
+I did a quick test with a BeBoB device (Terratec Phase X24FW) to ensure
+that the patch does not regress.  It doesn't.
 
-In my case the solution at the time was to instruct the kernel to start
-things immediately (by passing -1 as the start cycle).
+Then tested Focusrite Saffire PRO 24.  Alas the issue persists:  Capture
+is OK but playback is still silent.
 
-I'm not actually certain that the old stack's behaviour was correct here,
-but since I had a workaround for my problem (and because the old stack is
-deprecated anyway) I didn't bother to analyse the issue any further.
-
-Could the issue you've addressed be the cause for some of the FFADO startup
-glitches under the new stack that we've been seeing lately (I don't know
-enough about non-MOTU non-RME drivers to determine if it is significant or
-not)?
-
-Regards
-  jonathan
+(I did three test runs and connected listened on 2 channel line-out and
+headphones.  Connected the sound application's readable ports with either
+the expected writable ports of the firewire driver or with all of the
+latter's writable ports, to exclude any dumb operator error.  Also checked
+that libffado is indeed linked against the libraw1394.so that I just
+built...)
+-- 
+Stefan Richter
+-=====-==-== --=- ==---
+http://arcgraph.de/sr/
 
 
 
