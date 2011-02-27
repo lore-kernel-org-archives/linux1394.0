@@ -1,29 +1,29 @@
-Message-ID: <4D6B4D84.3050505@ladisch.de>
-Date: Mon, 28 Feb 2011 08:23:48 +0100
-From: Clemens Ladisch <clemens@ladisch.de>
+From: Jonathan Woithe <jwoithe@localhost>
+Message-Id: <201102270734.p1R7YbYA003007@mercury.physics.adelaide.edu.au>
+Subject: Re: [FFADO-devel] [PATCH libraw1394] fix start_on_cycle on
+Date: Sun, 27 Feb 2011 18:04:37 +1030 (CST)
+In-Reply-To: <20110226153949.6abbf1bf@stein> from "Stefan Richter" at Feb 26,
+	2011 03:39:49 PM
 MIME-Version: 1.0
-Subject: Re: [FFADO-user] DICE and FFADO with Juju
-References: <4D5AA7CC.6000706@weiss.ch>	<20110215210246.10d46811@stein>	<4D5EA630.109@weiss.ch>	<20110221154817.5bb384c1@stein>	<4D660F54.400@ladisch.de>	<4D6679A8.10200@ladisch.de>	<4D675EC6.7060300@ladisch.de>	<4D67C9FB.7010102@weiss.ch>
-	<20110225201257.072eb755@stein>
-In-Reply-To: <20110225201257.072eb755@stein>
 Content-Type: text/plain; charset=us-ascii
 Content-Transfer-Encoding: 7bit
 List-Id: <linux1394-devel.lists.sourceforge.net>
 To: Stefan Richter <stefanr@s5r6.in-berlin.de>
-Cc: linux1394-devel@lists.sourceforge.net, "ffado-devel@lists.sourceforge.net" <ffado-devel@lists.sourceforge.net>
+Cc: Euan de Kock <euan@dekock.net>, linux1394-devel@lists.sourceforge.net, ffado-devel@lists.sourceforge.net, Jonathan Woithe <jwoithe@localhost>
 
-Stefan Richter wrote:
-> Clemens, is the start_on_cycle patch still applicable?
+Hi Stefan
 
-All three patches (firewire: ohci: prevent starting of iso contexts with
-empty queue; [libraw1394] fix start_on_cycle on firewire-core;
-[libraw1394] do not delay iso packet queueing) are bugfixes and should
-be applied, but the OHCI patch is not important (I got that unreported
-error only with some unknown older version of libraw1394 and/or FFADO).
+> > I have a copy of
+> > git://git.kernel.org/pub/scm/libs/ieee1394/libraw1394.git but this is
+> > only current to November 2010.
+> 
+> This is current.  To try the new patches, you can for example do this:
+> :
 
+Thanks for the git suggestions.  It saves me looking it up. :-)
 
-Regards,
-Clemens
+Regards
+  jonathan
 
 
 
