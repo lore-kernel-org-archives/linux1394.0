@@ -1,36 +1,30 @@
-Date: Mon, 28 Feb 2011 15:01:58 +0100
+Date: Mon, 28 Feb 2011 14:39:19 +0100
 From: Stefan Richter <stefanr@s5r6.in-berlin.de>
-Subject: Re: [FFADO-user] DICE and FFADO with Juju
-Message-ID: <20110228150158.7353a5cc@stein>
-In-Reply-To: <4D6B4D84.3050505@ladisch.de>
-References: <4D5AA7CC.6000706@weiss.ch> <20110215210246.10d46811@stein>
-	<4D5EA630.109@weiss.ch> <20110221154817.5bb384c1@stein>
-	<4D660F54.400@ladisch.de> <4D6679A8.10200@ladisch.de>
-	<4D675EC6.7060300@ladisch.de> <4D67C9FB.7010102@weiss.ch>
-	<20110225201257.072eb755@stein> <4D6B4D84.3050505@ladisch.de>
+Subject: Re: [PATCH 2/2] firewire: core: avoid allocating channels with a
+	small number
+Message-ID: <20110228143919.0a7cf924@stein>
+In-Reply-To: <20110131161946.774c8807@stein>
+References: <4D4695FA.6080401@ladisch.de>
+	<20110131161946.774c8807@stein>
 Mime-Version: 1.0
 Content-Type: text/plain; charset=US-ASCII
 Content-Transfer-Encoding: 7bit
 List-Id: <linux1394-devel.lists.sourceforge.net>
 To: Clemens Ladisch <clemens@ladisch.de>
-Cc: linux1394-devel@lists.sourceforge.net, "ffado-devel@lists.sourceforge.net" <ffado-devel@lists.sourceforge.net>
+Cc: linux1394-devel@lists.sourceforge.net
 
-On Feb 28 Clemens Ladisch wrote:
-> Stefan Richter wrote:
-> > Clemens, is the start_on_cycle patch still applicable?
-> 
-> All three patches (firewire: ohci: prevent starting of iso contexts with
-> empty queue; [libraw1394] fix start_on_cycle on firewire-core;
-> [libraw1394] do not delay iso packet queueing) are bugfixes and should
-> be applied, but the OHCI patch is not important (I got that unreported
-> error only with some unknown older version of libraw1394 and/or FFADO).
+Pushed out to linux1394-2.6.git:
 
-OK, thanks.  All are now pushed out to libraw1394.git master and
-linux1394-2.6.git master respectively.
+Clemens Ladisch (3):
+      firewire: core: rename some variables
+      firewire: ohci: prevent iso completion callbacks after context stop
+      firewire: ohci: prevent starting of iso contexts with empty queue
 
-I will try to reevaluate some libraw1394 submissions from October 2010 by
-Peter Hurley during this week and cut a v2.0.7 release by the end of this
-week.
+Not committed: firewire: core: avoid allocating channels with a small
+number.  I don't consider it in scope of firewire-core to mediate between
+applications which implement channel allocation per IEEE 1394 and unit
+architecture specifications on one hand and those which don't on the other
+hand.
 -- 
 Stefan Richter
 -=====-==-== --=- ===--
