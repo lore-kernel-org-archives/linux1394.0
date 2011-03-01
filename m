@@ -1,52 +1,45 @@
-Date: Tue, 1 Mar 2011 14:22:33 -0500
-From: Jay Fenlason <fenlason@redhat.com>
-Subject: Re: [PATCH 1/2 v7] ALSA: add LaCie FireWire Speakers/Griffin
-	FireWave Surround driver
-Message-ID: <20110301192233.GA2844@redhat.com>
-References: <4D46933D.5050609@ladisch.de> <4D4FB7C8.7090501@ladisch.de>
-	<4D4FB7F6.8000801@ladisch.de> <4D53B412.9020201@ladisch.de>
-	<4D5928AA.4060609@ladisch.de> <4D6609C2.4070604@ladisch.de>
-	<20110224180418.GE31519@redhat.com> <4D669F88.5040005@ladisch.de>
-	<4D67588D.3000200@ladisch.de> <4D6CC2BE.2010506@ladisch.de>
+Message-ID: <4D6CEB3B.5040603@ladisch.de>
+Date: Tue, 01 Mar 2011 13:48:59 +0100
+From: Clemens Ladisch <clemens@ladisch.de>
 MIME-Version: 1.0
-In-Reply-To: <4D6CC2BE.2010506@ladisch.de>
+Subject: Re: [PATCH 2/2] firewire: core: avoid allocating channels with a
+References: <201103011148.p21BmEhS028695@mercury.physics.adelaide.edu.au>
+In-Reply-To: <201103011148.p21BmEhS028695@mercury.physics.adelaide.edu.au>
 Content-Type: text/plain; charset=us-ascii
-Content-Transfer-Encoding: 8bit
-Content-Disposition: inline
+Content-Transfer-Encoding: 7bit
 List-Id: <linux1394-devel.lists.sourceforge.net>
-To: Clemens Ladisch <clemens@ladisch.de>
-Cc: Stefan Richter <stefanr@s5r6.in-berlin.de>, linux1394-devel@lists.sourceforge.net
+To: Jonathan Woithe <jwoithe@localhost>
+Cc: linux1394-devel@lists.sourceforge.net
 
-On Tue, Mar 01, 2011 at 10:56:14AM +0100, Clemens Ladisch wrote:
-> Add a driver for two playback-only FireWire devices based on the OXFW970
-> chip.
+Jonathan Woithe wrote:
+> > > > firewire: core: avoid allocating channels with a small number
 > 
-> v2: better AMDTP API abstraction; fix fw_unit leak; small fixes
-> v3: cache the iPCR value
-> v4: FireWave constraints; fix fw_device reference counting;
->     fix PCR caching; small changes and fixes
-> v5: volume/mute support; fix crashing due to pcm stop races
-> v6: fix build; one-channel volume for LaCie
-> v7: use signed values to make volume (range checks) work; fix function
->     block IDs for volume/mute; always use channel "0" for LaCie volume
+> This could prove interesting for some of the devices I have - I've only ever
+> seen them operate with low channel numbers under other OSes.  One would
+> *assume* that they should be ok regardless of the channel number they're
+> told to stream on, but one never knows in this game.
+
+There are very few devices/applications that use a fixed channel number,
+but bugs regarding the maximum channel number seem to be quite common;
+there's a five-bit restriction in the published DICE firmware errata
+list, and the old firmware in my Echo device has the same bug.
+
+> One other issue is that sometimes the device itself requests a channel from
+> the IRM and the PC is simply told that this is the channel which must be
+> used.  At times these numbers constitute "low" channel numbers.  In these
+> cases the PC must use the correct channel.  If this channel happened to be
+> below 5 (a realistic possiblity) then this patch would make it rather
+> difficult to configure the PC accordingly I think.
 > 
-> Signed-off-by: Clemens Ladisch <clemens@ladisch.de>
-> Acked-by: Stefan Richter <stefanr@s5r6.in-berlin.de>
-Tested by: Jay Fenlason <fenlason@redhat.com>
+> Then again, this may be a moot point because this patch possibly only
+> affects the case where app explicitly requests the kernel assign a channel.
 
-This version works fine on my Griffin FireWave so far.  The mixer
-works (volumes and mute).  The ALSA configuration file appears to work.
+Yes; this function is used only by applications that want to allocate
+channels for themselves, and only by applications that use the Juju API.
 
-I'm getting audio glitching in some channels, but the glitching
-continues when PulseAudio is sending silence to the device (and I can
-see that it's getting all zeros in Nosy), so I think it may be a
-hardware issue rather than the driver.  It bears further
-investigation, but I don't think it's a compelling reason to delay
-upstreaming the driver.  I'm not getting the glitching when using
-speaker-test, only ogg123 (with and without PulseAudio).
 
-			-- JF
-
+Regards,
+Clemens
 
 
 
