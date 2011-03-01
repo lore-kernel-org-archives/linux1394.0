@@ -1,53 +1,34 @@
-Date: Tue, 1 Mar 2011 15:33:00 +0100
-From: Stefan Richter <stefanr@s5r6.in-berlin.de>
-Subject: Re: [PATCH 2/2] firewire: core: avoid allocating channels with a
-Message-ID: <20110301153300.76e966f8@stein>
-In-Reply-To: <201103011148.p21BmEhS028695@mercury.physics.adelaide.edu.au>
-References: <4D6CD7BC.9080505@ladisch.de>
-	<201103011148.p21BmEhS028695@mercury.physics.adelaide.edu.au>
+From: Luis <luis.liras@gmail.com>
+Subject: Re: Yamaha n8
+Date: Tue, 1 Mar 2011 20:47:30 +0000 (UTC)
+Message-ID: <loom.20110301T214016-531@post.gmane.org>
+References: <4D47F3BE.9040807@alunos.isel.ipl.pt>	<20110201122456.GJ15327@ltw.loris.tv>	<4D481648.7060402@alunos.isel.ipl.pt>
+	<4D481866.3090903@ladisch.de> <4D48900A.1010602@alunos.isel.ipl.pt>
 Mime-Version: 1.0
-Content-Type: text/plain; charset=US-ASCII
-Content-Transfer-Encoding: 7bit
+Content-Type: text/plain; charset=utf-8
+Content-Transfer-Encoding: 8bit
 List-Id: <linux1394-devel.lists.sourceforge.net>
-To: Jonathan Woithe <jwoithe@localhost>
-Cc: linux1394-devel@lists.sourceforge.net
+To: linux1394-devel@lists.sourceforge.net
 
-On Mar 01 Jonathan Woithe wrote:
-> This could prove interesting for some of the devices I have - I've only ever
-> seen them operate with low channel numbers under other OSes.  One would
-> *assume* that they should be ok regardless of the channel number they're
-> told to stream on, but one never knows in this game.
-> 
-> One other issue is that sometimes the device itself requests a channel from
-> the IRM and the PC is simply told that this is the channel which must be
-> used.  At times these numbers constitute "low" channel numbers.  In these
-> cases the PC must use the correct channel.  If this channel happened to be
-> below 5 (a realistic possiblity) then this patch would make it rather
-> difficult to configure the PC accordingly I think.
-> 
-> Then again, this may be a moot point because this patch possibly only
-> affects the case where app explicitly requests the kernel assign a channel.
+Alaney Dória <27978 <at> alunos.isel.ipl.pt> writes:
 
-With or without this patch, programs which are aware of such firmware
-issues can omit unwanted channels from the
-fw_cdev_allocate_iso_resource.channels bitmask.  The patch just changes
-the search order for a free channel out of those which are whitelisted in
-this channels mask.
+ >>>> Does anyone has a  Yamaha n8/n12 or any device with mLan protocol which
+> >>>> would like to make it work on Linux with FFADO?
 
-So, the patch affects the case where a program sets channels = ~0 or
-similarly broad.
+Hi, 
 
-libraw1394's raw1394_channel_modify() uses this function too but always
-only sets a single bit in fw_cdev_allocate_iso_resource.channels.  Hence
-its operation would remain unchanged.
+I have got a Yamaha mLan 01X mixing console that I would like to use in Linux
+(Ubuntu Studio). 
+In fact this is the only reason why I have to keep using Windows XP. 
 
-[Anyway; firewire-core's scope IMO ends with providing an accessor to the
-respective IRM registers.  Avoidance or preference of certain channels,
-if desired for one or another reason, needs to be wired up elsewhere.]
--- 
-Stefan Richter
--=====-==-== --== ----=
-http://arcgraph.de/sr/
+I would like to contribute to the development of mLan support for Linux and 
+will be happy to test any driver/application that could help get a similar
+level of integration I have currently in Windows.
+
+Regards,
+
+Luis
+
 
 
 
