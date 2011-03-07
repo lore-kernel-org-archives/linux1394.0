@@ -1,65 +1,56 @@
-Message-ID: <4D74B19B.4030707@ladisch.de>
-Date: Mon, 07 Mar 2011 11:21:15 +0100
-From: Clemens Ladisch <clemens@ladisch.de>
+Message-ID: <4D74ABE3.2020508@alunos.isel.ipl.pt>
+Date: Mon, 07 Mar 2011 09:56:51 +0000
+From: =?UTF-8?B?QWxhbmV5IETDs3JpYQ==?= <27978@alunos.isel.ipl.pt>
 MIME-Version: 1.0
-Subject: [PATCH] firewire: core: increase default SPLIT_TIMEOUT value
-Content-Type: text/plain; charset=us-ascii
-Content-Transfer-Encoding: 7bit
+Subject: Re: mLan
+References: <4D47F3BE.9040807@alunos.isel.ipl.pt>	<20110201122456.GJ15327@ltw.loris.tv>	<4D481648.7060402@alunos.isel.ipl.pt>	<4D481866.3090903@ladisch.de>	<4D48900A.1010602@alunos.isel.ipl.pt>	<loom.20110304T094745-117@post.gmane.org>
+	<4D70E2F9.5090505@ladisch.de>
+In-Reply-To: <4D70E2F9.5090505@ladisch.de>
+Content-Type: text/plain; charset=UTF-8; format=flowed
+Content-Transfer-Encoding: 8bit
 List-Id: <linux1394-devel.lists.sourceforge.net>
-To: Stefan Richter <stefanr@s5r6.in-berlin.de>
-Cc: linux1394-devel@lists.sourceforge.net
+To: linux1394-devel@lists.sourceforge.net
 
-The SPLIT_TIMEOUT mechanism is intended to detect requests that somehow
-got lost.  However, when the timeout value is too low, transactions that
-could have been completed successfully will be cancelled.  Furthermore,
-there are chips whose firmwares ignore the configured split timeout and
-send late split response; known examples are the DM1x00 (BeBoB), TCD22x0
-(DICE), and certain versions of the OXUF936QSE.
+On 03/04/2011 01:02 PM, Clemens Ladisch wrote:
+> Alaney Dória wrote:
+>> ... any device with mLan protocol which would like to make it work on
+>> Linux with FFADO?
+> mLan has two parts, the streaming protocol, and the connection
+> management.
+>
+> The streaming protocol is defined in the IEC 16883-6 and AMDTP
+> standards, is used by many other devices, and is implemented by FFADO.
+>
+> The connection management part of mLan is secret.  To allow better
+> interoperability, Yamaha created a standard called OGT (Open Generic
+> Transporter) that defines even better connection management.  However,
+> the only difference between old mLan and OGT is that mLan was never
+> intended to be open, so it was kept a secret, while OGT was intended
+> to be open, so it was kept a secret.  (So far, nobody has managed to
+> get an explanation out of Yamaha for the last part.)
+I have the last part, actually both I already started to implement it in 
+generic way
+but stopped  a while because I'm busy till next week. till now I'm able 
+to detect de device
+read the configRom. Still don't know if is the best design but in short 
+time I will send to share
+with all and get some feedback.
 
-This patch changes the default timeout to two seconds, which happens to
-be the default on other OSes, too.
+Regards
+Alaney
+>
+> Regards,
+> Clemens
+>
+> ------------------------------------------------------------------------------
+> What You Don't Know About Data Connectivity CAN Hurt You
+> This paper provides an overview of data connectivity, details
+> its effect on application quality, and explores various alternative
+> solutions. http://p.sf.net/sfu/progress-d2d
+> _______________________________________________
+> mailing list linux1394-devel@lists.sourceforge.net
+> https://lists.sourceforge.net/lists/listinfo/linux1394-devel
 
-Actual lost requests are extremely rare, so there should be no practical
-downside to increasing the split timeout even on devices that work
-correctly.
-
-Signed-off-by: Clemens Ladisch <clemens@ladisch.de>
----
- drivers/firewire/core-card.c |   16 ++++++++++++----
- 1 file changed, 12 insertions(+), 4 deletions(-)
-
---- a/drivers/firewire/core-card.c
-+++ b/drivers/firewire/core-card.c
-@@ -75,6 +75,13 @@ static size_t config_rom_length = 1 + 4
- #define BIB_IRMC		((1) << 31)
- #define NODE_CAPABILITIES	0x0c0083c0 /* per IEEE 1394 clause 8.3.2.6.5.2 */
- 
-+/*
-+ * IEEE-1394 specifies a default SPLIT_TIMEOUT value of 800 cycles (100 ms),
-+ * but we have to make it longer because there are many devices whose firmware
-+ * is just too slow for that.
-+ */
-+#define DEFAULT_SPLIT_TIMEOUT	(2 * 8000)
-+
- #define CANON_OUI		0x000085
- 
- static void generate_config_rom(struct fw_card *card, __be32 *config_rom)
-@@ -512,10 +519,11 @@ void fw_card_initialize(struct fw_card *
- 	card->device = device;
- 	card->current_tlabel = 0;
- 	card->tlabel_mask = 0;
--	card->split_timeout_hi = 0;
--	card->split_timeout_lo = 800 << 19;
--	card->split_timeout_cycles = 800;
--	card->split_timeout_jiffies = DIV_ROUND_UP(HZ, 10);
-+	card->split_timeout_hi = DEFAULT_SPLIT_TIMEOUT / 8000;
-+	card->split_timeout_lo = (DEFAULT_SPLIT_TIMEOUT % 8000) << 19;
-+	card->split_timeout_cycles = DEFAULT_SPLIT_TIMEOUT;
-+	card->split_timeout_jiffies =
-+			DIV_ROUND_UP(DEFAULT_SPLIT_TIMEOUT * HZ, 8000);
- 	card->color = 0;
- 	card->broadcast_channel = BROADCAST_CHANNEL_INITIAL;
- 
 
 
 
