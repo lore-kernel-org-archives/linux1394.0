@@ -1,102 +1,85 @@
-Date: Tue, 8 Mar 2011 19:11:17 +0100
-From: Stefan Richter <stefanr@s5r6.in-berlin.de>
+Message-ID: <4D764DAE.1030101@ladisch.de>
+Date: Tue, 08 Mar 2011 16:39:26 +0100
+From: Clemens Ladisch <clemens@ladisch.de>
+MIME-Version: 1.0
 Subject: Re: Kernel Panic when accessing Firewire
-Message-ID: <20110308191117.1168f731@stein>
-In-Reply-To: <4D764DAE.1030101@ladisch.de>
 References: <75780A35-ECFA-4EEF-AC26-2592667423B6@mhlabs.com>
-	<4D764DAE.1030101@ladisch.de>
-Mime-Version: 1.0
-Content-Type: text/plain; charset=US-ASCII
+In-Reply-To: <75780A35-ECFA-4EEF-AC26-2592667423B6@mhlabs.com>
+Content-Type: text/plain; charset=us-ascii
 Content-Transfer-Encoding: 7bit
 List-Id: <linux1394-devel.lists.sourceforge.net>
 To: "B.J. Buchalter" <bj@mhlabs.com>
 Cc: linux1394-devel@lists.sourceforge.net
 
-On Mar 08 Clemens Ladisch wrote:
-> B.J. Buchalter wrote:
-> > I'm trying to bring up a PCIe OHCI card on a TI 816x/389x EVM. This is
-> > an ARM Cortex A8 board running Linux 2.6.34.
+B.J. Buchalter wrote:
+> I'm trying to bring up a PCIe OHCI card on a TI 816x/389x EVM. This is
+> an ARM Cortex A8 board running Linux 2.6.34.
+
+That kernel isn't quite new, but this seems to be common with embedded
+devices.  Do you have at least the stable/longterm patches?
+
+Could you try 2.6.37.3?
+
+> The HDD that I have plugged into one of the FW ports is also
+> recognized and the the /dev/sda* device nodes are created.
 > 
-> That kernel isn't quite new, but this seems to be common with embedded
-> devices.  Do you have at least the stable/longterm patches?
+> I have a FAT filesystem on /dev/sda1 and that is automatically mounted
+> by the OS at /media/sda1
+
+That mounting does several reads from the partition, so everything seems
+to be working for the most part.
+
+> If I do 
 > 
-> Could you try 2.6.37.3?
-[...]
-> This is somewhere inside at_context_queue_packet(), which got inlined
-> into at_context_transmit().
+> $ ls /media/sda1/
+
+So this is repeatable?
+
+> I get a kernel panic:
 > 
-> > This seems like a problem at the PCIe level,
-> 
-> This code accesses both OHCI registers and DMA buffers; the latter may
-> be cached or not depending on whether this architecture supports
-> coherent DMA.
-> 
-> So far, I have no clue what happened.  A catch-all explanation would be
-> that memory got corrupted; in this case you should try the following
-> patches (which are for some reason not in the longterm 2.6.34.x series):
-> http://git.kernel.org/linus/85f7ffd5d2b3
-> http://git.kernel.org/linus/a1f805e5e73a
-> However, the problem fixed by these patches should, in theory, not
-> appear when using the SBP2 driver.
+> Unhandled fault: Precise External Abort on non-linefetch (0x1008) at 0xca87a080
 
-If you have for some reason difficulties to apply these two patches, you
-can also try the combo update from
-http://user.in-berlin.de/~s5r6/linux1394/updates/discontinued/2.6.34.y/.
-It contains those two and some of the later updates to firewire drivers.
+I'm no ARM expert, but Google tells me that this an error from outside
+the MMU, usually when I/O memory is not mapped correctly.
 
-Or try 2.6.37.y, indeed.
+> Backtrace: 
+> [<c0200688>] (at_context_transmit+0x0/0x510) from [<c0200bcc>] (ohci_send_request+0x18/0x1c)
+>  r9:0000ffc0 r8:00000023 r7:00000000 r6:00000000 r5:00000001
+>  r4:c6ad1000
+> [<c0200bb4>] (ohci_send_request+0x0/0x1c) from [<c01fecf4>] (fw_send_request+0x284/0x29c)
+> ...
 
-> The "ls" command is the first access that results in big amounts of data
-> being transferred, but those buffers are not handled in the at_context_*
-> functions, so I don't see how there could by a connection.
+This is somewhere inside at_context_queue_packet(), which got inlined
+into at_context_transmit().
 
-Maybe the first user read access after mount is the first SCSI transaction
-with more than one s/g element.  Or maybe it simply takes a few SCSI
-transactions before the bug hits.
+> This seems like a problem at the PCIe level,
 
-B.J., also try the following modification to drivers/firewire/sbp2.c:
+This code accesses both OHCI registers and DMA buffers; the latter may
+be cached or not depending on whether this architecture supports
+coherent DMA.
 
-In the datatype definition
+So far, I have no clue what happened.  A catch-all explanation would be
+that memory got corrupted; in this case you should try the following
+patches (which are for some reason not in the longterm 2.6.34.x series):
+http://git.kernel.org/linus/85f7ffd5d2b3
+http://git.kernel.org/linus/a1f805e5e73a
+However, the problem fixed by these patches should, in theory, not
+appear when using the SBP2 driver.
 
-struct sbp2_orb {
-	struct fw_transaction t;
-	struct kref kref;
-	dma_addr_t request_bus;
-	int rcode;
-	struct sbp2_pointer pointer;
-	void (*callback)(struct sbp2_orb * orb, struct sbp2_status * status);
-	struct list_head link;
-};
+The "ls" command is the first access that results in big amounts of data
+being transferred, but those buffers are not handled in the at_context_*
+functions, so I don't see how there could by a connection.
 
-somewhere in the top quarter of the file, move the "pointer" member to the
-beginning:
+> Is the linux1394-devel list the right place to be looking at this sort
+> of thing, or is there a better place help track down the source of
+> this problem?
 
-struct sbp2_orb {
-	struct sbp2_pointer pointer;
-	struct fw_transaction t;
-	struct kref kref;
-	dma_addr_t request_bus;
-	int rcode;
-	void (*callback)(struct sbp2_orb * orb, struct sbp2_status * status);
-	struct list_head link;
-};
+If other PCI(e) devices work, it's unlikely that the error is not inside
+the FireWire subsystem.
 
-The firewire drivers in general and firewire-sbp2 in particular are not
-100% strict with their usage of the kernel's DMA mapping API.
-sbp2_send_orb() causes firewire-ohci to DMA-map the pointer member;
-perhaps your ARM platform needs the pointer to be aligned at a larger
-boundary than some random 32bit aligned address.
 
-(Loosely related side note:  It might be nice to optimize write and lock
-requests with 8 bytes payload in the same way as quadlet write requests,
-i.e. such that they don't require an extra streaming DMA mapping for the
-payload.  Would lower CPU and MMIO usage by firewire-sbp2 and would make
-simple stack allocations available to lock requests by firewire-core and
-AV/C drivers.)
--- 
-Stefan Richter
--=====-==-== --== -=---
-http://arcgraph.de/sr/
+Regards,
+Clemens
 
 
 
