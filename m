@@ -1,50 +1,51 @@
-Date: Fri, 11 Mar 2011 04:17:27 +0300
-From: Oleg Drokin <green@localhost>
-Subject: [PATCH] Misleading kfree in ohci.c::pci_probe/remove
-Message-ID: <20110311011727.GA2710308@fiona.linuxhacker.ru>
+From: Arnold Krille <arnold@arnoldarts.de>
+Subject: Re: [PATCH 1/2 v7] ALSA: add LaCie FireWire Speakers/Griffin FireWave
+	Surround driver
+Date: Thu, 10 Mar 2011 22:31:28 +0100
+References: <20110224180418.GE31519@redhat.com> <4D779567.6090608@ladisch.de>
+	<20110310202517.GA24949@redhat.com>
+In-Reply-To: <20110310202517.GA24949@redhat.com>
 MIME-Version: 1.0
-Content-Type: text/plain; charset=us-ascii
-Content-Transfer-Encoding: 8bit
-Content-Disposition: inline
+Content-Type: multipart/signed; boundary="nextPart2039373.zBTDHLo6NY";
+	protocol="application/pgp-signature"; micalg=pgp-sha1
+Content-Transfer-Encoding: 7bit
+Message-Id: <201103102231.33800.arnold@arnoldarts.de>
 List-Id: <linux1394-devel.lists.sourceforge.net>
 To: linux1394-devel@lists.sourceforge.net
 
-Hello!
+--nextPart2039373.zBTDHLo6NY
+Content-Type: Text/Plain; charset="iso-8859-1"
+Content-Transfer-Encoding: quoted-printable
 
- It seems drivers/firewire/ohci.c is making some optimistic assumptions
- about struct fw_ohci and that member "card" will always remain the first
- member of the struct.
- Plus it's probably going to confuse a lot of static code analyzers too.
+On Thursday 10 March 2011 21:25:17 Jay Fenlason wrote:
+> Once it went all static-y nothing could output coherent sound to my
+> FireWave, not even my gstreamer plugin.  My guess is that the firmware
+> on the device decided that it was time to take a breather.
+> Power-cycling the FireWave made it start working again.
+>=20
+> I'm going to chalk this up as a hardware glitch.
 
- So I wonder if there is a good reason not to free the ohci struct just
- like it was allocated instead of the tricky &ohci->card way?
+Is there any number-size correlating with the usage time? Like running fine=
+ for=20
+UINT32_MAX seconds but then fail on wrap-around?
 
- Plese consider the patch below.
+Have fun,
 
-Signed-off-by: Oleg Drokin <green@localhost>
+Arnold
 
-diff --git a/drivers/firewire/ohci.c b/drivers/firewire/ohci.c
-index bd3c61b..a4db465 100644
---- a/drivers/firewire/ohci.c
-+++ b/drivers/firewire/ohci.c
-@@ -3266,7 +3266,7 @@ static int __devinit pci_probe(struct pci_dev *dev,
-  fail_disable:
- 	pci_disable_device(dev);
-  fail_free:
--	kfree(&ohci->card);
-+	kfree(ohci);
- 	pmac_ohci_off(dev);
-  fail:
- 	if (err == -ENOMEM)
-@@ -3310,7 +3310,7 @@ static void pci_remove(struct pci_dev *dev)
- 	pci_iounmap(dev, ohci->registers);
- 	pci_release_region(dev, 0);
- 	pci_disable_device(dev);
--	kfree(&ohci->card);
-+	kfree(ohci);
- 	pmac_ohci_off(dev);
- 
- 	fw_notify("Removed fw-ohci device.\n");
+--nextPart2039373.zBTDHLo6NY
+Content-Type: application/pgp-signature; name=signature.asc 
+Content-Description: This is a digitally signed message part.
+
+-----BEGIN PGP SIGNATURE-----
+Version: GnuPG v1.4.10 (GNU/Linux)
+
+iEYEABECAAYFAk15QzEACgkQuYLL1cDjHx0USQCfQwE9+ZZ3ZNYN6VOfmRl9qVJ+
+NsEAnAqby24dfXxX7SnTOp4p2qIuKo6i
+=NBQ2
+-----END PGP SIGNATURE-----
+
+--nextPart2039373.zBTDHLo6NY--
 
 
 
