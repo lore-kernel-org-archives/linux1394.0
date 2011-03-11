@@ -1,40 +1,50 @@
-Message-ID: <4D79CE21.3030505@ladisch.de>
-Date: Fri, 11 Mar 2011 08:24:17 +0100
-From: Clemens Ladisch <clemens@ladisch.de>
+Date: Fri, 11 Mar 2011 04:17:27 +0300
+From: Oleg Drokin <green@localhost>
+Subject: [PATCH] Misleading kfree in ohci.c::pci_probe/remove
+Message-ID: <20110311011727.GA2710308@fiona.linuxhacker.ru>
 MIME-Version: 1.0
-Subject: Re: [PATCH 1/2 v7] ALSA: add LaCie FireWire Speakers/Griffin FireWave
-	Surround driver
-References: <20110224180418.GE31519@redhat.com>
-	<4D779567.6090608@ladisch.de>	<20110310202517.GA24949@redhat.com>
-	<201103102231.33800.arnold@arnoldarts.de>
-In-Reply-To: <201103102231.33800.arnold@arnoldarts.de>
 Content-Type: text/plain; charset=us-ascii
-Content-Transfer-Encoding: 7bit
+Content-Transfer-Encoding: 8bit
+Content-Disposition: inline
 List-Id: <linux1394-devel.lists.sourceforge.net>
-To: Arnold Krille <arnold@arnoldarts.de>
-Cc: linux1394-devel@lists.sourceforge.net
+To: linux1394-devel@lists.sourceforge.net
 
-Arnold Krille wrote:
-> On Thursday 10 March 2011 21:25:17 Jay Fenlason wrote:
-> > Once it went all static-y nothing could output coherent sound to my
-> > FireWave, not even my gstreamer plugin.  My guess is that the firmware
-> > on the device decided that it was time to take a breather.
-> > Power-cycling the FireWave made it start working again.
-> > 
-> > I'm going to chalk this up as a hardware glitch.
-> 
-> Is there any number-size correlating with the usage time? Like running fine for
-> UINT32_MAX seconds but then fail on wrap-around?
+Hello!
 
-I doubt that Jay managed to let it run for 136 years.  :-)
+ It seems drivers/firewire/ohci.c is making some optimistic assumptions
+ about struct fw_ohci and that member "card" will always remain the first
+ member of the struct.
+ Plus it's probably going to confuse a lot of static code analyzers too.
 
-2^32 samples at 48 kHz: 24 h 51 min
-2^32 frames (8 kHz): 6 d 5 h 8 min
-2^31 frames (8 kHz): 3 d 2 h 34 min
+ So I wonder if there is a good reason not to free the ohci struct just
+ like it was allocated instead of the tricky &ohci->card way?
 
+ Plese consider the patch below.
 
-Regards,
-Clemens
+Signed-off-by: Oleg Drokin <green@localhost>
+
+diff --git a/drivers/firewire/ohci.c b/drivers/firewire/ohci.c
+index bd3c61b..a4db465 100644
+--- a/drivers/firewire/ohci.c
++++ b/drivers/firewire/ohci.c
+@@ -3266,7 +3266,7 @@ static int __devinit pci_probe(struct pci_dev *dev,
+  fail_disable:
+ 	pci_disable_device(dev);
+  fail_free:
+-	kfree(&ohci->card);
++	kfree(ohci);
+ 	pmac_ohci_off(dev);
+  fail:
+ 	if (err == -ENOMEM)
+@@ -3310,7 +3310,7 @@ static void pci_remove(struct pci_dev *dev)
+ 	pci_iounmap(dev, ohci->registers);
+ 	pci_release_region(dev, 0);
+ 	pci_disable_device(dev);
+-	kfree(&ohci->card);
++	kfree(ohci);
+ 	pmac_ohci_off(dev);
+ 
+ 	fw_notify("Removed fw-ohci device.\n");
 
 
 
