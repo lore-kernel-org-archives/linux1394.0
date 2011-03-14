@@ -1,56 +1,61 @@
-Date: Mon, 14 Mar 2011 23:43:34 +0100
+Date: Mon, 14 Mar 2011 14:33:01 +0100
 From: Stefan Richter <stefanr@s5r6.in-berlin.de>
-Subject: Re: [PATCH] Misleading kfree in ohci.c::pci_probe/remove
-Message-ID: <20110314234334.7e9fed78@stein>
-In-Reply-To: <20110311011727.GA2710308@fiona.linuxhacker.ru>
-References: <20110311011727.GA2710308@fiona.linuxhacker.ru>
+Subject: Re: [PATCH] firewire: core: increase default SPLIT_TIMEOUT value
+Message-ID: <20110314143301.4400b0c8@stein>
+In-Reply-To: <4D7DCD4A.1030203@ladisch.de>
+References: <4D74B19B.4030707@ladisch.de> <20110312195656.5609c16d@stein>
+	<4D7DCD4A.1030203@ladisch.de>
 Mime-Version: 1.0
 Content-Type: text/plain; charset=US-ASCII
 Content-Transfer-Encoding: 7bit
 List-Id: <linux1394-devel.lists.sourceforge.net>
-To: Oleg Drokin <green@localhost>
+To: Clemens Ladisch <clemens@ladisch.de>
 Cc: linux1394-devel@lists.sourceforge.net
 
-On Mar 11 Oleg Drokin wrote:
->  It seems drivers/firewire/ohci.c is making some optimistic assumptions
->  about struct fw_ohci and that member "card" will always remain the first
->  member of the struct.
->  Plus it's probably going to confuse a lot of static code analyzers too.
+On Mar 14 Clemens Ladisch wrote:
+> Stefan Richter wrote:
+> > Hmm, Windows XP SP3 and Mac OS X 10.4.11 both do not allow to read
+> > Split_Timeout_Hi or _Lo.
+> > 
+> > Clemens, do you have more details on which OSs do use 2 seconds timeout?
 > 
->  So I wonder if there is a good reason not to free the ohci struct just
->  like it was allocated instead of the tricky &ohci->card way?
-> 
->  Plese consider the patch below.
-> 
-> Signed-off-by: Oleg Drokin <green@localhost>
-> 
-> diff --git a/drivers/firewire/ohci.c b/drivers/firewire/ohci.c
-> index bd3c61b..a4db465 100644
-> --- a/drivers/firewire/ohci.c
-> +++ b/drivers/firewire/ohci.c
-> @@ -3266,7 +3266,7 @@ static int __devinit pci_probe(struct pci_dev *dev,
->   fail_disable:
->  	pci_disable_device(dev);
->   fail_free:
-> -	kfree(&ohci->card);
-> +	kfree(ohci);
->  	pmac_ohci_off(dev);
->   fail:
->  	if (err == -ENOMEM)
-> @@ -3310,7 +3310,7 @@ static void pci_remove(struct pci_dev *dev)
->  	pci_iounmap(dev, ohci->registers);
->  	pci_release_region(dev, 0);
->  	pci_disable_device(dev);
-> -	kfree(&ohci->card);
-> +	kfree(ohci);
->  	pmac_ohci_off(dev);
->  
->  	fw_notify("Removed fw-ohci device.\n");
+> Definitely Windows.  The explicit mentioning of this in the description
+> above might indicate that OS X uses a different value.
 
-This was perhaps just a rudiment from before mainline submission of the
-driver.
+OK.
 
-I pushed your patch to linux1394-2.6.git.  Thanks,
+> > Still, there are alternatives.
+> >   - firewire-sbp2 ignores 1394 transaction timeouts and relies on SCSI
+> >     transaction timeout instead.
+> 
+> This is not possible if there isn't another protocol framework on top.
+
+Sure, this is at most applicable to protocols which bring their own
+transactions, like SBP-2/3, FCP, and TCP.
+
+> >   - FFADO sets the local node's Split_Timeout (if it was granted
+> >     permission to access the local node).
+> > An in-kernel BeBoB or DICE driver could do something along those lines too.
+> 
+> The Split_Timeout register is global, so this patch _does_ something
+> along these lines.  :-)  The only difference is that with my patch, the
+> behaviour for _other_ devices does not change just because some audio
+> driver has been loaded.
+
+Right, deviating from 1394 consistently is better than deviating
+inconsistently. :-)  And if firmware writers basically expect large
+transaction timeouts because that's what they get with Windows, then we
+should put this into our core indeed.
+
+> Furthermore, these response delay bugs seem to be quite common, so this
+> patch is likely to reduce problems with other, unknown devices.
+
+It has been said that some IIDC cameras also send responses after timeout
+at certain operations, but it seems uncommon enough that libdc1394 does
+not work around it yet.  (Or does it?)
+
+So, if nobody objects, I'll push it for 2.6.39(-rc1).  Thanks for the
+additional explanation,
 -- 
 Stefan Richter
 -=====-==-== --== -===-
