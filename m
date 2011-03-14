@@ -1,65 +1,59 @@
-Date: Tue, 15 Mar 2011 00:04:42 +0100
+Date: Mon, 14 Mar 2011 23:43:34 +0100
 From: Stefan Richter <stefanr@s5r6.in-berlin.de>
-Subject: [PATCH] firewire: sbp2: revert obsolete 'fix stall with
-	"Unsolicited response"'
-Message-ID: <20110315000442.72da6bd7@stein>
-In-Reply-To: <20110314143301.4400b0c8@stein>
-References: <4D74B19B.4030707@ladisch.de> <20110312195656.5609c16d@stein>
-	<4D7DCD4A.1030203@ladisch.de> <20110314143301.4400b0c8@stein>
+Subject: Re: [PATCH] Misleading kfree in ohci.c::pci_probe/remove
+Message-ID: <20110314234334.7e9fed78@stein>
+In-Reply-To: <20110311011727.GA2710308@fiona.linuxhacker.ru>
+References: <20110311011727.GA2710308@fiona.linuxhacker.ru>
 Mime-Version: 1.0
 Content-Type: text/plain; charset=US-ASCII
 Content-Transfer-Encoding: 7bit
 List-Id: <linux1394-devel.lists.sourceforge.net>
-To: linux1394-devel@lists.sourceforge.net
+To: Oleg Drokin <green@localhost>
+Cc: linux1394-devel@lists.sourceforge.net
 
-Now that firewire-core sets the local node's SPLIT_TIMEOUT to 2 seconds
-per default, commit a481e97d3cdc40b9d58271675bd4f0abb79d4872 is no
-longer required.
+On Mar 11 Oleg Drokin wrote:
+>  It seems drivers/firewire/ohci.c is making some optimistic assumptions
+>  about struct fw_ohci and that member "card" will always remain the first
+>  member of the struct.
+>  Plus it's probably going to confuse a lot of static code analyzers too.
+> 
+>  So I wonder if there is a good reason not to free the ohci struct just
+>  like it was allocated instead of the tricky &ohci->card way?
+> 
+>  Plese consider the patch below.
+> 
+> Signed-off-by: Oleg Drokin <green@localhost>
+> 
+> diff --git a/drivers/firewire/ohci.c b/drivers/firewire/ohci.c
+> index bd3c61b..a4db465 100644
+> --- a/drivers/firewire/ohci.c
+> +++ b/drivers/firewire/ohci.c
+> @@ -3266,7 +3266,7 @@ static int __devinit pci_probe(struct pci_dev *dev,
+>   fail_disable:
+>  	pci_disable_device(dev);
+>   fail_free:
+> -	kfree(&ohci->card);
+> +	kfree(ohci);
+>  	pmac_ohci_off(dev);
+>   fail:
+>  	if (err == -ENOMEM)
+> @@ -3310,7 +3310,7 @@ static void pci_remove(struct pci_dev *dev)
+>  	pci_iounmap(dev, ohci->registers);
+>  	pci_release_region(dev, 0);
+>  	pci_disable_device(dev);
+> -	kfree(&ohci->card);
+> +	kfree(ohci);
+>  	pmac_ohci_off(dev);
+>  
+>  	fw_notify("Removed fw-ohci device.\n");
 
-Signed-off-by: Stefan Richter <stefanr@s5r6.in-berlin.de>
----
- drivers/firewire/sbp2.c |   11 +++--------
- 1 file changed, 3 insertions(+), 8 deletions(-)
+This was perhaps just a rudiment from before mainline submission of the
+driver.
 
-Index: b/drivers/firewire/sbp2.c
-===================================================================
---- a/drivers/firewire/sbp2.c
-+++ b/drivers/firewire/sbp2.c
-@@ -472,18 +472,12 @@ static void complete_transaction(struct 
- 	 * So this callback only sets the rcode if it hasn't already
- 	 * been set and only does the cleanup if the transaction
- 	 * failed and we didn't already get a status write.
--	 *
--	 * Here we treat RCODE_CANCELLED like RCODE_COMPLETE because some
--	 * OXUF936QSE firmwares occasionally respond after Split_Timeout and
--	 * complete the ORB just fine.  Note, we also get RCODE_CANCELLED
--	 * from sbp2_cancel_orbs() if fw_cancel_transaction() == 0.
- 	 */
- 	spin_lock_irqsave(&card->lock, flags);
- 
- 	if (orb->rcode == -1)
- 		orb->rcode = rcode;
--
--	if (orb->rcode != RCODE_COMPLETE && orb->rcode != RCODE_CANCELLED) {
-+	if (orb->rcode != RCODE_COMPLETE) {
- 		list_del(&orb->link);
- 		spin_unlock_irqrestore(&card->lock, flags);
- 
-@@ -532,7 +526,8 @@ static int sbp2_cancel_orbs(struct sbp2_
- 
- 	list_for_each_entry_safe(orb, next, &list, link) {
- 		retval = 0;
--		fw_cancel_transaction(device->card, &orb->t);
-+		if (fw_cancel_transaction(device->card, &orb->t) == 0)
-+			continue;
- 
- 		orb->rcode = RCODE_CANCELLED;
- 		orb->callback(orb, NULL);
-
-
+I pushed your patch to linux1394-2.6.git.  Thanks,
 -- 
 Stefan Richter
--=====-==-== --== -====
+-=====-==-== --== -===-
 http://arcgraph.de/sr/
 
 
