@@ -1,63 +1,60 @@
-Date: Mon, 21 Mar 2011 15:34:17 +0100
-From: Stefan Richter <stefanr@s5r6.in-berlin.de>
-Subject: [git pull] FireWire updates post 2.6.38
-Message-ID: <20110321153417.586f5e2a@stein>
-Mime-Version: 1.0
-Content-Type: text/plain; charset=US-ASCII
+Message-ID: <4D8761D1.6010605@ladisch.de>
+Date: Mon, 21 Mar 2011 15:33:53 +0100
+From: Clemens Ladisch <clemens@ladisch.de>
+MIME-Version: 1.0
+Subject: Re: BUG in vb_alloc() (was: [Bug 31572] New: firewire crash at boot)
+References: <bug-31572-4803@https.bugzilla.kernel.org/>	<20110321143203.0fb19bee@stein>
+	<20110321145002.5aa8114d@stein>
+In-Reply-To: <20110321145002.5aa8114d@stein>
+Content-Type: text/plain; charset=us-ascii
 Content-Transfer-Encoding: 7bit
 List-Id: <linux1394-devel.lists.sourceforge.net>
-To: Linus Torvalds <torvalds@linux-foundation.org>, Andrew Morton <akpm@linux-foundation.org>
-Cc: linux1394-devel@lists.sourceforge.net, linux-kernel@vger.kernel.org
+To: Stefan Richter <stefanr@s5r6.in-berlin.de>, Nick Piggin <npiggin@suse.de>
+Cc: linux-mm@kvack.org, linux1394-devel@lists.sourceforge.net, Pavel Kysilka <goldenfish@linuxsoft.cz>
 
-Linus, please pull from the for-linus branch at
+Stefan Richter wrote:
+> > > https://bugzilla.kernel.org/show_bug.cgi?id=31572
+> > > Created an attachment (id=51502)
+> > >  --> (https://bugzilla.kernel.org/attachment.cgi?id=51502)
+> > > photo of oops
+> 
+> EIP is at vm_map_ram+0xff/0x363.
 
-    git://git.kernel.org/pub/scm/linux/kernel/git/ieee1394/linux1394-2.6.git for-linus
+This is in some inlined part of vb_alloc (which means that the FireWire
+code is not directly at fault, it's just the first one that happens to
+use this code).
 
-to receive the following updates for the IEEE 1394 (FireWire) subsystem.
-This series contains various housekeeping bits, a fix for a bug that bites
-with a firewire sound driver which was merged three days ago via ALSA, and
-improved compatibility with some rare quirky devices.
+> Clemens, does the hex dump tell you anything?
 
-Topmost three changes were committed way after you opened the merge
-window, but these contain said quirk handling and I would have sent them
-to you even outside of a merge window.
+Half of it is missing.  (What's going on with that video output?
+This GPU works fine in my machine, with a 64-bit kernel.  (And why
+is an 8 GB machine using a 32-bit kernel?))
 
-Thanks.
+Anyway, the part immediately before the crashing instruction is:
+c109c993:   31 d2                   xor    %edx,%edx
+c109c995:   f7 f1                   div    %ecx
+c109c997:   31 d2                   xor    %edx,%edx
+c109c999:   89 c7                   mov    %eax,%edi
+c109c99b:   8b 45 cc                mov    -0x34(%ebp),%eax
+c109c99e:   f7 f1                   div    %ecx
+c109c9a0:   39 c7                   cmp    %eax,%edi
+c109c9a2:   74 04                   je     0xc109c9a8
+c109c9a4:   ??...                   ???                   <-- crash here
 
-Clemens Ladisch (9):
-      firewire: ohci: log dead DMA contexts
-      firewire: cdev: remove unneeded idr_find() from complete_transaction()
-      firewire: cdev: always wait for outbound transactions to complete
-      firewire: cdev: remove unneeded reference
-      firewire: core: fix card->reset_jiffies overflow
-      firewire: core: rename some variables
-      firewire: ohci: prevent iso completion callbacks after context stop
-      firewire: ohci: prevent starting of iso contexts with empty queue
-      firewire: core: increase default SPLIT_TIMEOUT value
+This looks as if this check in vb_alloc triggered:
 
-Oleg Drokin (1):
-      firewire: ohci: Misleading kfree in ohci.c::pci_probe/remove
+                BUG_ON(addr_to_vb_idx(addr) !=
+                                addr_to_vb_idx(vb->va->va_start));
 
-Stefan Richter (4):
-      firewire: nosy: should work on Power Mac G4 PCI too
-      firewire: ohci: omit IntEvent.busReset check rom AT queueing
-      firewire: sbp2: revert obsolete 'fix stall with "Unsolicited response"'
-      firewire: core: ignore link-active bit of new nodes, fix device recognition
+On x86, we call vm_map_ram() with 8+2 pages, so the parameters here
+are vb_alloc(40960, GFP_KERNEL).
 
- drivers/firewire/Kconfig         |    3 +-
- drivers/firewire/core-card.c     |   21 +++++++---
- drivers/firewire/core-cdev.c     |   54 +++++++++++++-----------
- drivers/firewire/core-device.c   |   22 ++++++----
- drivers/firewire/core-iso.c      |   22 +++++-----
- drivers/firewire/core-topology.c |    2 +-
- drivers/firewire/ohci.c          |   85 ++++++++++++++++++++++++++++---------
- drivers/firewire/sbp2.c          |   11 +----
- include/linux/firewire.h         |    2 +-
- 9 files changed, 140 insertions(+), 82 deletions(-)
--- 
-Stefan Richter
--=====-==-== --== =-=-=
-http://arcgraph.de/sr/
+I've never tested this code during bootup; I always loaded firewire-ohci
+later.
+
+
+Regards,
+Clemens
 
 
 
