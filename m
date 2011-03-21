@@ -1,40 +1,27 @@
-From: "B.J. Buchalter" <bj@mhlabs.com>
-Subject: libraw1394 2.0.7 and FW_CDEV_IOC_ADD_DESCRIPTOR 
-Date: Mon, 21 Mar 2011 19:17:45 -0400
-Message-Id: <A1C83000-AF26-4AF1-9092-4652C18B8FCE@mhlabs.com>
-Mime-Version: 1.0 (Apple Message framework v1082)
-Content-Type: text/plain; charset="us-ascii"
-Content-Transfer-Encoding: quoted-printable
+MIME-Version: 1.0
+In-Reply-To: <201103210659.p2L6xXQi019212@demeter2.kernel.org>
+References: <bug-31432-35532@https.bugzilla.kernel.org/>
+	<201103210659.p2L6xXQi019212@demeter2.kernel.org>
+From: =?UTF-8?Q?Ja=C5=A1a_Bartelj?= <jasa.bartelj@gmail.com>
+Date: Mon, 21 Mar 2011 20:02:28 +0100
+Message-ID: <AANLkTimvEUdz+nTY80dTCSEPv5vGYiPKcGoxxkrm0OS9@mail.gmail.com>
+Subject: Re: [Bug 31432] Resume from suspend fails on new FireWire stack
+	(TSB43AB22/A IEEE-1394a-2000 Controller)
+Content-Type: text/plain; charset=UTF-8
+Content-Transfer-Encoding: 8bit
 List-Id: <linux1394-devel.lists.sourceforge.net>
-To: linux1394-devel@lists.sourceforge.net
+To: bugzilla-daemon@bugzilla.kernel.org
+Cc: linux-pm@lists.linux-foundation.org, linux1394-devel@lists.sourceforge.net
 
-Hi Folks,
+> Is the failure in resume from suspend(-to-RAM), or in restore from
+> hibernate (alias resume from suspend-to-disk), or both?
 
-It appears that libraw1394 does not support modifying the local config rom =
-when running on top of the JuJu stack via the FW_CDEV_IOC_ADD_DESCRIPTOR  i=
-octl.
+The described failure is from suspend-to-RAM.
 
-Is this correct, or am I missing something.
+I have just tried hibernation with firewire modules loaded and the
+kernel does not complete it. It hangs at a VT with only a blinking
+cursor on the top left. A hard reset is required to regain control!
+Here's what I see in the messages log: http://pastebin.com/rz0c8hKM
 
-I need this functionality for the project that I am working on; assuming I =
-correct, I will add it to libraw1394.=20
-
-It seems like the approach supported for JuJu is very different than the ol=
-d stack; I suspect that is why it has not been implemented yet.=20
-
-The old stack allowed a client to grab the local config rom, update it, and=
- then push the update down to the kernel.=20
-
-The new stack provides a different model; clients register config rom unit =
-directories via the FW_CDEV_IOC_ADD_DESCRIPTOR. Given that the new ABI does=
- not support the old approach at all, would it be reasonable to simply add =
-new API to libraw to support the new approach in the JuJu ABI?
-
-Since I would submit patches for libraw for this, I want to take an approac=
-h that is likely to be accepted.
-
-Thanks!
-
-B.J.
 
 
