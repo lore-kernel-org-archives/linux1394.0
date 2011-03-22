@@ -1,62 +1,47 @@
-Message-ID: <4D884EBC.1040307@ladisch.de>
-Date: Tue, 22 Mar 2011 08:24:44 +0100
-From: Clemens Ladisch <clemens@ladisch.de>
-MIME-Version: 1.0
-Subject: Re: BUG in vb_alloc() (was: [Bug 31572] New: firewire crash at boot)
-References: <bug-31572-4803@https.bugzilla.kernel.org/>	<20110321143203.0fb19bee@stein>	<20110321145002.5aa8114d@stein>
-	<4D8761D1.6010605@ladisch.de>
-In-Reply-To: <4D8761D1.6010605@ladisch.de>
-Content-Type: text/plain; charset=us-ascii
+Date: Tue, 22 Mar 2011 02:00:21 +0100
+From: Stefan Richter <stefanr@s5r6.in-berlin.de>
+Subject: Re: libraw1394 2.0.7 and FW_CDEV_IOC_ADD_DESCRIPTOR
+Message-ID: <20110322020021.5de2da96@stein>
+In-Reply-To: <A1C83000-AF26-4AF1-9092-4652C18B8FCE@mhlabs.com>
+References: <A1C83000-AF26-4AF1-9092-4652C18B8FCE@mhlabs.com>
+Mime-Version: 1.0
+Content-Type: text/plain; charset=US-ASCII
 Content-Transfer-Encoding: 7bit
 List-Id: <linux1394-devel.lists.sourceforge.net>
-To: Stefan Richter <stefanr@s5r6.in-berlin.de>, Nick Piggin <npiggin@kernel.dk>
-Cc: linux-mm@kvack.org, linux1394-devel@lists.sourceforge.net, Pavel Kysilka <goldenfish@linuxsoft.cz>
+To: "B.J. Buchalter" <bj@mhlabs.com>
+Cc: linux1394-devel@lists.sourceforge.net
 
-(now with Nick's correct address)
+On Mar 21 B.J. Buchalter wrote:
+> The new stack provides a different model; clients register config rom unit directories
+> via the FW_CDEV_IOC_ADD_DESCRIPTOR. Given that the new ABI does not support the old
+> approach at all, would it be reasonable to simply add new API to libraw to support the
+> new approach in the JuJu ABI?
 
-Stefan Richter wrote:
-> > > https://bugzilla.kernel.org/show_bug.cgi?id=31572
-> > > Created an attachment (id=51502)
-> > >  --> (https://bugzilla.kernel.org/attachment.cgi?id=51502)
-> > > photo of oops
-> 
-> EIP is at vm_map_ram+0xff/0x363.
+There is actually a raw1394 request, RAW1394_REQ_MODIFY_ROM, which works
+very similarly to this fw-cdev ioctl.  Well, more precisely:  Supposedly
+works very similarly to it.  Here is its kernel-side implementation:
+http://lxr.linux.no/#linux+v2.6.36/drivers/ieee1394/raw1394.c#L2032
 
-This is in some inlined part of vb_alloc (which means that the FireWire
-code is not directly at fault, it's just the first one that happens to
-use this code).
+Since nobody ever bothered to implement the libraw1394 half of the story,
+we don't actually know whether it works.  We don't even have an ABI
+specification, just the implementation.  We do know that the underlying
+ieee1394 core functionality works though --- eth1394 uses it.
 
-> Clemens, does the hex dump tell you anything?
+If you wanted, you could try to implement the add-descriptor API for
+both firewire-cdev and raw1394.  However, since more and more kernel
+releases come out that don't have raw1394 and friends anymore, it may not
+be worth the effort of reverse-engineering the ABI from the
+convoluted kernel implementation.
 
-Half of it is missing.  (What's going on with that video output?
-This GPU works fine in my machine, with a 64-bit kernel.  (And why
-is an 8 GB machine using a 32-bit kernel?))
-
-Anyway, the part immediately before the crashing instruction is:
-c109c993:   31 d2                   xor    %edx,%edx
-c109c995:   f7 f1                   div    %ecx
-c109c997:   31 d2                   xor    %edx,%edx
-c109c999:   89 c7                   mov    %eax,%edi
-c109c99b:   8b 45 cc                mov    -0x34(%ebp),%eax
-c109c99e:   f7 f1                   div    %ecx
-c109c9a0:   39 c7                   cmp    %eax,%edi
-c109c9a2:   74 04                   je     0xc109c9a8
-c109c9a4:   ??...                   ???                   <-- crash here
-
-This looks as if this check in vb_alloc triggered:
-
-                BUG_ON(addr_to_vb_idx(addr) !=
-                                addr_to_vb_idx(vb->va->va_start));
-
-On x86, we call vm_map_ram() with 8+2 pages, so the parameters here
-are vb_alloc(40960, GFP_KERNEL).
-
-I've never tested this code during bootup; I always loaded firewire-ohci
-later.
-
-
-Regards,
-Clemens
+For the use case of carrying over a libraw1394 using code base that needs
+config ROM manipulation but would be too costly to be rewritten against
+<linux/firewire-cdev.h>, a bolted on libraw1394 call that happens to work
+only on juju seems acceptable to me.  Not nice, but I don't think
+niceness is among the goals of libraw1394, or ever was...
+-- 
+Stefan Richter
+-=====-==-== --== =-==-
+http://arcgraph.de/sr/
 
 
 
