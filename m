@@ -1,92 +1,62 @@
-From: "B.J. Buchalter" <bj@mhlabs.com>
-Subject: [PATCH 2/2] libraw1394: Removed commented cruft
-Date: Thu, 24 Mar 2011 03:14:30 -0400
-Message-Id: <A7A53A3B-DEEE-4E3C-A445-948FB4817BD9@mhlabs.com>
-Mime-Version: 1.0 (Apple Message framework v1082)
-Content-Type: text/plain; charset="us-ascii"
-Content-Transfer-Encoding: quoted-printable
+Message-ID: <4D884EBC.1040307@ladisch.de>
+Date: Tue, 22 Mar 2011 08:24:44 +0100
+From: Clemens Ladisch <clemens@ladisch.de>
+MIME-Version: 1.0
+Subject: Re: BUG in vb_alloc() (was: [Bug 31572] New: firewire crash at boot)
+References: <bug-31572-4803@https.bugzilla.kernel.org/>	<20110321143203.0fb19bee@stein>	<20110321145002.5aa8114d@stein>
+	<4D8761D1.6010605@ladisch.de>
+In-Reply-To: <4D8761D1.6010605@ladisch.de>
+Content-Type: text/plain; charset=us-ascii
+Content-Transfer-Encoding: 7bit
 List-Id: <linux1394-devel.lists.sourceforge.net>
-To: linux1394-devel@lists.sourceforge.net
+To: Stefan Richter <stefanr@s5r6.in-berlin.de>, Nick Piggin <npiggin@kernel.dk>
+Cc: linux-mm@kvack.org, linux1394-devel@lists.sourceforge.net, Pavel Kysilka <goldenfish@linuxsoft.cz>
 
-Removed commented cruft=20
-Changed ioctls to use local node device file as the config rom ioctls only =
-work on local node device file.
+(now with Nick's correct address)
 
-Signed-off-by: Benjamin Buchalter <bj@mhlabs.com>
----
- src/fw.c |   33 ++++-----------------------------
- 1 files changed, 4 insertions(+), 29 deletions(-)
+Stefan Richter wrote:
+> > > https://bugzilla.kernel.org/show_bug.cgi?id=31572
+> > > Created an attachment (id=51502)
+> > >  --> (https://bugzilla.kernel.org/attachment.cgi?id=51502)
+> > > photo of oops
+> 
+> EIP is at vm_map_ram+0xff/0x363.
 
-diff --git a/src/fw.c b/src/fw.c
-index 18aa386..4c59157 100644
---- a/src/fw.c
-+++ b/src/fw.c
-@@ -1482,45 +1482,19 @@ fw_add_config_rom_descriptor(
- {
- 	struct fw_cdev_add_descriptor request;
- 	int retval;
--	/*
--		struct allocation *allocation;
--=09=09
--		allocation =3D malloc(sizeof *allocation + length);
--		if (allocation =3D=3D NULL) {
--			errno =3D ENOMEM;
--			return -1;
--		}
--=09=09
--		allocation->closure.callback =3D handle_arm_request;
--		allocation->buffer =3D initial_value;
--		allocation->tag =3D arm_tag;
--		allocation->access_rights =3D access_rights;
--		allocation->notification_options =3D notification_options;
--		allocation->client_transactions =3D client_transactions;
--		allocation->offset =3D start;
--		allocation->length =3D length;
--		if (initial_value !=3D NULL)
--			memcpy(allocation->data, initial_value, length);
--	*/
-=20=09
- 	request.immediate 	=3D immediate_key;
- 	request.key 		=3D key;
- 	request.data 		=3D ptr_to_u64(new_rom_directory);
- 	request.length 		=3D size;
- 	request.handle 		=3D 0;
--=09
--	retval =3D ioctl(handle->ioctl_fd, FW_CDEV_IOC_ADD_DESCRIPTOR, &request);
-+	/* FW_CDEV_IOC_ADD_DESCRIPTOR must operate on the local node, so use hand=
-le->local_device->fd */
-+	retval =3D ioctl(handle->local_device->fd, FW_CDEV_IOC_ADD_DESCRIPTOR, &r=
-equest);
- 	if (retval < 0) {
--		// free(allocation);
- 		return -1;
- 	}
-=20
- 	*out_token =3D request.handle;
--	/*
--	allocation->handle =3D request.handle;
--	allocation->next =3D handle->allocations;
--	handle->allocations =3D allocation;
--	*/
- 	return 0;
- }
-=20
-@@ -1529,7 +1503,8 @@ fw_remove_config_rom_descriptor(fw_handle_t handle, _=
-_u32 token)
- {
- 	struct fw_cdev_remove_descriptor request =3D {token};
-=20
--	return ioctl(handle->ioctl_fd, FW_CDEV_IOC_REMOVE_DESCRIPTOR, &request);
-+	/* FW_CDEV_IOC_REMOVE_DESCRIPTOR must operate on the local node, so use h=
-andle->local_device->fd */
-+	return ioctl(handle->local_device->fd, FW_CDEV_IOC_REMOVE_DESCRIPTOR, &re=
-quest);
- }
-=20
-=20
---=20
-1.7.2.1
+This is in some inlined part of vb_alloc (which means that the FireWire
+code is not directly at fault, it's just the first one that happens to
+use this code).
 
+> Clemens, does the hex dump tell you anything?
+
+Half of it is missing.  (What's going on with that video output?
+This GPU works fine in my machine, with a 64-bit kernel.  (And why
+is an 8 GB machine using a 32-bit kernel?))
+
+Anyway, the part immediately before the crashing instruction is:
+c109c993:   31 d2                   xor    %edx,%edx
+c109c995:   f7 f1                   div    %ecx
+c109c997:   31 d2                   xor    %edx,%edx
+c109c999:   89 c7                   mov    %eax,%edi
+c109c99b:   8b 45 cc                mov    -0x34(%ebp),%eax
+c109c99e:   f7 f1                   div    %ecx
+c109c9a0:   39 c7                   cmp    %eax,%edi
+c109c9a2:   74 04                   je     0xc109c9a8
+c109c9a4:   ??...                   ???                   <-- crash here
+
+This looks as if this check in vb_alloc triggered:
+
+                BUG_ON(addr_to_vb_idx(addr) !=
+                                addr_to_vb_idx(vb->va->va_start));
+
+On x86, we call vm_map_ram() with 8+2 pages, so the parameters here
+are vb_alloc(40960, GFP_KERNEL).
+
+I've never tested this code during bootup; I always loaded firewire-ohci
+later.
+
+
+Regards,
+Clemens
 
 
 
