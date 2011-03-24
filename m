@@ -1,32 +1,27 @@
-Date: Fri, 25 Mar 2011 00:34:12 +0100
+Date: Thu, 24 Mar 2011 21:42:37 +0100
 From: Stefan Richter <stefanr@s5r6.in-berlin.de>
 Subject: Re: [Bug 31432] Resume from suspend fails on new FireWire stack
 	(TSB43AB22/A IEEE-1394a-2000 Controller)
-Message-ID: <20110325003412.209963aa@stein>
-In-Reply-To: <20110324214237.7cd4a0cf@stein>
+Message-ID: <20110324214237.7cd4a0cf@stein>
+In-Reply-To: <AANLkTimvEUdz+nTY80dTCSEPv5vGYiPKcGoxxkrm0OS9@mail.gmail.com>
 References: <bug-31432-35532@https.bugzilla.kernel.org/>
 	<201103210659.p2L6xXQi019212@demeter2.kernel.org>
 	<AANLkTimvEUdz+nTY80dTCSEPv5vGYiPKcGoxxkrm0OS9@mail.gmail.com>
-	<20110324214237.7cd4a0cf@stein>
 Mime-Version: 1.0
-Content-Type: text/plain; charset="UTF-8"
-Content-Transfer-Encoding: quoted-printable
+Content-Type: text/plain; charset=US-ASCII
+Content-Transfer-Encoding: 7bit
 List-Id: <linux1394-devel.lists.sourceforge.net>
-To: =?UTF-8?B?SmHFoWE=?= Bartelj <jasa.bartelj@gmail.com>
-Cc: linux1394-devel@lists.sourceforge.net, bugzilla-daemon@bugzilla.kernel.org
+To: linux1394-devel@lists.sourceforge.net
+Cc: linux-pm@lists.linux-foundation.org, bugzilla-daemon@bugzilla.kernel.org, =?UTF-8?B?SmHFoWE=?= Bartelj <jasa.bartelj@gmail.com>
 
-Ja=C5=A1a,
-one question for posterity:  Do you have a chance to open the case and
-have a look what is stamped on the chip?  I wonder whether this is a
-TSB43AB22 or TSB43AB22A.
+To keep the mailinglists in the loop:
 
-(So far there aren't any differences between these versions
-known, at least not to me, nor how common or uncommon each of the two
-versions is.  I have a TSB43AB22/A myself but can't check which one
-because it is hidden in the metal case of a CardBus card.)
---=20
+This appears to be a hardware defect.  IRQ event logging switched on before
+suspend reveals an endless storm of bus reset events which hints to a
+damaged PHY.  https://bugzilla.kernel.org/show_bug.cgi?id=31432#c5
+-- 
 Stefan Richter
--=3D=3D=3D=3D=3D-=3D=3D-=3D=3D --=3D=3D =3D=3D--=3D
+-=====-==-== --== ==---
 http://arcgraph.de/sr/
 
 
