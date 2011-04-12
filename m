@@ -1,44 +1,34 @@
-Message-ID: <4DA3E933.4080502@ladisch.de>
-Date: Tue, 12 Apr 2011 07:54:59 +0200
+Message-ID: <4DA3E931.8000405@ladisch.de>
+Date: Tue, 12 Apr 2011 07:54:57 +0200
 From: Clemens Ladisch <clemens@ladisch.de>
 MIME-Version: 1.0
-Subject: [PATCH] firewire: ohci: optimize find_branch_descriptor()
+Subject: Re: [PATCH 1/3] firewire: sbp2: use target-specific CDB size
+References: <4DA2B3DC.7010104@ladisch.de>	<4DA2B406.4080305@ladisch.de>	<20110411152335.54a76e52@stein>	<4DA3215A.6040101@ladisch.de>
+	<20110411220237.44d0b0a2@stein>
+In-Reply-To: <20110411220237.44d0b0a2@stein>
 Content-Type: text/plain; charset=us-ascii
 Content-Transfer-Encoding: 7bit
 List-Id: <linux1394-devel.lists.sourceforge.net>
 To: Stefan Richter <stefanr@s5r6.in-berlin.de>
 Cc: linux1394-devel@lists.sourceforge.net
 
-When z==2, the condition "key == 2" is superfluous because it cannot
-occur without "b == 3", as a descriptor with b!=3 and key==2 would be
-an OUTPUT_MORE_IMMEDIATE descriptor which cannot be used alone.
+Stefan Richter wrote:
+> [...]
+> Anyhow.  Even if your understanding of the spec is what the spec writers
+> really meant,
+>   1. it does not guarantee that we will get sufficiently large ORB_size
+>      values in real-world Configuration ROMs (instead, the sensible
+>      assumption is that devices with garbage in the ROM exist),
+>   2. shost->max_cmd_len is just an initiator port limit.  Command set
+>      specific target port/ LU limits are dealt with at higher levels,
+>      i.e. by SCSI core and SCSI command set drivers, starting with
+>      evaluation of the INQUIRY response.
 
-Also remove magic numbers and needless computations on the b field.
+Okay then.
 
-Signed-off-by: Clemens Ladisch <clemens@ladisch.de>
----
- drivers/firewire/ohci.c |    7 +++----
- 1 file changed, 3 insertions(+), 4 deletions(-)
 
---- a/drivers/firewire/ohci.c
-+++ b/drivers/firewire/ohci.c
-@@ -1006,13 +1006,12 @@ static void ar_context_run(struct ar_con
- 
- static struct descriptor *find_branch_descriptor(struct descriptor *d, int z)
- {
--	int b, key;
-+	__le16 branch;
- 
--	b   = (le16_to_cpu(d->control) & DESCRIPTOR_BRANCH_ALWAYS) >> 2;
--	key = (le16_to_cpu(d->control) & DESCRIPTOR_KEY_IMMEDIATE) >> 8;
-+	branch = d->control & cpu_to_le16(DESCRIPTOR_BRANCH_ALWAYS);
- 
- 	/* figure out which descriptor the branch address goes in */
--	if (z == 2 && (b == 3 || key == 2))
-+	if (z == 2 && branch == cpu_to_le16(DESCRIPTOR_BRANCH_ALWAYS))
- 		return d;
- 	else
- 		return d + z - 1;
+Regards,
+Clemens
 
 
 
