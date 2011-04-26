@@ -1,34 +1,46 @@
-Date: Tue, 26 Apr 2011 16:04:37 +0200
-From: Stefan Richter <stefanr@s5r6.in-berlin.de>
+Message-ID: <4DB6A6F0.3080604@ladisch.de>
+Date: Tue, 26 Apr 2011 13:05:20 +0200
+From: Clemens Ladisch <clemens@ladisch.de>
+MIME-Version: 1.0
 Subject: Re: [PATCH] firewire: octlet AT payloads can be stack-allocated
-Message-ID: <20110426160437.30e4ab62@stein>
+References: <4DA2B3DC.7010104@ladisch.de>	<4DA2B482.4060701@ladisch.de>	<20110411142651.638311e0@stein>
+	<20110422151354.59c7ca77@stein>
 In-Reply-To: <20110422151354.59c7ca77@stein>
-References: <4DA2B3DC.7010104@ladisch.de> <4DA2B482.4060701@ladisch.de>
-	<20110411142651.638311e0@stein> <20110422151354.59c7ca77@stein>
-Mime-Version: 1.0
-Content-Type: text/plain; charset=US-ASCII
+Content-Type: text/plain; charset=us-ascii
 Content-Transfer-Encoding: 7bit
 List-Id: <linux1394-devel.lists.sourceforge.net>
 To: Stefan Richter <stefanr@s5r6.in-berlin.de>
-Cc: linux1394-devel@lists.sourceforge.net
+Cc: alsa-devel@alsa-project.org, linux1394-devel@lists.sourceforge.net, linux-media@vger.kernel.org
 
-On Apr 22 Stefan Richter wrote:
+Stefan Richter wrote:
 > ...provided that the allocation persists until the packet was sent out
-> to the bus.
-[...]
+> to the bus.  But we do not need slab allocations anymore in order to
+> satisfy streaming DMA mapping constraints, thanks to commit da28947e7e36
+> "firewire: ohci: avoid separate DMA mapping for small AT payloads".
+> 
+> (Besides, the slab-allocated buffers that firewire-core, firewire-sbp2,
+> and firedtv used to provide for 8-byte write and lock requests were
+> still not fully portable since they crossed cacheline boundaries or
+> shared a cacheline with unrelated CPU-accessed data.  snd-firewire-lib
+> got this aspect right by using an extra kmalloc/ kfree just for the
+> 8-byte transaction buffer.)
+> 
+> This change replaces kmalloc'ed lock transaction scratch buffers in
+> firewire-core, firedtv, and snd-firewire-lib by local stack allocations.
+> The lifetime requirement of these allocations is fulfilled because the
+> call sites use the blocking fw_run_transaction API.
+> 
+> Perhaps the most notable result of the change is simpler locking because
+> there is no need to serialize usages of preallocated per-device buffers
+> anymore.  Also, allocations and deallocations are simpler.
+> 
 > firewire-sbp2's struct sbp2_orb.pointer buffer for 8-byte block write
 > requests on the other hand needs to remain slab-allocated in order to
 > keep the allocation around until end of AT DMA.
+> 
+> Signed-off-by: Stefan Richter <stefanr@s5r6.in-berlin.de>
 
-Wrong. #-|  ohci_send_request copies the data, and then the original
-can go away immediately.
-
-I'll remove these sentences from the changelog and look into
-simplifications for firewire-sbp2 (in a separate patch).
--- 
-Stefan Richter
--=====-==-== -=-- ==-=-
-http://arcgraph.de/sr/
+Acked-by: Clemens Ladisch <clemens@ladisch.de>
 
 
 
