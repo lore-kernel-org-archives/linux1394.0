@@ -1,81 +1,98 @@
-Message-ID: <4DBA61E6.6030206@ladisch.de>
-Date: Fri, 29 Apr 2011 08:59:50 +0200
-From: Clemens Ladisch <clemens@ladisch.de>
-MIME-Version: 1.0
-Subject: Re: firewire question, kernel-2.6.38.4
-References: <201104281025.37767.gene.heskett@gmail.com>
-In-Reply-To: <201104281025.37767.gene.heskett@gmail.com>
-Content-Type: text/plain; charset=us-ascii
-Content-Transfer-Encoding: 7bit
+From: "B.J. Buchalter" <bj@mhlabs.com>
+Subject: Looping Isoch Programs?
+Date: Thu, 28 Apr 2011 15:09:50 -0400
+Message-Id: <F5C695A2-9A8C-4EDD-AEEA-1AE06857C232@mhlabs.com>
+Mime-Version: 1.0 (Apple Message framework v1084)
+Content-Type: text/plain; charset="us-ascii"
+Content-Transfer-Encoding: quoted-printable
 List-Id: <linux1394-devel.lists.sourceforge.net>
-To: Gene Heskett <gene.heskett@gmail.com>
-Cc: linux1394-devel@lists.sourceforge.net
+To: linux1394-devel@lists.sourceforge.net
 
-(redirected from lkml to linux1394-devel)
+Hi Folks,
 
-Gene Heskett wrote:
-> Greetings all;
-> 
-> Does kernel-2.6.38.4 have a firewire problem?
+So, I have been doing a little profiling on a test program that does Isoch =
+transmission and reception.=20
 
-Does this question imply that some earlier kernel works for you?
+My test program does not yet actually process the packet payloads.=20
 
-> I get, when I plug the cable in and turn on my movie camera, this in the 
-> messages log:
-> 
-> Apr 27 23:20:21 coyote klogd: firewire_core: skipped bus generations, destroying all nodes
+I am finding that the overhead of adding packets to the running DMA program=
+ is non-trivial.=20
 
-The "skipped bus generations" happens when there are multiple bus resets
-in succession.  In theory, the devices are supposed to have a debouncing
-circuit to avoid this, but in practice, old ones don't have one, or your
-cable's connector may be flaky.
+Here is an oprofile run (note that this is with an interrupt per packet):
 
-Bus resets happen when devices are being (un)plugged or when some
-configuration settings change; they are not really a problem if the bus
-eventually settles down.
+samples  %        image name               app name                 symbol =
+name
+69361    69.1991  vmlinux                  vmlinux                  default=
+_idle
+2626      2.6199  vmlinux                  vmlinux                  irq_han=
+dler
+2359      2.3535  vmlinux                  test_mh                  ohci_qu=
+eue_iso
+2064      2.0592  vmlinux                  test_mh                  schedule
+847       0.8450  vmlinux                  vmlinux                  schedule
+721       0.7193  vmlinux                  vmlinux                  __wake_=
+up
+551       0.5497  vmlinux                  vmlinux                  handle_=
+IRQ_event
+541       0.5397  vmlinux                  vmlinux                  context=
+_tasklet
+531       0.5298  vmlinux                  test_mh                  vector_=
+swi
+528       0.5268  busybox                  busybox                  /bin/bu=
+sybox
+392       0.3911  vmlinux                  vmlinux                  handle_=
+ir_packet_per_buffer
+...
 
-> Apr 27 23:20:22 coyote klogd: firewire_core: rediscovered device fw0
+Note that "ohci_queue_iso" (which, in this case is being used to queue pack=
+ets for one isoch reception context) is using 2.35% of the machine (a singl=
+e processor, 1 GHz ARM 7 part in this case).
 
-/dev/fw0 is the FireWire controller itself.
+2359      2.3535  vmlinux                  test_mh                  ohci_qu=
+eue_iso
 
-> Apr 27 23:20:22 coyote klogd: firewire_core: phy config: card 0, new root=ffc1, gap_count=5
-> Apr 27 23:20:22 coyote klogd: firewire_core: skipped bus generations, destroying all nodes
-> Apr 27 23:20:22 coyote klogd: firewire_core: rediscovered device fw0
+For my actual functioning application, I would expect to have at least 2 of=
+ these going on, and perhaps more, which would equate to > 5% of the machin=
+e just being used to update the DMA programs.
 
-More bus resets.
+On other platforms, we have used a looping DMA program, so that once the DM=
+A has been set up, we no longer need to queue packets at all; we just set u=
+p a suitably sized ring, and the DMA program executes until it is turned of=
+f.=20
 
-> Apr 27 23:20:22 coyote klogd: firewire_core: created device fw1: GUID 08004601044684e4, S100
+I am writing to ask about the possibility of adding such a feature to the f=
+irewire stack on linux.=20
 
-This is your camera (080046 = Sony).
+It seems like the cleanest way to add such a thing would be to add another =
+ioctl to tell the isoch context to loop from the end to the beginning. I su=
+ppose there could be a way to use one of the topmost bits of the "payload l=
+ength" field of the control field of fw_cdev_iso_packet to set a jump or lo=
+op flag (AFAIK, the maximum isoch payload is much smaller that 65535 bytes,=
+ so there should be one or two bits available that could be used for that).=
+=20
 
-This message implies that the PC was able to read at least some of the
-device's registers, ...
+>From my examination of the kernel code, ohci currently maintains a ring buf=
+fer of descriptors, with an active and a free area, and the code actively r=
+etires descriptors. In order to support looping, the descriptor would have =
+to be reset and not retired. I need to read through that code a couple of m=
+ore times, because it is not 100% clear to me yet exactly what it is doing.
 
-> Apr 27 23:20:25 coyote klogd: firewire_core: giving up on config rom for node id ffc0
+Off the top of my head, it looks like a workable approach might be to add a=
+ flag to "struct context" to indicate that the DMA is intended to loop, and=
+ then to adjust the behavior of the context_tasklet and handle_it_packet an=
+d handle_ir_packet_per_buffer to not retire packets, but rather reset the t=
+ransfer_status so of he descriptor so that it can be reused.
 
-... but not all of them.
+Before I start working on this in earnest, I am wondering
 
-Please enable some debugging by executing
-  echo 3 > /sys/module/firewire_ohci/parameters/debug
-and try plugging it in again; this will result in many more messages.
+1) Does anyone else see the value in this?
+2) If I do the work, is it something that would be considered for inclusion?
+3) Any suggestions as to how to best approach implementing this?
 
-> Repeat, occasionally fw1 is used, for every time I plug the cable in.
+Best regards,
 
-"is used" means "works"?
+B.J.
 
-> Nothing is logged when the cable is unplugged.
-> 
-> Also I see in the docs that raw1394 has been removed, so how are we to 
-> access our movie cameras now?
-
-Applications are supposed to use libraw1394, and that one has support
-for the new stack.
-
-> Thanks for any hints.
-
-
-Regards,
-Clemens
 
 
 
