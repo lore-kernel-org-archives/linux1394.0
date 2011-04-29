@@ -1,135 +1,133 @@
-Subject: Re: Looping Isoch Programs?
-Mime-Version: 1.0 (Apple Message framework v1084)
-From: "B.J. Buchalter" <bj@mhlabs.com>
-In-Reply-To: <4DBA6B9F.4090807@ladisch.de>
-Date: Fri, 29 Apr 2011 17:38:54 -0400
-Message-Id: <F8F1027F-7057-41EE-B4CB-74E4E72CC9F5@mhlabs.com>
-References: <F5C695A2-9A8C-4EDD-AEEA-1AE06857C232@mhlabs.com>
-	<4DBA6B9F.4090807@ladisch.de>
-Content-Type: text/plain; charset="us-ascii"
-Content-Transfer-Encoding: quoted-printable
+Date: Fri, 29 Apr 2011 20:18:52 +0200
+From: Stefan Richter <stefanr@s5r6.in-berlin.de>
+Subject: Re: firewire question, kernel-2.6.38.4
+Message-ID: <20110429201852.66ffa555@stein>
+In-Reply-To: <4DBAB03C.5050002@ladisch.de>
+References: <201104281025.37767.gene.heskett@gmail.com>
+	<4DBA61E6.6030206@ladisch.de>
+	<201104290718.44117.gene.heskett@gmail.com>
+	<4DBAB03C.5050002@ladisch.de>
+Mime-Version: 1.0
+Content-Type: text/plain; charset=US-ASCII
+Content-Transfer-Encoding: 7bit
 List-Id: <linux1394-devel.lists.sourceforge.net>
 To: Clemens Ladisch <clemens@ladisch.de>
-Cc: linux1394-devel@lists.sourceforge.net
+Cc: Gene Heskett <gene.heskett@gmail.com>, linux1394-devel@lists.sourceforge.net
 
-Hi Clemens,
+On Apr 29 Clemens Ladisch wrote:
+> Gene Heskett wrote:
+> > Apr 29 06:46:45 coyote klogd: firewire_core: skipped bus generations, destroying all nodes
+> > Apr 29 06:46:46 coyote klogd: firewire_core: rediscovered device fw0
+> > Apr 29 06:46:46 coyote klogd: firewire_ohci: AT spd 0 tl 23, ffc1 -> ffc0, ack_pending , QR req, fffff0000400
+> > Apr 29 06:46:46 coyote klogd: firewire_ohci: AR spd 0 tl 23, ffc0 -> ffc1, ack_complete, QR resp = 04048001
+> > (snipped)
+> > Apr 29 06:46:46 coyote klogd: firewire_ohci: AT spd 0 tl 05, ffc1 -> ffc0, ack_pending , QR req, fffff0000450
+> > Apr 29 06:46:46 coyote klogd: firewire_ohci: AR spd 0 tl 05, ffc0 -> ffc1, ack_complete, QR resp = 536f6e79
+> > Apr 29 06:46:46 coyote klogd: firewire_core: created device fw1: GUID 08004601044684e4, S100
+> 
+> Now the configuration ROM has been read, and the device has been
+> initialized correctly and completely.
 
-Thanks for your comments!
+Yep, and the config ROM is entirely valid; annotated listing is included
+below.
 
-On Apr 29, 2011, at 3:41 AM, Clemens Ladisch wrote:
-> B.J. Buchalter wrote:
->> I am finding that the overhead of adding packets to the running DMA
->> program is non-trivial.=20
->>=20
->> Here is an oprofile run (note that this is with an interrupt per
->> packet):
->>=20
->> samples  %        image name               app name                 symb=
-ol name
->> 2626      2.6199  vmlinux                  vmlinux                  irq_=
-handler
->> 2359      2.3535  vmlinux                  test_mh                  ohci=
-_queue_iso
->=20
-> Does this become better if you reduce the interrupt rate from 8 kHz to
-> something more sane?  ;-)
+(Like with many other camcorders, it is a 1394-1995 rather than 1394a-2000
+style Config ROM with "irmc 1, cmc 1, isc 1, bmc 0" flags.  There may be an
+outdated if not buggy IRM implementation in this device.)
 
-Well, the irq_handler load does go down substantially as would be expected,=
- but the=20
-ohci_queue_iso call does not decrease at all. This is not surprising, becau=
-se it=20
-is still processing the same number of packets. And that is the point of my=
- proposal;
-if the DMA program is looping, then there is no need to call ohci_queue_iso=
- at all
-once the DMA program is initially established.
+> > Apr 29 06:46:46 coyote klogd: firewire_ohci: AT spd 0 tl 06, ffc1 -> ffc0, ack_complete, BW req, fffff0000b00 8,0
+> > Apr 29 06:46:46 coyote klogd: firewire_ohci: AR spd 0 tl 06, ffc0 -> ffc1, ack_pending , BW req, fffff0000d00 8,0
+> > Apr 29 06:46:46 coyote klogd: firewire_ohci: AT spd 0 tl 06, ffc1 -> ffc0, ack_complete, W resp
+> 
+> Apparently, many distributions have some udev rule that runs a program
+> that pokes at AV/C devices.
 
-I'm not sure if the overhead is noticeable on a desktop class machine, but =
-it is=20
-definitely non-trivial on an embedded box.
+I think this is a hald helper.
 
-As far as the interrupt rate goes, for my application, I may need to stick =
-with
-an interrupt per packet (for latency minimization). That may mean that I ne=
-ed
-to implement something in the kernel to avoid the overhead of the poll and=
-=20
-notifications. But based upon the measurements, currently the largest overh=
-ead
-is the ohci_queue_iso call.
+> My crystal ball tells me this is a SUBUNIT
+> INFO command with a response of NOT IMPLEMENTED.
+> 
+> Anyway, this doesn't hurt.
 
-> I'm wondering how much processing would be saved; the interrupt handler
-> still needs to reset the completed descriptor, so that's one modified
-> cache line either way.  What we do avoid is the syscall overhead and the
-> need to write (and flush!) the wake bit of the DMA context.
+Let's say it should not hurt. :-)
 
-Yeah -- but that cacheline is touched regardless since the descriptor status
-has to be read. With a looping DMA program, we don't need to write and=20
-flush the wake-bit, except for dealing with an error condition; the DMA=20
-never stops executing.
+> > Apr 29 06:46:48 coyote klogd: firewire_core: giving up on config rom for node id ffc0
+> 
+> Now this is strange: device initialization was completed, the kernel has
+> not actually tried to access the device, but now we are in the init code
+> again, and it thinks it cannot access the device.  Farewell, /dev/fw1,
+> we barely knew you.  :-(
+> 
+> Stefan, I don't quite understand this asynchronous device lifetime stuff,
+> but might it be possible that some work from the previous duplicated or
+> aborted bus reset was still queued, gets executed afterwards (or in
+> parallel?), and fails its read transactions due to a now wrong
+> generation value?
 
-> At the moment, the waking is done once for each packet, even if
-> userspace tries to queue multiple packets at once; I'd estimate that
-> this might be worth optimizing independently.  I'll look into it ...
->=20
->> It seems like the cleanest way to add such a thing would be to add
->> another ioctl to tell the isoch context to loop from the end to the
->> beginning. I suppose there could be a way to use one of the topmost
->> bits of the "payload length" field of the control field of
->> fw_cdev_iso_packet to set a jump or loop flag (AFAIK, the maximum
->> isoch payload is much smaller that 65535 bytes, so there should be one
->> or two bits available that could be used for that).=20
->=20
-> At S3200, the maximum isoch payload is 32768 bytes.
+This should not happen.  But this log message with its timestamp and
+context lets me suspect that we have a bug in this regard.  When the
+workqueue infrastructure was changed, I did review whether core-device.c's
+assumptions would break.  Maybe missed something.  We may have to get back
+to that after Gene's libraw1394 v1 vs. v2 installation problem is sorted
+out.
 
-Ok. I wonder if s3200 will actually ever be implemented on any HW at this
-point. But regardless, if it is spec'ed there is no point in breaking
-the support for it.
+--------
+So, here is the Configuration ROM from 06:46:46:
 
->> Off the top of my head, it looks like a workable approach might be to
->> add a flag to "struct context" to indicate that the DMA is intended to
->> loop,
->=20
-> This mode changes the behaviour of the context quite a lot, so I think
-> it should be a separate context type (like RECEIVE_MULTICHANNEL);
-> FW_ISO_CONTEXT_TRANSMIT/RECEIVE_LOOP or something like that.
+               ROM header and bus information block
+               -----------------------------------------------------------------
+400  04048001  bus_info_length 4, crc_length 4, crc 32769
+404  31333934  bus_name "1394"
+408  e0644000  irmc 1, cmc 1, isc 1, bmc 0, cyc_clk_acc 100, max_rec 4 (32)
+40c  08004601  company_id 080046     | Sony Corporation
+410  044684e4  device_id 01044684e4  | EUI-64 08004601044684e4
 
-Makes sense.
+               root directory
+               -----------------------------------------------------------------
+414  0006e69e  directory_length 6, crc 59038
+418  03080046  vendor: Sony Corporation
+41c  8100000a  --> descriptor leaf at 444
+420  173800ec  model
+424  8100000c  --> descriptor leaf at 454
+428  0c0083c0  node capabilities per IEEE 1394
+42c  d1000001  --> unit directory at 430
 
->> and then to adjust the behavior of the context_tasklet and
->> handle_it_packet and handle_ir_packet_per_buffer to not retire packets,
->> but rather reset the transfer_status so of he descriptor so that it
->> can be reused.
->=20
-> Agreed; possibly with entirely new handle_* functions.
->=20
->> 1) Does anyone else see the value in this?
->=20
-> Yes; having a descriptor loop would be useful for most audio drivers,
-> where the data is in a ring buffer.  (Although this wouldn't work if
-> a playback stream's sample clock is synchronized to something else.)
+               unit directory at 430
+               -----------------------------------------------------------------
+430  0004c8f3  directory_length 4, crc 51443
+434  1200a02d  specifier id: 1394 TA
+438  13010001  version: AV/C
+43c  173800b8  model
+440  8100000b  --> descriptor leaf at 46c
 
-It doesn't work for a scatter-gather program, but that doesn't work for=20
-receive anyway. It definitely works for receive, and it can be made=20
-to work with send if we add support for doing updates to the DMA program
-as written. While it requires a certain approach to managing the DMA=20
-buffer, if one adds support for adjusting the transmit packet sizes of the=
-=20
-DMA program (or including the actual valid data size in the packet),=20
-you can use a looping transmit program as well.=20
+               descriptor leaf at 444
+               -----------------------------------------------------------------
+444  00039e26  leaf_length 3, crc 40486
+448  00000000  textual descriptor
+44c  00000000  minimal ASCII
+450  536f6e79  "Sony"
 
-Ok. I'll think more about a solution for this. I may have some questions
-about how the descriptor code works, as some of it is a bit non-obvious=20
-to me.
+               descriptor leaf at 454
+               -----------------------------------------------------------------
+454  0005d547  leaf_length 5, crc 54599
+458  00000000  textual descriptor
+45c  00000000  minimal ASCII
+460  4443522d  "DCR-"
+464  54525634  "TRV4"
+468  36300000  "60"
 
-Best regards,
-
-B.J. Buchalter
-Metric Halo=20
-http://www.mhlabs.com
-=09
-
-
+               descriptor leaf at 46c
+               -----------------------------------------------------------------
+46c  000563c0  leaf_length 5, crc 25536
+470  00000000  textual descriptor
+474  00000000  minimal ASCII
+478  44562d56  "DV-V"
+47c  43520000  "CR"
+480  00000000  
+-- 
+Stefan Richter
+-=====-==-== -=-- ===-=
+http://arcgraph.de/sr/
 
 
 
