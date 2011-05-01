@@ -1,13 +1,10 @@
-Date: Mon, 2 May 2011 08:58:27 +0200
+Date: Mon, 2 May 2011 01:46:53 +0200
 From: Stefan Richter <stefanr@s5r6.in-berlin.de>
 Subject: Re: Bug in recent ohci_set_config_rom implementations
-Message-ID: <20110502085827.10496976@stein>
-In-Reply-To: <4D4C5F77-AF9B-4C35-B2D4-ADB8BED3502F@mhlabs.com>
+Message-ID: <20110502014653.1a250191@stein>
+In-Reply-To: <20110430151640.6f299d63@stein>
 References: <CD6504A2-9028-40AD-B185-87D1C4974955@mhlabs.com>
-	<20110430132424.02166e71@stein>
-	<33E4FC45-29B2-448D-ACCB-34EA27EDB36E@mhlabs.com>
-	<20110501234328.6699f111@stein>
-	<4D4C5F77-AF9B-4C35-B2D4-ADB8BED3502F@mhlabs.com>
+	<20110430132424.02166e71@stein> <20110430151640.6f299d63@stein>
 Mime-Version: 1.0
 Content-Type: text/plain; charset=US-ASCII
 Content-Transfer-Encoding: 7bit
@@ -15,34 +12,21 @@ List-Id: <linux1394-devel.lists.sourceforge.net>
 To: "B.J. Buchalter" <bj@mhlabs.com>
 Cc: linux1394-devel@lists.sourceforge.net
 
-On May 01 B.J. Buchalter wrote:
-> Do you see anything wrong with my analysis? I don't think there
-> is ever any more inconsistency than the original approach ever had.
+On Apr 30 Stefan Richter wrote:
+>   - That RAM buffer will also be used by the OHCI controller to refresh its
+>     rom[0] and rom[2] cache when a bus reset happens.
+> 
+>   - With OHCI's ConfigROMmapNext shadow register and with the CPU treating
+>     a Config ROM DMA buffer as "write before MMIO write to ConfigROMmap,
+>     but not after", consistency of the the autonomous rom[0...4] region
+>     and the physical DMA backed rom[0...255] region and --- as far as
+>     other 1394 nodes can tell --- immutability of rom[0...255] within a
+>     single bus generation are guaranteed.  In theory.
 
-I am talking about this unlikely but not impossible sequence:
-
-	ohci_set_config_rom()
-	bus reset
-	bus_reset_tasklet()
-	# all fine at this point
-	bus reset
-	ohci_set_config_rom()
-	bus_reset_tasklet()
-	# inconsistency from here on
-
-I think the existing code as well as yours and mine has got this race.
-The description is for OHCI 1.1 chips; OHCI 1.0 chips behave arguably
-better in that sequence.  Plus, the inconsistency on OHCI 1.1 should end
-after a period of about 2 seconds when the next bus reset is goinf to
-happen.
-
-Anyway.  Before we address everything that may theoretically happen (the
-race above; -ENOMEM; special cases for OHCI 1.0...), a minimal patch that
-only removes the -EBUSY condition without bigger reorganization would be
-beneficial for release in 2.6.39 and backmerge to 2.6.38.y...2.6.36.y.
-The rest can be taken on later on top of the minimal change.
-
-Would you resubmit your patch with a changelog and signed off?
+These two mechanisms are new features of OHCI 1.1 by the way.  OHCI 1.0
+does not offer support of atomic Configuration ROM updates; there are
+inevitably races during which remote requesters get to see inconsistent
+Configuration ROM data.
 -- 
 Stefan Richter
 -=====-==-== -=-= ---=-
