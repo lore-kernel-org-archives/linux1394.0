@@ -1,120 +1,56 @@
-From: "B.J. Buchalter" <bj@mhlabs.com>
-Subject: [PATCH] Fix for broken configrom updates in quick succession
-Date: Mon, 2 May 2011 13:33:42 -0400
-Message-Id: <185B5CA1-FFD3-4008-B61D-1EC9C4796C5E@mhlabs.com>
+Subject: Re: Bug in recent ohci_set_config_rom implementations
 Mime-Version: 1.0 (Apple Message framework v1084)
-Content-Type: text/plain; charset="us-ascii"
-Content-Transfer-Encoding: quoted-printable
+From: "B.J. Buchalter" <bj@mhlabs.com>
+In-Reply-To: <20110502085827.10496976@stein>
+Date: Mon, 2 May 2011 13:15:51 -0400
+Message-Id: <C976CA6D-08D2-4177-A098-15EA64E67C78@mhlabs.com>
+References: <CD6504A2-9028-40AD-B185-87D1C4974955@mhlabs.com>
+	<20110430132424.02166e71@stein>
+	<33E4FC45-29B2-448D-ACCB-34EA27EDB36E@mhlabs.com>
+	<20110501234328.6699f111@stein>
+	<4D4C5F77-AF9B-4C35-B2D4-ADB8BED3502F@mhlabs.com>
+	<20110502085827.10496976@stein>
+Content-Type: text/plain; charset=us-ascii
+Content-Transfer-Encoding: 7bit
 List-Id: <linux1394-devel.lists.sourceforge.net>
-To: linux1394-devel@lists.sourceforge.net
+To: Stefan Richter <stefanr@s5r6.in-berlin.de>
+Cc: linux1394-devel@lists.sourceforge.net
 
-Current implementation of ohci_set_config_rom() uses a deferred
-bus reset via fw_schedule_bus_reset(). If clients add multiple
-unit descriptors to the config_rom in quick succession, the
-deferred bus reset may not have fired before succeeding update
-requests have come in. This can lead to an incorrect partial
-update of the config_rom for both addition and removal of
-config_rom descriptors, as the ohci_set_config_rom() routine
-will return -EBUSY if a previous pending update has not been
-completed yet; the requested update just gets dropped on the floor.
 
-This patch recognizes that the "in-flight" update can be modified
-until it has been processed by the bus-reset, and the locking
-in the bus_reset_tasklet ensures that the update is done atomically
-with respect to modifications made by ohci_set_config_rom(). The
--EBUSY error case is simply removed.
+On May 2, 2011, at 2:58 AM, Stefan Richter wrote:
 
-Signed-off-by: Benjamin Buchalter <bj@mhlabs.com>
----
- drivers/firewire/ohci.c |   50 ++++++++++++++++++++++++++++++-------------=
----
- 1 files changed, 32 insertions(+), 18 deletions(-)
+> On May 01 B.J. Buchalter wrote:
+>> Do you see anything wrong with my analysis? I don't think there
+>> is ever any more inconsistency than the original approach ever had.
+> 
+> I am talking about this unlikely but not impossible sequence:
+> 
+> 	ohci_set_config_rom()
+> 	bus reset
+> 	bus_reset_tasklet()
+> 	# all fine at this point
+> 	bus reset
+> 	ohci_set_config_rom()
+> 	bus_reset_tasklet()
+> 	# inconsistency from here on
 
-diff --git a/drivers/firewire/ohci.c b/drivers/firewire/ohci.c
-index e3c8b60..79615a0 100644
---- a/drivers/firewire/ohci.c
-+++ b/drivers/firewire/ohci.c
-@@ -1973,8 +1973,7 @@ static int ohci_set_config_rom(struct fw_card *card,
- {
- 	struct fw_ohci *ohci;
- 	unsigned long flags;
--	int ret =3D -EBUSY;
--	__be32 *next_config_rom;
-+	__be32 *next_config_rom =3D NULL;
- 	dma_addr_t uninitialized_var(next_config_rom_bus);
-=20
- 	ohci =3D fw_ohci(card);
-@@ -2014,22 +2013,40 @@ static int ohci_set_config_rom(struct fw_card *card,
-=20
- 	spin_lock_irqsave(&ohci->lock, flags);
-=20
-+	/* If there is not an already pending config_rom update,=20
-+        * push our new allocation into the ohci->next_config_rom
-+	 * and then mark the local variable as null so that we=20
-+	 * won't deallocate the new buffer.
-+	 *
-+	 * OTOH, if there is a pending config_rom update, just
-+	 * use that buffer with the new config_rom data, and=20
-+	 * let this routine free the unused DMA allocation
-+	 */
-+=09=20
- 	if (ohci->next_config_rom =3D=3D NULL) {
- 		ohci->next_config_rom =3D next_config_rom;
--		ohci->next_config_rom_bus =3D next_config_rom_bus;
--
--		copy_config_rom(ohci->next_config_rom, config_rom, length);
--
--		ohci->next_header =3D config_rom[0];
--		ohci->next_config_rom[0] =3D 0;
--
--		reg_write(ohci, OHCI1394_ConfigROMmap,
--			  ohci->next_config_rom_bus);
--		ret =3D 0;
-+		ohci->next_config_rom_bus =3D next_config_rom_bus;=20
-+		next_config_rom =3D NULL;
- 	}
-+=09
-+	copy_config_rom(ohci->next_config_rom, config_rom, length);
-+
-+	ohci->next_header =3D config_rom[0];
-+	ohci->next_config_rom[0] =3D 0;
-=20
-+	reg_write(ohci, OHCI1394_ConfigROMmap,
-+		  ohci->next_config_rom_bus);
-+=09
- 	spin_unlock_irqrestore(&ohci->lock, flags);
-=20
-+=09=20
-+	/* If we didn't use the DMA allocation, delete it.
-+	 */
-+=09=20
-+	if (next_config_rom !=3D NULL)=20=20
-+		dma_free_coherent(ohci->card.device, CONFIG_ROM_SIZE,
-+				  next_config_rom, next_config_rom_bus);
-+=09
- 	/*
- 	 * Now initiate a bus reset to have the changes take
- 	 * effect. We clean up the old config rom memory and DMA
-@@ -2037,13 +2054,10 @@ static int ohci_set_config_rom(struct fw_card *card,
- 	 * controller could need to access it before the bus reset
- 	 * takes effect.
- 	 */
--	if (ret =3D=3D 0)
--		fw_schedule_bus_reset(&ohci->card, true, true);
--	else
--		dma_free_coherent(ohci->card.device, CONFIG_ROM_SIZE,
--				  next_config_rom, next_config_rom_bus);
-=20
--	return ret;
-+	fw_schedule_bus_reset(&ohci->card, true, true);
-+
-+	return 0;
- }
-=20
- static void ohci_send_request(struct fw_card *card, struct fw_packet *pack=
-et)
---=20
-1.7.0.4
+Ah. I see. In that case, the two header words for the next config rom are 
+inserted by the bus_reset_tasklet(), but the OHCI DMA source still points to 
+the previous DMA buffer. Actually, in that case the DMA is coming from 
+a DMA buffer that has been freed by the bus_reset_tasklet() until the next 
+bus reset happens.
+
+> Would you resubmit your patch with a changelog and signed off?
+
+Of course. I'll send it right out.
+
+Best regards,
+
+B.J. Buchalter
+Metric Halo 
+http://www.mhlabs.com
+	
+
 
 
 
