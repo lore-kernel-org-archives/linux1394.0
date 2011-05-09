@@ -1,48 +1,40 @@
-Message-ID: <4DC960B2.40406@ladisch.de>
-Date: Tue, 10 May 2011 17:58:42 +0200
+Message-ID: <4DC79BD9.7060103@ladisch.de>
+Date: Mon, 09 May 2011 09:46:33 +0200
 From: Clemens Ladisch <clemens@ladisch.de>
 MIME-Version: 1.0
-Subject: [PATCH RFC 0/3] call dma_sync_* on the streaming DMA mappings for
-	iso packets
+Subject: Re: firewire: optimize iso queueing by setting wake only after the
+	last packet
+References: <F5C695A2-9A8C-4EDD-AEEA-1AE06857C232@mhlabs.com>	<4DBA6B9F.4090807@ladisch.de>	<4DBE5E64.4060004@ladisch.de>
+	<20110508190115.3af2faeb@stein>
+In-Reply-To: <20110508190115.3af2faeb@stein>
 Content-Type: text/plain; charset=us-ascii
 Content-Transfer-Encoding: 7bit
 List-Id: <linux1394-devel.lists.sourceforge.net>
-To: Stefan Richter <stefanr@s5r6.in-berlin.de>, "B.J. Buchalter" <bj@mhlabs.com>
+To: Stefan Richter <stefanr@s5r6.in-berlin.de>
 Cc: linux1394-devel@lists.sourceforge.net
 
-The isochronous packet buffers use streaming DMA mappings, so on non-
-coherent architectures (see the list below), we have to call the
-dma_sync_* functions at the proper time to ensure that the packet data
-does not get corrupted.  (Apparently, there was not much testing on
-those architectures.)
+Stefan Richter wrote:
+> On May 02 Clemens Ladisch wrote:
+> >  drivers/firewire/core-card.c            |    5 +++++
+> >  drivers/firewire/core-cdev.c            |    1 +
+> >  drivers/firewire/core-iso.c             |    6 ++++++
+> >  drivers/firewire/core.h                 |    2 ++
+> >  drivers/firewire/net.c                  |    4 +++-
+> >  drivers/firewire/ohci.c                 |   19 +++++++++++++++----
+> >  drivers/media/dvb/firewire/firedtv-fw.c |    1 +
+> >  include/linux/firewire.h                |    1 +
+> >  sound/firewire/amdtp.c                  |    1 +
+> >  9 files changed, 35 insertions(+), 5 deletions(-)
+> > 
+> > (isight_packet() needs to be adjusted too)
+> 
+> What do you prefer:  This to be committed now
 
-This patch set adds these calls.
+Yes.
 
-I'm not quite sure how to handle this in the cdev API: adding an ioctl
-for synchronizing would extend the API (and it would be easy to forget
-the call because nobody tests outside of x86 anyway), but using coherent
-mappings would disable caching on non-coherent arches and thus kill the
-performance.  There are two alternative patches, 3a and 3b.  :)
 
-(But then nobody uses non-coherent architectures anyway.
- Oh, and just by the way:
- B.J., are you using ARM7 or ARMv7?  Which CPU?
- Does your arch define CONFIG_ARM_DMA_MEM_BUFFERABLE?)
-
-==========
-
-coherent: most 64-bit architectures (Alpha, Itanic, MIPS, PowerPC,
-          SPARC, x86), 32-bit x86, and some ARMs
-
-not coherent: most 32-bit architectures
-
-MN10300, SuperH, 32-bit SPARC, TILE64, and Xtensa do funny things in
-dma_alloc_coherent (such as requiring that the _virtual_ address is in
-a specific range), so I could not find out how to implement coherent
-mappings and dropped them (in patch 3a).
-
-AVR32, Blackfin, CRIS, H8/300, M32R, S/390, SCORE, and UML have no MMU,
-PCI, or FireWire support.
+Regards,
+Clemens
 
 
 
