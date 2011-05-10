@@ -1,74 +1,42 @@
-Message-ID: <4DCAAEFF.8060907@ladisch.de>
-Date: Wed, 11 May 2011 17:45:03 +0200
-From: Clemens Ladisch <clemens@ladisch.de>
-MIME-Version: 1.0
-Subject: Re: [PATCH RFC 0/3] call dma_sync_* on the streaming DMA mappings
-	for iso packets
-References: <4DC960B2.40406@ladisch.de> <20110510203826.17d1ad91@stein>
-In-Reply-To: <20110510203826.17d1ad91@stein>
-Content-Type: text/plain; charset=us-ascii
+Date: Tue, 10 May 2011 23:08:58 +0200
+From: Stefan Richter <stefanr@s5r6.in-berlin.de>
+Subject: Re: firewire: optimize iso queueing by setting wake only after the
+	last packet
+Message-ID: <20110510230858.3cd60d1f@stein>
+In-Reply-To: <4DC79BD9.7060103@ladisch.de>
+References: <F5C695A2-9A8C-4EDD-AEEA-1AE06857C232@mhlabs.com>
+	<4DBA6B9F.4090807@ladisch.de> <4DBE5E64.4060004@ladisch.de>
+	<20110508190115.3af2faeb@stein> <4DC79BD9.7060103@ladisch.de>
+Mime-Version: 1.0
+Content-Type: text/plain; charset=US-ASCII
 Content-Transfer-Encoding: 7bit
 List-Id: <linux1394-devel.lists.sourceforge.net>
-To: Stefan Richter <stefanr@s5r6.in-berlin.de>
+To: Clemens Ladisch <clemens@ladisch.de>
 Cc: linux1394-devel@lists.sourceforge.net
 
-Stefan Richter wrote:
-> On May 10 Clemens Ladisch wrote:
-> >  This patch set adds these calls.
-
-This is actually not true, the _sync_for_device(..., DMA_FROM_DEVICE)
-and _sync_for_cpu(..., DMA_TO_DEVICE) calls are missing.  I'm not sure
-what their effects are on the architectures where they are needed (if
-there are any), but the Linux DMA API requires them.
-
-> > I'm not quite sure how to handle this in the cdev API: adding an ioctl
-> > for synchronizing would extend the API (and it would be easy to forget
-> > the call because nobody tests outside of x86 anyway), but using coherent
-> > mappings would disable caching on non-coherent arches and thus kill the
-> > performance.  There are two alternative patches, 3a and 3b.  :)
+On May 09 Clemens Ladisch wrote:
+> Stefan Richter wrote:
+> > > (isight_packet() needs to be adjusted too)  
+> > 
+> > What do you prefer:  This to be committed now
 > 
->   - Are there any other kernel--userspace ABIs with zero copy DMA?  If
->     yes, how do they do it?
+> Yes.
 
-The only one I have experience with is ALSA, which always uses coherent
-mappings.
+Pushed out to linux1394-2.6.git master branch:
 
->   - Without having thought deeply about it:  Can't we sync in dequeue_event
->     (IR) and queue_iso (IT)?
+	Merge tag 'v2.6.39-rc7'
+	firewire: octlet AT payloads can be stack-allocated
+	firewire: optimize iso queueing by setting wake only after the last packet
+	firewire: core: use non-reentrant workqueue with rescuer
+	firewire: sbp2: omit Scsi_Host lock from queuecommand
+	firewire: sbp2: octlet AT payloads can be stack-allocated
+	firewire: sbp2: parallelize login, reconnect, logout
 
-dequeue_event should be possible, but as for queue_iso, the API allows
-filling the payoad buffer after queueing the packet.  (I don't know if
-anybody does this, though.)
-
-> On patch 3b/3:
-> (b) One downside of this approach is that firewire-core cannot propagate a
-> dead-code implementation into userspace drivers.
-
-The best one could do would be to copy the #ifdefs to firewire-cdev.h,
-or to add an ioctl to ask the kernel about it.
-
-B.J. Buchalter wrote:
-| On May 10, 2011, at 11:58 AM, Clemens Ladisch wrote:
-| > Does your arch define CONFIG_ARM_DMA_MEM_BUFFERABLE?
-| 
-| Yes.
-
-Okay, so this problem is not urgent.
-
-
-
-Hmm, after looking at some arch implementations, I think that adding
-more mappings for streaming mappings is not possible at all on most non-
-coherent arches, because on those with virtually-tagged caches (like
-ARM), flushing the cache would require knowing all virtual address
-aliases of the page, but the current DMA code does not handle that, it
-flushes just the known kernel virtual address.  This implies that
-patches 1,2,3b are useless, and that core-iso.c should be changed to use
-dma_alloc_coherent.
-
-
-Regards,
-Clemens
+So if you are keen on it, you can merge master or master~4.
+-- 
+Stefan Richter
+-=====-==-== -=-= -=-=-
+http://arcgraph.de/sr/
 
 
 
