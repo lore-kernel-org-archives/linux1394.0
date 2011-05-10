@@ -1,9 +1,9 @@
-Message-ID: <4DC9614D.90802@ladisch.de>
-Date: Tue, 10 May 2011 18:01:17 +0200
+Message-ID: <4DC96134.3050304@ladisch.de>
+Date: Tue, 10 May 2011 18:00:52 +0200
 From: Clemens Ladisch <clemens@ladisch.de>
 MIME-Version: 1.0
-Subject: [PATCH RFC 3b/3] firewire: cdev: add an ioctl to synchronize iso
-	packets for DMA
+Subject: [PATCH RFC 3a/3] firewire: cdev: use coherent mappings for iso packet
+	data
 References: <4DC960B2.40406@ladisch.de>
 In-Reply-To: <4DC960B2.40406@ladisch.de>
 Content-Type: text/plain; charset=us-ascii
@@ -12,108 +12,111 @@ List-Id: <linux1394-devel.lists.sourceforge.net>
 To: Stefan Richter <stefanr@s5r6.in-berlin.de>
 Cc: linux1394-devel@lists.sourceforge.net
 
-On non-coherent architectures, streaming DMA mappings work correctly
-only if the dma_sync_* functions are called at the proper time.
-To allow user space applications to work on those architectures, add
-an ioctl for the synchronization.
+The cdev userspace API does not have functions for synchronizing DMA
+buffers, so to ensure that old applications work on non-coherent
+architectures, map the data buffers coherently.  This implies that on
+those architectures, the pages must be mapped non-cacheable.
 
 Signed-off-by: Clemens Ladisch <clemens@ladisch.de>
 ---
- drivers/firewire/core-cdev.c  |   21 ++++++++++++++++++++-
- include/linux/firewire-cdev.h |   19 +++++++++++++++++++
- 2 files changed, 39 insertions(+), 1 deletion(-)
+ drivers/firewire/Kconfig     |    6 +++++-
+ drivers/firewire/core-cdev.c |    2 +-
+ drivers/firewire/core-iso.c  |   24 +++++++++++++++++++++++-
+ drivers/firewire/core.h      |    3 ++-
+ 4 files changed, 31 insertions(+), 4 deletions(-)
 
+--- a/drivers/firewire/Kconfig
++++ b/drivers/firewire/Kconfig
+@@ -2,6 +2,10 @@ menu "IEEE 1394 (FireWire) support"
+ 	depends on PCI || BROKEN
+ 	# firewire-core does not depend on PCI but is
+ 	# not useful without PCI controller driver
++	depends on MMU
++	depends on ALPHA || ARM || FRV || IA64 || M68K || MICROBLAZE || \
++		   MIPS || PARISC || PPC || SPARC64 || UNICORE32 || X86
++	# for iso buffers, we must be able to remap coherent DMA memory
+ 
+ config FIREWIRE
+ 	tristate "FireWire driver stack"
+@@ -19,7 +23,7 @@ config FIREWIRE
+ 
+ config FIREWIRE_OHCI
+ 	tristate "OHCI-1394 controllers"
+-	depends on PCI && FIREWIRE && MMU
++	depends on PCI && FIREWIRE
+ 	help
+ 	  Enable this driver if you have a FireWire controller based
+ 	  on the OHCI specification.  For all practical purposes, this
 --- a/drivers/firewire/core-cdev.c
 +++ b/drivers/firewire/core-cdev.c
-@@ -51,7 +51,7 @@
+@@ -1653,7 +1653,7 @@ static int fw_device_op_mmap(struct file
+ 	if (ret < 0)
+ 		return ret;
+ 
+-	ret = fw_iso_buffer_map(&client->buffer, vma);
++	ret = fw_iso_buffer_map(&client->buffer, client->device->card, vma);
+ 	if (ret < 0)
+ 		fw_iso_buffer_destroy(&client->buffer, client->device->card);
+ 
+--- a/drivers/firewire/core-iso.c
++++ b/drivers/firewire/core-iso.c
+@@ -31,9 +31,21 @@
+ #include <linux/vmalloc.h>
+ 
+ #include <asm/byteorder.h>
++#include <asm/pgtable.h>
+ 
+ #include "core.h"
+ 
++#ifndef pgprot_dmacoherent
++#if defined(CONFIG_ALPHA) || \
++    defined(CONFIG_IA64) || \
++    (defined(CONFIG_MIPS) && defined(CONFIG_DMA_COHERENT)) || \
++    (defined(CONFIG_PPC) && !defined(CONFIG_NOT_COHERENT_CACHE)) || \
++    defined(CONFIG_SPARC64) || \
++    defined(CONFIG_X86)
++#define ARCH_HAS_DMA_COHERENT_CACHE
++#endif
++#endif
++
  /*
-  * ABI version history is documented in linux/firewire-cdev.h.
+  * Isochronous DMA context management
   */
--#define FW_CDEV_KERNEL_VERSION			4
-+#define FW_CDEV_KERNEL_VERSION			5
- #define FW_CDEV_VERSION_EVENT_REQUEST2		4
- #define FW_CDEV_VERSION_ALLOCATE_REGION_END	4
- 
-@@ -423,6 +423,7 @@ union ioctl_arg {
- 	struct fw_cdev_send_phy_packet		send_phy_packet;
- 	struct fw_cdev_receive_phy_packets	receive_phy_packets;
- 	struct fw_cdev_set_iso_channels		set_iso_channels;
-+	struct fw_cdev_sync_iso_buffer		sync_iso_buffer;
- };
- 
- static int ioctl_get_info(struct client *client, union ioctl_arg *arg)
-@@ -1116,6 +1117,23 @@ static int ioctl_queue_iso(struct client
- 	return count;
+@@ -83,11 +95,21 @@ int fw_iso_buffer_init(struct fw_iso_buf
  }
+ EXPORT_SYMBOL(fw_iso_buffer_init);
  
-+static int ioctl_sync_iso_buffer(struct client *client, union ioctl_arg *arg)
-+{
-+	struct fw_cdev_sync_iso_buffer *a = &arg->sync_iso_buffer;
-+	unsigned long offset, buffer_end;
-+
-+	offset = (unsigned long)a->data - client->vm_start;
-+	buffer_end = client->buffer.page_count << PAGE_SHIFT;
-+	if (offset >= buffer_end ||
-+	    a->length > buffer_end ||
-+	    offset + a->length > buffer_end)
-+		return -EINVAL;
-+
-+	fw_iso_buffer_sync(&client->buffer, client->device->card, offset, a->length);
-+
-+	return 0;
-+}
-+
- static int ioctl_start_iso(struct client *client, union ioctl_arg *arg)
+-int fw_iso_buffer_map(struct fw_iso_buffer *buffer, struct vm_area_struct *vma)
++int fw_iso_buffer_map(struct fw_iso_buffer *buffer, struct fw_card *card,
++		      struct vm_area_struct *vma)
  {
- 	struct fw_cdev_start_iso *a = &arg->start_iso;
-@@ -1569,6 +1587,7 @@ static int (* const ioctl_handlers[])(st
- 	[0x15] = ioctl_send_phy_packet,
- 	[0x16] = ioctl_receive_phy_packets,
- 	[0x17] = ioctl_set_iso_channels,
-+	[0x18] = ioctl_sync_iso_buffer,
- };
+ 	unsigned long uaddr;
+ 	int i, err;
  
- static int dispatch_ioctl(struct client *client,
---- a/include/linux/firewire-cdev.h
-+++ b/include/linux/firewire-cdev.h
-@@ -429,6 +429,9 @@ union fw_cdev_event {
- #define FW_CDEV_IOC_RECEIVE_PHY_PACKETS _IOW('#', 0x16, struct fw_cdev_receive_phy_packets)
- #define FW_CDEV_IOC_SET_ISO_CHANNELS    _IOW('#', 0x17, struct fw_cdev_set_iso_channels)
- 
-+/* available since kernel version 2.6.xx */
-+#define FW_CDEV_IOC_SYNC_ISO_BUFFER     _IOW('#', 0x18, struct fw_cdev_sync_iso_buffer)
++#ifdef pgprot_dmacoherent
++	vma->vm_page_prot = pgprot_dmacoherent(vma->vm_page_prot);
++#elif !defined(ARCH_HAS_DMA_COHERENT_CACHE)
++#ifdef CONFIG_MIPS
++	if (!plat_device_is_coherent(card->device))
++#endif
++		vma->vm_page_prot = pgprot_noncached(vma->vm_page_prot);
++#endif
 +
- /*
-  * ABI version history
-  *  1  (2.6.22)  - initial version
-@@ -451,6 +454,7 @@ union fw_cdev_event {
-  *               - added %FW_CDEV_EVENT_ISO_INTERRUPT_MULTICHANNEL,
-  *                 %FW_CDEV_ISO_CONTEXT_RECEIVE_MULTICHANNEL, and
-  *                 %FW_CDEV_IOC_SET_ISO_CHANNELS
-+ *  5  (2.6.xx)  - added %FW_CDEV_IOC_SYNC_ISO_BUFFER
-  */
- #define FW_CDEV_VERSION 3 /* Meaningless; don't use this macro. */
+ 	uaddr = vma->vm_start;
+ 	for (i = 0; i < buffer->page_count; i++) {
+ 		err = vm_insert_page(vma, uaddr, buffer->pages[i]);
+--- a/drivers/firewire/core.h
++++ b/drivers/firewire/core.h
+@@ -148,7 +148,8 @@ void fw_node_event(struct fw_card *card,
  
-@@ -1011,4 +1015,19 @@ struct fw_cdev_receive_phy_packets {
- 	__u64 closure;
- };
+ /* -iso */
  
-+/**
-+ * struct fw_cdev_sync_iso_buffer - synchronize iso payload buffer with DMA
-+ * @data:	Pointer into mmap()'ed payload buffer
-+ * @length:	Length of the buffer area to be synchronized, in bytes
-+ *
-+ * This ioctl must be called, for transmit streams, after the packets' payload
-+ * has been written by the application, or, for receive streams, before the
-+ * packets' payload is read by the application.  This ensures that the caching
-+ * of DMA data is properly handled on non-coherent architectures.
-+ */
-+struct fw_cdev_sync_iso_buffer {
-+	__u64 data;
-+	__u64 length;
-+};
-+
- #endif /* _LINUX_FIREWIRE_CDEV_H */
+-int fw_iso_buffer_map(struct fw_iso_buffer *buffer, struct vm_area_struct *vma);
++int fw_iso_buffer_map(struct fw_iso_buffer *buffer, struct fw_card *card,
++		      struct vm_area_struct *vma);
+ 
+ 
+ /* -topology */
 
 
 
