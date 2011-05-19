@@ -1,63 +1,63 @@
-Date: Sat, 21 May 2011 12:07:18 +0200
-From: Stefan Richter <stefanr@s5r6.in-berlin.de>
-Subject: [git pull] FireWire updates post 2.6.39
-Message-ID: <20110521120718.6a67029e@stein>
-Mime-Version: 1.0
-Content-Type: text/plain; charset=US-ASCII
-Content-Transfer-Encoding: 7bit
+Message-ID: <4DD53670.1040807@ladisch.de>
+Date: Thu, 19 May 2011 17:25:36 +0200
+From: Clemens Ladisch <clemens@ladisch.de>
+MIME-Version: 1.0
+Subject: Re: [PATCH RFC 0/3] call dma_sync_* on the streaming DMA mappings
+	for iso packets
+References: <4DC960B2.40406@ladisch.de>	<20110510203826.17d1ad91@stein>	<4DCAAEFF.8060907@ladisch.de>	<20110517223618.43633eee@stein>	<4DD36B16.6040802@ladisch.de>
+	<20110519154720.7133c107@stein>
+In-Reply-To: <20110519154720.7133c107@stein>
+Content-Type: text/plain; charset="UTF-8"
+Content-Transfer-Encoding: quoted-printable
 List-Id: <linux1394-devel.lists.sourceforge.net>
-To: Linus Torvalds <torvalds@linux-foundation.org>, Andrew Morton <akpm@linux-foundation.org>
-Cc: Takashi Iwai <tiwai@suse.de>, linux-kernel@vger.kernel.org, Carvalho Chehab <mchehab@infradead.org>, Jaroslav Kysela <perex@perex.cz>, linux1394-devel@lists.sourceforge.net, Mauro
+To: Stefan Richter <stefanr@s5r6.in-berlin.de>
+Cc: linux1394-devel@lists.sourceforge.net
 
-Linus, please pull from the for-linus branch at
+Stefan Richter wrote:
+> Implementing synchronization in firewire-core (to be called in upper layer
+> drivers) sounds natural since the initial DMA-mapping happens there... at
+> the moment.=C2=B9  The downside is that it is hard or impossible to make =
+such a
+> synchronization routine a NOP=C2=B2 on coherent architectures.
+>=20
+> That latter downside can likely be avoided if the syncing happens either
+> in firewire-ohci or in the upper layer drivers.
+>=20
+> =C2=B9)  The folks who were involved in IP-over-1394 implementation for J=
+uju
+> asked me why firewire-core uses homegrown scatter gather buffers for
+> isochronous I/O rather than <linux/scatterlist.h>.
 
-    git://git.kernel.org/pub/scm/linux/kernel/git/ieee1394/linux1394-2.6.git for-linus
+For historical reasons, of course.  :)
+That excuse isn't as easy when Juju is called the "new" stack ...
 
-to receive the following updates for the IEEE 1394 (FireWire) subsystem.
-They contain small fixes and some optimizations, e.g. to CPU utilization
-during isochronous I/O.
+Using sg_table might be useful because it also allows boundaries smaller
+than one page, but the assumption of iso data being part of a virtually
+contiguous buffer (where the page boundaries are just an invisible
+implementation detail) is already baked in the current user space API.
 
-The changes in {drivers/media/dvb,sound}/firewire/ have been Cc'd to
-linux-media and alsa-devel but I did not request explicit Acks.  There
-are no conflicts yet and are unlikely to arise during the merge window.
+> Aside from this question, I wonder whether it could make sense to move
+> more of the buffer allocation and DMA mapping out of the core, into
+> the users (the upper layer drivers and core-cdev.c).
 
-Thanks.
+I think that it should move in the opposite direction, i.e., that DMA
+mapping belongs into the driver of the device that actually does the
+DMA, firewire-ohci.  E.g., the necessity of having to export the OHCI
+controller's struct device feels like a layering violation, and nobody
+except the OHCI driver should need to know that buffers are to be
+allocated with GFP_DMA32.  (There will have to be changes when adding
+support for 48-bit physical DMA.)
 
-Clemens Ladisch (4):
-      firewire: ohci: do not start DMA contexts before link is enabled
-      firewire: ohci: avoid separate DMA mapping for small AT payloads
-      firewire: ohci: optimize find_branch_descriptor()
-      firewire: optimize iso queueing by setting wake only after the last packet
+> What's your impression from having to deal extensively with it in your
+> IR+IT using drivers?
 
-Stefan Richter (6):
-      Merge tag 'v2.6.39-rc7'
-      firewire: octlet AT payloads can be stack-allocated
-      firewire: core: use non-reentrant workqueue with rescuer
-      firewire: sbp2: omit Scsi_Host lock from queuecommand
-      firewire: sbp2: octlet AT payloads can be stack-allocated
-      firewire: sbp2: parallelize login, reconnect, logout
+My drivers don't want to deal with memory at such a low abstraction
+level, I even abstracted away the fw_iso_buffer_* functions into
+packets-buffer.c.  (firedtv-fw.c has similar code; this needs merging.)
 
- drivers/firewire/core-card.c             |   27 +++++++-----
- drivers/firewire/core-cdev.c             |    7 +--
- drivers/firewire/core-device.c           |   31 +++++++++-----
- drivers/firewire/core-iso.c              |   27 ++++++++-----
- drivers/firewire/core-transaction.c      |   19 +++++++--
- drivers/firewire/core.h                  |    2 +
- drivers/firewire/net.c                   |    4 +-
- drivers/firewire/ohci.c                  |   64 +++++++++++++++++++----------
- drivers/firewire/sbp2.c                  |   37 +++++------------
- drivers/media/dvb/firewire/firedtv-avc.c |   15 +------
- drivers/media/dvb/firewire/firedtv-fw.c  |    1 +
- include/linux/firewire.h                 |    6 ++-
- sound/firewire/amdtp.c                   |    1 +
- sound/firewire/cmp.c                     |    3 +-
- sound/firewire/iso-resources.c           |   12 +----
- sound/firewire/iso-resources.h           |    1 -
- 16 files changed, 140 insertions(+), 117 deletions(-)
--- 
-Stefan Richter
--=====-==-== -=-= =-=-=
-http://arcgraph.de/sr/
+
+Regards,
+Clemens
 
 
 
