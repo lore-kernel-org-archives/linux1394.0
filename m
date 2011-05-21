@@ -1,62 +1,39 @@
-MIME-Version: 1.0
-Sender: ddennedy@gmail.com
-In-Reply-To: <4ddbb5db.49c9e60a.09b7.ffffd418SMTPIN_ADDED@mx.google.com>
-References: <4ddbb5db.49c9e60a.09b7.ffffd418SMTPIN_ADDED@mx.google.com>
-Date: Tue, 24 May 2011 09:59:02 -0700
-Message-ID: <BANLkTi=0iR79AS2j23exyo=7C8bDWPmehw@mail.gmail.com>
-Subject: Re: libraw1394
-From: Dan Dennedy <dan@dennedy.org>
-Content-Type: text/plain; charset="ISO-8859-1"
-Content-Transfer-Encoding: quoted-printable
+Date: Sat, 21 May 2011 18:09:02 +0200
+From: Stefan Richter <stefanr@s5r6.in-berlin.de>
+Subject: Changes to the FireWire kernel drivers in Linux 2.6.39
+Message-ID: <20110521180902.6bd9be99@stein>
+Mime-Version: 1.0
+Content-Type: text/plain; charset=US-ASCII
+Content-Transfer-Encoding: 7bit
 List-Id: <linux1394-devel.lists.sourceforge.net>
-To: lorenzogrespan@users.sourceforge.net
+To: linux1394-user@lists.sourceforge.net
 Cc: linux1394-devel@lists.sourceforge.net
 
-On Tue, May 24, 2011 at 6:42 AM,  <lorenzogrespan@users.sourceforge.net> wrote:
-> Dear ddennedy,
->
-> my group and I are using a device called 'SENSABLE PHANTOM
-> OMNI': it is a force-feedback firewire device that used to
-> work under linux.
-> The software that comes with the device (no source code!)
-> requires the kernel module raw1394, which as you certainly
-> know has recently been removed.
-> So we're stuck, but we haven't given up. in fact, I was
-> thinking about writing a wrapper library to be used via
-> LD_PRELOAD to redirect their calls to the raw device through
-> libraw1394.
-> Does this make sense to you?
-> Would you be so kind to suggest an alternative way to bypass
-> the use of raw1394 altogether?
+Hi all,
 
-There is a new kernel interface. I do not know much about it, but
-probably the software for this device should be updated to use it. I
-realize that the company might not be interested. If the company is
-not cooperative, maybe you can observe how it is using raw1394 and
-decipher its protocol to make your own software. Alas, I have not been
-involved with Firewire much in the past few years. Maybe the mailing
-list can offer some suggestions.
+Linux 2.6.39 has been released a few days ago.  Since 2.6.38, the firewire
+drivers received a few small fixes and code improvements, and a new driver
+was added.
 
-> Thanking you for any help,
->
-> my very best regards
->
-> Lorenzo Grespan
->
-> --
-> This message has been sent to you, a registered SourceForge.net user,
-> by another site user, through the SourceForge.net site. =A0This message
-> has been delivered to your SourceForge.net mail alias. =A0You may reply
-> to this message using the "Reply" feature of your email client, or
-> using the messaging facility of SourceForge.net at:
-> https://sourceforge.net/sendmessage.php?touser=3D2680827
->
->
+firewire-core:
+  - Increase the default timeout of outbound split transactions from
+    100 ms to 2000 ms.  This is mostly just relevant to some audio devices
+    for which the FFADO drivers used to increase this timeout.
+  - Try to probe even nodes whose self-ID packet does not have the
+    "link active" bit set.  Some rare devices wrongly have this bit off
+    and were therefore not recognized.
+  - Fix the FW_CDEV_IOC_ADD/REMOVE_DESCRIPTOR ioctl()s which did not
+    update the local Config ROM properly since kernel 2.6.36 if called in
+    repetition.  Also fixed in Linux 2.6.38.6.
 
+snd-firewire-speakers:
+  - New ALSA driver for LaCie FireWire Speakers.  Also has got some
+    experimental support for Griffin FireWave.
 
-
---=20
-+-DRD-+
+-- 
+Stefan Richter
+-=====-==-== -=-= =-=-=
+http://arcgraph.de/sr/
 
 
 
