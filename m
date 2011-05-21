@@ -1,39 +1,37 @@
-Date: Sat, 21 May 2011 18:09:02 +0200
-From: Stefan Richter <stefanr@s5r6.in-berlin.de>
-Subject: Changes to the FireWire kernel drivers in Linux 2.6.39
-Message-ID: <20110521180902.6bd9be99@stein>
-Mime-Version: 1.0
-Content-Type: text/plain; charset=US-ASCII
+Message-ID: <4DD7B374.7040907@infradead.org>
+Date: Sat, 21 May 2011 09:43:32 -0300
+From: Mauro Carvalho Chehab <mchehab@infradead.org>
+MIME-Version: 1.0
+Subject: Re: [git pull] FireWire updates post 2.6.39
+References: <20110521120718.6a67029e@stein>
+In-Reply-To: <20110521120718.6a67029e@stein>
+Content-Type: text/plain; charset=ISO-8859-1
 Content-Transfer-Encoding: 7bit
 List-Id: <linux1394-devel.lists.sourceforge.net>
-To: linux1394-user@lists.sourceforge.net
-Cc: linux1394-devel@lists.sourceforge.net
+To: Stefan Richter <stefanr@s5r6.in-berlin.de>
+Cc: Takashi Iwai <tiwai@suse.de>, linux-kernel@vger.kernel.org, Jaroslav Kysela <perex@perex.cz>, Andrew Morton <akpm@linux-foundation.org>, linux1394-devel@lists.sourceforge.net, Linus Torvalds <torvalds@linux-foundation.org>
 
-Hi all,
+Em 21-05-2011 07:07, Stefan Richter escreveu:
+> Linus, please pull from the for-linus branch at
+> 
+>     git://git.kernel.org/pub/scm/linux/kernel/git/ieee1394/linux1394-2.6.git for-linus
+> 
+> to receive the following updates for the IEEE 1394 (FireWire) subsystem.
+> They contain small fixes and some optimizations, e.g. to CPU utilization
+> during isochronous I/O.
+> 
+> The changes in {drivers/media/dvb,sound}/firewire/ have been Cc'd to
+> linux-media and alsa-devel but I did not request explicit Acks.  There
+> are no conflicts yet and are unlikely to arise during the merge window.
+> 
 
-Linux 2.6.39 has been released a few days ago.  Since 2.6.38, the firewire
-drivers received a few small fixes and code improvements, and a new driver
-was added.
+>  drivers/media/dvb/firewire/firedtv-avc.c |   15 +------
+>  drivers/media/dvb/firewire/firedtv-fw.c  |    1 +
 
-firewire-core:
-  - Increase the default timeout of outbound split transactions from
-    100 ms to 2000 ms.  This is mostly just relevant to some audio devices
-    for which the FFADO drivers used to increase this timeout.
-  - Try to probe even nodes whose self-ID packet does not have the
-    "link active" bit set.  Some rare devices wrongly have this bit off
-    and were therefore not recognized.
-  - Fix the FW_CDEV_IOC_ADD/REMOVE_DESCRIPTOR ioctl()s which did not
-    update the local Config ROM properly since kernel 2.6.36 if called in
-    repetition.  Also fixed in Linux 2.6.38.6.
+The changes on the above dvb stuff are due to the API changes and looks fine
+for me.
 
-snd-firewire-speakers:
-  - New ALSA driver for LaCie FireWire Speakers.  Also has got some
-    experimental support for Griffin FireWave.
-
--- 
-Stefan Richter
--=====-==-== -=-= =-=-=
-http://arcgraph.de/sr/
+Acked-by: Mauro Carvalho Chehab <mchehab@redhat.com>
 
 
 
