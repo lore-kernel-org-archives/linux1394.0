@@ -1,31 +1,62 @@
-Message-ID: <4DDBF3BD.5010102@ladisch.de>
-Date: Tue, 24 May 2011 20:06:53 +0200
-From: Clemens Ladisch <clemens@ladisch.de>
 MIME-Version: 1.0
-Subject: Re: libraw1394
+Sender: ddennedy@gmail.com
+In-Reply-To: <4ddbb5db.49c9e60a.09b7.ffffd418SMTPIN_ADDED@mx.google.com>
 References: <4ddbb5db.49c9e60a.09b7.ffffd418SMTPIN_ADDED@mx.google.com>
-	<BANLkTi=0iR79AS2j23exyo=7C8bDWPmehw@mail.gmail.com>
-In-Reply-To: <BANLkTi=0iR79AS2j23exyo=7C8bDWPmehw@mail.gmail.com>
-Content-Type: text/plain; charset=us-ascii
-Content-Transfer-Encoding: 7bit
+Date: Tue, 24 May 2011 09:59:02 -0700
+Message-ID: <BANLkTi=0iR79AS2j23exyo=7C8bDWPmehw@mail.gmail.com>
+Subject: Re: libraw1394
+From: Dan Dennedy <dan@dennedy.org>
+Content-Type: text/plain; charset="ISO-8859-1"
+Content-Transfer-Encoding: quoted-printable
 List-Id: <linux1394-devel.lists.sourceforge.net>
 To: lorenzogrespan@users.sourceforge.net
-Cc: linux1394-devel@lists.sourceforge.net, Dan Dennedy <dan@dennedy.org>
+Cc: linux1394-devel@lists.sourceforge.net
 
-> On Tue, May 24, 2011 at 6:42 AM,  <lorenzogrespan@users.sourceforge.net> wrote:
->> The software that comes with the device (no source code!)
->> requires the kernel module raw1394, which as you certainly
->> know has recently been removed.
+On Tue, May 24, 2011 at 6:42 AM,  <lorenzogrespan@users.sourceforge.net> wrote:
+> Dear ddennedy,
+>
+> my group and I are using a device called 'SENSABLE PHANTOM
+> OMNI': it is a force-feedback firewire device that used to
+> work under linux.
+> The software that comes with the device (no source code!)
+> requires the kernel module raw1394, which as you certainly
+> know has recently been removed.
+> So we're stuck, but we haven't given up. in fact, I was
+> thinking about writing a wrapper library to be used via
+> LD_PRELOAD to redirect their calls to the raw device through
+> libraw1394.
+> Does this make sense to you?
+> Would you be so kind to suggest an alternative way to bypass
+> the use of raw1394 altogether?
 
-It's possible that the software was linked statically to avoid
-compatibility problems with different distrubutions.  In that case,
-you might be able to convince them to just recompile it with a newer
-libraw1394, which would be compatible with all kernels.
-Does "ldd theprogram" show any shared libraries?
+There is a new kernel interface. I do not know much about it, but
+probably the software for this device should be updated to use it. I
+realize that the company might not be interested. If the company is
+not cooperative, maybe you can observe how it is using raw1394 and
+decipher its protocol to make your own software. Alas, I have not been
+involved with Firewire much in the past few years. Maybe the mailing
+list can offer some suggestions.
+
+> Thanking you for any help,
+>
+> my very best regards
+>
+> Lorenzo Grespan
+>
+> --
+> This message has been sent to you, a registered SourceForge.net user,
+> by another site user, through the SourceForge.net site. =A0This message
+> has been delivered to your SourceForge.net mail alias. =A0You may reply
+> to this message using the "Reply" feature of your email client, or
+> using the messaging facility of SourceForge.net at:
+> https://sourceforge.net/sendmessage.php?touser=3D2680827
+>
+>
 
 
-Regards,
-Clemens
+
+--=20
++-DRD-+
 
 
 
