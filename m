@@ -1,108 +1,57 @@
-Date: Tue, 24 May 2011 20:28:04 +0200
-From: =?ISO-8859-1?Q?Bj=F8rn_Forbord?= <bforbord@broadpark.no>
-Subject: Pinnacle FireWire
-Message-id: <4DDBF8B4.8010807@broadpark.no>
-MIME-version: 1.0
-Content-type: multipart/alternative;
-	boundary="Boundary_(ID_d0FWn8EUjuQv6OtYH6e+mw)"
+Date: Wed, 25 May 2011 00:33:52 +0200
+From: Stefan Richter <stefanr@s5r6.in-berlin.de>
+Subject: Re: Pinnacle FireWire
+Message-ID: <20110525003352.062fd7b8@stein>
+In-Reply-To: <4DDBF8B4.8010807@broadpark.no>
+References: <4DDBF8B4.8010807@broadpark.no>
+Mime-Version: 1.0
+Content-Type: text/plain; charset="UTF-8"
+Content-Transfer-Encoding: quoted-printable
 List-Id: <linux1394-devel.lists.sf.net>
-To: linux1394-devel@lists.sf.net
+To: =?UTF-8?B?QmrDuHJu?= Forbord <bforbord@broadpark.no>
+Cc: linux1394-devel@lists.sf.net
 
-This is a multi-part message in MIME format.
+On May 24 Bj=C3=B8rn Forbord wrote:
+> Does not work in ubuntustudio 11.04.
+>=20
+>     Code:
+>=20
+>     bf@ubustudio:~$ lspci -nn |grep IEEE
+>     05:00.1 FireWire (IEEE 1394) [0c00]: Pinnacle Systems Inc. Device
+>     [11bd:0015]
+>=20
+>     dmesg
+>     .....
+>     [ 1207.065657] firewire_ohci: Register access failure - please notify=
+ linux1394-devel@lists.sf.net
+>     [ 1207.065673] firewire_ohci: Register access failure - please notify=
+ linux1394-devel@lists.sf.net
+>     [ 1207.065690] firewire_ohci: Register access failure - please notify=
+ linux1394-devel@lists.sf.net
+>     [ 1207.065708] firewire_ohci: Register access failure - please notify=
+ linux1394-devel@lists.sf.net
+>     [ 1207.065725] firewire_ohci: Register access failure - please notify=
+ linux1394-devel@lists.sf.net
+>     [ 1207.065742] firewire_ohci: Register access failure - please notify=
+ linux1394-devel@lists.sf.net
+>     .....
+>=20
+> When I power off, this seems to be a loop, and I have to do a hard power=
+=20
+> off.
 
---Boundary_(ID_d0FWn8EUjuQv6OtYH6e+mw)
-Content-type: text/plain; charset="ISO-8859-1"; format=flowed
-Content-Transfer-Encoding: quoted-printable
+Did you use any FireWire devices successfully on this controller with
+older Linux versions?
 
-Does not work in ubuntustudio 11.04.
+> Is there any way to deactivate firewire in ubuntu 11.04?
 
-    Code:
-
-    bf@ubustudio:~$ lspci -nn |grep IEEE
-    05:00.1 FireWire (IEEE 1394) [0c00]: Pinnacle Systems Inc. Device
-    [11bd:0015]
-
-    dmesg
-    .....
-    [ 1207.065657] firewire_ohci: Register access failure - please
-    notify linux1394-devel@lists.sf.net
-    [ 1207.065673] firewire_ohci: Register access failure - please
-    notify linux1394-devel@lists.sf.net
-    [ 1207.065690] firewire_ohci: Register access failure - please
-    notify linux1394-devel@lists.sf.net
-    [ 1207.065708] firewire_ohci: Register access failure - please
-    notify linux1394-devel@lists.sf.net
-    [ 1207.065725] firewire_ohci: Register access failure - please
-    notify linux1394-devel@lists.sf.net
-    [ 1207.065742] firewire_ohci: Register access failure - please
-    notify linux1394-devel@lists.sf.net
-    .....
-
-When I power off, this seems to be a loop, and I have to do a hard power=20
-off.
-
-Is there any way to deactivate firewire in ubuntu 11.04?
-
-Best regards
-
-Bj=F8rn Forbord
-
-
---Boundary_(ID_d0FWn8EUjuQv6OtYH6e+mw)
-Content-Transfer-Encoding: quoted-printable
-MIME-Version: 1.0
-Content-Type: text/plain; charset="US-ASCII"
-
-<!DOCTYPE HTML PUBLIC "-//W3C//DTD HTML 4.01 Transitional//EN">
-<html>
-  <head>
-
-    <meta http-equiv=3D"content-type" content=3D"text/html; charset=3DISO-8=
-859-1">
-  </head>
-  <body text=3D"#000000" bgcolor=3D"#ffffff">
-    Does not work in ubuntustudio 11.04.<br>
-    <br>
-    <blockquote>Code:<br>
-      <br>
-      bf@ubustudio:~$ lspci -nn |grep IEEE<br>
-      05:00.1 FireWire (IEEE 1394) [0c00]: Pinnacle Systems Inc. Device
-      [11bd:0015]<br>
-      <br>
-      dmesg<br>
-      .....<br>
-      [ 1207.065657] firewire_ohci: Register access failure - please
-      notify <a class=3D"moz-txt-link-abbreviated" href=3D"mailto:linux1394=
--devel@lists.sf.net">linux1394-devel@lists.sf.net</a><br>
-      [ 1207.065673] firewire_ohci: Register access failure - please
-      notify <a class=3D"moz-txt-link-abbreviated" href=3D"mailto:linux1394=
--devel@lists.sf.net">linux1394-devel@lists.sf.net</a><br>
-      [ 1207.065690] firewire_ohci: Register access failure - please
-      notify <a class=3D"moz-txt-link-abbreviated" href=3D"mailto:linux1394=
--devel@lists.sf.net">linux1394-devel@lists.sf.net</a><br>
-      [ 1207.065708] firewire_ohci: Register access failure - please
-      notify <a class=3D"moz-txt-link-abbreviated" href=3D"mailto:linux1394=
--devel@lists.sf.net">linux1394-devel@lists.sf.net</a><br>
-      [ 1207.065725] firewire_ohci: Register access failure - please
-      notify <a class=3D"moz-txt-link-abbreviated" href=3D"mailto:linux1394=
--devel@lists.sf.net">linux1394-devel@lists.sf.net</a><br>
-      [ 1207.065742] firewire_ohci: Register access failure - please
-      notify <a class=3D"moz-txt-link-abbreviated" href=3D"mailto:linux1394=
--devel@lists.sf.net">linux1394-devel@lists.sf.net</a><br>
-      .....<br>
-      <br>
-    </blockquote>
-    When I power off, this seems to be a loop, and I have to do a hard
-    power off.<br>
-    <br>
-    Is there any way to deactivate firewire in ubuntu 11.04?<br>
-    <br>
-    Best regards<br>
-    <br>
-    Bj&oslash;rn Forbord<br>
-  </body>
-</html>
-
-
---Boundary_(ID_d0FWn8EUjuQv6OtYH6e+mw)--
+You need to blacklist the firewire-ohci kernel module and need to make
+sure that firewire-ohci is not present in the initrd.  Have a look at
+https://ieee1394.wiki.kernel.org/index.php/Juju_Migration#How_to_suppress_a=
+uto-loading
+for some hints.
+--=20
+Stefan Richter
+-=3D=3D=3D=3D=3D-=3D=3D-=3D=3D -=3D-=3D =3D=3D--=3D
+http://arcgraph.de/sr/
 
