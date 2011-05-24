@@ -1,61 +1,108 @@
-Date: Thu, 22 Jul 2010 20:04:27 +0200 (CEST)
-From: Stefan Richter <stefanr@s5r6.in-berlin.de>
-Subject: Re: [review patch 3/2] firewire: nosy: note ioctls in ioctl-number.txt
-In-Reply-To: <tkrat.8da176e6aa2f4ff6@s5r6.in-berlin.de>
-Message-ID: <tkrat.96bc086a04f44e77@s5r6.in-berlin.de>
-References: <tkrat.72756f504d6c0055@s5r6.in-berlin.de>
-	<tkrat.ddc816ab75cce8ac@s5r6.in-berlin.de>
-	<20100722090751.682f3b00.randy.dunlap@oracle.com>
-	<4C487F2B.4040405@s5r6.in-berlin.de>
-	<tkrat.8da176e6aa2f4ff6@s5r6.in-berlin.de>
-MIME-Version: 1.0
-Content-Type: TEXT/PLAIN; CHARSET=iso-8859-1; charset="iso-8859-1"
-Content-Transfer-Encoding: quoted-printable
-Content-Disposition: INLINE
+Date: Tue, 24 May 2011 20:28:04 +0200
+From: =?ISO-8859-1?Q?Bj=F8rn_Forbord?= <bforbord@broadpark.no>
+Subject: Pinnacle FireWire
+Message-id: <4DDBF8B4.8010807@broadpark.no>
+MIME-version: 1.0
+Content-type: multipart/alternative;
+	boundary="Boundary_(ID_d0FWn8EUjuQv6OtYH6e+mw)"
 List-Id: <linux1394-devel.lists.sf.net>
-To: linux-kernel@vger.kernel.org
-Cc: Kristian Hoegsberg <krh@bitplanet.net>, Randy Dunlap <randy.dunlap@oracle.com>, linux1394-devel@lists.sf.net
+To: linux1394-devel@lists.sf.net
 
-On 22 Jul, Stefan Richter wrote:
-> These are the ioctls for the special-purpose misc device /dev/nosy, the
-> interface to the IEEE 1394 packet sniffer/ protocol analyzer driver.
-> Currently only the numbers 00...02 are in use; let's block a few more
-> for unforeseen use cases.
->=20
-> Cc: Randy Dunlap <rdunlap@xenotime.net>
-> Cc: Kristian H=C3=B8gsberg <krh@bitplanet.net>
-> Signed-off-by: Stefan Richter <stefanr@s5r6.in-berlin.de>
-> ---
->=20
-> As mentioned in patch 1/2, this is up for discussion.  These ioctls have
-> been used during nosy's out-of-tree life for several years; but due to
-> the nature of this driver and its frontend as special-purpose
-> application on special hardware, an incompatible change of these ioctls
-> in the process of mainline merge won't be overly hurtful.
->=20
->  Documentation/ioctl/ioctl-number.txt |    1 +
->  1 file changed, 1 insertion(+)
->=20
-> Index: b/Documentation/ioctl/ioctl-number.txt
-> =3D=3D=3D=3D=3D=3D=3D=3D=3D=3D=3D=3D=3D=3D=3D=3D=3D=3D=3D=3D=3D=3D=3D=3D=
-=3D=3D=3D=3D=3D=3D=3D=3D=3D=3D=3D=3D=3D=3D=3D=3D=3D=3D=3D=3D=3D=3D=3D=3D=3D=
-=3D=3D=3D=3D=3D=3D=3D=3D=3D=3D=3D=3D=3D=3D=3D=3D=3D=3D
-> --- a/Documentation/ioctl/ioctl-number.txt
-> +++ b/Documentation/ioctl/ioctl-number.txt
-> @@ -79,6 +79,7 @@ Code  Seq#(hex)	Include File		Comments
->  0x22	all	scsi/sg.h
->  '#'	00-3F	IEEE 1394 Subsystem	Block for the entire subsystem
->  '$'	00-0F	linux/perf_counter.h, linux/perf_event.h
-> +'&'	00-07	drivers/firewire/nosy-user.h
->  '1'	00-1F	<linux/timepps.h>	PPS kit from Ulrich Windl
->  					<ftp://ftp.de.kernel.org/pub/linux/daemons/ntp/PPS/>
->  '2'	01-04	linux/i2o.h
->=20
+This is a multi-part message in MIME format.
 
-(Sorry, I mistyped the mailinglist address in that posting...)
---=20
-Stefan Richter
--=3D=3D=3D=3D=3D-=3D=3D-=3D- -=3D=3D=3D =3D-=3D=3D-
-http://arcgraph.de/sr/
+--Boundary_(ID_d0FWn8EUjuQv6OtYH6e+mw)
+Content-type: text/plain; charset="ISO-8859-1"; format=flowed
+Content-Transfer-Encoding: quoted-printable
 
+Does not work in ubuntustudio 11.04.
+
+    Code:
+
+    bf@ubustudio:~$ lspci -nn |grep IEEE
+    05:00.1 FireWire (IEEE 1394) [0c00]: Pinnacle Systems Inc. Device
+    [11bd:0015]
+
+    dmesg
+    .....
+    [ 1207.065657] firewire_ohci: Register access failure - please
+    notify linux1394-devel@lists.sf.net
+    [ 1207.065673] firewire_ohci: Register access failure - please
+    notify linux1394-devel@lists.sf.net
+    [ 1207.065690] firewire_ohci: Register access failure - please
+    notify linux1394-devel@lists.sf.net
+    [ 1207.065708] firewire_ohci: Register access failure - please
+    notify linux1394-devel@lists.sf.net
+    [ 1207.065725] firewire_ohci: Register access failure - please
+    notify linux1394-devel@lists.sf.net
+    [ 1207.065742] firewire_ohci: Register access failure - please
+    notify linux1394-devel@lists.sf.net
+    .....
+
+When I power off, this seems to be a loop, and I have to do a hard power=20
+off.
+
+Is there any way to deactivate firewire in ubuntu 11.04?
+
+Best regards
+
+Bj=F8rn Forbord
+
+
+--Boundary_(ID_d0FWn8EUjuQv6OtYH6e+mw)
+Content-Transfer-Encoding: quoted-printable
+MIME-Version: 1.0
+Content-Type: text/plain; charset="US-ASCII"
+
+<!DOCTYPE HTML PUBLIC "-//W3C//DTD HTML 4.01 Transitional//EN">
+<html>
+  <head>
+
+    <meta http-equiv=3D"content-type" content=3D"text/html; charset=3DISO-8=
+859-1">
+  </head>
+  <body text=3D"#000000" bgcolor=3D"#ffffff">
+    Does not work in ubuntustudio 11.04.<br>
+    <br>
+    <blockquote>Code:<br>
+      <br>
+      bf@ubustudio:~$ lspci -nn |grep IEEE<br>
+      05:00.1 FireWire (IEEE 1394) [0c00]: Pinnacle Systems Inc. Device
+      [11bd:0015]<br>
+      <br>
+      dmesg<br>
+      .....<br>
+      [ 1207.065657] firewire_ohci: Register access failure - please
+      notify <a class=3D"moz-txt-link-abbreviated" href=3D"mailto:linux1394=
+-devel@lists.sf.net">linux1394-devel@lists.sf.net</a><br>
+      [ 1207.065673] firewire_ohci: Register access failure - please
+      notify <a class=3D"moz-txt-link-abbreviated" href=3D"mailto:linux1394=
+-devel@lists.sf.net">linux1394-devel@lists.sf.net</a><br>
+      [ 1207.065690] firewire_ohci: Register access failure - please
+      notify <a class=3D"moz-txt-link-abbreviated" href=3D"mailto:linux1394=
+-devel@lists.sf.net">linux1394-devel@lists.sf.net</a><br>
+      [ 1207.065708] firewire_ohci: Register access failure - please
+      notify <a class=3D"moz-txt-link-abbreviated" href=3D"mailto:linux1394=
+-devel@lists.sf.net">linux1394-devel@lists.sf.net</a><br>
+      [ 1207.065725] firewire_ohci: Register access failure - please
+      notify <a class=3D"moz-txt-link-abbreviated" href=3D"mailto:linux1394=
+-devel@lists.sf.net">linux1394-devel@lists.sf.net</a><br>
+      [ 1207.065742] firewire_ohci: Register access failure - please
+      notify <a class=3D"moz-txt-link-abbreviated" href=3D"mailto:linux1394=
+-devel@lists.sf.net">linux1394-devel@lists.sf.net</a><br>
+      .....<br>
+      <br>
+    </blockquote>
+    When I power off, this seems to be a loop, and I have to do a hard
+    power off.<br>
+    <br>
+    Is there any way to deactivate firewire in ubuntu 11.04?<br>
+    <br>
+    Best regards<br>
+    <br>
+    Bj&oslash;rn Forbord<br>
+  </body>
+</html>
+
+
+--Boundary_(ID_d0FWn8EUjuQv6OtYH6e+mw)--
 
