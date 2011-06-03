@@ -1,49 +1,55 @@
-Date: Thu, 26 May 2011 01:17:35 +0200
+Date: Sat, 4 Jun 2011 00:29:38 +0200
 From: Stefan Richter <stefanr@s5r6.in-berlin.de>
-Subject: Re: Pinnacle FireWire
-Message-ID: <20110526011735.71860b4e@stein>
-In-Reply-To: <4DDD8249.4030508@broadpark.no>
-References: <4DDBF8B4.8010807@broadpark.no> <20110525003352.062fd7b8@stein>
-	<4DDD8249.4030508@broadpark.no>
+Subject: Re: kernel Panic with 1394 ohci driver
+Message-ID: <20110604002938.78c85881@stein>
 Mime-Version: 1.0
-Content-Type: text/plain; charset="UTF-8"
-Content-Transfer-Encoding: quoted-printable
+Content-Type: text/plain; charset=US-ASCII
+Content-Transfer-Encoding: 7bit
 List-Id: <linux1394-devel.lists.sf.net>
-To: =?UTF-8?B?QmrDuHJu?= Forbord <bforbord@broadpark.no>
-Cc: linux1394-devel@lists.sf.net
+To: Joel bourrigaud <joel@bourrigaud.info>
+Cc: linux1394-devel@lists.sf.net, Maxime Boulaire <maxime@boulaire.com>
 
-On May 26 Bj=C3=B8rn Forbord wrote:
-> Seems that I managed to block the firewire device (file=20
-> "blakclist-firewire", or something similar).  I am not shure, do not use=
-=20
-> firewire much, but I think it worked in ubuntu 9.04.  The Pinnacle card=20
-> (Analog video capture card) does not work under linux, but as I said, I=20
-> think the firewire ports worked.
->=20
-> I was able to block the device, so this is not a big problem for me.  I=20
-> will have to continue using the capture card under XP.
->=20
-> Thanks for he prompt help, best regards from Norway
+On May 31 Joel bourrigaud wrote:
+> Hello,
+> 
+> i have encoutered the attached kernel panic error. It is written to 
+> notify you then i do as a newbie. I have connected my DV video camera to 
+> capture the video from my second boot W7. it was working good and then i 
+> restart my pc on my first boot LINUX mint. as shown in attached picture 
+> a blue screen of death (from linux) also call kernel panic appears. I 
+> found the work around:
+> shutdown the PC
+> disconnected the 1394 cable
+> power on the PC.
+> 
+> Be aware that a reboot does not work.
+> 
+> 
+> I hope you have all information to help for debugging and that you will 
+> find correction asap.
+> 
+> a frenchy newbie
+> Bye bye
 
-Maybe this chip sets the "Register access failure" flag mistakenly.  Or
-there was really a register access failure but without practical harmful
-impact.
+Hi Joel,
 
-The older ohci1394 driver (used instead of firewire-ohci in previous
-distributions) did not enable "Register access failure" interrupts, hence
-would not have noticed either way.
+thank you for the report.  The message is 1.6 MB big which is a bit too
+large to send it through the mailinglist.  This is why it got stuck in the
+moderation queue; linux1394-devel is otherwise unmoderated.  I will try to
+get the message forwarded from sf.net to myself.  If this doesn't work I
+will get back to you.  (Hopefully you still have a copy of the screenshot.)
 
-This interrupt event flag is one of the new features that was added in the
-OHCI 1.1 specification relative to OHCI 1.0.  Could you search
-your /var/log for firewire_ohci's initialization message?  I don't know
-how the system log files are organized on Ubuntu, but maybe like this:
+A couple of questions:
 
-# cat /var/log/messages-*.gz | gunzip | grep "firewire_ohci: Added"
+Which version of Linux Mint is it?
+What model of camcorder do you have?
+And which FireWire controller?  (As shown by the command "lspci -nn".)
 
-This kernel message says whether the card claims OHCI v1.0 or OHCI v1.10
-support.
---=20
+Does the crash always happen if you have the camcorder connected at boot?
+Does the crash also happen if you connect the camcorder later after the
+system is finished booting and is running normally?
+-- 
 Stefan Richter
--=3D=3D=3D=3D=3D-=3D=3D-=3D=3D -=3D-=3D =3D=3D-=3D-
+-=====-==-== -==- --=--
 http://arcgraph.de/sr/
 
