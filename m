@@ -1,157 +1,60 @@
-Message-ID: <4DFF9E85.1070201@gatzka.org>
-Date: Mon, 20 Jun 2011 21:24:53 +0200
-From: Stephan Gatzka <stephan@gatzka.org>
-MIME-Version: 1.0
-Subject: Read phy registers in tasklet
-Content-Type: multipart/signed; protocol="application/pkcs7-signature";
-	micalg=sha1; boundary="------------ms050302010107090709050701"
-Reply-To: stephan@gatzka.org
-List-Id: <linux1394-devel.lists.sourceforge.net>
-To: linux1394-devel@lists.sourceforge.net
-
-This is a cryptographically signed message in MIME format.
-
---------------ms050302010107090709050701
-Content-Type: text/plain; charset="ISO-8859-15"; format=flowed
+Date: Thu, 16 Jun 2011 00:32:52 +0200
+From: Stefan Richter <stefanr@s5r6.in-berlin.de>
+Subject: Re: usb to firewire converter adapter
+Message-ID: <20110616003252.384eec9a@stein>
+In-Reply-To: <201106152318.48806.arnold@arnoldarts.de>
+References: <49842D102F377D4683C69A8B6679C564A1EA@GDRS-EXCHANGE10.gdrs.com>
+	<201106152318.48806.arnold@arnoldarts.de>
+Mime-Version: 1.0
+Content-Type: text/plain; charset="UTF-8"
 Content-Transfer-Encoding: quoted-printable
+List-Id: <linux1394-devel.lists.sourceforge.net>
+To: jconnor@gdrs.com
+Cc: linux1394-devel@lists.sourceforge.net
 
-Hi folks,
+On Jun 15 Arnold Krille wrote:
+> On Wednesday 15 June 2011 22:40:29 jconnor@gdrs.com wrote:
+> > I have a usb to firewire adapter.  Should I be able to plug in a fire w=
+ire
+> > hard disk to my linux box and have it show up?
+>=20
+> Please take a _good_ look at that converter before attempting this! If it=
+=20
+> isn't a device with a volume of more then 5cm=C2=B3 filled with electroni=
+cs and is=20
+> cheaper then 20=E2=82=AC (or came "for free" with your camera), chances a=
+re high that=20
+> it will not work and possibly destroy your firewire or usb or even both.
+>=20
+> There are some cameras who use the same connector for both firewire and u=
+sb and=20
+> decide on the electrical level which one to use. Using such a cable for a=
+=20
+> normal firewire-hdd-enclosure will not work.
+>=20
+> If you are concerned for the speed, take the hdd out of its enclosure and=
+=20
+> connect it directly via (s)sata, it will be much faster then both fw400 a=
+nd=20
+> usb2.
 
-I'm currently implementing support for the Texas Instruments phy=20
-TSB41BA3D into the Juju firewire driver. Unfortunately, this phy has a=20
-bug at least in combination with the TI LLC TSB82AA2B. The selfid coming=20
-from the locally connected phy is not propagated into the selfid buffer=20
-of the OHCI (see http://www.ti.com/litv/pdf/sllz059 for details).
+What Arnold said.
 
-To work around this problem I have to read the phy registers and=20
-construct the missing selfid packet myself. This is more or less done=20
-but I wonder how I should read the phy registers when I'm inside=20
-bus_reset_tasklet(). Clearly I can't call read_phy_reg(), because this=20
-function might sleep. So what is the proposed way to do this without=20
-duplicating lots of code?
+Plus, there are some DV capture boxes into which you can plug a DV
+camcorder (or any other DV source) with a FireWire cable, the box receives
+the video, and sends it to a PC via USB.  But DV (and perhaps a little bit
+of AV/C camcorder controls) is the only protocol that these devices
+support.  Furthermore, I don't know if Linux drivers exist for this device
+class.
 
-Thanks for your advisories!
-
-Regards,
-
-Stephan Gatzka
-
-
---------------ms050302010107090709050701
-Content-Type: application/pkcs7-signature; name="smime.p7s"
-Content-Transfer-Encoding: base64
-Content-Disposition: attachment; filename="smime.p7s"
-Content-Description: S/MIME Cryptographic Signature
-
-MIAGCSqGSIb3DQEHAqCAMIACAQExCzAJBgUrDgMCGgUAMIAGCSqGSIb3DQEHAQAAoIIRmjCC
-BVAwggQ4oAMCAQICEAPiF4+NdMBtRDxTa+/tAMswDQYJKoZIhvcNAQEFBQAwgd0xCzAJBgNV
-BAYTAlVTMRcwFQYDVQQKEw5WZXJpU2lnbiwgSW5jLjEfMB0GA1UECxMWVmVyaVNpZ24gVHJ1
-c3QgTmV0d29yazE7MDkGA1UECxMyVGVybXMgb2YgdXNlIGF0IGh0dHBzOi8vd3d3LnZlcmlz
-aWduLmNvbS9ycGEgKGMpMDkxHjAcBgNVBAsTFVBlcnNvbmEgTm90IFZhbGlkYXRlZDE3MDUG
-A1UEAxMuVmVyaVNpZ24gQ2xhc3MgMSBJbmRpdmlkdWFsIFN1YnNjcmliZXIgQ0EgLSBHMzAe
-Fw0xMDExMTMwMDAwMDBaFw0xMTExMTMyMzU5NTlaMIIBEzEXMBUGA1UEChMOVmVyaVNpZ24s
-IEluYy4xHzAdBgNVBAsTFlZlcmlTaWduIFRydXN0IE5ldHdvcmsxRjBEBgNVBAsTPXd3dy52
-ZXJpc2lnbi5jb20vcmVwb3NpdG9yeS9SUEEgSW5jb3JwLiBieSBSZWYuLExJQUIuTFREKGMp
-OTgxHjAcBgNVBAsTFVBlcnNvbmEgTm90IFZhbGlkYXRlZDEzMDEGA1UECxMqRGlnaXRhbCBJ
-RCBDbGFzcyAxIC0gTmV0c2NhcGUgRnVsbCBTZXJ2aWNlMRcwFQYDVQQDFA5TdGVwaGFuIEdh
-dHprYTEhMB8GCSqGSIb3DQEJARYSc3RlcGhhbkBnYXR6a2Eub3JnMIIBIjANBgkqhkiG9w0B
-AQEFAAOCAQ8AMIIBCgKCAQEA6MONCKn0uaXw8CwS/CduKXcaBvuM8TIQJihZ454lq5AiTR+V
-kYp1Az0UvH75OSlWDkhglUf7we2tlbjRBy2NkqX2Ox3HGV5aroILnj7gHIeVJkMLRM5V15YT
-71ODKkKXtW5kvBSsKxHZcDPR4dlO/JOz9G98YUnSdO3T0SHLhd+o9MZRa1jT/z3XbE2J0BK7
-JTtfnYbQb/OEVCYxgNQLhacR3G5Pydx5bUJFZUUdWlw2Vy0KqAmNtqRJ4W5mr0FfMNCAf50o
-++DamOJEoQ5DeRt17fUurQnY9jYFgyMvtt7bV1g8L2F7o2pDK7AjEH3nDJ4E1yenKPpxOLsB
-/k2zCwIDAQABo4HSMIHPMAkGA1UdEwQCMAAwRAYDVR0gBD0wOzA5BgtghkgBhvhFAQcXATAq
-MCgGCCsGAQUFBwIBFhxodHRwczovL3d3dy52ZXJpc2lnbi5jb20vcnBhMAsGA1UdDwQEAwIF
-oDAdBgNVHSUEFjAUBggrBgEFBQcDBAYIKwYBBQUHAwIwUAYDVR0fBEkwRzBFoEOgQYY/aHR0
-cDovL2luZGMxZGlnaXRhbGlkLWczLWNybC52ZXJpc2lnbi5jb20vSW5kQzFEaWdpdGFsSUQt
-RzMuY3JsMA0GCSqGSIb3DQEBBQUAA4IBAQAJdAfE+L7KNUpBcTZjWxvTExXw4IJ2k378QuuS
-i1LV1aBnc3aGiREOV3Nh2mS/dRkG9GTgCZlZ/t9WCwlmqQUqI/z9vFtf1yXPxeTPF5jxrXz3
-tYsoGA5SI/XLfbvi7CiFLp+JwmDwp0KcSD7yVjzELmtzcFJq0T+nKowoyjaYwjc184gXChPf
-QGZOco1HtNfxer2ZFOrSvB5XOw6aCZZ1L86pYm1nTD9PTyMnYarxHS8TVQuVYK4dbeAZtGYz
-S3r0a29tIG2kEJcBvD6+TJKTNjmSs6cav5Bt8gftF40hq2AEDJBdsi90rYJrIA4jTGy0Jz+w
-VHuP0LnEqkbtFeJeMIIFUDCCBDigAwIBAgIQA+IXj410wG1EPFNr7+0AyzANBgkqhkiG9w0B
-AQUFADCB3TELMAkGA1UEBhMCVVMxFzAVBgNVBAoTDlZlcmlTaWduLCBJbmMuMR8wHQYDVQQL
-ExZWZXJpU2lnbiBUcnVzdCBOZXR3b3JrMTswOQYDVQQLEzJUZXJtcyBvZiB1c2UgYXQgaHR0
-cHM6Ly93d3cudmVyaXNpZ24uY29tL3JwYSAoYykwOTEeMBwGA1UECxMVUGVyc29uYSBOb3Qg
-VmFsaWRhdGVkMTcwNQYDVQQDEy5WZXJpU2lnbiBDbGFzcyAxIEluZGl2aWR1YWwgU3Vic2Ny
-aWJlciBDQSAtIEczMB4XDTEwMTExMzAwMDAwMFoXDTExMTExMzIzNTk1OVowggETMRcwFQYD
-VQQKEw5WZXJpU2lnbiwgSW5jLjEfMB0GA1UECxMWVmVyaVNpZ24gVHJ1c3QgTmV0d29yazFG
-MEQGA1UECxM9d3d3LnZlcmlzaWduLmNvbS9yZXBvc2l0b3J5L1JQQSBJbmNvcnAuIGJ5IFJl
-Zi4sTElBQi5MVEQoYyk5ODEeMBwGA1UECxMVUGVyc29uYSBOb3QgVmFsaWRhdGVkMTMwMQYD
-VQQLEypEaWdpdGFsIElEIENsYXNzIDEgLSBOZXRzY2FwZSBGdWxsIFNlcnZpY2UxFzAVBgNV
-BAMUDlN0ZXBoYW4gR2F0emthMSEwHwYJKoZIhvcNAQkBFhJzdGVwaGFuQGdhdHprYS5vcmcw
-ggEiMA0GCSqGSIb3DQEBAQUAA4IBDwAwggEKAoIBAQDow40IqfS5pfDwLBL8J24pdxoG+4zx
-MhAmKFnjniWrkCJNH5WRinUDPRS8fvk5KVYOSGCVR/vB7a2VuNEHLY2SpfY7HccZXlquggue
-PuAch5UmQwtEzlXXlhPvU4MqQpe1bmS8FKwrEdlwM9Hh2U78k7P0b3xhSdJ07dPRIcuF36j0
-xlFrWNP/PddsTYnQErslO1+dhtBv84RUJjGA1AuFpxHcbk/J3HltQkVlRR1aXDZXLQqoCY22
-pEnhbmavQV8w0IB/nSj74NqY4kShDkN5G3Xt9S6tCdj2NgWDIy+23ttXWDwvYXujakMrsCMQ
-fecMngTXJ6co+nE4uwH+TbMLAgMBAAGjgdIwgc8wCQYDVR0TBAIwADBEBgNVHSAEPTA7MDkG
-C2CGSAGG+EUBBxcBMCowKAYIKwYBBQUHAgEWHGh0dHBzOi8vd3d3LnZlcmlzaWduLmNvbS9y
-cGEwCwYDVR0PBAQDAgWgMB0GA1UdJQQWMBQGCCsGAQUFBwMEBggrBgEFBQcDAjBQBgNVHR8E
-STBHMEWgQ6BBhj9odHRwOi8vaW5kYzFkaWdpdGFsaWQtZzMtY3JsLnZlcmlzaWduLmNvbS9J
-bmRDMURpZ2l0YWxJRC1HMy5jcmwwDQYJKoZIhvcNAQEFBQADggEBAAl0B8T4vso1SkFxNmNb
-G9MTFfDggnaTfvxC65KLUtXVoGdzdoaJEQ5Xc2HaZL91GQb0ZOAJmVn+31YLCWapBSoj/P28
-W1/XJc/F5M8XmPGtfPe1iygYDlIj9ct9u+LsKIUun4nCYPCnQpxIPvJWPMQua3NwUmrRP6cq
-jCjKNpjCNzXziBcKE99AZk5yjUe01/F6vZkU6tK8Hlc7DpoJlnUvzqlibWdMP09PIydhqvEd
-LxNVC5Vgrh1t4Bm0ZjNLevRrb20gbaQQlwG8Pr5MkpM2OZKzpxq/kG3yB+0XjSGrYAQMkF2y
-L3StgmsgDiNMbLQnP7BUe4/QucSqRu0V4l4wggbuMIIF1qADAgECAhBxFWYFSuSRIU3pvET5
-rNPcMA0GCSqGSIb3DQEBBQUAMIHKMQswCQYDVQQGEwJVUzEXMBUGA1UEChMOVmVyaVNpZ24s
-IEluYy4xHzAdBgNVBAsTFlZlcmlTaWduIFRydXN0IE5ldHdvcmsxOjA4BgNVBAsTMShjKSAx
-OTk5IFZlcmlTaWduLCBJbmMuIC0gRm9yIGF1dGhvcml6ZWQgdXNlIG9ubHkxRTBDBgNVBAMT
-PFZlcmlTaWduIENsYXNzIDEgUHVibGljIFByaW1hcnkgQ2VydGlmaWNhdGlvbiBBdXRob3Jp
-dHkgLSBHMzAeFw0wOTA1MDEwMDAwMDBaFw0xOTA0MzAyMzU5NTlaMIHdMQswCQYDVQQGEwJV
-UzEXMBUGA1UEChMOVmVyaVNpZ24sIEluYy4xHzAdBgNVBAsTFlZlcmlTaWduIFRydXN0IE5l
-dHdvcmsxOzA5BgNVBAsTMlRlcm1zIG9mIHVzZSBhdCBodHRwczovL3d3dy52ZXJpc2lnbi5j
-b20vcnBhIChjKTA5MR4wHAYDVQQLExVQZXJzb25hIE5vdCBWYWxpZGF0ZWQxNzA1BgNVBAMT
-LlZlcmlTaWduIENsYXNzIDEgSW5kaXZpZHVhbCBTdWJzY3JpYmVyIENBIC0gRzMwggEiMA0G
-CSqGSIb3DQEBAQUAA4IBDwAwggEKAoIBAQDtxEffKigdfAZru9chMslsE4/psY1BTjT32gvj
-avpliCALERPpm+BJTotv1QHQXw1HkYpaTHQ+P8aRCbtMNJ6NbqGCUWL3aXZYlgevnhQYB09a
-vZ/SMbJUGXNGahlCEewScyGN9dwwzeXZVgoxxTZtKRSXvS3aiUcZiNhLBD3rtjxnHnQAEw3Q
-htqTZ/gzA64aPGtpePbALI7hgz93+Zn//p9SWsK0hwrYbKlHwVQpZUM+SsCWH8Gt93evbLEE
-Xr7BtpQtl5AtJ9K7HumDaoT2xLKuIwZlJqUnWCsHIrRvpmJIGnfy1VAnminTlvso9bokdmLj
-jFnr+27VQsS+Qcf1AgMBAAGjggK5MIICtTA0BggrBgEFBQcBAQQoMCYwJAYIKwYBBQUHMAGG
-GGh0dHA6Ly9vY3NwLnZlcmlzaWduLmNvbTASBgNVHRMBAf8ECDAGAQH/AgEAMHAGA1UdIARp
-MGcwZQYLYIZIAYb4RQEHFwEwVjAoBggrBgEFBQcCARYcaHR0cHM6Ly93d3cudmVyaXNpZ24u
-Y29tL2NwczAqBggrBgEFBQcCAjAeGhxodHRwczovL3d3dy52ZXJpc2lnbi5jb20vcnBhMDQG
-A1UdHwQtMCswKaAnoCWGI2h0dHA6Ly9jcmwudmVyaXNpZ24uY29tL3BjYTEtZzMuY3JsMA4G
-A1UdDwEB/wQEAwIBBjBuBggrBgEFBQcBDARiMGChXqBcMFowWDBWFglpbWFnZS9naWYwITAf
-MAcGBSsOAwIaBBRLa7kolgYMu9BSOJsprEsHiyEFGDAmFiRodHRwOi8vbG9nby52ZXJpc2ln
-bi5jb20vdnNsb2dvMS5naWYwLgYDVR0RBCcwJaQjMCExHzAdBgNVBAMTFlByaXZhdGVMYWJl
-bDQtMjA0OC0xMTgwHQYDVR0OBBYEFHlHYQhB/TgEokvntcz1Q/ZJKxH4MIHxBgNVHSMEgekw
-geahgdCkgc0wgcoxCzAJBgNVBAYTAlVTMRcwFQYDVQQKEw5WZXJpU2lnbiwgSW5jLjEfMB0G
-A1UECxMWVmVyaVNpZ24gVHJ1c3QgTmV0d29yazE6MDgGA1UECxMxKGMpIDE5OTkgVmVyaVNp
-Z24sIEluYy4gLSBGb3IgYXV0aG9yaXplZCB1c2Ugb25seTFFMEMGA1UEAxM8VmVyaVNpZ24g
-Q2xhc3MgMSBQdWJsaWMgUHJpbWFyeSBDZXJ0aWZpY2F0aW9uIEF1dGhvcml0eSAtIEczghEA
-i1t1VoRUhQsAz684SM6xpDANBgkqhkiG9w0BAQUFAAOCAQEAOU3PQZmBtakFtVI46TmEiWzk
-NKha59hsCUwkGrpZpIc7cyHxk4HPv2hjWmf+NYUrocNdo0rCOhndMNbMTe/x0oGXylRaQ783
-i3qOGY0PQ6iM8q9gsxWKs5WcPOCesyeYpDVyF+X8Kl2H04oNwtFFKvjA9KwqkzrVrhJwCOv7
-O+J37OgrZDV2zbra4NHLFNZxWJu+1T59ttnoJMUkZkxdkR92sxc+fw3GIYkvsze4of9csm1J
-3mVSQvsOiNLtSh2/S+P4zHL6SA5ljknI1viZmDu3lD4xcQaH+mxZUy7X3yvtX2MArBXtA7hV
-FozGaAPnIqhzC7G8oNpSWN0KDn/BgjGCBOwwggToAgEBMIHyMIHdMQswCQYDVQQGEwJVUzEX
-MBUGA1UEChMOVmVyaVNpZ24sIEluYy4xHzAdBgNVBAsTFlZlcmlTaWduIFRydXN0IE5ldHdv
-cmsxOzA5BgNVBAsTMlRlcm1zIG9mIHVzZSBhdCBodHRwczovL3d3dy52ZXJpc2lnbi5jb20v
-cnBhIChjKTA5MR4wHAYDVQQLExVQZXJzb25hIE5vdCBWYWxpZGF0ZWQxNzA1BgNVBAMTLlZl
-cmlTaWduIENsYXNzIDEgSW5kaXZpZHVhbCBTdWJzY3JpYmVyIENBIC0gRzMCEAPiF4+NdMBt
-RDxTa+/tAMswCQYFKw4DAhoFAKCCAs4wGAYJKoZIhvcNAQkDMQsGCSqGSIb3DQEHATAcBgkq
-hkiG9w0BCQUxDxcNMTEwNjIwMTkyNDUzWjAjBgkqhkiG9w0BCQQxFgQUTcFuKSImfjBUhtbI
-D/woTioeU+kwXwYJKoZIhvcNAQkPMVIwUDALBglghkgBZQMEAQIwCgYIKoZIhvcNAwcwDgYI
-KoZIhvcNAwICAgCAMA0GCCqGSIb3DQMCAgFAMAcGBSsOAwIHMA0GCCqGSIb3DQMCAgEoMIIB
-AwYJKwYBBAGCNxAEMYH1MIHyMIHdMQswCQYDVQQGEwJVUzEXMBUGA1UEChMOVmVyaVNpZ24s
-IEluYy4xHzAdBgNVBAsTFlZlcmlTaWduIFRydXN0IE5ldHdvcmsxOzA5BgNVBAsTMlRlcm1z
-IG9mIHVzZSBhdCBodHRwczovL3d3dy52ZXJpc2lnbi5jb20vcnBhIChjKTA5MR4wHAYDVQQL
-ExVQZXJzb25hIE5vdCBWYWxpZGF0ZWQxNzA1BgNVBAMTLlZlcmlTaWduIENsYXNzIDEgSW5k
-aXZpZHVhbCBTdWJzY3JpYmVyIENBIC0gRzMCEAPiF4+NdMBtRDxTa+/tAMswggEFBgsqhkiG
-9w0BCRACCzGB9aCB8jCB3TELMAkGA1UEBhMCVVMxFzAVBgNVBAoTDlZlcmlTaWduLCBJbmMu
-MR8wHQYDVQQLExZWZXJpU2lnbiBUcnVzdCBOZXR3b3JrMTswOQYDVQQLEzJUZXJtcyBvZiB1
-c2UgYXQgaHR0cHM6Ly93d3cudmVyaXNpZ24uY29tL3JwYSAoYykwOTEeMBwGA1UECxMVUGVy
-c29uYSBOb3QgVmFsaWRhdGVkMTcwNQYDVQQDEy5WZXJpU2lnbiBDbGFzcyAxIEluZGl2aWR1
-YWwgU3Vic2NyaWJlciBDQSAtIEczAhAD4hePjXTAbUQ8U2vv7QDLMA0GCSqGSIb3DQEBAQUA
-BIIBANLtz3LVivJALdabb3O7gjp7LuyAzlGaLzJU/Fbqk5XHZr0B/CSOU2jmzj1n6yZuHVAy
-+wpIex7vNXtiaAi7e8CiZGntL7YrBUCmhqX5cjxMrln952r6diSesl9ytj1NB75fltcdoDQI
-+wZu8oMy+ZVj85aAgMxfW7sWIfekcs8OHzXNVPI1ZVQxYg0ZweKyyiRDNxL/Zqa2qx9HxG7L
-hI5Ao0XFSiT0UeL1JdHNjDob3ku9xpjPzwYpnQBan8ezkXb+anVErWdelJAode+u63syzDXX
-ZqhTgaZ0Q4k5xSOi3Q77hlJNNvshONSfkR1MBDFje6oXvIi1OwwigR1AxK8AAAAAAAA=
---------------ms050302010107090709050701--
+Converters from SBP-2 ( =3D SCSI over IEEE 1394) to USB mass storage
+however do not exist.  They would amount to an embedded computer with CPU,
+RAM, USB link and PHY, 1394 link and PHY, and firmware --- and
+would be slower than either an ATA to 1394 or ATA to USB bridge.
+--=20
+Stefan Richter
+-=3D=3D=3D=3D=3D-=3D=3D-=3D=3D -=3D=3D- =3D----
+http://arcgraph.de/sr/
 
 
 
