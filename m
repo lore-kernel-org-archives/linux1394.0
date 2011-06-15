@@ -1,63 +1,27 @@
-From: Arnold Krille <arnold@arnoldarts.de>
-Subject: Re: usb to firewire converter adapter
-Date: Wed, 15 Jun 2011 23:18:40 +0200
-References: <49842D102F377D4683C69A8B6679C564A1EA@GDRS-EXCHANGE10.gdrs.com>
-In-Reply-To: <49842D102F377D4683C69A8B6679C564A1EA@GDRS-EXCHANGE10.gdrs.com>
+From: <jconnor@gdrs.com>
+Subject: usb to firewire converter adapter
+Date: Wed, 15 Jun 2011 20:40:29 +0000
+Message-ID: <49842D102F377D4683C69A8B6679C564A1EA@GDRS-EXCHANGE10.gdrs.com>
+Content-Language: en-US
 MIME-Version: 1.0
-Content-Type: multipart/signed; boundary="nextPart2378705.Qidi9DApgF";
-	protocol="application/pgp-signature"; micalg=pgp-sha1
-Content-Transfer-Encoding: 7bit
-Message-Id: <201106152318.48806.arnold@arnoldarts.de>
+Content-Type: text/plain; charset="iso-8859-1"
+Content-Transfer-Encoding: quoted-printable
 List-Id: <linux1394-devel.lists.sourceforge.net>
 To: linux1394-devel@lists.sourceforge.net
-Cc: jconnor@gdrs.com
 
---nextPart2378705.Qidi9DApgF
-Content-Type: Text/Plain; charset="utf-8"
-Content-Transfer-Encoding: quoted-printable
+I have a usb to firewire adapter.  Should I be able to plug in a fire wire =
+hard disk to my linux box and have it show up?
 
-(CC'ing because I don't know if jconnor is subscribed. And because it seems=
- to=20
-be standard in kernel-related lists.)
+Thanks for any help.
 
-On Wednesday 15 June 2011 22:40:29 jconnor@gdrs.com wrote:
-> I have a usb to firewire adapter.  Should I be able to plug in a fire wire
-> hard disk to my linux box and have it show up?
+-------------------------------------------------------
+This is an e-mail from General Dynamics Robotic Systems. It is for the inte=
+nded recipient only and may contain confidential and privileged information=
+. No one else may read, print, store, copy, forward or act in reliance on i=
+t or its attachments. If you are not the intended recipient, please return =
+this message to the sender and delete the message and any attachments from =
+your computer. Your cooperation is appreciated.
 
-Please take a _good_ look at that converter before attempting this! If it=20
-isn't a device with a volume of more then 5cm=C2=B3 filled with electronics=
- and is=20
-cheaper then 20=E2=82=AC (or came "for free" with your camera), chances are=
- high that=20
-it will not work and possibly destroy your firewire or usb or even both.
-
-There are some cameras who use the same connector for both firewire and usb=
- and=20
-decide on the electrical level which one to use. Using such a cable for a=20
-normal firewire-hdd-enclosure will not work.
-
-If you are concerned for the speed, take the hdd out of its enclosure and=20
-connect it directly via (s)sata, it will be much faster then both fw400 and=
-=20
-usb2.
-
-Have a nice day/night,
-
-Arnold
-
---nextPart2378705.Qidi9DApgF
-Content-Type: application/pgp-signature; name=signature.asc 
-Content-Description: This is a digitally signed message part.
-
------BEGIN PGP SIGNATURE-----
-Version: GnuPG v1.4.10 (GNU/Linux)
-
-iEYEABECAAYFAk35IbIACgkQuYLL1cDjHx01KwCeLFDJ/iaUQV5KccA22K4T0lZm
-AEoAn1i+cv4pCOUBT5AICT5SqlxinK96
-=7clH
------END PGP SIGNATURE-----
-
---nextPart2378705.Qidi9DApgF--
 
 
 
