@@ -1,66 +1,55 @@
-Message-ID: <4E00E271.1030109@gatzka.org>
-Date: Tue, 21 Jun 2011 20:26:57 +0200
+Message-ID: <4E00DDAF.5050106@gatzka.org>
+Date: Tue, 21 Jun 2011 20:06:39 +0200
 From: Stephan Gatzka <stephan@gatzka.org>
 MIME-Version: 1.0
 Subject: Re: Read phy registers in tasklet
 References: <4DFF9E85.1070201@gatzka.org> <20110621100637.7e8b0017@stein>
-	<4E005B0D.3080703@ladisch.de>
-In-Reply-To: <4E005B0D.3080703@ladisch.de>
+In-Reply-To: <20110621100637.7e8b0017@stein>
 Content-Type: multipart/signed; protocol="application/pkcs7-signature";
-	micalg=sha1; boundary="------------ms070308010603070802020205"
+	micalg=sha1; boundary="------------ms030501020907050703090104"
 Reply-To: stephan@gatzka.org
 List-Id: <linux1394-devel.lists.sourceforge.net>
-To: Clemens Ladisch <clemens@ladisch.de>
-Cc: Stefan Richter <stefanr@s5r6.in-berlin.de>, linux1394-devel@lists.sourceforge.net
+To: Stefan Richter <stefanr@s5r6.in-berlin.de>
+Cc: linux1394-devel@lists.sourceforge.net
 
 This is a cryptographically signed message in MIME format.
 
---------------ms070308010603070802020205
+--------------ms030501020907050703090104
 Content-Type: text/plain; charset="ISO-8859-1"; format=flowed
 Content-Transfer-Encoding: quoted-printable
 
-Am 21.06.2011 10:49, schrieb Clemens Ladisch:
-> In most cases, it doesn't actually sleep.
-That's true and the main reason that I can go on.
+Am 21.06.2011 10:06, schrieb Stefan Richter:
 
-> You might add a parameter to
-> tell it not to sleep even if the read takes longer.
-Yeah, but this seems a bit sloppy to me. What shall I do in the unlikely=20
-case that I can't read the phy registers inside the tasklet? Code like
+> Interesting problem.  Are self-ID-complete interrupt events generated
+> nevertheless?
+Yes, fortunately, otherwise the phy would be completely useless.
 
-if (in_interrupt) {
-   udelay(1000);
-} else {
-   msleep(1);
-}
-
-is not something I really head for. But if all of you feel it's o.k...
-
->>    - Is there any chance to read as much information as possible from the
->>      local PHY beforehand (in the pci_probe process context), and
->>      synthesize the dynamic portion of the self ID later in
->>      bus_reset_tasklet?  I.e. avoid having to read PHY registers after a
->>      self-ID-complete event altogether?
+> Two rough ideas:
 >
-> The connection (parent/child) information would be quite important ...
+>    - Is there any chance to read as much information as possible from the
+>      local PHY beforehand (in the pci_probe process context), and
+>      synthesize the dynamic portion of the self ID later in
+>      bus_reset_tasklet?  I.e. avoid having to read PHY registers after a
+>      self-ID-complete event altogether?
+No, that's for sure not possible. Some information could be gathered=20
+beforehand (i.e. GAP_COUNT), but a lot not, like PORT_STATUS,=20
+LINK_STATUS etc.
 
-Yes, that's right, see my previous mail.
-
-> BTW:  What is the ID of this PHY, as seen by lsfirewirephy (from
-> <http://jujuutils.googlecode.com/files/jujuutils-0.1.tar.gz>)?
-
-I can't run this tool because my machine runs into death if I load=20
-firewire-ohci.ko when I have a card with this new phy installed. But if=20
-I read it directly from the phy inside bus_reset_tasklet I get for the PID:
-0x83_30_05. The datasheet for the TSB82AA2B says it should be=20
-0x83_30_03. The typical TI cr**.
-
-Regards,
-
-Stephan
+>
+>    - bus_reset_tasklet could be converted to a workqueue item.  Then it
+>      could sleep.  Downside:  Has an impact on the entire stack due to the
+>      changed scheduling characteristics.  Upside:  The entire core topolo=
+gy
+>      code is going to be executed in non-atomic context, making it easier
+>      to debug, could be converted from GFP_ATOMIC to GFP_KERNEL (or for
+>      sbp2, GFP_NOIO) slab allocations for more robustness against low
+>      memory situations...
+That's also something I thought about. Especially because bus reset=20
+handling is not really time critical.
 
 
---------------ms070308010603070802020205
+
+--------------ms030501020907050703090104
 Content-Type: application/pkcs7-signature; name="smime.p7s"
 Content-Transfer-Encoding: base64
 Content-Disposition: attachment; filename="smime.p7s"
@@ -156,8 +145,8 @@ cmsxOzA5BgNVBAsTMlRlcm1zIG9mIHVzZSBhdCBodHRwczovL3d3dy52ZXJpc2lnbi5jb20v
 cnBhIChjKTA5MR4wHAYDVQQLExVQZXJzb25hIE5vdCBWYWxpZGF0ZWQxNzA1BgNVBAMTLlZl
 cmlTaWduIENsYXNzIDEgSW5kaXZpZHVhbCBTdWJzY3JpYmVyIENBIC0gRzMCEAPiF4+NdMBt
 RDxTa+/tAMswCQYFKw4DAhoFAKCCAs4wGAYJKoZIhvcNAQkDMQsGCSqGSIb3DQEHATAcBgkq
-hkiG9w0BCQUxDxcNMTEwNjIxMTgyNjU3WjAjBgkqhkiG9w0BCQQxFgQUAs4Wd8VwifB7DV21
-GzVExbRVcrIwXwYJKoZIhvcNAQkPMVIwUDALBglghkgBZQMEAQIwCgYIKoZIhvcNAwcwDgYI
+hkiG9w0BCQUxDxcNMTEwNjIxMTgwNjM5WjAjBgkqhkiG9w0BCQQxFgQUU3K4jgyFVMGLRuhr
+b+v/ZLetZdMwXwYJKoZIhvcNAQkPMVIwUDALBglghkgBZQMEAQIwCgYIKoZIhvcNAwcwDgYI
 KoZIhvcNAwICAgCAMA0GCCqGSIb3DQMCAgFAMAcGBSsOAwIHMA0GCCqGSIb3DQMCAgEoMIIB
 AwYJKwYBBAGCNxAEMYH1MIHyMIHdMQswCQYDVQQGEwJVUzEXMBUGA1UEChMOVmVyaVNpZ24s
 IEluYy4xHzAdBgNVBAsTFlZlcmlTaWduIFRydXN0IE5ldHdvcmsxOzA5BgNVBAsTMlRlcm1z
@@ -169,12 +158,12 @@ MR8wHQYDVQQLExZWZXJpU2lnbiBUcnVzdCBOZXR3b3JrMTswOQYDVQQLEzJUZXJtcyBvZiB1
 c2UgYXQgaHR0cHM6Ly93d3cudmVyaXNpZ24uY29tL3JwYSAoYykwOTEeMBwGA1UECxMVUGVy
 c29uYSBOb3QgVmFsaWRhdGVkMTcwNQYDVQQDEy5WZXJpU2lnbiBDbGFzcyAxIEluZGl2aWR1
 YWwgU3Vic2NyaWJlciBDQSAtIEczAhAD4hePjXTAbUQ8U2vv7QDLMA0GCSqGSIb3DQEBAQUA
-BIIBAF9MQTQcKJc9FWZbYCvlstPjihddC5vg4/Dd8Cfjwmjcs6f4X6aXmq9e757NhULTaaBp
-THx/0umlL2YCmo09qaCNwNeq9/ZJJs+qBX2wc2QuuFc9hijAI1m4DArfrnVtqr2G8lYLliG+
-AHAY04GotByEL5mauJk41FxMN2jBGX9Py/L8FkvAER9JoxVCiMTc1aZoHhS6xiQGd/XLoYKw
-Rs53rKivnT8eHqmfrgwDdr/P/Wv+OL45Ap2gsJPXLY2+iXKLmWgZgHsmYyIKykrQPyckCvv5
-zPqAtv7+1hgTWy4X/j9zd66/TDhqbTlHTB7J3D/1B6zaq0iM3QvWhVDryGIAAAAAAAA=
---------------ms070308010603070802020205--
+BIIBACHJ6iDvtt4g+y9VZwrv8GsXbvFKnouAbm7PDTVZ4GA+A0m3WL7YJDfpVU40fYgOtjTP
+BKtzgHiZ67az7xd9ZGBSU+yWg3p5Zwnx2uzHOWuVR8zY98rroExTyjorAjWAJMTW2uNaA9q1
+l9SZ3kyjlo4ix9IBZy8NFSDKalPDPnmiY6CAvyWgCjAozWec71Uc2pEv44+IzS77rIXdmLfY
+Nm08vh7F/CqRhFXe1NpAXz2woC9zSH0RhhLVpNYrXledMB5DH5SPmIRLDcuidf9uYQ6PNUNV
+QfjzgG9AxJeke21PIr+txPDnBcM0YidS41ST+dmYOgS0kQjnO0hIJaNu+L0AAAAAAAA=
+--------------ms030501020907050703090104--
 
 
 
