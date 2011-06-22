@@ -1,38 +1,43 @@
-Message-ID: <4E022162.5020802@gatzka.org>
-Date: Wed, 22 Jun 2011 19:07:46 +0200
+Message-ID: <4E0220D8.7050503@gatzka.org>
+Date: Wed, 22 Jun 2011 19:05:28 +0200
 From: Stephan Gatzka <stephan@gatzka.org>
 MIME-Version: 1.0
 Subject: Re: Read phy registers in tasklet
 References: <4DFF9E85.1070201@gatzka.org>	<20110621100637.7e8b0017@stein>	<4E005B0D.3080703@ladisch.de>	<4E00E271.1030109@gatzka.org>
-	<20110621225031.2533b3d9@stein>
-In-Reply-To: <20110621225031.2533b3d9@stein>
+	<20110621225031.2533b3d9@stein> <4E018D4B.9090607@ladisch.de>
+In-Reply-To: <4E018D4B.9090607@ladisch.de>
 Content-Type: multipart/signed; protocol="application/pkcs7-signature";
-	micalg=sha1; boundary="------------ms050907000406040704070507"
+	micalg=sha1; boundary="------------ms050507010108010700020800"
 Reply-To: stephan@gatzka.org
 List-Id: <linux1394-devel.lists.sourceforge.net>
-To: Stefan Richter <stefanr@s5r6.in-berlin.de>
-Cc: linux1394-devel@lists.sourceforge.net
+To: Clemens Ladisch <clemens@ladisch.de>
+Cc: Stefan Richter <stefanr@s5r6.in-berlin.de>, linux1394-devel@lists.sourceforge.net
 
 This is a cryptographically signed message in MIME format.
 
---------------ms050907000406040704070507
+--------------ms050507010108010700020800
 Content-Type: text/plain; charset="ISO-8859-1"; format=flowed
 Content-Transfer-Encoding: quoted-printable
 
 
-> On the other hand, conversion from tasklet to workqueue should still be
-> considered.
+>>> The typical TI cr**.
+>>
+>> On the other hand they publish many of their data manuals and errata
+>> openly, unlike many other companies.
+>
+> And most of the information in there is correct.  Unlike VIA's VT6308
+> datasheet, which gets both vendor and product PHY IDs wrong (although
+> the former is an extremely silly hardware bug).
 >
 
-That's the way I would like to go for if you all agree. But for the next=20
-three weeks I'm on vacation. So I will start the conversion afterwards.
-
-Regards,
-
-Stephan
+It was a bit overreacting. But we had a lot of problems with the TI=20
+chips (phy and LLC) in large topologies with lot of isochronous and=20
+asynchronous communication running.
 
 
---------------ms050907000406040704070507
+
+
+--------------ms050507010108010700020800
 Content-Type: application/pkcs7-signature; name="smime.p7s"
 Content-Transfer-Encoding: base64
 Content-Disposition: attachment; filename="smime.p7s"
@@ -128,8 +133,8 @@ cmsxOzA5BgNVBAsTMlRlcm1zIG9mIHVzZSBhdCBodHRwczovL3d3dy52ZXJpc2lnbi5jb20v
 cnBhIChjKTA5MR4wHAYDVQQLExVQZXJzb25hIE5vdCBWYWxpZGF0ZWQxNzA1BgNVBAMTLlZl
 cmlTaWduIENsYXNzIDEgSW5kaXZpZHVhbCBTdWJzY3JpYmVyIENBIC0gRzMCEAPiF4+NdMBt
 RDxTa+/tAMswCQYFKw4DAhoFAKCCAs4wGAYJKoZIhvcNAQkDMQsGCSqGSIb3DQEHATAcBgkq
-hkiG9w0BCQUxDxcNMTEwNjIyMTcwNzQ2WjAjBgkqhkiG9w0BCQQxFgQUUGBSh30Jzq00YzSh
-7be+8Ulml/swXwYJKoZIhvcNAQkPMVIwUDALBglghkgBZQMEAQIwCgYIKoZIhvcNAwcwDgYI
+hkiG9w0BCQUxDxcNMTEwNjIyMTcwNTI4WjAjBgkqhkiG9w0BCQQxFgQUEss/iPD1TqjQcTG2
+XYtg49/MsYQwXwYJKoZIhvcNAQkPMVIwUDALBglghkgBZQMEAQIwCgYIKoZIhvcNAwcwDgYI
 KoZIhvcNAwICAgCAMA0GCCqGSIb3DQMCAgFAMAcGBSsOAwIHMA0GCCqGSIb3DQMCAgEoMIIB
 AwYJKwYBBAGCNxAEMYH1MIHyMIHdMQswCQYDVQQGEwJVUzEXMBUGA1UEChMOVmVyaVNpZ24s
 IEluYy4xHzAdBgNVBAsTFlZlcmlTaWduIFRydXN0IE5ldHdvcmsxOzA5BgNVBAsTMlRlcm1z
@@ -141,12 +146,12 @@ MR8wHQYDVQQLExZWZXJpU2lnbiBUcnVzdCBOZXR3b3JrMTswOQYDVQQLEzJUZXJtcyBvZiB1
 c2UgYXQgaHR0cHM6Ly93d3cudmVyaXNpZ24uY29tL3JwYSAoYykwOTEeMBwGA1UECxMVUGVy
 c29uYSBOb3QgVmFsaWRhdGVkMTcwNQYDVQQDEy5WZXJpU2lnbiBDbGFzcyAxIEluZGl2aWR1
 YWwgU3Vic2NyaWJlciBDQSAtIEczAhAD4hePjXTAbUQ8U2vv7QDLMA0GCSqGSIb3DQEBAQUA
-BIIBAAWuf5p2ioMlhDzaJ6fTRwH7sDsuATO8iG6oF8OBiSiHoF8Q5CN93Me9iOXUz2xzgvs1
-JFdVrLMTlxzL+rhbfsNoiZy76STkStCNpOOsr0N502YtX14VubizRJnSiuXmqxIcBU1efQvh
-VeGOBHBxMxZv81WgB3jGHWtdnUfbs+fZu5fGxcorXDLkX8XtuvDyUZFcEmgqcsXb8+erLFiX
-PJ9Cv1/PTIS1jOhnZX6AlZUX6ThE0YQNJNC4C/k0BljNNNIN63m8kbVHcV2/rX6qwbmZLaki
-15Shqgu/U7JdTIqhEpkecbKWz2eOU3pMSvTNYeMZEqPFWQ51VeY1yyJFnd4AAAAAAAA=
---------------ms050907000406040704070507--
+BIIBAK8c3hcxHzc+RrkyfY6XLJ+b5zp2SpQ3Co2eQDVay3CvJm2FzGS7HAqVqsz85kArHzKY
+1dUC068xbR+V6RK+Ekqgp6k6L6+ot1tZ+tK5mIHTaeDn5BenlMtbgEUg9iMBeWfKT323X2ZN
+7p1fY9+UR4JPpgH/7GKCncJkvP8thRcEvkVODqR6hCOYigWvw9bJCcuh0+pfKMssYRZmKEX7
+fONFWDRY3kQggw/kCnoUoSUvVQ6z6Xb5Lik7eXpRgLleZFRHg0VFbcalbYQYXC4fvbdDWfX2
+a+40HFAiNK4nN/WlfK79GBDghfmnDEaYbsbV3T9hLAOprYwm1V9s8Jvu6G0AAAAAAAA=
+--------------ms050507010108010700020800--
 
 
 
