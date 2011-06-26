@@ -1,69 +1,74 @@
-Date: Sun, 3 Jul 2011 17:39:26 +0200
+Date: Sun, 26 Jun 2011 16:48:21 +0200
 From: Stefan Richter <stefanr@s5r6.in-berlin.de>
-Subject: [PATCH] firewire: ohci: skip soft reset retries after card ejection
-Message-ID: <20110703173926.2bfa60b8@stein>
-In-Reply-To: <20110703165932.624c9fcf@stein>
-References: <CADmzSSj4ky4g0MPMJwi0TZAkvC+7NpJswwUdxuLHsTvzFOgJ8Q@mail.gmail.com>
-	<20110703165932.624c9fcf@stein>
+Subject: Re: firewire-cdev ABI: race between first get-info ioctl and bus
+	reset  events
+Message-ID: <20110626164821.3ba4d34c@stein>
+In-Reply-To: <1309080643.11717.1467313261@webmail.messagingengine.com>
+References: <20110625122757.7b838bf5@stein>
+	<1309080643.11717.1467313261@webmail.messagingengine.com>
 Mime-Version: 1.0
 Content-Type: text/plain; charset=US-ASCII
 Content-Transfer-Encoding: 7bit
 List-Id: <linux1394-devel.lists.sourceforge.net>
-To: linux1394-devel@lists.sourceforge.net
-Cc: Carl Karsten <carl@personnelware.com>
+To: Clemens Ladisch <cladisch@fastmail.net>
+Cc: linux1394-devel@lists.sourceforge.net
 
-The software reset in firewire-ohci's pci_remove does not have a great
-prospect of success if the card was already physically removed at this
-point.  So let's skip the 500 ms that were spent in retries here.
+On Jun 26 Clemens Ladisch wrote:
+> Stefan Richter wrote:
+> > silently discard all bus reset events that happen before the first get-info ioctl.
+> 
+> This would be the most correct choice, because the returned bus reset information is,
+> logically, more about the current state of the bus after the reset.
 
-Also, replace a defined constant by its open-coded value.  This is not a
-constant from a specification but an arbitrarily chosen retry limit.  It
-was only used in this single place.
+Thinking out loud:
 
-Signed-off-by: Stefan Richter <stefanr@s5r6.in-berlin.de>
----
- drivers/firewire/ohci.c |   12 ++++++++----
- 1 file changed, 8 insertions(+), 4 deletions(-)
+Well, a client can actually correlate bus reset events from read(2) with
+those from get-info ioctl(2) in the following way:
 
-Index: b/drivers/firewire/ohci.c
-===================================================================
---- a/drivers/firewire/ohci.c
-+++ b/drivers/firewire/ohci.c
-@@ -253,7 +253,6 @@ static inline struct fw_ohci *fw_ohci(st
- #define OHCI1394_MAX_PHYS_RESP_RETRIES	0x8
- 
- #define OHCI1394_REGISTER_SIZE		0x800
--#define OHCI_LOOP_COUNT			500
- #define OHCI1394_PCI_HCI_Control	0x40
- #define SELF_ID_BUF_SIZE		0x800
- #define OHCI_TCODE_PHY_PACKET		0x0e
-@@ -1967,14 +1966,19 @@ static irqreturn_t irq_handler(int irq,
- 
- static int software_reset(struct fw_ohci *ohci)
- {
-+	u32 val;
- 	int i;
- 
- 	reg_write(ohci, OHCI1394_HCControlSet, OHCI1394_HCControl_softReset);
- 
--	for (i = 0; i < OHCI_LOOP_COUNT; i++) {
--		if ((reg_read(ohci, OHCI1394_HCControlSet) &
--		     OHCI1394_HCControl_softReset) == 0)
-+	for (i = 0; i < 500; i++) {
-+		val = reg_read(ohci, OHCI1394_HCControlSet);
-+		if (!~val)
-+			return -ENODEV; /* Card was ejected. */
-+
-+		if (!(val & OHCI1394_HCControl_softReset))
- 			return 0;
-+
- 		msleep(1);
- 	}
- 
+  - In each fw_cdev_get_info ioctl(2) which is used to obtain an
+    fw_cdev_event_bus_reset, change the bus_reset_closure to a value that
+    differs from the ones before.
+    In the very first fw_cdev_get_info ioctl, this means to change to a
+    non-zero bus_reset_closure.
 
+  - When a bus reset event is read(2), compare its closure with the
+    application-specific sequence of closure values.
+
+This or an equivalent procedure is fundamentally always required if a
+client gathers fw_cdev_event_bus_reset by means of the get-info ioctl,
+in addition to those gathered by read.
+
+However, while the need for such a procedure remains necessary for the
+most /general/ case, it is important to consider the most /common/ case:
+Most clients need to get an fw_cdev_event_bus_reset just once with the
+very first get-info ioctl.  After that they only use read to get further
+reset events.
+
+For these common type of clients, the procedure described above can and
+certainly should be avoided by moving the "start reception of bus reset
+events" function from open(2) to the first get-info ioctl.
+
+Plus, any client which makes use of fw_cdev_event_bus_reset.closure as a
+pointer to an actual closure object does not need to have a NULL pointer
+check anymore, just to guard against this pretty unlikely race condition.
+
+Patch TBD.  Might be worth to mark it Cc: stable@kernel.org even --- not
+because this race is likely enough, but because this change of ABI
+behavior can not be ABI version controlled, so it would be good to get it
+into as many actively maintained kernel series as possible so that
+programmers can relax and rely on the new behavior.
+
+>> (libraw1394 happens to be unaffected; it does not use closure in bus
+>> reset events.)
+
+But libraw1394 is affected by the problem of reading bus reset events that
+are older than the one from the initial get-info ioctl (and calling the
+bus reset handler on these already outdated events, which can have
+various results depending on the internal serialization of the libraw1394
+client).
 -- 
 Stefan Richter
--=====-==-== -=== ---==
+-=====-==-== -==- ==-=-
 http://arcgraph.de/sr/
 
 
