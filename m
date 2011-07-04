@@ -1,71 +1,33 @@
-Date: Sat, 9 Jul 2011 16:42:26 +0200
+Date: Mon, 4 Jul 2011 08:55:03 +0200
 From: Stefan Richter <stefanr@s5r6.in-berlin.de>
-Subject: [PATCH] firewire: cdev: return -ENOTTY for unimplemented ioctls,
-	not -EINVAL
-Message-ID: <20110709164226.519a81fe@stein>
+Subject: Re: [PATCH] firewire: ohci: skip soft reset retries after card
+	ejection
+Message-ID: <20110704085503.4d2fce9e@stein>
+In-Reply-To: <CADmzSSh2eJNdMqSZiPceOg_G2nSFrWe0pA2mZ6MfZkNn_Fy7AA@mail.gmail.com>
+References: <CADmzSSj4ky4g0MPMJwi0TZAkvC+7NpJswwUdxuLHsTvzFOgJ8Q@mail.gmail.com>
+	<20110703165932.624c9fcf@stein> <20110703173926.2bfa60b8@stein>
+	<CADmzSSh2eJNdMqSZiPceOg_G2nSFrWe0pA2mZ6MfZkNn_Fy7AA@mail.gmail.com>
 Mime-Version: 1.0
 Content-Type: text/plain; charset=US-ASCII
 Content-Transfer-Encoding: 7bit
 List-Id: <linux1394-devel.lists.sourceforge.net>
-To: linux1394-devel@lists.sourceforge.net
-Cc: linux-kernel@vger.kernel.org
+To: Carl Karsten <carl@personnelware.com>
+Cc: linux1394-devel@lists.sourceforge.net
 
-On Jun 27 Linus Torvalds wrote:
-> The correct error code for "I don't understand this ioctl" is ENOTTY.
-> The naming may be odd, but you should think of that error value as a
-> "unrecognized ioctl number, you're feeding me random numbers that I
-> don't understand and I assume for historical reasons that you tried to
-> do some tty operation on me".
-[...]
-> The EINVAL thing goes way back, and is a disaster. It predates Linux
-> itself, as far as I can tell. You'll find lots of man-pages that have
-> this line in it:
-> 
->   EINVAL Request or argp is not valid.
-> 
-> and it shows up in POSIX etc. And sadly, it generally shows up
-> _before_ the line that says
-> 
->   ENOTTY The specified request does not apply to the kind of object
-> that the descriptor d references.
-> 
-> so a lot of people get to the EINVAL, and never even notice the ENOTTY.
-[...]
-> At least glibc (and hopefully other C libraries) use a _string_ that
-> makes much more sense: strerror(ENOTTY) is "Inappropriate ioctl for
-> device"
+On Jul 03 Carl Karsten wrote:
+> Is this in a public repo I can clone?
 
-So let's correct this in the <linux/firewire-cdev.h> ABI while it is
-still young, relative to distributor adoption.
-
-Side note:  We return -ENOTTY not only on _IOC_TYPE or _IOC_NR mismatch,
-but also on _IOC_SIZE mismatch.  An ioctl with an unsupported size of
-argument structure can be seen as an unsupported version of that ioctl.
-
-Signed-off-by: Stefan Richter <stefanr@s5r6.in-berlin.de>
-Cc: <stable@kernel.org>
----
- drivers/firewire/core-cdev.c |    2 +-
- 1 file changed, 1 insertion(+), 1 deletion(-)
-
-Index: b/drivers/firewire/core-cdev.c
-===================================================================
---- a/drivers/firewire/core-cdev.c
-+++ b/drivers/firewire/core-cdev.c
-@@ -1583,7 +1583,7 @@ static int dispatch_ioctl(struct client
- 	if (_IOC_TYPE(cmd) != '#' ||
- 	    _IOC_NR(cmd) >= ARRAY_SIZE(ioctl_handlers) ||
- 	    _IOC_SIZE(cmd) > sizeof(buffer))
--		return -EINVAL;
-+		return -ENOTTY;
- 
- 	if (_IOC_DIR(cmd) == _IOC_READ)
- 		memset(&buffer, 0, _IOC_SIZE(cmd));
-
-
+Not yet; but you can save this and
+http://user.in-berlin.de/~s5r6/linux1394/pending/1281-firewire-ohci-reduce-potential-context_stop-latency.patch
+http://user.in-berlin.de/~s5r6/linux1394/pending/1299-firewire-ohci-fix-phy-reg-access-after-card-ejection.patch
+and apply them with "git am".  All prior current firewire patches are
+available in linux1394-2.6.git master at kernel.org, which is currently
+based on 2.6.39-rc7.  If you want to use an older base, you can fetch
+patches.tar.bz2 from http://user.in-berlin.de/~s5r6/linux1394/updates/ and
+apply with "git quiltimport".
 -- 
 Stefan Richter
--=====-==-== -=== -=--=
+-=====-==-== -=== --=--
 http://arcgraph.de/sr/
 
 
