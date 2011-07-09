@@ -1,44 +1,63 @@
-Message-ID: <4E1A15F4.8070308@ladisch.de>
-Date: Sun, 10 Jul 2011 23:13:24 +0200
-From: Clemens Ladisch <clemens@ladisch.de>
-MIME-Version: 1.0
-Subject: Re: list of PHY device IDs
-References: <4DFF9E85.1070201@gatzka.org> <20110621100637.7e8b0017@stein>
-	<4E005B0D.3080703@ladisch.de> <4E00E271.1030109@gatzka.org>
-	<20110621225031.2533b3d9@stein> <4E018D4B.9090607@ladisch.de>
-	<20110709233931.0bc9accd@stein>
-In-Reply-To: <20110709233931.0bc9accd@stein>
-Content-Type: text/plain; charset="ISO-8859-1"; format=flowed
-Content-Transfer-Encoding: quoted-printable
+Date: Sun, 10 Jul 2011 00:23:03 +0200
+From: Stefan Richter <stefanr@s5r6.in-berlin.de>
+Subject: [PATCH] firewire: ohci: do not bind to Pinnacle cards, prevent panic
+Message-ID: <20110710002303.2aeee41c@stein>
+In-Reply-To: <20110709235410.08004e5d@stein>
+References: <20110604002938.78c85881@stein> <20110604010625.1a37638e@stein>
+	<4DEA697A.1090104@bourrigaud.info> <20110612145303.2099aa81@stein>
+	<4DF4FF4F.4020607@bourrigaud.info> <20110612210111.3e979131@stein>
+	<4DF528CF.50407@bourrigaud.info> <20110709235410.08004e5d@stein>
+Mime-Version: 1.0
+Content-Type: text/plain; charset=US-ASCII
+Content-Transfer-Encoding: 7bit
 List-Id: <linux1394-devel.lists.sourceforge.net>
-To: Stefan Richter <stefanr@s5r6.in-berlin.de>
-Cc: linux1394-devel@lists.sourceforge.net
+To: linux1394-devel@lists.sourceforge.net
+Cc: linux-kernel@vger.kernel.org
 
-Stefan Richter wrote:
- > On Jun 22 Clemens Ladisch wrote:
- > > Thanks; added to <http://code.google.com/p/jujuutils/wiki/PhyIds>.
- > [...]
- > > Stefan, you have a big pile of PHYs; could you find out the list of
- > > actual IDs when you find the time?
- >
- > Here you go.
+When firewire-ohci is bound to a Pinnacle MovieBoard, eventually a
+"Register access failure" is logged and an interrupt storm or a kernel
+panic happens.  https://bugzilla.kernel.org/show_bug.cgi?id=36622
 
-Big pile indeed.  :)
-Many thanks!
+Until this is sorted out (if that is going to succeed at all), let's
+just prevent firewire-ohci from touching these devices.
 
- > timeout		Apple iSight
- > timeout		Canon MV5i MC
- > timeout		SmartDisk VST portable CD-RW FWCDRW-V8
+Signed-off-by: Stefan Richter <stefanr@s5r6.in-berlin.de>
+Cc: <stable@kernel.org>
+---
+ drivers/firewire/ohci.c |    6 ++++++
+ 1 file changed, 6 insertions(+)
 
-Apparently IEEE1394-1995 PHYs without remote access packet support.
+Index: b/drivers/firewire/ohci.c
+===================================================================
+--- a/drivers/firewire/ohci.c
++++ b/drivers/firewire/ohci.c
+@@ -263,6 +263,7 @@ static char ohci_driver_name[] = KBUILD_
+ #define PCI_DEVICE_ID_AGERE_FW643	0x5901
+ #define PCI_DEVICE_ID_JMICRON_JMB38X_FW	0x2380
+ #define PCI_DEVICE_ID_TI_TSB12LV22	0x8009
++#define PCI_VENDOR_ID_PINNACLE_SYSTEMS	0x11bd
+ 
+ #define QUIRK_CYCLE_TIMER		1
+ #define QUIRK_RESET_PACKET		2
+@@ -3202,6 +3203,11 @@ static int __devinit pci_probe(struct pc
+ 	int i, err;
+ 	size_t size;
+ 
++	if (dev->vendor == PCI_VENDOR_ID_PINNACLE_SYSTEMS) {
++		dev_err(&dev->dev, "Pinnacle MovieBoard not yet supported\n");
++		return -ENOSYS;
++	}
++
+ 	ohci = kzalloc(sizeof(*ohci), GFP_KERNEL);
+ 	if (ohci == NULL) {
+ 		err = -ENOMEM;
 
- > Those time-outs happened even with poll(..., 12345).
-
-The PHY RESPONSE_TIME is measured in =B5s.
 
 
-Regards,
-Clemens
+-- 
+Stefan Richter
+-=====-==-== -=== -=-=-
+http://arcgraph.de/sr/
 
 
 
