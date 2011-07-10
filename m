@@ -1,57 +1,63 @@
-Message-ID: <4E1A161D.1050304@ladisch.de>
-Date: Sun, 10 Jul 2011 23:14:05 +0200
-From: Clemens Ladisch <clemens@ladisch.de>
-MIME-Version: 1.0
+Date: Mon, 11 Jul 2011 01:02:02 +0200
+From: Stefan Richter <stefanr@s5r6.in-berlin.de>
 Subject: Re: kernel Panic with 1394 ohci driver
-References: <20110604002938.78c85881@stein>
-	<20110604010625.1a37638e@stein>	<4DEA697A.1090104@bourrigaud.info>
-	<20110612145303.2099aa81@stein>	<4DF4FF4F.4020607@bourrigaud.info>
-	<20110612210111.3e979131@stein>	<4DF528CF.50407@bourrigaud.info>
-	<20110709235410.08004e5d@stein>
-In-Reply-To: <20110709235410.08004e5d@stein>
-Content-Type: text/plain; charset="UTF-8"; format=flowed
+Message-ID: <20110711010202.32011719@stein>
+In-Reply-To: <4E1A161D.1050304@ladisch.de>
+References: <20110604002938.78c85881@stein> <20110604010625.1a37638e@stein>
+	<4DEA697A.1090104@bourrigaud.info> <20110612145303.2099aa81@stein>
+	<4DF4FF4F.4020607@bourrigaud.info> <20110612210111.3e979131@stein>
+	<4DF528CF.50407@bourrigaud.info> <20110709235410.08004e5d@stein>
+	<4E1A161D.1050304@ladisch.de>
+Mime-Version: 1.0
+Content-Type: text/plain; charset="UTF-8"
 Content-Transfer-Encoding: quoted-printable
 List-Id: <linux1394-devel.lists.sf.net>
-To: Stefan Richter <stefanr@s5r6.in-berlin.de>
+To: Clemens Ladisch <clemens@ladisch.de>
 Cc: Joel bourrigaud <joel@bourrigaud.info>, =?UTF-8?B?QmrDuHJuIEZvcmJvcmQ=?= <bforbord@broadpark.no>, linux1394-devel@lists.sf.net
 
-Stefan=20Richter=20wrote:
-=20>=20I=20now=20got=20a=20Pinnacle=20MovieBoard=2012=20myself.=20=20When=
-=20I=20load=20firewire-ohci=20and
-=20>=20connect=20a=20device,=20a=20storm=20of=20interrupt=20messages=20floo=
-ds=20the=20kernel=20log=20and
-=20>=20the=20machine=20becomes=20unresponsive.=20=20The=20messages=20mostly=
-=20contain=20of
-=20>=20repetitions=20of=20the=20following:
-=20>
-=20>=20firewire_ohci:=20Register=20access=20failure=20-=20please=20notify=
-=20linux1394-devel@lists.sf.net
-=20>=20firewire_ohci:=20DMA=20context=20...=20has=20stopped,=20error=20code=
-:=20ack_tardy
+On Jul 10 Clemens Ladisch wrote:
+> Stefan Richter wrote:
+>  > firewire_ohci: Register access failure - please notify linux1394-devel=
+@lists.sf.net
+>  > firewire_ohci: DMA context ... has stopped, error code: ack_tardy
+>=20
+> That controller's datasheet says that ack_tardy is an extension that
+> indicates that "a packet was received while the sytem power was off".
 
-That=20controller's=20datasheet=20says=20that=20ack_tardy=20is=20an=20exten=
-sion=20that
-indicates=20that=20"a=20packet=20was=20received=20while=20the=20sytem=20pow=
-er=20was=20off".
+But why would that happen 47 seconds after bring-up while nothing is
+attached?
 
-Section=207.4.4=20says=20that=20the=20driver=20initialization=20must=20clea=
-r=20the=20PME
-enable=20bit=20and=20acknowledge=20any=20PME=20that=20happened=20before.=20=
-=20I'd=20guess=20this
-interrupt=20storm=20happens=20because=20the=20PME=20status=20is=20never=20c=
-leared.
+Do you have a link to the datasheet?  At the moment I found two, one
+extremely unfinished from April 1998 and one from October 2000,
+http://www.fujitsu.com/downloads/MICRO/fma/pdf/mb86613l_um.pdf
+(The L version is supposed to be identical to MB86613 except for the
+package.)
 
-Apparently,=20PME=20is=20enabled=20by=20default.=20=20Stefan,=20Joel,=20Bj=
-=C3=B8rn,=20please=20show
-the=20output=20of=20"lspci=20-vv"=20for=20this=20device.
+> Section 7.4.4 says that the driver initialization must clear the PME
+> enable bit and acknowledge any PME that happened before.  I'd guess this
+> interrupt storm happens because the PME status is never cleared.
+>=20
+> Apparently, PME is enabled by default.  Stefan, Joel, Bj=C3=B8rn, please =
+show
+> the output of "lspci -vv" for this device.
 
-=20>=20I=20will=20submit=20a=20preliminary=20patch=20which=20simply=20preve=
-nts
-=20>=20firewire-ohci=20from=20attaching=20itself=20to=20Pinnacle=20cards.
-
-Please=20check=20for=20the=20original=20PCI=20ID=20too=20(10cf:200c).
-
-
-Regards,
-Clemens
+0c:07.1 FireWire (IEEE 1394): Pinnacle Systems Inc. Device 0015 (prog-if 10=
+ [OHCI])
+        Subsystem: Pinnacle Systems Inc. Device 0023
+        Control: I/O+ Mem+ BusMaster+ SpecCycle- MemWINV- VGASnoop- ParErr-=
+ Stepping- SERR+ FastB2B- DisINTx-
+        Status: Cap+ 66MHz- UDF- FastB2B+ ParErr- DEVSEL=3Dmedium >TAbort- =
+<TAbort- <MAbort- >SERR- <PERR- INTx-
+        Latency: 64 (8000ns min, 20000ns max), Cache Line Size: 64 bytes
+        Interrupt: pin A routed to IRQ 10
+        Region 0: Memory at fb7fe800 (32-bit, non-prefetchable) [size=3D2K]
+        Capabilities: [44] Power Management version 2
+                Flags: PMEClk- DSI- D1+ D2+ AuxCurrent=3D0mA PME(D0-,D1+,D2=
++,D3hot+,D3cold-)
+                Status: D0 NoSoftRst- PME-Enable- DSel=3D0 DScale=3D0 PME-
+        Kernel modules: firewire-ohci
+--=20
+Stefan Richter
+-=3D=3D=3D=3D=3D-=3D=3D-=3D=3D -=3D=3D=3D -=3D-=3D=3D
+http://arcgraph.de/sr/
 
