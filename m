@@ -1,38 +1,75 @@
-Date: Wed, 13 Jul 2011 20:05:04 +0200
+Date: Mon, 11 Jul 2011 15:42:49 +0200
 From: Stefan Richter <stefanr@s5r6.in-berlin.de>
-Subject: Changes to the FireWire kernel drivers in Linux 3.0
-Message-ID: <20110713200504.1cbb611e@stein>
+Subject: [git pull] FireWire update
+Message-ID: <20110711154249.7b755dff@stein>
 Mime-Version: 1.0
 Content-Type: text/plain; charset=US-ASCII
 Content-Transfer-Encoding: 7bit
 List-Id: <linux1394-devel.lists.sourceforge.net>
-To: linux1394-user@lists.sourceforge.net
-Cc: linux1394-devel@lists.sourceforge.net
+To: Linus Torvalds <torvalds@linux-foundation.org>, Andrew Morton <akpm@linux-foundation.org>
+Cc: linux1394-devel@lists.sourceforge.net, linux-kernel@vger.kernel.org
 
-Hi all,
+Linus, please pull from the movieboard branch at
 
-Linux 3.0-rc7 has been released on Monday.  Among the following
-more visible changes to the IEEE 1394 kernel drivers, it contains a few
-fixes and some optimizations regarding CPU utilization.
+    git://git.kernel.org/pub/scm/linux/kernel/git/ieee1394/linux1394-2.6.git movieboard
 
-firewire-ohci:
-  - Probing of the FireWire part on Pinnacle MovieBoard is disabled for
-    now because it used to lock up the kernel.  Perhaps we can come up
-    with a proper fix longer term, perhaps not.
+to receive the following quirks workaround for the IEEE 1394 (FireWire)
+subsystem.  This is a hopefully temporary bandaid for a comparably rare
+piece of hardware.
 
-firewire-sbp2:
-  - Management of storage devices (connect, reconnect, disconnect) is now
-    performed in parallel if there are two or more devices present.
+Thanks.
 
-snd-isight:
-  - New ALSA driver for the microphones in Apple iSight FireWire webcams.
-    It exposes front and rear microphone as a sound card with two PCM
-    capture channels.  This supersedes an older out-of-the-mainline driver
-    with the same function, called lisight, which depended on the removed
-    ieee1394 driver stack.
+Stefan Richter (1):
+      firewire: ohci: do not bind to Pinnacle cards, avert panic
+
+ drivers/firewire/ohci.c |    6 ++++++
+ 1 files changed, 6 insertions(+), 0 deletions(-)
+
+
+commit 7f7e37115a8b6724f26d0637a04e1d35e3c59717
+Author: Stefan Richter <stefanr@s5r6.in-berlin.de>
+Date:   Sun Jul 10 00:23:03 2011 +0200
+
+    firewire: ohci: do not bind to Pinnacle cards, avert panic
+    
+    When firewire-ohci is bound to a Pinnacle MovieBoard, eventually a
+    "Register access failure" is logged and an interrupt storm or a kernel
+    panic happens.  https://bugzilla.kernel.org/show_bug.cgi?id=36622
+    
+    Until this is sorted out (if that is going to succeed at all), let's
+    just prevent firewire-ohci from touching these devices.
+    
+    Signed-off-by: Stefan Richter <stefanr@s5r6.in-berlin.de>
+    Cc: <stable@kernel.org>
+
+diff --git a/drivers/firewire/ohci.c b/drivers/firewire/ohci.c
+index 438e6c8..ebb8973 100644
+--- a/drivers/firewire/ohci.c
++++ b/drivers/firewire/ohci.c
+@@ -264,6 +264,7 @@ static char ohci_driver_name[] = KBUILD_MODNAME;
+ #define PCI_DEVICE_ID_AGERE_FW643      0x5901
+ #define PCI_DEVICE_ID_JMICRON_JMB38X_FW        0x2380
+ #define PCI_DEVICE_ID_TI_TSB12LV22     0x8009
++#define PCI_VENDOR_ID_PINNACLE_SYSTEMS 0x11bd
+ 
+ #define QUIRK_CYCLE_TIMER              1
+ #define QUIRK_RESET_PACKET             2
+@@ -3190,6 +3191,11 @@ static int __devinit pci_probe(struct pci_dev *dev,
+        int i, err;
+        size_t size;
+ 
++       if (dev->vendor == PCI_VENDOR_ID_PINNACLE_SYSTEMS) {
++               dev_err(&dev->dev, "Pinnacle MovieBoard is not yet supported\n");
++               return -ENOSYS;
++       }
++
+        ohci = kzalloc(sizeof(*ohci), GFP_KERNEL);
+        if (ohci == NULL) {
+                err = -ENOMEM;
+
 -- 
 Stefan Richter
--=====-==-== -=== -==-=
+-=====-==-== -=== -=-==
 http://arcgraph.de/sr/
 
 
