@@ -1,151 +1,121 @@
-Date: Sat, 6 Aug 2011 19:30:46 +0200
+Date: Wed, 27 Jul 2011 20:32:51 +0200
 From: Stefan Richter <stefanr@s5r6.in-berlin.de>
-Subject: [RFT PATCH] firewire: core: resume remote ports when starting a
-	host, fix DCT6200 recognition
-Message-ID: <20110806193046.2d36b3ea@stein>
-In-Reply-To: <595445BD-6A6D-4FDF-A57B-0C238FE7D44D@insipid.org.uk>
-References: <3AC502596698B940A471FFE6ACC02A4B7CD296A27E@MAIL.cheyne.local>
-	<4DD4D2C8.6020401@ladisch.de> <20110519161939.13bc428f@stein>
-	<9F631713-1794-444E-9AF5-8BC9835BF81F@insipid.org.uk>
-	<20110519215154.7fb7fbbc@stein>
-	<977B7F29-744D-4461-A85C-C396C3303837@insipid.org.uk>
-	<20110520143528.35d20800@stein>
-	<BE48F7F374764A5490F726831094FFE9@workpc>
-	<20110528173219.53ab7d8c@stein>
-	<595445BD-6A6D-4FDF-A57B-0C238FE7D44D@insipid.org.uk>
+Subject: [PATCH resend] firewire: ohci: Move code from the bus reset tasklet
+	into a workqueue
+Message-ID: <20110727203251.0c61e1f4@stein>
+In-Reply-To: <4E2DCF18.1030309@gatzka.org>
+References: <4E2DCF18.1030309@gatzka.org>
 Mime-Version: 1.0
 Content-Type: text/plain; charset=US-ASCII
 Content-Transfer-Encoding: 7bit
 List-Id: <linux1394-devel.lists.sourceforge.net>
-To: Tim Jordan <tim@insipid.org.uk>, linux1394-devel@lists.sourceforge.net
+To: linux1394-devel@lists.sourceforge.net
 
-After initializing an IEEE 1394 host, broadcast a resume packet.  This makes
-remote nodes visible which suspended their ports while the host was down.
+Date: Mon, 25 Jul 2011 22:16:24 +0200
+From: Stephan Gatzka <stephan@gatzka.org>
 
-Motorola DCT6200 cable receiver was affected, perhaps other devices too.
-http://marc.info/?t=113202715800001
-http://marc.info/?t=130576061800004
+Code inside bus_reset_work may now sleep. This is a prerequisite to
+support a phy from Texas Instruments cleanly. The patch to support this
+phy will be submitted later.
 
-This is a forward-port from the former ieee1394 driver.
-http://git.kernel.org/linus/48622b7bde008387218a416586e9d072b385f1ae
-
+Signed-off-by: Stephan Gatzka <stephan@gatzka.org>
 Signed-off-by: Stefan Richter <stefanr@s5r6.in-berlin.de>
 ---
-Tim, could you apply this and see whether it works like I hope it does?
+Stephan, please review linux/Documentation/email-clients.txt.  Your mail
+arrived in charset=ISO-8859-15, format=flowed, and quoted-printable
+encoding which made it difficult to import.
 
- drivers/firewire/core-card.c        |    9 +++++++
- drivers/firewire/core-transaction.c |   36 +++++++++++++++++++---------
- drivers/firewire/core.h             |    1 +
- include/linux/firewire.h            |    1 +
- 4 files changed, 36 insertions(+), 11 deletions(-)
+I am running firewire-ohci with this patch now and will see if anything
+unexpected happens.
 
-Index: b/drivers/firewire/core-card.c
+ drivers/firewire/ohci.c |   18 ++++++++++--------
+ 1 file changed, 10 insertions(+), 8 deletions(-)
+
+Index: b/drivers/firewire/ohci.c
 ===================================================================
---- a/drivers/firewire/core-card.c
-+++ b/drivers/firewire/core-card.c
-@@ -502,6 +502,15 @@ static void bm_work(struct work_struct *
- 	if (local_id == irm_id)
- 		allocate_broadcast_channel(card, generation);
+--- a/drivers/firewire/ohci.c
++++ b/drivers/firewire/ohci.c
+@@ -42,6 +42,7 @@
+ #include <linux/string.h>
+ #include <linux/time.h>
+ #include <linux/vmalloc.h>
++#include <linux/workqueue.h>
  
-+	/*
-+	 * Some devices suspend their ports while being connected to an inactive
-+	 * host adapter, i.e. if connected before the low-level driver is
-+	 * loaded.  They become visible either when physically unplugged and
-+	 * replugged, or when receiving a resume packet.  Send one once.
-+	 */
-+	if (!card->resume_packet_sent)
-+		card->resume_packet_sent =
-+		    fw_send_resume_packet(card, local_id, generation) == 0;
-  out:
- 	fw_node_put(root_node);
-  out_put_card:
-Index: b/drivers/firewire/core-transaction.c
-===================================================================
---- a/drivers/firewire/core-transaction.c
-+++ b/drivers/firewire/core-transaction.c
-@@ -451,10 +451,28 @@ static struct fw_packet phy_config_packe
- 	.callback	= transmit_phy_packet_callback,
+ #include <asm/byteorder.h>
+ #include <asm/page.h>
+@@ -226,7 +227,7 @@ struct fw_ohci {
+ 
+ 	__le32    *self_id_cpu;
+ 	dma_addr_t self_id_bus;
+-	struct tasklet_struct bus_reset_tasklet;
++	struct work_struct bus_reset_work;
+ 
+ 	u32 self_id_buffer[512];
  };
- 
-+static int send_phy_packet(struct fw_card *card, int generation, u32 data)
-+{
-+	long timeout = DIV_ROUND_UP(HZ, 10);
-+
-+	mutex_lock(&phy_config_mutex);
-+
-+	phy_config_packet.header[1] = data;
-+	phy_config_packet.header[2] = ~data;
-+	phy_config_packet.generation = generation;
-+	INIT_COMPLETION(phy_config_done);
-+
-+	card->driver->send_request(card, &phy_config_packet);
-+	timeout = wait_for_completion_timeout(&phy_config_done, timeout);
-+
-+	mutex_unlock(&phy_config_mutex);
-+
-+	return timeout == 0 ? -EIO : 0;
-+}
-+
- void fw_send_phy_config(struct fw_card *card,
- 			int node_id, int generation, int gap_count)
- {
--	long timeout = DIV_ROUND_UP(HZ, 10);
- 	u32 data = PHY_IDENTIFIER(PHY_PACKET_CONFIG);
- 
- 	if (node_id != FW_PHY_CONFIG_NO_NODE_ID)
-@@ -471,17 +489,13 @@ void fw_send_phy_config(struct fw_card *
- 	}
- 	data |= PHY_CONFIG_GAP_COUNT(gap_count);
- 
--	mutex_lock(&phy_config_mutex);
--
--	phy_config_packet.header[1] = data;
--	phy_config_packet.header[2] = ~data;
--	phy_config_packet.generation = generation;
--	INIT_COMPLETION(phy_config_done);
--
--	card->driver->send_request(card, &phy_config_packet);
--	wait_for_completion_timeout(&phy_config_done, timeout);
-+	send_phy_packet(card, generation, data);
-+}
- 
--	mutex_unlock(&phy_config_mutex);
-+int fw_send_resume_packet(struct fw_card *card, int node_id, int generation)
-+{
-+	return send_phy_packet(card, generation,
-+			       (node_id & 0x3f) << 24 | 0xf << 18);
+@@ -856,7 +857,7 @@ static __le32 *handle_ar_packet(struct a
+ 	 *
+ 	 * Alas some chips sometimes emit bus reset packets with a
+ 	 * wrong generation.  We set the correct generation for these
+-	 * at a slightly incorrect time (in bus_reset_tasklet).
++	 * at a slightly incorrect time (in bus_reset_work).
+ 	 */
+ 	if (evt == OHCI1394_evt_bus_reset) {
+ 		if (!(ohci->quirks & QUIRK_RESET_PACKET))
+@@ -1710,9 +1711,10 @@ static u32 update_bus_time(struct fw_ohc
+ 	return ohci->bus_time | cycle_time_seconds;
  }
  
- static struct fw_address_handler *lookup_overlapping_address_handler(
-Index: b/drivers/firewire/core.h
-===================================================================
---- a/drivers/firewire/core.h
-+++ b/drivers/firewire/core.h
-@@ -236,6 +236,7 @@ void fw_fill_response(struct fw_packet *
- #define FW_PHY_CONFIG_CURRENT_GAP_COUNT	-1
- void fw_send_phy_config(struct fw_card *card,
- 			int node_id, int generation, int gap_count);
-+int fw_send_resume_packet(struct fw_card *card, int node_id, int generation);
- 
- static inline bool is_ping_packet(u32 *data)
+-static void bus_reset_tasklet(unsigned long data)
++static void bus_reset_work(struct work_struct *work)
  {
-Index: b/include/linux/firewire.h
-===================================================================
---- a/include/linux/firewire.h
-+++ b/include/linux/firewire.h
-@@ -127,6 +127,7 @@ struct fw_card {
- 	int bm_generation;
- 	int bm_node_id;
- 	bool bm_abdicate;
-+	bool resume_packet_sent;
+-	struct fw_ohci *ohci = (struct fw_ohci *)data;
++	struct fw_ohci *ohci =
++		container_of(work, struct fw_ohci, bus_reset_work);
+ 	int self_id_count, i, j, reg;
+ 	int generation, new_generation;
+ 	unsigned long flags;
+@@ -1884,7 +1886,7 @@ static irqreturn_t irq_handler(int irq,
+ 	log_irqs(event);
  
- 	bool priority_budget_implemented;	/* controller feature */
- 	bool broadcast_channel_auto_allocated;	/* controller feature */
+ 	if (event & OHCI1394_selfIDComplete)
+-		tasklet_schedule(&ohci->bus_reset_tasklet);
++		queue_work(fw_workqueue, &ohci->bus_reset_work);
+ 
+ 	if (event & OHCI1394_RQPkt)
+ 		tasklet_schedule(&ohci->ar_request_ctx.tasklet);
+@@ -2252,7 +2254,7 @@ static int ohci_set_config_rom(struct fw
+ 	 * then set up the real values for the two registers.
+ 	 *
+ 	 * We use ohci->lock to avoid racing with the code that sets
+-	 * ohci->next_config_rom to NULL (see bus_reset_tasklet).
++	 * ohci->next_config_rom to NULL (see bus_reset_work).
+ 	 */
+ 
+ 	next_config_rom =
+@@ -3231,8 +3233,7 @@ static int __devinit pci_probe(struct pc
+ 	spin_lock_init(&ohci->lock);
+ 	mutex_init(&ohci->phy_reg_mutex);
+ 
+-	tasklet_init(&ohci->bus_reset_tasklet,
+-		     bus_reset_tasklet, (unsigned long)ohci);
++	INIT_WORK(&ohci->bus_reset_work, bus_reset_work);
+ 
+ 	err = pci_request_region(dev, 0, ohci_driver_name);
+ 	if (err) {
+@@ -3374,6 +3375,7 @@ static void pci_remove(struct pci_dev *d
+ 	ohci = pci_get_drvdata(dev);
+ 	reg_write(ohci, OHCI1394_IntMaskClear, ~0);
+ 	flush_writes(ohci);
++	cancel_work_sync(&ohci->bus_reset_work);
+ 	fw_core_remove_card(&ohci->card);
+ 
+ 	/*
+
 
 
 -- 
 Stefan Richter
--=====-==-== =--- --==-
+-=====-==-== -=== ==-==
 http://arcgraph.de/sr/
 
 
