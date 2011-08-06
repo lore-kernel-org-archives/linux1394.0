@@ -1,9 +1,9 @@
-Date: Sun, 7 Aug 2011 09:53:31 +0200
+Date: Sat, 6 Aug 2011 19:30:46 +0200
 From: Stefan Richter <stefanr@s5r6.in-berlin.de>
-Subject: [RFT PATCH v2] firewire: core: resume remote ports when starting a
+Subject: [RFT PATCH] firewire: core: resume remote ports when starting a
 	host, fix DCT6200 recognition
-Message-ID: <20110807095331.2a7eaa8a@stein>
-In-Reply-To: <20110806193046.2d36b3ea@stein>
+Message-ID: <20110806193046.2d36b3ea@stein>
+In-Reply-To: <595445BD-6A6D-4FDF-A57B-0C238FE7D44D@insipid.org.uk>
 References: <3AC502596698B940A471FFE6ACC02A4B7CD296A27E@MAIL.cheyne.local>
 	<4DD4D2C8.6020401@ladisch.de> <20110519161939.13bc428f@stein>
 	<9F631713-1794-444E-9AF5-8BC9835BF81F@insipid.org.uk>
@@ -13,7 +13,6 @@ References: <3AC502596698B940A471FFE6ACC02A4B7CD296A27E@MAIL.cheyne.local>
 	<BE48F7F374764A5490F726831094FFE9@workpc>
 	<20110528173219.53ab7d8c@stein>
 	<595445BD-6A6D-4FDF-A57B-0C238FE7D44D@insipid.org.uk>
-	<20110806193046.2d36b3ea@stein>
 Mime-Version: 1.0
 Content-Type: text/plain; charset=US-ASCII
 Content-Transfer-Encoding: 7bit
@@ -32,25 +31,27 @@ http://git.kernel.org/linus/48622b7bde008387218a416586e9d072b385f1ae
 
 Signed-off-by: Stefan Richter <stefanr@s5r6.in-berlin.de>
 ---
-v2: proper checks for packet transmission failure
+Tim, could you apply this and see whether it works like I hope it does?
 
- drivers/firewire/core-card.c        |    7 +++
- drivers/firewire/core-transaction.c |   59 +++++++++++++++++++++-------
+ drivers/firewire/core-card.c        |    9 +++++++
+ drivers/firewire/core-transaction.c |   36 +++++++++++++++++++---------
  drivers/firewire/core.h             |    1 +
  include/linux/firewire.h            |    1 +
- 4 files changed, 53 insertions(+), 15 deletions(-)
+ 4 files changed, 36 insertions(+), 11 deletions(-)
 
 Index: b/drivers/firewire/core-card.c
 ===================================================================
 --- a/drivers/firewire/core-card.c
 +++ b/drivers/firewire/core-card.c
-@@ -502,6 +502,13 @@ static void bm_work(struct work_struct *
+@@ -502,6 +502,15 @@ static void bm_work(struct work_struct *
  	if (local_id == irm_id)
  		allocate_broadcast_channel(card, generation);
  
 +	/*
-+	 * Some devices suspend their ports while being connected to a
-+	 * powered-down card.
++	 * Some devices suspend their ports while being connected to an inactive
++	 * host adapter, i.e. if connected before the low-level driver is
++	 * loaded.  They become visible either when physically unplugged and
++	 * replugged, or when receiving a resume packet.  Send one once.
 +	 */
 +	if (!card->resume_packet_sent)
 +		card->resume_packet_sent =
@@ -62,63 +63,27 @@ Index: b/drivers/firewire/core-transaction.c
 ===================================================================
 --- a/drivers/firewire/core-transaction.c
 +++ b/drivers/firewire/core-transaction.c
-@@ -434,16 +434,18 @@ int fw_run_transaction(struct fw_card *c
- }
- EXPORT_SYMBOL(fw_run_transaction);
- 
--static DEFINE_MUTEX(phy_config_mutex);
--static DECLARE_COMPLETION(phy_config_done);
-+static DEFINE_MUTEX(phy_packet_mutex);
-+static DECLARE_COMPLETION(phy_packet_done);
-+static int phy_packet_status;
- 
- static void transmit_phy_packet_callback(struct fw_packet *packet,
- 					 struct fw_card *card, int status)
- {
--	complete(&phy_config_done);
-+	phy_packet_status = status;
-+	complete(&phy_packet_done);
- }
- 
--static struct fw_packet phy_config_packet = {
-+static struct fw_packet phy_packet = {
- 	.header_length	= 12,
- 	.header[0]	= TCODE_LINK_INTERNAL << 4,
- 	.payload_length	= 0,
-@@ -451,10 +453,41 @@ static struct fw_packet phy_config_packe
+@@ -451,10 +451,28 @@ static struct fw_packet phy_config_packe
  	.callback	= transmit_phy_packet_callback,
  };
  
 +static int send_phy_packet(struct fw_card *card, int generation, u32 data)
 +{
 +	long timeout = DIV_ROUND_UP(HZ, 10);
-+	int ret;
 +
-+	mutex_lock(&phy_packet_mutex);
++	mutex_lock(&phy_config_mutex);
 +
-+	phy_packet.header[1] = data;
-+	phy_packet.header[2] = ~data;
-+	phy_packet.generation = generation;
-+	phy_packet.ack = 0;
-+	INIT_COMPLETION(phy_packet_done);
++	phy_config_packet.header[1] = data;
++	phy_config_packet.header[2] = ~data;
++	phy_config_packet.generation = generation;
++	INIT_COMPLETION(phy_config_done);
 +
-+	card->driver->send_request(card, &phy_packet);
-+	timeout = wait_for_completion_timeout(&phy_packet_done, timeout);
-+	if (timeout == 0)
-+		ret = -EIO;
-+	else switch (phy_packet_status) {
-+	case ACK_COMPLETE:
-+	case ACK_PENDING:
-+	case RCODE_NO_ACK:
-+		ret = 0;
-+		break;
-+	default:
-+		ret = -EIO;
-+	}
++	card->driver->send_request(card, &phy_config_packet);
++	timeout = wait_for_completion_timeout(&phy_config_done, timeout);
 +
-+	mutex_unlock(&phy_packet_mutex);
++	mutex_unlock(&phy_config_mutex);
 +
-+	return ret;
++	return timeout == 0 ? -EIO : 0;
 +}
 +
  void fw_send_phy_config(struct fw_card *card,
@@ -128,7 +93,7 @@ Index: b/drivers/firewire/core-transaction.c
  	u32 data = PHY_IDENTIFIER(PHY_PACKET_CONFIG);
  
  	if (node_id != FW_PHY_CONFIG_NO_NODE_ID)
-@@ -471,17 +504,13 @@ void fw_send_phy_config(struct fw_card *
+@@ -471,17 +489,13 @@ void fw_send_phy_config(struct fw_card *
  	}
  	data |= PHY_CONFIG_GAP_COUNT(gap_count);
  
@@ -180,7 +145,7 @@ Index: b/include/linux/firewire.h
 
 -- 
 Stefan Richter
--=====-==-== =--- --===
+-=====-==-== =--- --==-
 http://arcgraph.de/sr/
 
 
