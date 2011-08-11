@@ -1,53 +1,52 @@
-From: =?ISO-8859-1?Q?Ren=E9?= Fritz <rene@colorcube.de>
-Subject: Re: [PATCH] firewire: core: handle ack_busy when fetching the Config
-	ROM
-Date: Fri, 12 Aug 2011 17:25:59 +0200
-Message-ID: <2173149.AmF7ZcCkFc@nano>
-In-Reply-To: <20110807152018.44efbff0@stein>
-References: <1397386.z0JjEZQvmx@nano> <20110804232458.1fccc379@stein>
-	<20110807152018.44efbff0@stein>
-MIME-Version: 1.0
-Content-Type: text/plain; charset="iso-8859-1"
-Content-Transfer-Encoding: quoted-printable
+Date: Thu, 11 Aug 2011 20:40:42 +0200
+From: Stefan Richter <stefanr@s5r6.in-berlin.de>
+Subject: [PATCH] firewire: ohci: fix DMA unmapping in an error path
+Message-ID: <20110811204042.35ec6f32@stein>
+In-Reply-To: <20110811085159.42522d39@stein>
+References: <20110810164515.78a8f06d@stein>
+	<20110811085159.42522d39@stein>
+Mime-Version: 1.0
+Content-Type: text/plain; charset=US-ASCII
+Content-Transfer-Encoding: 7bit
 List-Id: <linux1394-devel.lists.sourceforge.net>
-To: Stefan Richter <stefanr@s5r6.in-berlin.de>
-Cc: tps <tps@netmaster.dk>, linux1394-devel@lists.sourceforge.net
+To: linux1394-devel@lists.sourceforge.net
+Cc: linux-kernel@vger.kernel.org
 
-Hi Stefan
+If request_irq failed, we would pass wrong arguments to
+dma_free_coherent.  https://bugzilla.redhat.com/show_bug.cgi?id=728185
 
-I managed to build a kernel with your patch.
+Reported-by: Mads Kiilerich
+Signed-off-by: Stefan Richter <stefanr@s5r6.in-berlin.de>
+---
+ drivers/firewire/ohci.c |    9 +++++++--
+ 1 file changed, 7 insertions(+), 2 deletions(-)
 
-Indeed the fw1 node is created now.
-
-[  137.536407] firewire_core: phy config: card 0, new root=3Dffc1, gap_coun=
-t=3D5
-[  137.536649] firewire_core: skipped bus generations, destroying all nodes
-[  138.030088] firewire_core: giving up on config rom for node id ffc0
-[  138.030140] firewire_core: rediscovered device fw0
-[  138.387360] firewire_core: created device fw1: GUID 08001f0100109e7b, S1=
-00
-
-
-dvgrab -noavc -card 0
-Capturing worked this way and I didn't notice frame drops in a short test.
-
-Question: Does this have any drawbacks, or can I use this method to capture?
-
-On a short test capturing with with kdenlive (using dvgrab internally) didn=
-'t=20
-work (as expected) but pressing the stop button in the gui made the camera=
-=20
-stop playing but nothing else worked. I didn't investigate this more detail=
-ed.
-
-Is it right that more work has to be done in userland to fix camera control=
- or=20
-can that be done in the module?
-
-Thanks
-Ren=E9
+Index: b/drivers/firewire/ohci.c
+===================================================================
+--- a/drivers/firewire/ohci.c
++++ b/drivers/firewire/ohci.c
+@@ -2181,8 +2181,13 @@ static int ohci_enable(struct fw_card *c
+ 			ohci_driver_name, ohci)) {
+ 		fw_error("Failed to allocate interrupt %d.\n", dev->irq);
+ 		pci_disable_msi(dev);
+-		dma_free_coherent(ohci->card.device, CONFIG_ROM_SIZE,
+-				  ohci->config_rom, ohci->config_rom_bus);
++
++		if (config_rom) {
++			dma_free_coherent(ohci->card.device, CONFIG_ROM_SIZE,
++					  ohci->next_config_rom,
++					  ohci->next_config_rom_bus);
++			ohci->next_config_rom = NULL;
++		}
+ 		return -EIO;
+ 	}
+ 
 
 
+-- 
+Stefan Richter
+-=====-==-== =--- -=-==
+http://arcgraph.de/sr/
 
 
 
