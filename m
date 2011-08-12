@@ -1,56 +1,118 @@
-References: <1397386.z0JjEZQvmx@nano> <20110731125156.13208bf5@stein>
-	<2551171.bEa9yiqdyn@nano> <20110803133711.00419e7b@stein>
-	<20110804212034.223d3a07@stein> <20110804214632.66293d43@stein>
-	<20110804232458.1fccc379@stein> <20110807152018.44efbff0@stein>
-In-Reply-To: <20110807152018.44efbff0@stein>
-From: tps <tps@netmaster.dk>
+Date: Fri, 12 Aug 2011 21:43:46 +0200
+From: Stefan Richter <stefanr@s5r6.in-berlin.de>
 Subject: Re: [PATCH] firewire: core: handle ack_busy when fetching the
 	Config ROM
-Date: Sat, 13 Aug 2011 12:50:09 +0200
+Message-ID: <20110812214346.1d768c57@stein>
+In-Reply-To: <2173149.AmF7ZcCkFc@nano>
+References: <1397386.z0JjEZQvmx@nano> <20110804232458.1fccc379@stein>
+	<20110807152018.44efbff0@stein> <2173149.AmF7ZcCkFc@nano>
 Mime-Version: 1.0
-Message-ID: <courier.000000004E4656E1.00007EEC@p600.netmaster.dk>
-Content-Type: text/plain; charset="utf-8"; format=flowed
-Content-Transfer-Encoding: 7bit
+Content-Type: text/plain; charset="UTF-8"
+Content-Transfer-Encoding: quoted-printable
 List-Id: <linux1394-devel.lists.sourceforge.net>
-To: Stefan Richter <stefanr@s5r6.in-berlin.de>
-Cc: tps <tps@netmaster.dk>, linux1394-devel@lists.sourceforge.net, =?utf-8?B?UmVuw6k=?= Fritz <rene@colorcube.de>
+To: =?UTF-8?B?UmVuw6k=?= Fritz <rene@colorcube.de>
+Cc: tps <tps@netmaster.dk>, linux1394-devel@lists.sourceforge.net
 
-Hi Stefan 
-
-I tested your patch with my Panasonic AG-EZ30. 
-
-Now I see that the /dev/fw1 is created. 
-
-I get a seqfault when I call dvgrab -noavc -card 0. 
-
-Below is dmesg from I turn on the Panasonic AG-EZ30 until I get the 
-seqfault from dvgrab. No file is created by dvgrab. 
-
-[   86.694772] firewire_ohci 0000:16:00.0: enabling device (0000 -> 0002)
-[   86.694792] firewire_ohci 0000:16:00.0: PCI INT A -> GSI 16 (level, low) 
- -> IRQ 16
-[   86.694807] firewire_ohci 0000:16:00.0: setting latency timer to 64
-[   86.748193] firewire_ohci: Added fw-ohci device 0000:16:00.0, OHCI 
-v1.10, 4 IR + 4 IT contexts, quirks 0x1
-[   87.248349] firewire_core: created device fw0: GUID 0000000000000000, 
-S400
-[  176.814203] firewire_core: skipped bus generations, destroying all nodes
-[  177.312190] firewire_core: rediscovered device fw0
-[  177.312234] firewire_core: phy config: card 0, new root=ffc1, gap_count=5
-[  177.312547] firewire_core: skipped bus generations, destroying all nodes
-[  177.412061] firewire_core: giving up on config rom for node id ffc0
-[  177.812192] firewire_core: rediscovered device fw0
-[  178.696119] firewire_core: created device fw1: GUID 0080458010575073, 
+On Aug 12 Ren=C3=A9 Fritz wrote:
+> I managed to build a kernel with your patch.
+>=20
+> Indeed the fw1 node is created now.
+>=20
+> [  137.536407] firewire_core: phy config: card 0, new root=3Dffc1, gap_co=
+unt=3D5
+> [  137.536649] firewire_core: skipped bus generations, destroying all nod=
+es
+> [  138.030088] firewire_core: giving up on config rom for node id ffc0
+> [  138.030140] firewire_core: rediscovered device fw0
+> [  138.387360] firewire_core: created device fw1: GUID 08001f0100109e7b, =
 S100
-[  240.049088] show_signal_msg: 15 callbacks suppressed
-[  240.049099] dvgrab[1708]: segfault at 934d1a62 ip 0806c8b2 sp b04da070 
-error 4 in dvgrab[8048000+3e000] 
+>=20
+> dvgrab -noavc -card 0
+> Capturing worked this way and I didn't notice frame drops in a short test.
 
-Perhaps the Panasonic AG-EZ30 is ready for retirement! 
+Thank you very much for testing this.  Interesting, a Grundig camcorder
+that behaves like a Panasonic camcorder of similar age, but shows the OUI
+from Sharp Corporation (08001f)...
 
-Thanks 
+> Question: Does this have any drawbacks, or can I use this method to captu=
+re?
 
-Thomas S
+"-card 0" means that dvgrab does not search for camcorder nodes, but
+simply picks the FireWire controller with number 0 (the only one if you
+don't have two or more OHCI-1394 link layer controllers in the PC) and
+assumes that a camcorder is somewhere on that bus.
+
+"-noavc" means that dvgrab does not check the current status of the
+camcorder (in play mode, whether tape is rolling or has been stopped; in
+camera mode, whether recording or paused) and that it does not attempt to
+control the camcorder (start and stop the tape).
+
+So, these are about discovery + status check + control, but not about the
+contents of the DV stream.
+
+You can combine these two arguments with several other ones as you like
+(e.g. -autosplit and -duration) but not with those that involve AV/C
+control (e.g. -interactive or -recordonly).  The dvgrab manual has some
+information on this.
+
+> On a short test capturing with with kdenlive (using dvgrab internally) di=
+dn't=20
+> work (as expected) but pressing the stop button in the gui made the camer=
+a=20
+> stop playing but nothing else worked. I didn't investigate this more deta=
+iled.
+
+It is possible to configure "-noavc -card 0" as extra parameters to pass
+to dvgrab.  But this does not work; when I click the 'Connect' button, the
+record monitor goes into "Initializing..." state and the 'Record' button
+does not appear to result into a recording.  Perhaps kdenlive wants to use
+dvgrab in interactive mode.
+
+> Is it right that more work has to be done in userland to fix camera contr=
+ol or=20
+> can that be done in the module?
+
+One sure way to mitigate or even totally eliminate the problems would be
+to change kino, dvgrab, and whatever other application code, to retry
+failed read or write requests not immediately but to keep a small pause
+between retries, at least after errno=3D=3DEAGAIN failures.
+
+There are some obvious downsides to this approach.  It is the kernel's job
+to expose a suitably abstracted and regulated interface to hardware;
+handling special quirks of devices is often part of that job.  That's
+because copying of quirk handling strategies into each and every
+application program does not scale very well.
+
+Besides, while adding such pauses before retry sounds simple to do, it may
+actually not be straightforward to implement in some programs. (It was
+very easy to implement in firewire-core's device probing routine because
+we have an execution context there that allows us to add sleeping pauses
+almost arbitrarily.)
+
+Furthermore to consider:  While these kinds of failures were also already
+seen with the older kernel drivers (ohci1394 + ieee1394 + raw1394), they
+were not as frequent and usually not terminal.  So there must be something
+about firewire-ohci + firewire-core that degraded interoperability with
+this kind of devices significantly.  We should attempt to find and fix
+that or at least to work around that right there in the kernel drivers.
+
+Next I want to try to modify firewire-core such that it prefers a DV
+camcorder (or more generally, an S100-alpha node with contender bit and
+link-active bit) to be the root node.  The root node controls arbitration
+on the bus, so maybe it is easier for these camcorders to participate in
+asynchronous transactions if their own PHY is the one that grants bus
+ownership. --- Hmm, right now I had one session in which the camcorder
+/was/ root node for a mysterious reason but kino could still not probe
+it.  This gets my hopes down.
+
+The possible libraw1394 modification which I mentioned in the changelog of
+the patch would also help; it would at least remove the need for the
+"-card 0" parameter.  Maybe it would also get operation without "-noavc"
+going, but this remains to be seen.
+--=20
+Stefan Richter
+-=3D=3D=3D=3D=3D-=3D=3D-=3D=3D =3D--- -=3D=3D--
+http://arcgraph.de/sr/
 
 
 
