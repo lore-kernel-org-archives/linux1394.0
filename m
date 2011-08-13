@@ -1,13 +1,12 @@
-Date: Sat, 13 Aug 2011 18:54:05 +0200
+Date: Sat, 13 Aug 2011 17:44:20 +0200
 From: Stefan Richter <stefanr@s5r6.in-berlin.de>
-Subject: [PATCH libraw1394] retry raw1394_read/write/lock/lock64 with delays
-	after ack-busy
-Message-ID: <20110813185405.5e627915@stein>
-In-Reply-To: <20110813174420.34d342d8@stein>
+Subject: [PATCH libraw1394] redirect Config ROM reads into the kernel's ROM
+	cache
+Message-ID: <20110813174420.34d342d8@stein>
+In-Reply-To: <20110813152102.704c524d@stein>
 References: <1397386.z0JjEZQvmx@nano> <20110804232458.1fccc379@stein>
 	<20110807152018.44efbff0@stein> <2173149.AmF7ZcCkFc@nano>
 	<20110812214346.1d768c57@stein> <20110813152102.704c524d@stein>
-	<20110813174420.34d342d8@stein>
 Mime-Version: 1.0
 Content-Type: text/plain; charset=US-ASCII
 Content-Transfer-Encoding: 7bit
@@ -15,82 +14,97 @@ List-Id: <linux1394-devel.lists.sourceforge.net>
 To: tps <tps@netmaster.dk>, Dan Dennedy <dan@dennedy.org>, =?UTF-8?B?UmVu?= =?UTF-8?B?w6k=?= Fritz <rene@colorcube.de>
 Cc: linux1394-devel@lists.sourceforge.net
 
-Applications or higher-level libraries have retry strategies of their own
-in place, but they don't work too well sometimes.  For example, old
-Panasonic camcorders require pauses in the order of several milliseconds
-between response of a former transaction and request of the next one,
-but libavc1394 and libiec61883 retry already after 20 microseconds.
+The kernel already read each node's Configuration ROM and cached it.
+So let's all libraw1394 clients read from that cache instead of having
+to perform all those transactions all over again.
 
-This change cures all FCP transaction failures ("send oops") in kino and
-dvgrab that I was getting with Panasonic NV-DX110.
+This reduces bus traffic at application start-up and at each bus reset.
+It also makes all Configuration ROM accesses fool-proof and robust.
 
-The additional latency in raw1394_read/write/lock/lock64 appears to be
-the better alternative compared to terminal I/O failures.  Besides, a
-caller of this blocking request API should at least in theory be
-prepared to cope with transaction durations in the order of a few seconds.
-IEEE 1394 specifies split transaction timeouts of up to 8 seconds.  An
-application which needs more control should use the non-blocking request
-API, i.e. raw1394_start_read/write/lock/lock64.
+This together with the kernel patch "firewire: core: handle ack_busy
+when fetching the Config ROM" lets me use an old Panasonic camcorder
+which requires us to keep pauses between response and request ---
+longer than librom1394's retry pause --- with dvgrab (though still
+with frequent failures of write requests to FCP_COMMAND, i.e. with lots
+of "send oops" noise in the console and occasionally having to repeat
+key-presses in interactive mode).
 
-We specifically only retry after ack-busy, not after any of the other
-types of transaction failures that may or may not succeed if retried.
-
-This change is only done in the firewire-core backend (a.k.a. juju).
-The same could be added to the raw1394 backend (a.k.a. linux1394) but is
-not as important there, perhaps because transaction completion latency
-in the ieee1394 core very much increases the success rate of existing
-retry code in libavc1394 and friends.
+For simplicity of implementation, only the blocking raw1394_read() is
+modified, not the nonblocking raw1394_start_read().
 
 Signed-off-by: Stefan Richter <stefanr@s5r6.in-berlin.de>
 ---
-With this and the kernel patch, dvgrab, kdenlive, and kino work fine for me.
-
- src/fw.c |   25 ++++++++++++++++++++++++-
- 1 files changed, 24 insertions(+), 1 deletions(-)
+ src/fw.c |   52 ++++++++++++++++++++++++++++++++++++++++++++++++++++
+ 1 files changed, 52 insertions(+), 0 deletions(-)
 
 diff --git a/src/fw.c b/src/fw.c
-index fc51e2f..aeb1f37 100644
+index baa3e93..fc51e2f 100644
 --- a/src/fw.c
 +++ b/src/fw.c
-@@ -1281,7 +1281,7 @@ sync_callback(raw1394handle_t handle, void *data, raw1394_errcode_t err)
+@@ -1310,11 +1310,63 @@ send_request_sync(raw1394handle_t handle, int tcode,
  }
  
- static int
--send_request_sync(raw1394handle_t handle, int tcode,
-+_send_request_sync(raw1394handle_t handle, int tcode,
- 		  nodeid_t node, nodeaddr_t addr,
- 		  size_t in_length, void *in, size_t out_length, void *out)
- {
-@@ -1309,6 +1309,29 @@ send_request_sync(raw1394handle_t handle, int tcode,
- 	return (errno ? -1 : 0);
- }
- 
-+static int
-+send_request_sync(raw1394handle_t handle, int tcode,
-+		  nodeid_t node, nodeaddr_t addr,
-+		  size_t in_length, void *in, size_t out_length, void *out)
+ int
++read_config_rom(fw_handle_t handle, nodeid_t node, nodeaddr_t addr,
++	     size_t length, quadlet_t *buffer)
 +{
-+	fw_handle_t fwhandle = handle->mode.fw;
-+	int i, ret;
++	struct fw_cdev_get_info get_info;
++	quadlet_t rom[256];
++	int offset, fd, i, err;
 +
-+	/*
-+	 * Retry after ack-busy, but give the responder some breathing room.
-+	 * 10 ms delay between retries is proper for ancient camcorders.
-+	 */
-+	for (i = 1; ; i++) {
-+		ret = _send_request_sync(handle, tcode, node, addr,
-+					 in_length, in, out_length, out);
-+		if (ret == 0 || i == 10 || fwhandle->err != -RCODE_BUSY)
-+			break;
-+		usleep(i * 10000);
++	if (node > handle->reset.root_node_id) {
++		handle->err = -RCODE_NO_ACK;
++		errno = fw_errcode_to_errno(handle->err);
++		return -1;
 +	}
 +
-+	return ret;
++	i = handle->nodes[node & 0x3f];
++	if (i == -1) {
++		handle->err = -RCODE_NO_ACK;
++		errno = fw_errcode_to_errno(handle->err);
++		return -1;
++	}
++
++	if (handle->generation != handle->devices[i].generation) {
++		handle->err = -RCODE_GENERATION;
++		errno = fw_errcode_to_errno(handle->err);
++		return -1;
++	}
++	fd = handle->devices[i].fd;
++
++	memset(&get_info, 0, sizeof(get_info));
++	memset(&rom,      0, sizeof(rom));
++	get_info.version    = IMPLEMENTED_CDEV_ABI_VERSION;
++	get_info.rom        = ptr_to_u64(rom);
++	get_info.rom_length = sizeof(rom);
++	get_info.bus_reset  = 0;
++
++	err = ioctl(fd, FW_CDEV_IOC_GET_INFO, &get_info);
++	if (err)
++		return err;
++
++	offset = (addr - CSR_REGISTER_BASE - CSR_CONFIG_ROM) / 4;
++	for (i = 0; i < length / 4; i++)
++		buffer[i] = cpu_to_be32(rom[offset + i]);
++
++	return 0;
 +}
 +
- int
- read_config_rom(fw_handle_t handle, nodeid_t node, nodeaddr_t addr,
++int
+ fw_read(raw1394handle_t handle, nodeid_t node, nodeaddr_t addr,
  	     size_t length, quadlet_t *buffer)
+ {
+ 	int tcode;
+ 
++	if (addr >= CSR_REGISTER_BASE + CSR_CONFIG_ROM &&
++	    addr + length <= CSR_REGISTER_BASE + CSR_CONFIG_ROM_END &&
++	    !(addr & 3) && length > 0 && !(length & 3))
++		return read_config_rom(handle->mode.fw,
++				       node, addr, length, buffer);
++
+ 	if (length == 4)
+ 		tcode = TCODE_READ_QUADLET_REQUEST;
+ 	else
 -- 
 1.7.3.4
 
