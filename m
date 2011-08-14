@@ -1,133 +1,27 @@
-Date: Mon, 15 Aug 2011 16:01:31 +0200
+Date: Sun, 14 Aug 2011 19:30:47 +0200
 From: Stefan Richter <stefanr@s5r6.in-berlin.de>
-Subject: [git pull] FireWire fixes
-Message-ID: <20110815160131.063f453d@stein>
+Subject: Re: [PATCH resend] firewire: ohci: Move code from the bus reset
+	tasklet into a workqueue
+Message-ID: <20110814193047.05fd9dc6@stein>
+In-Reply-To: <4E47F029.3040309@gatzka.org>
+References: <4E2DCF18.1030309@gatzka.org> <20110727203251.0c61e1f4@stein>
+	<4E47F029.3040309@gatzka.org>
 Mime-Version: 1.0
 Content-Type: text/plain; charset=US-ASCII
 Content-Transfer-Encoding: 7bit
 List-Id: <linux1394-devel.lists.sourceforge.net>
-To: Linus Torvalds <torvalds@linux-foundation.org>, Andrew Morton <akpm@linux-foundation.org>
-Cc: linux1394-devel@lists.sourceforge.net, linux-kernel@vger.kernel.org
+To: stephan@gatzka.org
+Cc: linux1394-devel@lists.sourceforge.net
 
-Linus, please pull from the fixes branch at
+> > I am running firewire-ohci with this patch now and will see if anything
+> > unexpected happens.
+> 
+> anything unusual happened?
 
-    git://git.kernel.org/pub/scm/linux/kernel/git/ieee1394/linux1394-2.6.git fixes
-
-to receive a small update of the IEEE 1394 (FireWire) subsystem.  This addresses
-old but only recently reported bugs.  Thanks.
-
-Stefan Richter (2):
-      firewire: cdev: fix 32 bit userland on 64 bit kernel compat corner cases
-      firewire: ohci: fix DMA unmapping in an error path
-
- drivers/firewire/core-cdev.c |   24 +++++++++++++++++++++---
- drivers/firewire/ohci.c      |    9 +++++++--
- 2 files changed, 28 insertions(+), 5 deletions(-)
-
-
-Full log and diff:
-
-commit a01e836087881dd9d824417190994c9b2b0f1dbb
-Author: Stefan Richter <stefanr@s5r6.in-berlin.de>
-Date:   Thu Aug 11 20:40:42 2011 +0200
-
-    firewire: ohci: fix DMA unmapping in an error path
-    
-    If request_irq failed, we would pass wrong arguments to
-    dma_free_coherent.  https://bugzilla.redhat.com/show_bug.cgi?id=728185
-    
-    Reported-by: Mads Kiilerich
-    Signed-off-by: Stefan Richter <stefanr@s5r6.in-berlin.de>
-
-diff --git a/drivers/firewire/ohci.c b/drivers/firewire/ohci.c
-index 4f6d72f..ded0c9b 100644
---- a/drivers/firewire/ohci.c
-+++ b/drivers/firewire/ohci.c
-@@ -2178,8 +2178,13 @@ static int ohci_enable(struct fw_card *card,
- 			ohci_driver_name, ohci)) {
- 		fw_error("Failed to allocate interrupt %d.\n", dev->irq);
- 		pci_disable_msi(dev);
--		dma_free_coherent(ohci->card.device, CONFIG_ROM_SIZE,
--				  ohci->config_rom, ohci->config_rom_bus);
-+
-+		if (config_rom) {
-+			dma_free_coherent(ohci->card.device, CONFIG_ROM_SIZE,
-+					  ohci->next_config_rom,
-+					  ohci->next_config_rom_bus);
-+			ohci->next_config_rom = NULL;
-+		}
- 		return -EIO;
- 	}
- 
-
-commit 9c1176b6a28850703ea6e3a0f0c703f6d6c61cd3
-Author: Stefan Richter <stefanr@s5r6.in-berlin.de>
-Date:   Thu Aug 11 00:06:04 2011 +0200
-
-    firewire: cdev: fix 32 bit userland on 64 bit kernel compat corner cases
-    
-    Clemens points out that we need to use compat_ptr() in order to safely
-    cast from u64 to addresses of a 32-bit usermode client.
-    
-    Before, our conversion went wrong
-      - in practice if the client cast from pointer to integer such that
-        sign-extension happened, (libraw1394 and libdc1394 at least were not
-        doing that, IOW were not affected)
-    or
-      - in theory on s390 (which doesn't have FireWire though) and on the
-        tile architecture, regardless of what the client does.
-    The bug would usually be observed as the initial get_info ioctl failing
-    with "Bad address" (EFAULT).
-    
-    Reported-by: Carl Karsten <carl@personnelware.com>
-    Reported-by: Clemens Ladisch <clemens@ladisch.de>
-    Signed-off-by: Stefan Richter <stefanr@s5r6.in-berlin.de>
-
-diff --git a/drivers/firewire/core-cdev.c b/drivers/firewire/core-cdev.c
-index e6ad3bb..4799393 100644
---- a/drivers/firewire/core-cdev.c
-+++ b/drivers/firewire/core-cdev.c
-@@ -216,15 +216,33 @@ struct inbound_phy_packet_event {
- 	struct fw_cdev_event_phy_packet phy_packet;
- };
- 
--static inline void __user *u64_to_uptr(__u64 value)
-+#ifdef CONFIG_COMPAT
-+static void __user *u64_to_uptr(u64 value)
-+{
-+	if (is_compat_task())
-+		return compat_ptr(value);
-+	else
-+		return (void __user *)(unsigned long)value;
-+}
-+
-+static u64 uptr_to_u64(void __user *ptr)
-+{
-+	if (is_compat_task())
-+		return ptr_to_compat(ptr);
-+	else
-+		return (u64)(unsigned long)ptr;
-+}
-+#else
-+static inline void __user *u64_to_uptr(u64 value)
- {
- 	return (void __user *)(unsigned long)value;
- }
- 
--static inline __u64 uptr_to_u64(void __user *ptr)
-+static inline u64 uptr_to_u64(void __user *ptr)
- {
--	return (__u64)(unsigned long)ptr;
-+	return (u64)(unsigned long)ptr;
- }
-+#endif /* CONFIG_COMPAT */
- 
- static int fw_device_op_open(struct inode *inode, struct file *file)
- {
-
+Nope, everything runs smoothly here. :-)
 -- 
 Stefan Richter
--=====-==-== =--- -====
+-=====-==-== =--- -===-
 http://arcgraph.de/sr/
 
 
