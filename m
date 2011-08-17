@@ -1,66 +1,36 @@
-Date: Wed, 17 Aug 2011 20:57:38 +0200
-From: Stefan Richter <stefanr@s5r6.in-berlin.de>
-Subject: Re: FireWire/SBP2 Target mode
-Message-ID: <20110817205738.57aa5dd9@stein>
-In-Reply-To: <4E4BD560.4010806@bootc.net>
-References: <4E4BD560.4010806@bootc.net>
-Mime-Version: 1.0
-Content-Type: text/plain; charset=US-ASCII
+Message-ID: <4E4BD560.4010806@bootc.net>
+Date: Wed, 17 Aug 2011 15:51:12 +0100
+From: Chris Boot <bootc@bootc.net>
+MIME-Version: 1.0
+Subject: FireWire/SBP2 Target mode
+Content-Type: text/plain; charset=UTF-8; format=flowed
 Content-Transfer-Encoding: 7bit
 List-Id: <linux1394-devel.lists.sourceforge.net>
-To: Chris Boot <bootc@bootc.net>
-Cc: target-devel@vger.kernel.org, linux1394-devel@lists.sourceforge.net, lkml <linux-kernel@vger.kernel.org>, linux-scsi@vger.kernel.org
+To: target-devel@vger.kernel.org, linux1394-devel@lists.sourceforge.net, linux-scsi@vger.kernel.org, lkml <linux-kernel@vger.kernel.org>
 
-On Aug 17 Chris Boot wrote:
-> Now that we have a nice SCSI target framework in the kernel, and drivers 
-> either in-tree or being worked on for iSCSI, FC, FCoE, SAS and iSER, I 
-> was wondering about the possibility of adding FireWire to that list. 
-> Apple Macs have had a FireWire Target Disk mode for a long time, and 
+Hi folks,
 
-Side note:  This target mode is a feature of their OpenFirmware and EFI
-firmwares, not of the Mac OS and the OS X.  Though both firmware- and
-operating-system-implemented SBP-2 targets certainly have their use cases.
-Aside from the SBP-2 target in Macs and from Oracle Endpoint, I only know
-of SBP-2 targets that are built upon dedicated bus bridge silicon.
+Now that we have a nice SCSI target framework in the kernel, and drivers 
+either in-tree or being worked on for iSCSI, FC, FCoE, SAS and iSER, I 
+was wondering about the possibility of adding FireWire to that list. 
+Apple Macs have had a FireWire Target Disk mode for a long time, and 
+there is even a program called Endpoint[1] that apparently does this on 
+Linux though it looks completely untouched since 2003 and no longer 
+works as it depends on the old FireWire stack.
 
-> there is even a program called Endpoint[1] that apparently does this on 
-> Linux though it looks completely untouched since 2003 and no longer 
-> works as it depends on the old FireWire stack.
+I would very much like to see something like this added to the kernel, 
+and would very much like to contribute to writing this feature. However 
+my kernel development knowledge is very limited indeed so this would 
+require a lot hand-holding and mentoring.
 
-It can be made to work again if it and libraw1394 are slightly extended to
-use a different API for Configuration ROM changes.  Or Endpoint could be
-ported from libraw1394 to <linux/firewire-cdev.h>.  But then it would of
-course not benefit from the generic SCSI target infrastructure, e.g. WRT
-administration, backing storage choices, or command set support.
+What's the interest in such a feature? Would anyone be able to give some 
+(a lot?) of their time to help write this?
 
-> I would very much like to see something like this added to the kernel, 
-> and would very much like to contribute to writing this feature. However 
-> my kernel development knowledge is very limited indeed so this would 
-> require a lot hand-holding and mentoring.
-> 
-> What's the interest in such a feature?
+Thanks,
+Chris
 
-People keep asking for it; very infrequently though.
+[1] http://oss.oracle.com/projects/endpoint/
 
-> Would anyone be able to give some (a lot?) of their time to help write
-> this?
-> 
-> Thanks,
-> Chris
-> 
-> [1] http://oss.oracle.com/projects/endpoint/
-
-I for one can answer questions about firewire-core's driver API but do not
-have much spare time for more, for the time being.
-
-BTW, a kernelspace SBP-2 target drivers would use several of the FireWire
-features that the firewire-net driver uses too.  So the sources of that
-driver may be of help where the firewire-core kerneldoc comments are
-missing or are not providing the bigger picture.
--- 
-Stefan Richter
--=====-==-== =--- =---=
-http://arcgraph.de/sr/
 
 
 
