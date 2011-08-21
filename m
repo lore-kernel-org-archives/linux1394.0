@@ -1,51 +1,32 @@
-From: Chris Boot <bootc@bootc.net>
-Subject: [PATCH] firewire-sbp2: fix panic after rmmod with slow targets
-Date: Mon, 22 Aug 2011 14:07:16 +0100
-Message-Id: <1314018436-9329-1-git-send-email-bootc@bootc.net>
-Content-Type: text/plain; charset="utf-8"
-Content-Transfer-Encoding: 8bit
+Date: Sun, 21 Aug 2011 23:57:26 +0200
+From: Stefan Richter <stefanr@s5r6.in-berlin.de>
+Subject: Re: [PATCH libraw1394] redirect Config ROM reads into the kernel's
+	ROM cache
+Message-ID: <20110821235726.2f38c80f@stein>
+In-Reply-To: <CABBVo1npt0DGRGkVu7Rf50Jmbek4Ph25DvRqh8_S1YAi-ug+pw@mail.gmail.com>
+References: <1397386.z0JjEZQvmx@nano> <20110804232458.1fccc379@stein>
+	<20110807152018.44efbff0@stein> <2173149.AmF7ZcCkFc@nano>
+	<20110812214346.1d768c57@stein> <20110813152102.704c524d@stein>
+	<20110813174420.34d342d8@stein>
+	<CABBVo1npt0DGRGkVu7Rf50Jmbek4Ph25DvRqh8_S1YAi-ug+pw@mail.gmail.com>
+Mime-Version: 1.0
+Content-Type: text/plain; charset=US-ASCII
+Content-Transfer-Encoding: 7bit
 List-Id: <linux1394-devel.lists.sourceforge.net>
-To: Stefan Richter <stefanr@s5r6.in-berlin.de>, linux1394-devel@lists.sourceforge.net, linux-kernel@vger.kernel.org
-Cc: Chris Boot <bootc@bootc.net>
+To: Dan Dennedy <dan@dennedy.org>
+Cc: tps <tps@netmaster.dk>, linux1394-devel@lists.sourceforge.net, =?UTF-8?B?UmVuw6k=?= Fritz <rene@colorcube.de>
 
-If firewire-sbp2 starts a login to a target that doesn't complete ORBs
-in a timely manner (and has to retry the login), and the module is
-removed before the operation times out, you end up with a null-pointer
-dereference and a kernel panic.
+On Aug 17 Dan Dennedy wrote:
+> Tested and works for me.
 
-This happens because the code in sbp2_remove() just does a
-sbp2_target_put(), assuming it will be the last remaining reference. If
-there are jobs in the workqueue, this is not the case, and the module is
-successfully unloaded while references still exist.
+Thanks for the review and test.  Pushed to libraw1394.git.
 
-This patch cancels pending work for each unit in sbp2_remove(), which
-hopefully means there are no extra references around that prevent us
-from unloading. This fixes my crash.
-
-Signed-off-by: Chris Boot <bootc@bootc.net>
----
- drivers/firewire/sbp2.c |    5 +++++
- 1 files changed, 5 insertions(+), 0 deletions(-)
-
-diff --git a/drivers/firewire/sbp2.c b/drivers/firewire/sbp2.c
-index 41841a3..3867aaa 100644
---- a/drivers/firewire/sbp2.c
-+++ b/drivers/firewire/sbp2.c
-@@ -1198,6 +1198,11 @@ static int sbp2_remove(struct device *dev)
- {
- 	struct fw_unit *unit = fw_unit(dev);
- 	struct sbp2_target *tgt = dev_get_drvdata(&unit->device);
-+	struct sbp2_logical_unit *lu, *next;
-+
-+	list_for_each_entry_safe(lu, next, &tgt->lu_list, link) {
-+		cancel_delayed_work_sync(&lu->work);
-+	}
- 
- 	sbp2_target_put(tgt);
- 	return 0;
+I'll try to follow up regarding CMP lock and FCP write
+transactions during the week.
 -- 
-1.7.5.4
-
+Stefan Richter
+-=====-==-== =--- =-=-=
+http://arcgraph.de/sr/
 
 
 
