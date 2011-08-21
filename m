@@ -1,28 +1,50 @@
-Date: Sun, 21 Aug 2011 23:57:26 +0200
+Date: Sun, 21 Aug 2011 23:09:44 +0200
 From: Stefan Richter <stefanr@s5r6.in-berlin.de>
-Subject: Re: [PATCH libraw1394] redirect Config ROM reads into the kernel's
-	ROM cache
-Message-ID: <20110821235726.2f38c80f@stein>
-In-Reply-To: <CABBVo1npt0DGRGkVu7Rf50Jmbek4Ph25DvRqh8_S1YAi-ug+pw@mail.gmail.com>
-References: <1397386.z0JjEZQvmx@nano> <20110804232458.1fccc379@stein>
-	<20110807152018.44efbff0@stein> <2173149.AmF7ZcCkFc@nano>
-	<20110812214346.1d768c57@stein> <20110813152102.704c524d@stein>
-	<20110813174420.34d342d8@stein>
-	<CABBVo1npt0DGRGkVu7Rf50Jmbek4Ph25DvRqh8_S1YAi-ug+pw@mail.gmail.com>
+Subject: Re: RFC  support for TSB41BA3D
+Message-ID: <20110821230944.40a8beea@stein>
+In-Reply-To: <4E514CE9.1070606@gatzka.org>
+References: <4E514CE9.1070606@gatzka.org>
 Mime-Version: 1.0
 Content-Type: text/plain; charset=US-ASCII
 Content-Transfer-Encoding: 7bit
 List-Id: <linux1394-devel.lists.sourceforge.net>
-To: Dan Dennedy <dan@dennedy.org>
-Cc: tps <tps@netmaster.dk>, linux1394-devel@lists.sourceforge.net, =?UTF-8?B?UmVuw6k=?= Fritz <rene@colorcube.de>
+To: stephan@gatzka.org
+Cc: linux1394-devel@lists.sourceforge.net
 
-On Aug 17 Dan Dennedy wrote:
-> Tested and works for me.
+On Aug 21 Stephan Gatzka wrote:
+> I've implemented (more or less a proof of concept) the support for the 
+> TI phy TSB41BA3D. Unfortunately, this phy has a bug at least in 
+> combination with the TI LLC TSB82AA2B. The selfid coming from the 
+> locally connected phy is not propagated into the selfid buffer of the 
+> OHCI (see http://www.ti.com/litv/pdf/sllz059 for details).
+> 
+> So the main idea is to construct the selfid packet(s) and put them into 
+> the selfid buffer if they are not present.
+> 
+> The main question is if I should implement it as quirk for the TSB82AA2B 
+> (because if you read the errata sheet carefully, it is more the 
+> TSB82AA2B that does not behave correctly), or if the check for the 
+> missing selfid is done in any case.
+> 
+> I see no real disadvantage to check after every bus reset for the 
+> probably missing selfid(s) so I would go for it, but I want to hear your 
+> comments first.
 
-Thanks for the review and test.  Pushed to libraw1394.git.
+Since only TSB82AA2 is documented as being affected, and what's more, all
+cards in existence that feature a TSB41BA3D as the local phy (IOW directly
+attached to the link) also feature a TSB82AA2 link, please make it a
+TSB82AA2 specific quirk bit.  If anybody later discovers a card with a
+different link but the same problem (but that will never ever happen), it
+will be most trivial to add a quirk table entry for that link too.
 
-I'll try to follow up regarding CMP lock and FCP write
-transactions during the week.
+Later in firewire-ohci's PCI probe, if this link-specific quirk flag was
+set, read the PHY's vendor & product IDs.  If you detect 0x080028 /
+0x833005, set another flag.  Make everything of the quirk handling in the
+self-ID-complete handler conditional on that second flag.
+
+By the way, I'm curios:  Is there *anything* at all that these obscure
+TSB82AA2 + TSB41BA3 cards can do that any readily available S800 card
+cannot do?
 -- 
 Stefan Richter
 -=====-==-== =--- =-=-=
