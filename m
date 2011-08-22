@@ -1,41 +1,41 @@
-Message-ID: <4E538C0A.4030807@bootc.net>
-Date: Tue, 23 Aug 2011 12:16:26 +0100
-From: Chris Boot <bootc@bootc.net>
-MIME-Version: 1.0
-Subject: sbp2.c and Unit_Characteristics / ORB_size
-Content-Type: text/plain; charset="UTF-8"; format=flowed
-Content-Transfer-Encoding: quoted-printable
+Date: Tue, 23 Aug 2011 01:21:35 +0200
+From: Stefan Richter <stefanr@s5r6.in-berlin.de>
+Subject: Re: [PATCH] [v3] firewire-sbp2: fix panic after rmmod with slow
+	targets
+Message-ID: <20110823012135.61aaf27d@stein>
+In-Reply-To: <1314053771-29944-1-git-send-email-bootc@bootc.net>
+References: <811318C8-1FD9-4E67-8346-13CFB69A0AF8@bootc.net>
+	<1314053771-29944-1-git-send-email-bootc@bootc.net>
+Mime-Version: 1.0
+Content-Type: text/plain; charset=US-ASCII
+Content-Transfer-Encoding: 7bit
 List-Id: <linux1394-devel.lists.sourceforge.net>
-To: linux1394-devel@lists.sourceforge.net
+To: Chris Boot <bootc@bootc.net>
+Cc: linux1394-devel@lists.sourceforge.net, linux-kernel@vger.kernel.org
 
-Hi folks,
+On Aug 22 Chris Boot wrote:
+> --- a/drivers/firewire/sbp2.c
+> +++ b/drivers/firewire/sbp2.c
+> @@ -1198,6 +1198,11 @@ static int sbp2_remove(struct device *dev)
+>  {
+>  	struct fw_unit *unit = fw_unit(dev);
+>  	struct sbp2_target *tgt = dev_get_drvdata(&unit->device);
+> +	struct sbp2_logical_unit *lu;
+> +
+> +	list_for_each_entry(lu, &tgt->lu_list, link) {
+> +		cancel_delayed_work_sync(&lu->work);
+> +	}
+>  
+>  	sbp2_target_put(tgt);
+>  	return 0;
 
-As you may gather from my previous emails I'm starting to work on an=20
-SBP-2 target driver that should slot into the new SCSI target framework=20
-that's coming in 3.1. As part of this I've immersed myself in the=20
-existing sbp2 initiator code, the SBP-2 spec (I have working draft Rev 4=20
-- is there newer?), and various other bits and pieces.
-
-Section 7.4.8 - "Unit_Characteristics entry" - describes two fields, one=20
-is the mgt_ORB_timeout which is pulled in at sbp2.c:1053, but the=20
-ORB_size field is ignored. The spec has this to say about it:
-
-"The ORB_size field shall specify, in quadlets, the fetch size used by=20
-the target to obtain ORB=E2=80=99s from initiator memory. The initiator sha=
-ll=20
-allocate, on a quadlet aligned boundary, at least this much memory for=20
-each ORB signaled to the target."
-
-Out of 3 targets I currently own (one OXFW911 bridge, one WD My Book 1TB=20
-drive, and my old PowerBook in Target Disk Mode), two specify a fetch=20
-size of 8 quadlets and one of 0, so the current values in the driver are=20
-fine, but if a target were to come along with a fetch size of, say, 32=20
-quadlets, we might run into trouble.
-
-Has this been ignored for any reason? Is there something I'm missing here?
-
-Thanks,
-Chris
+Thanks.  I reproduced the bug, applied your patch, and confirmed that the
+patch fixes the bug.  Committed to linux1394-2.6.git but without the
+curly braces.
+-- 
+Stefan Richter
+-=====-==-== =--- =-===
+http://arcgraph.de/sr/
 
 
 
