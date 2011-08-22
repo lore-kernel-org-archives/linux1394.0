@@ -1,55 +1,25 @@
+Subject: Re: [PATCH] firewire-sbp2: fix panic after rmmod with slow targets
+Mime-Version: 1.0 (Apple Message framework v1244.3)
 From: Chris Boot <bootc@bootc.net>
-Subject: [PATCH] [v3] firewire-sbp2: fix panic after rmmod with slow targets
-Date: Mon, 22 Aug 2011 23:56:11 +0100
-Message-Id: <1314053771-29944-1-git-send-email-bootc@bootc.net>
-In-Reply-To: <811318C8-1FD9-4E67-8346-13CFB69A0AF8@bootc.net>
-References: <811318C8-1FD9-4E67-8346-13CFB69A0AF8@bootc.net>
-Content-Type: text/plain; charset="utf-8"
-Content-Transfer-Encoding: 8bit
+In-Reply-To: <1314045518-50629-1-git-send-email-bootc@bootc.net>
+Date: Mon, 22 Aug 2011 23:38:25 +0100
+Message-Id: <811318C8-1FD9-4E67-8346-13CFB69A0AF8@bootc.net>
+References: <20110822163526.5b76d535@stein>
+	<1314045518-50629-1-git-send-email-bootc@bootc.net>
+Content-Type: text/plain; charset="us-ascii"
+Content-Transfer-Encoding: quoted-printable
 List-Id: <linux1394-devel.lists.sourceforge.net>
-To: Stefan Richter <stefanr@s5r6.in-berlin.de>, linux1394-devel@lists.sourceforge.net, linux-kernel@vger.kernel.org
-Cc: Chris Boot <bootc@bootc.net>
+To: Chris Boot <bootc@bootc.net>
+Cc: Stefan Richter <stefanr@s5r6.in-berlin.de>, linux1394-devel@lists.sourceforge.net, linux-kernel@vger.kernel.org
 
-If firewire-sbp2 starts a login to a target that doesn't complete ORBs
-in a timely manner (and has to retry the login), and the module is
-removed before the operation times out, you end up with a null-pointer
-dereference and a kernel panic.
+On 22 Aug 2011, at 21:38, Chris Boot wrote:
+> +	list_for_each_entry(lu, next, &tgt->lu_list, link) {
 
-This happens because the code in sbp2_remove() just does a
-sbp2_target_put(), assuming there are no remaining references to the
-target. If there are jobs in the workqueue, this is not the case, and
-the module is successfully unloaded while references still exist.
+That'll teach me for assuming the define had the same number of arguments, =
+and not compile-testing at least... :-(
 
-This patch cancels pending work for each unit in sbp2_remove(), which
-hopefully means there are no extra references around that prevent us
-from unloading. This fixes my crash.
+I'll send rev 3 over shortly.
 
-Signed-off-by: Chris Boot <bootc@bootc.net>
-Cc: Stefan Richter <stefanr@s5r6.in-berlin.de>
-Cc: <linux1394-devel@lists.sourceforge.net>
----
- drivers/firewire/sbp2.c |    5 +++++
- 1 files changed, 5 insertions(+), 0 deletions(-)
-
-diff --git a/drivers/firewire/sbp2.c b/drivers/firewire/sbp2.c
-index 41841a3..260dd23 100644
---- a/drivers/firewire/sbp2.c
-+++ b/drivers/firewire/sbp2.c
-@@ -1198,6 +1198,11 @@ static int sbp2_remove(struct device *dev)
- {
- 	struct fw_unit *unit = fw_unit(dev);
- 	struct sbp2_target *tgt = dev_get_drvdata(&unit->device);
-+	struct sbp2_logical_unit *lu;
-+
-+	list_for_each_entry(lu, &tgt->lu_list, link) {
-+		cancel_delayed_work_sync(&lu->work);
-+	}
- 
- 	sbp2_target_put(tgt);
- 	return 0;
--- 
-1.7.5.4
-
-
+Chris
 
 
