@@ -1,55 +1,37 @@
-From: Chris Boot <bootc@bootc.net>
-Subject: [PATCH] firewire-sbp2: fix panic after rmmod with slow targets
-Date: Mon, 22 Aug 2011 21:38:38 +0100
-Message-Id: <1314045518-50629-1-git-send-email-bootc@bootc.net>
-In-Reply-To: <20110822163526.5b76d535@stein>
-References: <20110822163526.5b76d535@stein>
-Content-Type: text/plain; charset="utf-8"
-Content-Transfer-Encoding: 8bit
+Date: Mon, 22 Aug 2011 22:13:06 +0200
+From: Stefan Richter <stefanr@s5r6.in-berlin.de>
+Subject: Re: RFC  support for TSB41BA3D
+Message-ID: <20110822221306.1e46fecf@stein>
+In-Reply-To: <4E52A162.9000700@gatzka.org>
+References: <4E514CE9.1070606@gatzka.org> <20110821230944.40a8beea@stein>
+	<4E52A162.9000700@gatzka.org>
+Mime-Version: 1.0
+Content-Type: text/plain; charset=US-ASCII
+Content-Transfer-Encoding: 7bit
 List-Id: <linux1394-devel.lists.sourceforge.net>
-To: Stefan Richter <stefanr@s5r6.in-berlin.de>, linux1394-devel@lists.sourceforge.net, linux-kernel@vger.kernel.org
-Cc: Chris Boot <bootc@bootc.net>
+To: stephan@gatzka.org
+Cc: linux1394-devel@lists.sourceforge.net
 
-If firewire-sbp2 starts a login to a target that doesn't complete ORBs
-in a timely manner (and has to retry the login), and the module is
-removed before the operation times out, you end up with a null-pointer
-dereference and a kernel panic.
+On Aug 22 Stephan Gatzka wrote:
+> On Aug 21 Stefan Richter wrote:
+> > By the way, I'm curios:  Is there *anything* at all that these obscure
+> > TSB82AA2 + TSB41BA3 cards can do that any readily available S800 card
+> > cannot do?
+> 
+> I don't find this combination obscure. As far as I know this is the only 
+> chip combination that has an industrial temperature grade.
 
-This happens because the code in sbp2_remove() just does a
-sbp2_target_put(), assuming there are no remaining references to the
-target. If there are jobs in the workqueue, this is not the case, and
-the module is successfully unloaded while references still exist.
+As far as I can tell, TSB81BA3EI have the same temperature ratings as
+TSB41BA3DI.
 
-This patch cancels pending work for each unit in sbp2_remove(), which
-hopefully means there are no extra references around that prevent us
-from unloading. This fixes my crash.
-
-Signed-off-by: Chris Boot <bootc@bootc.net>
-Cc: Stefan Richter <stefanr@s5r6.in-berlin.de>
-Cc: <linux1394-devel@lists.sourceforge.net>
----
- drivers/firewire/sbp2.c |    5 +++++
- 1 files changed, 5 insertions(+), 0 deletions(-)
-
-diff --git a/drivers/firewire/sbp2.c b/drivers/firewire/sbp2.c
-index 41841a3..26397ec 100644
---- a/drivers/firewire/sbp2.c
-+++ b/drivers/firewire/sbp2.c
-@@ -1198,6 +1198,11 @@ static int sbp2_remove(struct device *dev)
- {
- 	struct fw_unit *unit = fw_unit(dev);
- 	struct sbp2_target *tgt = dev_get_drvdata(&unit->device);
-+	struct sbp2_logical_unit *lu, *next;
-+
-+	list_for_each_entry(lu, next, &tgt->lu_list, link) {
-+		cancel_delayed_work_sync(&lu->work);
-+	}
- 
- 	sbp2_target_put(tgt);
- 	return 0;
+(Alas, the cards among the "readily available" ones that are based on
+TSB82AA2 are typically built with one of the older, buggy TSB81BA3
+revisions before D or E.  Obviously the card manufacturers never got
+around to test their stuff with an actual 1394b device.)
 -- 
-1.7.5.4
-
+Stefan Richter
+-=====-==-== =--- =-==-
+http://arcgraph.de/sr/
 
 
 
