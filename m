@@ -1,13 +1,12 @@
-Message-ID: <4E52A7B6.1080700@gatzka.org>
-Date: Mon, 22 Aug 2011 21:02:14 +0200
+Message-ID: <4E52A162.9000700@gatzka.org>
+Date: Mon, 22 Aug 2011 20:35:14 +0200
 From: Stephan Gatzka <stephan@gatzka.org>
 MIME-Version: 1.0
 Subject: Re: RFC  support for TSB41BA3D
 References: <4E514CE9.1070606@gatzka.org> <20110821230944.40a8beea@stein>
-	<4E52A162.9000700@gatzka.org>
-In-Reply-To: <4E52A162.9000700@gatzka.org>
+In-Reply-To: <20110821230944.40a8beea@stein>
 Content-Type: multipart/signed; protocol="application/pkcs7-signature";
-	micalg=sha1; boundary="------------ms050204050508030300080100"
+	micalg=sha1; boundary="------------ms040109080007020200090604"
 Reply-To: stephan@gatzka.org
 List-Id: <linux1394-devel.lists.sourceforge.net>
 To: Stefan Richter <stefanr@s5r6.in-berlin.de>
@@ -15,28 +14,38 @@ Cc: linux1394-devel@lists.sourceforge.net
 
 This is a cryptographically signed message in MIME format.
 
---------------ms050204050508030300080100
+--------------ms040109080007020200090604
 Content-Type: text/plain; charset="ISO-8859-1"; format=flowed
 Content-Transfer-Encoding: quoted-printable
 
 
->> By the way, I'm curios: Is there *anything* at all that these obscure
->> TSB82AA2 + TSB41BA3 cards can do that any readily available S800 card
->> cannot do?
+> Since only TSB82AA2 is documented as being affected, and what's more, all
+> cards in existence that feature a TSB41BA3D as the local phy (IOW directly
+> attached to the link) also feature a TSB82AA2 link, please make it a
+> TSB82AA2 specific quirk bit.  If anybody later discovers a card with a
+> different link but the same problem (but that will never ever happen), it
+> will be most trivial to add a quirk table entry for that link too.
 >
-> I don't find this combination obscure. As far as I know this is the only
-> chip combination that has an industrial temperature grade.
->
-O.k., the TSB81BA3E is also available in industrial temp grade. But it=20
-is not completely pin compatible. So for exiting designs the TSB41BA3D=20
-is the best phy you can get (at least from TI).
+> Later in firewire-ohci's PCI probe, if this link-specific quirk flag was
+> set, read the PHY's vendor&  product IDs.  If you detect 0x080028 /
+> 0x833005, set another flag.  Make everything of the quirk handling in the
+> self-ID-complete handler conditional on that second flag.
+
+O.k. than I will go for it.
+
+> By the way, I'm curios:  Is there *anything* at all that these obscure
+> TSB82AA2 + TSB41BA3 cards can do that any readily available S800 card
+> cannot do?
+
+I don't find this combination obscure. As far as I know this is the only=20
+chip combination that has an industrial temperature grade.
 
 Regards,
 
 Stephan
 
 
---------------ms050204050508030300080100
+--------------ms040109080007020200090604
 Content-Type: application/pkcs7-signature; name="smime.p7s"
 Content-Transfer-Encoding: base64
 Content-Disposition: attachment; filename="smime.p7s"
@@ -132,8 +141,8 @@ cmsxOzA5BgNVBAsTMlRlcm1zIG9mIHVzZSBhdCBodHRwczovL3d3dy52ZXJpc2lnbi5jb20v
 cnBhIChjKTA5MR4wHAYDVQQLExVQZXJzb25hIE5vdCBWYWxpZGF0ZWQxNzA1BgNVBAMTLlZl
 cmlTaWduIENsYXNzIDEgSW5kaXZpZHVhbCBTdWJzY3JpYmVyIENBIC0gRzMCEAPiF4+NdMBt
 RDxTa+/tAMswCQYFKw4DAhoFAKCCAs4wGAYJKoZIhvcNAQkDMQsGCSqGSIb3DQEHATAcBgkq
-hkiG9w0BCQUxDxcNMTEwODIyMTkwMjE0WjAjBgkqhkiG9w0BCQQxFgQUjBlo6eAA5RT+iUHZ
-ptqACVOCKcUwXwYJKoZIhvcNAQkPMVIwUDALBglghkgBZQMEAQIwCgYIKoZIhvcNAwcwDgYI
+hkiG9w0BCQUxDxcNMTEwODIyMTgzNTE0WjAjBgkqhkiG9w0BCQQxFgQUxgmnbi2Jqfhrmi+5
+VPHiNnzSRgUwXwYJKoZIhvcNAQkPMVIwUDALBglghkgBZQMEAQIwCgYIKoZIhvcNAwcwDgYI
 KoZIhvcNAwICAgCAMA0GCCqGSIb3DQMCAgFAMAcGBSsOAwIHMA0GCCqGSIb3DQMCAgEoMIIB
 AwYJKwYBBAGCNxAEMYH1MIHyMIHdMQswCQYDVQQGEwJVUzEXMBUGA1UEChMOVmVyaVNpZ24s
 IEluYy4xHzAdBgNVBAsTFlZlcmlTaWduIFRydXN0IE5ldHdvcmsxOzA5BgNVBAsTMlRlcm1z
@@ -145,12 +154,12 @@ MR8wHQYDVQQLExZWZXJpU2lnbiBUcnVzdCBOZXR3b3JrMTswOQYDVQQLEzJUZXJtcyBvZiB1
 c2UgYXQgaHR0cHM6Ly93d3cudmVyaXNpZ24uY29tL3JwYSAoYykwOTEeMBwGA1UECxMVUGVy
 c29uYSBOb3QgVmFsaWRhdGVkMTcwNQYDVQQDEy5WZXJpU2lnbiBDbGFzcyAxIEluZGl2aWR1
 YWwgU3Vic2NyaWJlciBDQSAtIEczAhAD4hePjXTAbUQ8U2vv7QDLMA0GCSqGSIb3DQEBAQUA
-BIIBAJbXz6YCqGhRb6jMLBbfxNU6slNSZiine/hGxnJ/OJrLWpxB8XLiDY2gdnv4aELf1y8b
-JsEVW6LJ6LrZIilT0hw+zh1Fr2emhptfVdmtDq1XAfih1K3FALiur1i41DjlKj99eLCFV1KW
-FBq9iSwL+cFhcCgFGxfsj9RZaW+G7r7sxf8CDhzPO+zC/F4u7sCzMT4SqzrEsK6Xa6zyZ3ai
-n+rh2/yDPHMefBakF78NghiSuq/w0pfM/R4hbF0TwRBez6f9PROVPdzF39/J+F5UAeXGKgc3
-34h4Co7rnmKmYuJQ0jC0K6C0qzoGxB6eOgx1g1W4k3Kmg8I+CFquUDe0XCsAAAAAAAA=
---------------ms050204050508030300080100--
+BIIBAHyjNz8H9sikiK+Va5PaU+O/LTnY3uw+XrjwEqWYUgFCLSZMSYziUebtfGHYsJGG9GFC
+jtGp/qwCTQ5Og+Thl8rWJQEdQOsL5kFMCDOT4IyfuemW2CvvCryULFxtrutrerGafX3C1x51
+SGLZyTGaJzdINtmyYFboKgjc7561oaPAUBhWvUkm4DkXb0uaqJeNTUIDfBV7Tz39kZ07QtvW
+oIvZeF1P4U2zzJRUExmIlUJPVJpjaSfMz0S/B+u1uBAYSYjL8JOHBCjaSeT2oW52wnc/UO8D
+gMK5qW3Oks73vbA+ELTtv4SAgbgTWju8Phboor2+oPw7By9eBOLEmmxeEFAAAAAAAAA=
+--------------ms040109080007020200090604--
 
 
 
