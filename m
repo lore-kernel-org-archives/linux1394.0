@@ -1,213 +1,102 @@
-Date: Sat, 27 Aug 2011 18:53:03 +0200
+Date: Sat, 27 Aug 2011 15:35:23 +0200
 From: Stefan Richter <stefanr@s5r6.in-berlin.de>
-Subject: [PATCH] firewire: move fw_device reference counting from drivers to
-	core
-Message-ID: <20110827185303.16263e89@stein>
+Subject: [PATCH 3/3] firewire: sbp2: fold two functions into one
+Message-ID: <20110827153523.405616c3@stein>
+In-Reply-To: <20110827153217.4a7c5e41@stein>
+References: <20110827153217.4a7c5e41@stein>
 Mime-Version: 1.0
 Content-Type: text/plain; charset=US-ASCII
 Content-Transfer-Encoding: 7bit
 List-Id: <linux1394-devel.lists.sourceforge.net>
 To: linux1394-devel@lists.sourceforge.net
-Cc: alsa-devel@alsa-project.org
 
-fw_unit device drivers invariably need to talk to the fw_unit's parent
-(an fw_device) and grandparent (an fw_card).  firewire-core already
-maintains an fw_card reference for the entire lifetime of an fw_device.
-Likewise, let firewire-core maintain an fw_device reference for the
-entire lifetime of an fw_unit so that fw_unit drivers don't have to.
+sbp2_release_target() is folded into its primary user, sbp2_remove().
+The only other caller, a failure path in sbp2_probe(), now uses
+sbp2_remove().  This adds unnecessary cancel_delayed_work_sync() calls
+to that failure path but results in less code and text.
 
 Signed-off-by: Stefan Richter <stefanr@s5r6.in-berlin.de>
 ---
-Depends on patch "firewire: sbp2: remove obsolete reference counting",
-http://marc.info/?l=linux1394-devel&m=131445207126341 .
+ drivers/firewire/sbp2.c |   28 +++++++++-------------------
+ 1 file changed, 9 insertions(+), 19 deletions(-)
 
-Clemens needs to pick up the dice.c hunk when he merges or rebases.
-
- drivers/firewire/core-device.c |    2 ++
- drivers/firewire/core.h        |   13 +++++++++++++
- include/linux/firewire.h       |   12 ------------
- sound/firewire/dice.c          |    5 -----
- sound/firewire/isight.c        |    4 +---
- sound/firewire/speakers.c      |    4 ----
- 6 files changed, 16 insertions(+), 24 deletions(-)
-
-Index: b/drivers/firewire/core-device.c
+Index: b/drivers/firewire/sbp2.c
 ===================================================================
---- a/drivers/firewire/core-device.c
-+++ b/drivers/firewire/core-device.c
-@@ -641,6 +641,7 @@ static void fw_unit_release(struct devic
+--- a/drivers/firewire/sbp2.c
++++ b/drivers/firewire/sbp2.c
+@@ -1110,7 +1110,7 @@ static void sbp2_init_workarounds(struct
+ }
+ 
+ static struct scsi_host_template scsi_driver_template;
+-static void sbp2_release_target(struct sbp2_target *tgt);
++static int sbp2_remove(struct device *dev);
+ 
+ static int sbp2_probe(struct device *dev)
  {
- 	struct fw_unit *unit = fw_unit(dev);
+@@ -1153,7 +1153,7 @@ static int sbp2_probe(struct device *dev
  
-+	fw_device_put(fw_parent_device(unit));
- 	kfree(unit);
+ 	if (sbp2_scan_unit_dir(tgt, unit->directory, &model,
+ 			       &firmware_revision) < 0)
+-		goto fail_release_target;
++		goto fail_remove;
+ 
+ 	sbp2_clamp_management_orb_timeout(tgt);
+ 	sbp2_init_workarounds(tgt, model, firmware_revision);
+@@ -1173,8 +1173,8 @@ static int sbp2_probe(struct device *dev
+ 
+ 	return 0;
+ 
+- fail_release_target:
+-	sbp2_release_target(tgt);
++ fail_remove:
++	sbp2_remove(dev);
+ 	return -ENOMEM;
+ 
+  fail_shost_put:
+@@ -1200,18 +1200,21 @@ static void sbp2_update(struct fw_unit *
+ 	}
  }
  
-@@ -692,6 +693,7 @@ static void create_units(struct fw_devic
- 		if (device_register(&unit->device) < 0)
- 			goto skip_unit;
+-static void sbp2_release_target(struct sbp2_target *tgt)
++static int sbp2_remove(struct device *dev)
+ {
++	struct fw_unit *unit = fw_unit(dev);
++	struct fw_device *device = fw_parent_device(unit);
++	struct sbp2_target *tgt = dev_get_drvdata(&unit->device);
+ 	struct sbp2_logical_unit *lu, *next;
+ 	struct Scsi_Host *shost =
+ 		container_of((void *)tgt, struct Scsi_Host, hostdata[0]);
+ 	struct scsi_device *sdev;
+-	struct fw_device *device = target_device(tgt);
  
-+		fw_device_get(device);
- 		continue;
+ 	/* prevent deadlocks */
+ 	sbp2_unblock(tgt);
  
- 	skip_unit:
-Index: b/drivers/firewire/core.h
-===================================================================
---- a/drivers/firewire/core.h
-+++ b/drivers/firewire/core.h
-@@ -1,6 +1,7 @@
- #ifndef _FIREWIRE_CORE_H
- #define _FIREWIRE_CORE_H
+ 	list_for_each_entry_safe(lu, next, &tgt->lu_list, link) {
++		cancel_delayed_work_sync(&lu->work);
+ 		sdev = scsi_device_lookup(shost, 0, 0, sbp2_lun2int(lu->lun));
+ 		if (sdev) {
+ 			scsi_remove_device(sdev);
+@@ -1239,19 +1242,6 @@ static void sbp2_release_target(struct s
+ 	fw_notify("released %s, target %d:0:0\n", tgt->bus_id, shost->host_no);
  
-+#include <linux/device.h>
- #include <linux/fs.h>
- #include <linux/list.h>
- #include <linux/idr.h>
-@@ -141,6 +142,18 @@ extern struct rw_semaphore fw_device_rws
- extern struct idr fw_device_idr;
- extern int fw_cdev_major;
- 
-+static inline struct fw_device *fw_device_get(struct fw_device *device)
-+{
-+	get_device(&device->device);
-+
-+	return device;
-+}
-+
-+static inline void fw_device_put(struct fw_device *device)
-+{
-+	put_device(&device->device);
-+}
-+
- struct fw_device *fw_device_get_by_devt(dev_t devt);
- int fw_device_set_broadcast_channel(struct device *dev, void *gen);
- void fw_node_event(struct fw_card *card, struct fw_node *node, int event);
-Index: b/include/linux/firewire.h
-===================================================================
---- a/include/linux/firewire.h
-+++ b/include/linux/firewire.h
-@@ -204,18 +204,6 @@ static inline int fw_device_is_shutdown(
- 	return atomic_read(&device->state) == FW_DEVICE_SHUTDOWN;
- }
- 
--static inline struct fw_device *fw_device_get(struct fw_device *device)
--{
--	get_device(&device->device);
--
--	return device;
+ 	scsi_host_put(shost);
 -}
 -
--static inline void fw_device_put(struct fw_device *device)
+-static int sbp2_remove(struct device *dev)
 -{
--	put_device(&device->device);
--}
+-	struct fw_unit *unit = fw_unit(dev);
+-	struct sbp2_target *tgt = dev_get_drvdata(&unit->device);
+-	struct sbp2_logical_unit *lu;
 -
- int fw_device_enable_phys_dma(struct fw_device *device);
- 
- /*
-Index: b/sound/firewire/dice.c
-===================================================================
---- a/sound/firewire/dice.c
-+++ b/sound/firewire/dice.c
-@@ -1033,12 +1033,10 @@ static int dice_create_hwdep(struct dice
- static void dice_card_free(struct snd_card *card)
- {
- 	struct dice *dice = card->private_data;
--	struct fw_device *dev = fw_parent_device(dice->unit);
- 
- 	amdtp_out_stream_destroy(&dice->stream);
- 	fw_core_remove_address_handler(&dice->notification_handler);
- 	fw_unit_put(dice->unit);
--	fw_device_put(dev);
- 	mutex_destroy(&dice->mutex);
+-	list_for_each_entry(lu, &tgt->lu_list, link)
+-		cancel_delayed_work_sync(&lu->work);
+-
+-	sbp2_release_target(tgt);
+-
+ 	return 0;
  }
  
-@@ -1106,7 +1104,6 @@ static void __devinit dice_card_strings(
- static int __devinit dice_probe(struct device *unit_dev)
- {
- 	struct fw_unit *unit = fw_unit(unit_dev);
--	struct fw_device *fw_dev = fw_parent_device(unit);
- 	struct snd_card *card;
- 	struct dice *dice;
- 	__be32 clock_sel;
-@@ -1121,7 +1118,6 @@ static int __devinit dice_probe(struct d
- 	dice->card = card;
- 	spin_lock_init(&dice->lock);
- 	mutex_init(&dice->mutex);
--	fw_device_get(fw_dev);
- 	dice->unit = fw_unit_get(unit);
- 	init_waitqueue_head(&dice->hwdep_wait);
- 
-@@ -1191,7 +1187,6 @@ err_notification_handler:
- 	fw_core_remove_address_handler(&dice->notification_handler);
- err_unit:
- 	fw_unit_put(dice->unit);
--	fw_device_put(fw_dev);
- 	mutex_destroy(&dice->mutex);
- error:
- 	snd_card_free(card);
-Index: b/sound/firewire/isight.c
-===================================================================
---- a/sound/firewire/isight.c
-+++ b/sound/firewire/isight.c
-@@ -612,7 +612,6 @@ static void isight_card_free(struct snd_
- 
- 	fw_iso_resources_destroy(&isight->resources);
- 	fw_unit_put(isight->unit);
--	fw_device_put(isight->device);
- 	mutex_destroy(&isight->mutex);
- }
- 
-@@ -645,7 +644,7 @@ static int isight_probe(struct device *u
- 	isight->card = card;
- 	mutex_init(&isight->mutex);
- 	isight->unit = fw_unit_get(unit);
--	isight->device = fw_device_get(fw_dev);
-+	isight->device = fw_dev;
- 	isight->audio_base = get_unit_base(unit);
- 	if (!isight->audio_base) {
- 		dev_err(&unit->device, "audio unit base not found\n");
-@@ -682,7 +681,6 @@ static int isight_probe(struct device *u
- 
- err_unit:
- 	fw_unit_put(isight->unit);
--	fw_device_put(isight->device);
- 	mutex_destroy(&isight->mutex);
- error:
- 	snd_card_free(card);
-Index: b/sound/firewire/speakers.c
-===================================================================
---- a/sound/firewire/speakers.c
-+++ b/sound/firewire/speakers.c
-@@ -656,12 +656,10 @@ static u32 fwspk_read_firmware_version(s
- static void fwspk_card_free(struct snd_card *card)
- {
- 	struct fwspk *fwspk = card->private_data;
--	struct fw_device *dev = fw_parent_device(fwspk->unit);
- 
- 	amdtp_out_stream_destroy(&fwspk->stream);
- 	cmp_connection_destroy(&fwspk->connection);
- 	fw_unit_put(fwspk->unit);
--	fw_device_put(dev);
- 	mutex_destroy(&fwspk->mutex);
- }
- 
-@@ -718,7 +716,6 @@ static int __devinit fwspk_probe(struct
- 	fwspk = card->private_data;
- 	fwspk->card = card;
- 	mutex_init(&fwspk->mutex);
--	fw_device_get(fw_dev);
- 	fwspk->unit = fw_unit_get(unit);
- 	fwspk->device_info = fwspk_detect(fw_dev);
- 	if (!fwspk->device_info) {
-@@ -767,7 +764,6 @@ err_connection:
- 	cmp_connection_destroy(&fwspk->connection);
- err_unit:
- 	fw_unit_put(fwspk->unit);
--	fw_device_put(fw_dev);
- 	mutex_destroy(&fwspk->mutex);
- error:
- 	snd_card_free(card);
 
 
 -- 
