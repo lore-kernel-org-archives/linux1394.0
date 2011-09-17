@@ -1,36 +1,49 @@
-Date: Sat, 17 Sep 2011 15:34:22 +0200
+Date: Sat, 17 Sep 2011 15:17:13 +0200
 From: Stefan Richter <stefanr@s5r6.in-berlin.de>
-Subject: Re: [PATCH] Add support for TSB41BA3D phy
-Message-ID: <20110917153422.6b7cf445@stein>
-In-Reply-To: <1315859033-9440-1-git-send-email-stephan@gatzka.org>
-References: <1315859033-9440-1-git-send-email-stephan@gatzka.org>
+Subject: Re: [PATCH] fireware: ohci: add no msi quirk for o2micro controller
+Message-ID: <20110917151713.4eab6fb6@stein>
+In-Reply-To: <1314758746-5254-1-git-send-email-ming.lei@canonical.com>
+References: <1314758746-5254-1-git-send-email-ming.lei@canonical.com>
 Mime-Version: 1.0
 Content-Type: text/plain; charset=US-ASCII
 Content-Transfer-Encoding: 7bit
 List-Id: <linux1394-devel.lists.sourceforge.net>
-To: Stephan Gatzka <stephan@gatzka.org>
+To: ming.lei@canonical.com
 Cc: linux1394-devel@lists.sourceforge.net
 
-On Sep 12 Stephan Gatzka wrote:
-> This patch adds implements a work around for the Texas Instruments PHY
-> TSB41BA3D. This phy has a bug at least in combination with the TI LLCs
-> TSB82AA2B and TSB12LV26. The selfid coming from the locally connected
-> phy is not propagated into the selfid buffer of the OHCI (see
-> http://www.ti.com/litv/pdf/sllz059 for details). The main idea is to
-> construct the selfid ourselves.
+On Aug 31 ming.lei@canonical.com wrote:
+> From: Ming Lei <ming.lei@canonical.com>
+> 
+> This patch fixes the bug reported in the link below:
+> 
+> 	https://bugs.launchpad.net/ubuntu/+source/linux/+bug/801719
+> 
+> Signed-off-by: Ming Lei <ming.lei@canonical.com>
+> ---
+>  drivers/firewire/ohci.c |    2 ++
+>  1 files changed, 2 insertions(+), 0 deletions(-)
+> 
+> diff --git a/drivers/firewire/ohci.c b/drivers/firewire/ohci.c
+> index 57cd3a4..2ac8351 100644
+> --- a/drivers/firewire/ohci.c
+> +++ b/drivers/firewire/ohci.c
+> @@ -301,6 +301,8 @@ static const struct {
+>  
+>  	{PCI_VENDOR_ID_VIA, PCI_ANY_ID, PCI_ANY_ID,
+>  		QUIRK_CYCLE_TIMER | QUIRK_NO_MSI},
+> +	{PCI_VENDOR_ID_O2, PCI_ANY_ID, PCI_ANY_ID,
+> +		QUIRK_NO_MSI},
+>  };
+>  
+>  /* This overrides anything that was found in ohci_quirks[]. */
 
-Thank you very much for this hardware enablement, and for your patience
-with my change requests.
+I have committed the patch locally (with an extended changelog) and am
+currently looking into putting a repository on some public server, since
+kernel.org is taking an indefinite time to come back into service.  Once I
+got the repo published, I will send a pull request with this fix to Linus
+immediately.
 
-I committed this and its prerequisite patch "Move code from the bus reset
-tasklet into a workqueue" in my local git repository.  I hope to publish a
-repo soon which Stephen Rothwell can pull into linux-next, as long as
-kernel.org is not operational.
-
-I will probably post a follow-on patch RSN which tweaks some minor things
-like whitespace or the log message of your changes (log when a TSB41BA3D
-was found, keep silent when a different phy was found --- by far most
-TSB82AA2s have a TSB81BA3 attached).
+Thanks,
 -- 
 Stefan Richter
 -=====-==-== =--= =---=
