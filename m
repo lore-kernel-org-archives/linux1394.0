@@ -1,70 +1,81 @@
-Date: Mon, 19 Sep 2011 00:20:48 +0200
+Date: Mon, 19 Sep 2011 00:19:39 +0200
 From: Stefan Richter <stefanr@s5r6.in-berlin.de>
-Subject: [PATCH] firewire: use clamp and min3 macros
-Message-ID: <20110919002048.3c34647e@stein>
+Subject: [PATCH 2/2] firewire: ohci: optimize TSB41BA3D detection
+Message-ID: <20110919001939.33c39bb3@stein>
+In-Reply-To: <20110919001737.37bf9907@stein>
+References: <1315859033-9440-1-git-send-email-stephan@gatzka.org>
+	<20110917153422.6b7cf445@stein> <20110919001737.37bf9907@stein>
 Mime-Version: 1.0
 Content-Type: text/plain; charset=US-ASCII
 Content-Transfer-Encoding: 7bit
 List-Id: <linux1394-devel.lists.sourceforge.net>
-To: linux1394-devel@lists.sourceforge.net
+To: Stephan Gatzka <stephan@gatzka.org>
+Cc: linux1394-devel@lists.sourceforge.net
 
-Use kernel.h's convenience macros.  Also omit a printk that should never
-happen and won't matter much if it ever happened.
+Takes less source and machine code that way.
 
 Signed-off-by: Stefan Richter <stefanr@s5r6.in-berlin.de>
 ---
- drivers/firewire/core-transaction.c |    4 ++--
- drivers/firewire/net.c              |    6 +-----
- drivers/firewire/sbp2.c             |    4 ++--
- 3 files changed, 5 insertions(+), 9 deletions(-)
+Stephan, do these two patches work?
 
-Index: b/drivers/firewire/core-transaction.c
+ drivers/firewire/ohci.c |   36 ++++++++++++------------------------
+ 1 file changed, 12 insertions(+), 24 deletions(-)
+
+Index: b/drivers/firewire/ohci.c
 ===================================================================
---- a/drivers/firewire/core-transaction.c
-+++ b/drivers/firewire/core-transaction.c
-@@ -1046,8 +1046,8 @@ static void update_split_timeout(struct
- 
- 	cycles = card->split_timeout_hi * 8000 + (card->split_timeout_lo >> 19);
- 
--	cycles = max(cycles, 800u); /* minimum as per the spec */
--	cycles = min(cycles, 3u * 8000u); /* maximum OHCI timeout */
-+	/* minimum per IEEE 1394, maximum which doesn't overflow OHCI */
-+	cycles = clamp(cycles, 800u, 3u * 8000u);
- 
- 	card->split_timeout_cycles = cycles;
- 	card->split_timeout_jiffies = DIV_ROUND_UP(cycles * HZ, 8000);
-Index: b/drivers/firewire/net.c
-===================================================================
---- a/drivers/firewire/net.c
-+++ b/drivers/firewire/net.c
-@@ -502,11 +502,7 @@ static struct fwnet_peer *fwnet_peer_fin
- static unsigned fwnet_max_payload(unsigned max_rec, unsigned speed)
- {
- 	max_rec = min(max_rec, speed + 8);
--	max_rec = min(max_rec, 0xbU); /* <= 4096 */
--	if (max_rec < 8) {
--		fw_notify("max_rec %x out of range\n", max_rec);
--		max_rec = 8;
--	}
-+	max_rec = clamp(max_rec, 8U, 11U); /* 512...4096 */
- 
- 	return (1 << (max_rec + 1)) - RFC2374_FRAG_HDR_SIZE;
+--- a/drivers/firewire/ohci.c
++++ b/drivers/firewire/ohci.c
+@@ -2159,38 +2159,26 @@ static int configure_1394a_enhancements(
+ 	return 0;
  }
-Index: b/drivers/firewire/sbp2.c
-===================================================================
---- a/drivers/firewire/sbp2.c
-+++ b/drivers/firewire/sbp2.c
-@@ -1164,8 +1164,8 @@ static int sbp2_probe(struct device *dev
- 	 * specifies the max payload size as 2 ^ (max_payload + 2), so
- 	 * if we set this to max_speed + 7, we get the right value.
- 	 */
--	tgt->max_payload = min(device->max_speed + 7, 10U);
--	tgt->max_payload = min(tgt->max_payload, device->card->max_receive - 1);
-+	tgt->max_payload = min3(device->max_speed + 7, 10U,
-+				device->card->max_receive - 1);
  
- 	/* Do the login in a workqueue so we can easily reschedule retries. */
- 	list_for_each_entry(lu, &tgt->lu_list, link)
+-#define TSB41BA3D_VID 0x00080028
+-#define TSB41BA3D_PID 0x00833005
+-
+ static int probe_tsb41ba3d(struct fw_ohci *ohci)
+ {
+-	int reg, i, vendor_id, product_id;
++	/* TI vendor ID = 0x080028, TSB41BA3D product ID = 0x833005 (sic) */
++	static const u8 id[] = { 0x08, 0x00, 0x28, 0x83, 0x30, 0x05, };
++	int reg, i;
+ 
+ 	reg = read_phy_reg(ohci, 2);
+ 	if (reg < 0)
+ 		return reg;
++	if ((reg & PHY_EXTENDED_REGISTERS) != PHY_EXTENDED_REGISTERS)
++		return 0;
+ 
+-	if ((reg & PHY_EXTENDED_REGISTERS) == PHY_EXTENDED_REGISTERS) {
+-		vendor_id = 0;
+-		for (i = 10; i < 13; i++) {
+-			reg = read_paged_phy_reg(ohci, 1, i);
+-			if (reg < 0)
+-				return reg;
+-			vendor_id = (vendor_id << 8) | reg;
+-		}
+-		product_id = 0;
+-		for (i = 13; i < 16; i++) {
+-			reg = read_paged_phy_reg(ohci, 1, i);
+-			if (reg < 0)
+-				return reg;
+-			product_id = (product_id << 8) | reg;
+-		}
+-
+-		if ((vendor_id == TSB41BA3D_VID) &&
+-		    (product_id == TSB41BA3D_PID))
+-			return 1;
++	for (i = 0; i < ARRAY_SIZE(id); i++) {
++		reg = read_paged_phy_reg(ohci, 1, i + 10);
++		if (reg < 0)
++			return reg;
++		if (reg != id[i])
++			return 0;
+ 	}
+-	return 0;
++	return 1;
+ }
+ 
+ static int ohci_enable(struct fw_card *card,
 
 
 -- 
