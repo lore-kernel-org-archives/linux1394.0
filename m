@@ -1,193 +1,159 @@
-Date: Mon, 19 Sep 2011 00:17:37 +0200
-From: Stefan Richter <stefanr@s5r6.in-berlin.de>
-Subject: [PATCH 1/2] firewire: ohci: TSB41BA3D support tweaks
-Message-ID: <20110919001737.37bf9907@stein>
-In-Reply-To: <20110917153422.6b7cf445@stein>
-References: <1315859033-9440-1-git-send-email-stephan@gatzka.org>
-	<20110917153422.6b7cf445@stein>
-Mime-Version: 1.0
-Content-Type: text/plain; charset=US-ASCII
-Content-Transfer-Encoding: 7bit
+Message-ID: <4E76293E.9060902@gatzka.org>
+Date: Sun, 18 Sep 2011 19:24:14 +0200
+From: Stephan Gatzka <stephan@gatzka.org>
+MIME-Version: 1.0
+Subject: Re: firewire-net acceleration
+References: <4E75CA78.8090404@gatzka.org>	<20110918154351.79c62be2@stein>	<4E75FE9D.4070704@gatzka.org>
+	<20110918174237.1f86c69b@stein>
+In-Reply-To: <20110918174237.1f86c69b@stein>
+Content-Type: multipart/signed; protocol="application/pkcs7-signature";
+	micalg=sha1; boundary="------------ms070408000000070904030808"
+Reply-To: stephan@gatzka.org
 List-Id: <linux1394-devel.lists.sourceforge.net>
-To: Stephan Gatzka <stephan@gatzka.org>
+To: Stefan Richter <stefanr@s5r6.in-berlin.de>
 Cc: linux1394-devel@lists.sourceforge.net
 
-Fix:  phy_reg_mutex must be held over the write/read_phy_reg pair which
-gets PHY port status.
+This is a cryptographically signed message in MIME format.
 
-Only print to the log when a TSB41BA3D was found.  By far most TSB82AA2
-cards have a TSB81BA3, and firewire-ohci can keep quiet about that.
+--------------ms070408000000070904030808
+Content-Type: text/plain; charset="ISO-8859-1"; format=flowed
+Content-Transfer-Encoding: quoted-printable
 
-Shorten some strings and comments.  Change some whitespace.
+  > Each struct ratelimit_state takes up space for a spinlock and some more
+> though, so maybe firewire-ohci should use __ratelimit.  Or just keep using
+> the globally shared state of printk_ratelimit.
 
-Signed-off-by: Stefan Richter <stefanr@s5r6.in-berlin.de>
----
- drivers/firewire/ohci.c |   74 ++++++++++++----------------------------
- 1 file changed, 23 insertions(+), 51 deletions(-)
+So I would stay with printk_ratelimit. Later on we might change it to=20
+__ratelimit or printk_ratelimited all at once.
 
-Index: b/drivers/firewire/ohci.c
-===================================================================
---- a/drivers/firewire/ohci.c
-+++ b/drivers/firewire/ohci.c
-@@ -325,7 +325,7 @@ MODULE_PARM_DESC(quirks, "Chip quirks (d
- 	", AR/selfID endianess = "	__stringify(QUIRK_BE_HEADERS)
- 	", no 1394a enhancements = "	__stringify(QUIRK_NO_1394A)
- 	", disable MSI = "		__stringify(QUIRK_NO_MSI)
--	", workaround for TI SLLZ059 errata = "	__stringify(QUIRK_TI_SLLZ059)
-+	", TI SLLZ059 erratum = "	__stringify(QUIRK_TI_SLLZ059)
- 	")");
- 
- #define OHCI_PARAM_DEBUG_AT_AR		1
-@@ -1730,12 +1730,8 @@ static int get_status_for_port(struct fw
- 
- 	mutex_lock(&ohci->phy_reg_mutex);
- 	reg = write_phy_reg(ohci, 7, port_index);
--	mutex_unlock(&ohci->phy_reg_mutex);
--	if (reg < 0)
--		return reg;
--
--	mutex_lock(&ohci->phy_reg_mutex);
--	reg = read_phy_reg(ohci, 8);
-+	if (reg >= 0)
-+		reg = read_phy_reg(ohci, 8);
- 	mutex_unlock(&ohci->phy_reg_mutex);
- 	if (reg < 0)
- 		return reg;
-@@ -1754,6 +1750,7 @@ static int get_self_id_pos(struct fw_ohc
- {
- 	int i;
- 	u32 entry;
-+
- 	for (i = 0; i < self_id_count; i++) {
- 		entry = ohci->self_id_buffer[i];
- 		if ((self_id & 0xff000000) == (entry & 0xff000000))
-@@ -1765,33 +1762,16 @@ static int get_self_id_pos(struct fw_ohc
- }
- 
- /*
-- * This function implements a work around for the Texas Instruments PHY
-- * TSB41BA3D. This phy has a bug at least in combination with the TI
-- * LLCs TSB82AA2B and TSB12LV26. The selfid coming from the locally
-- * connected phy is not propagated into the selfid buffer of the OHCI
-- * (see http://www.ti.com/litv/pdf/sllz059 for details).
-- * The main idea is to construct the selfid ourselves.
-+ * TI TSB82AA2B and TSB12LV26 do not receive the selfID of a locally
-+ * attached TSB41BA3D phy; see http://www.ti.com/litv/pdf/sllz059.
-+ * Construct the selfID from phy register contents.
-+ * FIXME:  How to determine the selfID.i flag?
-  */
--
- static int find_and_insert_self_id(struct fw_ohci *ohci, int self_id_count)
- {
--	int reg;
--	int i;
--	int pos;
--	int status;
--	u32 self_id;
--
--/*
-- * preset bits in self_id
-- *
-- * link active: 0b1
-- * speed: 0b11
-- * bridge: 0b00
-- * contender: 0b1
-- * initiated reset: 0b0
-- * more packets: 0b0
-- */
--	self_id = 0x8040C800;
-+	int reg, i, pos, status;
-+	/* link active 1, speed 3, bridge 0, contender 1, more packets 0 */
-+	u32 self_id = 0x8040c800;
- 
- 	reg = reg_read(ohci, OHCI1394_NodeID);
- 	if (!(reg & OHCI1394_NodeID_idValid)) {
-@@ -1800,16 +1780,12 @@ static int find_and_insert_self_id(struc
- 	}
- 	self_id |= ((reg & 0x3f) << 24); /* phy ID */
- 
--	mutex_lock(&ohci->phy_reg_mutex);
--	reg = read_phy_reg(ohci, 4);
--	mutex_unlock(&ohci->phy_reg_mutex);
-+	reg = ohci_read_phy_reg(&ohci->card, 4);
- 	if (reg < 0)
- 		return reg;
- 	self_id |= ((reg & 0x07) << 8); /* power class */
- 
--	mutex_lock(&ohci->phy_reg_mutex);
--	reg = read_phy_reg(ohci, 1);
--	mutex_unlock(&ohci->phy_reg_mutex);
-+	reg = ohci_read_phy_reg(&ohci->card, 1);
- 	if (reg < 0)
- 		return reg;
- 	self_id |= ((reg & 0x3f) << 16); /* gap count */
-@@ -1894,7 +1870,7 @@ static void bus_reset_work(struct work_s
- 	if (ohci->quirks & QUIRK_TI_SLLZ059) {
- 		self_id_count = find_and_insert_self_id(ohci, self_id_count);
- 		if (self_id_count < 0) {
--			fw_notify("could not construct local self IDs\n");
-+			fw_notify("could not construct local self ID\n");
- 			return;
- 		}
- 	}
-@@ -2188,10 +2164,7 @@ static int configure_1394a_enhancements(
- 
- static int probe_tsb41ba3d(struct fw_ohci *ohci)
- {
--	int reg;
--	int i;
--	int vendor_id;
--	int product_id;
-+	int reg, i, vendor_id, product_id;
- 
- 	reg = read_phy_reg(ohci, 2);
- 	if (reg < 0)
-@@ -2214,7 +2187,7 @@ static int probe_tsb41ba3d(struct fw_ohc
- 		}
- 
- 		if ((vendor_id == TSB41BA3D_VID) &&
--			(product_id == TSB41BA3D_PID))
-+		    (product_id == TSB41BA3D_PID))
- 			return 1;
- 	}
- 	return 0;
-@@ -2226,7 +2199,7 @@ static int ohci_enable(struct fw_card *c
- 	struct fw_ohci *ohci = fw_ohci(card);
- 	struct pci_dev *dev = to_pci_dev(card->device);
- 	u32 lps, seconds, version, irqs;
--	int i, ret, tsb41ba3d_found;
-+	int i, ret;
- 
- 	if (software_reset(ohci)) {
- 		fw_error("Failed to reset ohci card.\n");
-@@ -2258,14 +2231,13 @@ static int ohci_enable(struct fw_card *c
- 	}
- 
- 	if (ohci->quirks & QUIRK_TI_SLLZ059) {
--		tsb41ba3d_found = probe_tsb41ba3d(ohci);
--		if (tsb41ba3d_found < 0)
--			return tsb41ba3d_found;
--		if (!tsb41ba3d_found) {
--			fw_notify("No TSB41BA3D found, "
--				  "resetting QUIRK_TI_SLLZ059\n");
-+		ret = probe_tsb41ba3d(ohci);
-+		if (ret < 0)
-+			return ret;
-+		if (ret)
-+			fw_notify("local TSB41BA3D phy\n");
-+		else
- 			ohci->quirks &= ~QUIRK_TI_SLLZ059;
--		}
- 	}
- 
- 	reg_write(ohci, OHCI1394_HCControlClear,
+>> What I'm interested in is which FIFO addresses OS X and the original
+>> Microsoft stack announce during the 1394-ARP.
+>
+>          OS X 10.4:  0001 0000 0000
+>     Windows XP SP3:  0100 0000 0000
+
+Many thanks. So they also use posted writes.
+
+Regards,
+
+Stephan
 
 
+--------------ms070408000000070904030808
+Content-Type: application/pkcs7-signature; name="smime.p7s"
+Content-Transfer-Encoding: base64
+Content-Disposition: attachment; filename="smime.p7s"
+Content-Description: S/MIME Cryptographic Signature
 
--- 
-Stefan Richter
--=====-==-== =--= =--==
-http://arcgraph.de/sr/
+MIAGCSqGSIb3DQEHAqCAMIACAQExCzAJBgUrDgMCGgUAMIAGCSqGSIb3DQEHAQAAoIIRmjCC
+BVAwggQ4oAMCAQICEAPiF4+NdMBtRDxTa+/tAMswDQYJKoZIhvcNAQEFBQAwgd0xCzAJBgNV
+BAYTAlVTMRcwFQYDVQQKEw5WZXJpU2lnbiwgSW5jLjEfMB0GA1UECxMWVmVyaVNpZ24gVHJ1
+c3QgTmV0d29yazE7MDkGA1UECxMyVGVybXMgb2YgdXNlIGF0IGh0dHBzOi8vd3d3LnZlcmlz
+aWduLmNvbS9ycGEgKGMpMDkxHjAcBgNVBAsTFVBlcnNvbmEgTm90IFZhbGlkYXRlZDE3MDUG
+A1UEAxMuVmVyaVNpZ24gQ2xhc3MgMSBJbmRpdmlkdWFsIFN1YnNjcmliZXIgQ0EgLSBHMzAe
+Fw0xMDExMTMwMDAwMDBaFw0xMTExMTMyMzU5NTlaMIIBEzEXMBUGA1UEChMOVmVyaVNpZ24s
+IEluYy4xHzAdBgNVBAsTFlZlcmlTaWduIFRydXN0IE5ldHdvcmsxRjBEBgNVBAsTPXd3dy52
+ZXJpc2lnbi5jb20vcmVwb3NpdG9yeS9SUEEgSW5jb3JwLiBieSBSZWYuLExJQUIuTFREKGMp
+OTgxHjAcBgNVBAsTFVBlcnNvbmEgTm90IFZhbGlkYXRlZDEzMDEGA1UECxMqRGlnaXRhbCBJ
+RCBDbGFzcyAxIC0gTmV0c2NhcGUgRnVsbCBTZXJ2aWNlMRcwFQYDVQQDFA5TdGVwaGFuIEdh
+dHprYTEhMB8GCSqGSIb3DQEJARYSc3RlcGhhbkBnYXR6a2Eub3JnMIIBIjANBgkqhkiG9w0B
+AQEFAAOCAQ8AMIIBCgKCAQEA6MONCKn0uaXw8CwS/CduKXcaBvuM8TIQJihZ454lq5AiTR+V
+kYp1Az0UvH75OSlWDkhglUf7we2tlbjRBy2NkqX2Ox3HGV5aroILnj7gHIeVJkMLRM5V15YT
+71ODKkKXtW5kvBSsKxHZcDPR4dlO/JOz9G98YUnSdO3T0SHLhd+o9MZRa1jT/z3XbE2J0BK7
+JTtfnYbQb/OEVCYxgNQLhacR3G5Pydx5bUJFZUUdWlw2Vy0KqAmNtqRJ4W5mr0FfMNCAf50o
+++DamOJEoQ5DeRt17fUurQnY9jYFgyMvtt7bV1g8L2F7o2pDK7AjEH3nDJ4E1yenKPpxOLsB
+/k2zCwIDAQABo4HSMIHPMAkGA1UdEwQCMAAwRAYDVR0gBD0wOzA5BgtghkgBhvhFAQcXATAq
+MCgGCCsGAQUFBwIBFhxodHRwczovL3d3dy52ZXJpc2lnbi5jb20vcnBhMAsGA1UdDwQEAwIF
+oDAdBgNVHSUEFjAUBggrBgEFBQcDBAYIKwYBBQUHAwIwUAYDVR0fBEkwRzBFoEOgQYY/aHR0
+cDovL2luZGMxZGlnaXRhbGlkLWczLWNybC52ZXJpc2lnbi5jb20vSW5kQzFEaWdpdGFsSUQt
+RzMuY3JsMA0GCSqGSIb3DQEBBQUAA4IBAQAJdAfE+L7KNUpBcTZjWxvTExXw4IJ2k378QuuS
+i1LV1aBnc3aGiREOV3Nh2mS/dRkG9GTgCZlZ/t9WCwlmqQUqI/z9vFtf1yXPxeTPF5jxrXz3
+tYsoGA5SI/XLfbvi7CiFLp+JwmDwp0KcSD7yVjzELmtzcFJq0T+nKowoyjaYwjc184gXChPf
+QGZOco1HtNfxer2ZFOrSvB5XOw6aCZZ1L86pYm1nTD9PTyMnYarxHS8TVQuVYK4dbeAZtGYz
+S3r0a29tIG2kEJcBvD6+TJKTNjmSs6cav5Bt8gftF40hq2AEDJBdsi90rYJrIA4jTGy0Jz+w
+VHuP0LnEqkbtFeJeMIIFUDCCBDigAwIBAgIQA+IXj410wG1EPFNr7+0AyzANBgkqhkiG9w0B
+AQUFADCB3TELMAkGA1UEBhMCVVMxFzAVBgNVBAoTDlZlcmlTaWduLCBJbmMuMR8wHQYDVQQL
+ExZWZXJpU2lnbiBUcnVzdCBOZXR3b3JrMTswOQYDVQQLEzJUZXJtcyBvZiB1c2UgYXQgaHR0
+cHM6Ly93d3cudmVyaXNpZ24uY29tL3JwYSAoYykwOTEeMBwGA1UECxMVUGVyc29uYSBOb3Qg
+VmFsaWRhdGVkMTcwNQYDVQQDEy5WZXJpU2lnbiBDbGFzcyAxIEluZGl2aWR1YWwgU3Vic2Ny
+aWJlciBDQSAtIEczMB4XDTEwMTExMzAwMDAwMFoXDTExMTExMzIzNTk1OVowggETMRcwFQYD
+VQQKEw5WZXJpU2lnbiwgSW5jLjEfMB0GA1UECxMWVmVyaVNpZ24gVHJ1c3QgTmV0d29yazFG
+MEQGA1UECxM9d3d3LnZlcmlzaWduLmNvbS9yZXBvc2l0b3J5L1JQQSBJbmNvcnAuIGJ5IFJl
+Zi4sTElBQi5MVEQoYyk5ODEeMBwGA1UECxMVUGVyc29uYSBOb3QgVmFsaWRhdGVkMTMwMQYD
+VQQLEypEaWdpdGFsIElEIENsYXNzIDEgLSBOZXRzY2FwZSBGdWxsIFNlcnZpY2UxFzAVBgNV
+BAMUDlN0ZXBoYW4gR2F0emthMSEwHwYJKoZIhvcNAQkBFhJzdGVwaGFuQGdhdHprYS5vcmcw
+ggEiMA0GCSqGSIb3DQEBAQUAA4IBDwAwggEKAoIBAQDow40IqfS5pfDwLBL8J24pdxoG+4zx
+MhAmKFnjniWrkCJNH5WRinUDPRS8fvk5KVYOSGCVR/vB7a2VuNEHLY2SpfY7HccZXlquggue
+PuAch5UmQwtEzlXXlhPvU4MqQpe1bmS8FKwrEdlwM9Hh2U78k7P0b3xhSdJ07dPRIcuF36j0
+xlFrWNP/PddsTYnQErslO1+dhtBv84RUJjGA1AuFpxHcbk/J3HltQkVlRR1aXDZXLQqoCY22
+pEnhbmavQV8w0IB/nSj74NqY4kShDkN5G3Xt9S6tCdj2NgWDIy+23ttXWDwvYXujakMrsCMQ
+fecMngTXJ6co+nE4uwH+TbMLAgMBAAGjgdIwgc8wCQYDVR0TBAIwADBEBgNVHSAEPTA7MDkG
+C2CGSAGG+EUBBxcBMCowKAYIKwYBBQUHAgEWHGh0dHBzOi8vd3d3LnZlcmlzaWduLmNvbS9y
+cGEwCwYDVR0PBAQDAgWgMB0GA1UdJQQWMBQGCCsGAQUFBwMEBggrBgEFBQcDAjBQBgNVHR8E
+STBHMEWgQ6BBhj9odHRwOi8vaW5kYzFkaWdpdGFsaWQtZzMtY3JsLnZlcmlzaWduLmNvbS9J
+bmRDMURpZ2l0YWxJRC1HMy5jcmwwDQYJKoZIhvcNAQEFBQADggEBAAl0B8T4vso1SkFxNmNb
+G9MTFfDggnaTfvxC65KLUtXVoGdzdoaJEQ5Xc2HaZL91GQb0ZOAJmVn+31YLCWapBSoj/P28
+W1/XJc/F5M8XmPGtfPe1iygYDlIj9ct9u+LsKIUun4nCYPCnQpxIPvJWPMQua3NwUmrRP6cq
+jCjKNpjCNzXziBcKE99AZk5yjUe01/F6vZkU6tK8Hlc7DpoJlnUvzqlibWdMP09PIydhqvEd
+LxNVC5Vgrh1t4Bm0ZjNLevRrb20gbaQQlwG8Pr5MkpM2OZKzpxq/kG3yB+0XjSGrYAQMkF2y
+L3StgmsgDiNMbLQnP7BUe4/QucSqRu0V4l4wggbuMIIF1qADAgECAhBxFWYFSuSRIU3pvET5
+rNPcMA0GCSqGSIb3DQEBBQUAMIHKMQswCQYDVQQGEwJVUzEXMBUGA1UEChMOVmVyaVNpZ24s
+IEluYy4xHzAdBgNVBAsTFlZlcmlTaWduIFRydXN0IE5ldHdvcmsxOjA4BgNVBAsTMShjKSAx
+OTk5IFZlcmlTaWduLCBJbmMuIC0gRm9yIGF1dGhvcml6ZWQgdXNlIG9ubHkxRTBDBgNVBAMT
+PFZlcmlTaWduIENsYXNzIDEgUHVibGljIFByaW1hcnkgQ2VydGlmaWNhdGlvbiBBdXRob3Jp
+dHkgLSBHMzAeFw0wOTA1MDEwMDAwMDBaFw0xOTA0MzAyMzU5NTlaMIHdMQswCQYDVQQGEwJV
+UzEXMBUGA1UEChMOVmVyaVNpZ24sIEluYy4xHzAdBgNVBAsTFlZlcmlTaWduIFRydXN0IE5l
+dHdvcmsxOzA5BgNVBAsTMlRlcm1zIG9mIHVzZSBhdCBodHRwczovL3d3dy52ZXJpc2lnbi5j
+b20vcnBhIChjKTA5MR4wHAYDVQQLExVQZXJzb25hIE5vdCBWYWxpZGF0ZWQxNzA1BgNVBAMT
+LlZlcmlTaWduIENsYXNzIDEgSW5kaXZpZHVhbCBTdWJzY3JpYmVyIENBIC0gRzMwggEiMA0G
+CSqGSIb3DQEBAQUAA4IBDwAwggEKAoIBAQDtxEffKigdfAZru9chMslsE4/psY1BTjT32gvj
+avpliCALERPpm+BJTotv1QHQXw1HkYpaTHQ+P8aRCbtMNJ6NbqGCUWL3aXZYlgevnhQYB09a
+vZ/SMbJUGXNGahlCEewScyGN9dwwzeXZVgoxxTZtKRSXvS3aiUcZiNhLBD3rtjxnHnQAEw3Q
+htqTZ/gzA64aPGtpePbALI7hgz93+Zn//p9SWsK0hwrYbKlHwVQpZUM+SsCWH8Gt93evbLEE
+Xr7BtpQtl5AtJ9K7HumDaoT2xLKuIwZlJqUnWCsHIrRvpmJIGnfy1VAnminTlvso9bokdmLj
+jFnr+27VQsS+Qcf1AgMBAAGjggK5MIICtTA0BggrBgEFBQcBAQQoMCYwJAYIKwYBBQUHMAGG
+GGh0dHA6Ly9vY3NwLnZlcmlzaWduLmNvbTASBgNVHRMBAf8ECDAGAQH/AgEAMHAGA1UdIARp
+MGcwZQYLYIZIAYb4RQEHFwEwVjAoBggrBgEFBQcCARYcaHR0cHM6Ly93d3cudmVyaXNpZ24u
+Y29tL2NwczAqBggrBgEFBQcCAjAeGhxodHRwczovL3d3dy52ZXJpc2lnbi5jb20vcnBhMDQG
+A1UdHwQtMCswKaAnoCWGI2h0dHA6Ly9jcmwudmVyaXNpZ24uY29tL3BjYTEtZzMuY3JsMA4G
+A1UdDwEB/wQEAwIBBjBuBggrBgEFBQcBDARiMGChXqBcMFowWDBWFglpbWFnZS9naWYwITAf
+MAcGBSsOAwIaBBRLa7kolgYMu9BSOJsprEsHiyEFGDAmFiRodHRwOi8vbG9nby52ZXJpc2ln
+bi5jb20vdnNsb2dvMS5naWYwLgYDVR0RBCcwJaQjMCExHzAdBgNVBAMTFlByaXZhdGVMYWJl
+bDQtMjA0OC0xMTgwHQYDVR0OBBYEFHlHYQhB/TgEokvntcz1Q/ZJKxH4MIHxBgNVHSMEgekw
+geahgdCkgc0wgcoxCzAJBgNVBAYTAlVTMRcwFQYDVQQKEw5WZXJpU2lnbiwgSW5jLjEfMB0G
+A1UECxMWVmVyaVNpZ24gVHJ1c3QgTmV0d29yazE6MDgGA1UECxMxKGMpIDE5OTkgVmVyaVNp
+Z24sIEluYy4gLSBGb3IgYXV0aG9yaXplZCB1c2Ugb25seTFFMEMGA1UEAxM8VmVyaVNpZ24g
+Q2xhc3MgMSBQdWJsaWMgUHJpbWFyeSBDZXJ0aWZpY2F0aW9uIEF1dGhvcml0eSAtIEczghEA
+i1t1VoRUhQsAz684SM6xpDANBgkqhkiG9w0BAQUFAAOCAQEAOU3PQZmBtakFtVI46TmEiWzk
+NKha59hsCUwkGrpZpIc7cyHxk4HPv2hjWmf+NYUrocNdo0rCOhndMNbMTe/x0oGXylRaQ783
+i3qOGY0PQ6iM8q9gsxWKs5WcPOCesyeYpDVyF+X8Kl2H04oNwtFFKvjA9KwqkzrVrhJwCOv7
+O+J37OgrZDV2zbra4NHLFNZxWJu+1T59ttnoJMUkZkxdkR92sxc+fw3GIYkvsze4of9csm1J
+3mVSQvsOiNLtSh2/S+P4zHL6SA5ljknI1viZmDu3lD4xcQaH+mxZUy7X3yvtX2MArBXtA7hV
+FozGaAPnIqhzC7G8oNpSWN0KDn/BgjGCBOwwggToAgEBMIHyMIHdMQswCQYDVQQGEwJVUzEX
+MBUGA1UEChMOVmVyaVNpZ24sIEluYy4xHzAdBgNVBAsTFlZlcmlTaWduIFRydXN0IE5ldHdv
+cmsxOzA5BgNVBAsTMlRlcm1zIG9mIHVzZSBhdCBodHRwczovL3d3dy52ZXJpc2lnbi5jb20v
+cnBhIChjKTA5MR4wHAYDVQQLExVQZXJzb25hIE5vdCBWYWxpZGF0ZWQxNzA1BgNVBAMTLlZl
+cmlTaWduIENsYXNzIDEgSW5kaXZpZHVhbCBTdWJzY3JpYmVyIENBIC0gRzMCEAPiF4+NdMBt
+RDxTa+/tAMswCQYFKw4DAhoFAKCCAs4wGAYJKoZIhvcNAQkDMQsGCSqGSIb3DQEHATAcBgkq
+hkiG9w0BCQUxDxcNMTEwOTE4MTcyNDE0WjAjBgkqhkiG9w0BCQQxFgQUdtsSBtsNyKh5/rBO
+ztfPHRO/IYowXwYJKoZIhvcNAQkPMVIwUDALBglghkgBZQMEAQIwCgYIKoZIhvcNAwcwDgYI
+KoZIhvcNAwICAgCAMA0GCCqGSIb3DQMCAgFAMAcGBSsOAwIHMA0GCCqGSIb3DQMCAgEoMIIB
+AwYJKwYBBAGCNxAEMYH1MIHyMIHdMQswCQYDVQQGEwJVUzEXMBUGA1UEChMOVmVyaVNpZ24s
+IEluYy4xHzAdBgNVBAsTFlZlcmlTaWduIFRydXN0IE5ldHdvcmsxOzA5BgNVBAsTMlRlcm1z
+IG9mIHVzZSBhdCBodHRwczovL3d3dy52ZXJpc2lnbi5jb20vcnBhIChjKTA5MR4wHAYDVQQL
+ExVQZXJzb25hIE5vdCBWYWxpZGF0ZWQxNzA1BgNVBAMTLlZlcmlTaWduIENsYXNzIDEgSW5k
+aXZpZHVhbCBTdWJzY3JpYmVyIENBIC0gRzMCEAPiF4+NdMBtRDxTa+/tAMswggEFBgsqhkiG
+9w0BCRACCzGB9aCB8jCB3TELMAkGA1UEBhMCVVMxFzAVBgNVBAoTDlZlcmlTaWduLCBJbmMu
+MR8wHQYDVQQLExZWZXJpU2lnbiBUcnVzdCBOZXR3b3JrMTswOQYDVQQLEzJUZXJtcyBvZiB1
+c2UgYXQgaHR0cHM6Ly93d3cudmVyaXNpZ24uY29tL3JwYSAoYykwOTEeMBwGA1UECxMVUGVy
+c29uYSBOb3QgVmFsaWRhdGVkMTcwNQYDVQQDEy5WZXJpU2lnbiBDbGFzcyAxIEluZGl2aWR1
+YWwgU3Vic2NyaWJlciBDQSAtIEczAhAD4hePjXTAbUQ8U2vv7QDLMA0GCSqGSIb3DQEBAQUA
+BIIBAOQzVejFm7+pMb/skbI1cVuiUTEomcUu2qmiDe0flKuXNoTE1D+1U/wcv33cp33gDxbn
+tLixZC1fJiaA14puUrXRClEAoMjY1rMYT2Os+7g7IzEPdIqEP7ShzbxEhmHp9XJPLMPU6LdW
+T1KhUem3q3e19uySF3MDzTs3auAXFTZHgOFhk1P+c3PMK6rB/D81CYm6S5+iTTQ70wJln1Fj
+ZwMIJkYXgRDztWwEc4Af8ASTQQXu54ngZv9H85bwu9L/krLh8lcmcN8Trfr5K42KF2DUfJo1
+XSz0jQjyP096r6ztQ5Y30kKLiKgXMf2djft+rkK3n3qkZPG4BH1Uvzb4k2MAAAAAAAA=
+--------------ms070408000000070904030808--
 
 
 
