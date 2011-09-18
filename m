@@ -1,67 +1,56 @@
-Date: Sun, 18 Sep 2011 15:43:51 +0200
-From: Stefan Richter <stefanr@s5r6.in-berlin.de>
-Subject: Re: firewire-net acceleration
-Message-ID: <20110918154351.79c62be2@stein>
-In-Reply-To: <4E75CA78.8090404@gatzka.org>
-References: <4E75CA78.8090404@gatzka.org>
+Date: Sun, 18 Sep 2011 21:51:44 +1000
+From: Stephen Rothwell <sfr@canb.auug.org.au>
+Subject: Re: git tree URL for IEEE 1394 (FireWire) kernel subsystem
+Message-Id: <20110918215144.f33db78e54224626c6ee408e@canb.auug.org.au>
+In-Reply-To: <20110917194757.2f561324@stein>
+References: <20110917194757.2f561324@stein>
 Mime-Version: 1.0
-Content-Type: text/plain; charset=US-ASCII
-Content-Transfer-Encoding: 7bit
+Content-Type: multipart/signed; protocol="application/pgp-signature";
+	micalg="PGP-SHA1";
+	boundary="Signature=_Sun__18_Sep_2011_21_51_44_+1000_QyqBpOj+nwXcb0Aa"
 List-Id: <linux1394-devel.lists.sourceforge.net>
-To: stephan@gatzka.org
-Cc: linux1394-devel@lists.sourceforge.net
+To: Stefan Richter <stefanr@s5r6.in-berlin.de>
+Cc: linux-next@vger.kernel.org, linux1394-devel@lists.sourceforge.net, linux-kernel@vger.kernel.org
 
-On Sep 18 Stephan Gatzka wrote:
-> Using the OHCI "middle address space" from 0x000100000000 
-> (PhysicalUpperBound) to 0xFFFEFFFFFFFF eliminates the write_response 
-> packets. [...] I already tried it out and 
-> changing the memory region speeds up IP traffic upto 30%.
-> 
-> My question is, how to make this change to not break something else. 
-> PhysicalUpperBound is an optional register in the OHCI, so it might be 
-> set during runtime. So I can read out this register and use it for 
-> requesting the memory region. But currently, net.c has no real 
-> dependencies to ohci.c.
+--Signature=_Sun__18_Sep_2011_21_51_44_+1000_QyqBpOj+nwXcb0Aa
+Content-Type: text/plain; charset="US-ASCII"
+Content-Transfer-Encoding: quoted-printable
+Content-Disposition: inline
 
-There must not be any such dependency, but there is also no need to.  Have
-a look at sbp2.c::sbp2_add_logical_unit.  It takes its address range from a
-preset range declared in firewire-core.  firewire-core on the other hand
-does currently not enforce or check some particular behaviour of the
-controller in one or the other range; we just have to keep this in mind in
-the low level code.  In the unlikely event that cards different from OHCI
-1.0...1.2 are being introduced, we just extend firewire-core's API as
-necessary.
+Hi Stefan,
 
-In the older stack, we had such an interface:
-http://lxr.linux.no/#linux+v2.6.36/drivers/ieee1394/hosts.h#L21
-http://lxr.linux.no/#linux+v2.6.36/drivers/ieee1394/ohci1394.c#L3249
-http://lxr.linux.no/#linux+v2.6.36/drivers/ieee1394/highlevel.c#L340
-http://lxr.linux.no/#linux+v2.6.36/drivers/ieee1394/sbp2.c#L857
-In the newer stack, we don't have that because we now tend to follow the
-KISS principle more faithfully.
+On Sat, 17 Sep 2011 19:47:57 +0200 Stefan Richter <stefanr@s5r6.in-berlin.de> wrot=
+e:
+>
+> please switch the ieee1394/for-next pull URL to
+>=20
+>     git://git.user.in-berlin.de/s5r6/linux1394.git for-next
+>=20
+> until kernel.org springs back into action.  Thanks.
 
-> During ohci_enable OHCI1394_PhyUpperBound is set to 0x000100000000, but 
-> there is also init_ohci1394_enable_physical_dma, which sets 
-> PhyUpperBound to 0xffff00000000 but I suspect this is called earlier.
+I will switch to this from Monday, thanks.
 
-Right, the init_ohci1394_dma driver is run very early during bring-up of
-the machine.  Everything that it is doing is (required to be) overruled by
-firewire-ohci later if both drivers are being used.
+--=20
+Cheers,
+Stephen Rothwell                    sfr@canb.auug.org.au
+http://www.canb.auug.org.au/~sfr/
 
-> So again, what is the best way to implement posted writes in net.c? The 
-> easiest way is of course to just change the two lines in 
-> fwnet_broadcast_start().
+--Signature=_Sun__18_Sep_2011_21_51_44_+1000_QyqBpOj+nwXcb0Aa
+Content-Type: application/pgp-signature
 
-I suggest to follow firewire-sbp2's example there.  It may be advisable to
-add printk_ratelimit() to firewire-ohci's posted write error reporting in
-irq_handler then.  Also, tests with non-Linux peers are definitely in
-order.  I have Windows XP and OS X available for testing if needed.  But I
-would be surprised if they had any issue with a respectively modified Linux
-peer.
--- 
-Stefan Richter
--=====-==-== =--= =--=-
-http://arcgraph.de/sr/
+-----BEGIN PGP SIGNATURE-----
+Version: GnuPG v1.4.11 (GNU/Linux)
+
+iQEcBAEBAgAGBQJOddtQAAoJEDMEi1NhKgbsALgH/RK6wnDVUwP04EzoLqj8ndaL
+Rdgs55TxQKXQktzLuhyLgaqe8hZXu0xJoipkQFnuiVPAFFA9ShFSugnDfNEMUcMe
+Tdp9Qu0t6MqjPA1BGSurdXl0BXKp9X/pL1xMiXWFf63inghwANTrHN/CsILH+oG0
+73h0Gn/weLV3O72qlmcxYfsuZR31lVhMPWaJpMGZgixwidsrG/6PEE9SrZalRGPG
+uMTSHRrflxRYo3KrVBe2+jGHEvDRp8Z1kjCb884WvgFABYihnSkMA4OtaFJY2Mzt
+KkCLadu6yYacQXQDumzx/4Mzc50CgETt4LYArnk0Bo8n1iqMosR+ZQ3XN7Si+O0=
+=Knoz
+-----END PGP SIGNATURE-----
+
+--Signature=_Sun__18_Sep_2011_21_51_44_+1000_QyqBpOj+nwXcb0Aa--
 
 
 
