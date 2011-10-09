@@ -1,163 +1,82 @@
-Message-ID: <4E920ABE.8070100@ladisch.de>
-Date: Sun, 09 Oct 2011 22:57:34 +0200
-From: Clemens Ladisch <clemens@ladisch.de>
-MIME-Version: 1.0
-Subject: [PATCH] firewire: ohci: fix isochronous DMA synchronization
-References: <4DC960B2.40406@ladisch.de>	<20110510203826.17d1ad91@stein>	<4DCAAEFF.8060907@ladisch.de>	<20110517223618.43633eee@stein>
-	<4DD36B16.6040802@ladisch.de>
-In-Reply-To: <4DD36B16.6040802@ladisch.de>
-Content-Type: text/plain; charset=UTF-8
+Date: Sun, 9 Oct 2011 18:05:39 +0200
+From: Stefan Richter <stefanr@s5r6.in-berlin.de>
+Subject: Re: [PATCH] Use posted writes for firewire-net.
+Message-ID: <20111009180539.5ba42934@stein>
+In-Reply-To: <1317066270-2310-1-git-send-email-stephan@gatzka.org>
+References: <1317066270-2310-1-git-send-email-stephan@gatzka.org>
+Mime-Version: 1.0
+Content-Type: text/plain; charset=US-ASCII
 Content-Transfer-Encoding: 7bit
 List-Id: <linux1394-devel.lists.sourceforge.net>
-To: Stefan Richter <stefanr@s5r6.in-berlin.de>
+To: Stephan Gatzka <stephan@gatzka.org>
 Cc: linux1394-devel@lists.sourceforge.net
 
-Add the dma_sync_single_* calls necessary to ensure proper cache
-synchronization for isochronous data buffers on non-coherent
-architectures.
+On Sep 26 Stephan Gatzka wrote:
+> Change memory region to ohci "middle address space". This effectively
+> reduces the number of packets by 50%.
 
-Signed-off-by: Clemens Ladisch <clemens@ladisch.de>
----
- drivers/firewire/ohci.c |   63 +++++++++++++++++++++++++++++++++++++++++++++++
- 1 files changed, 63 insertions(+), 0 deletions(-)
+I finally managed to test it and pushed it to
+git://git.user.in-berlin.de/s5r6/linux1394.git, master and for-next
+branches.  I added to the changelog:
 
-diff --git a/drivers/firewire/ohci.c b/drivers/firewire/ohci.c
-index b983581..dfa75fa 100644
---- a/drivers/firewire/ohci.c
-+++ b/drivers/firewire/ohci.c
-@@ -126,6 +126,7 @@ struct context {
- 	struct fw_ohci *ohci;
- 	u32 regs;
- 	int total_allocation;
-+	u32 current_bus;
- 	bool running;
- 	bool flushing;
+    [Stefan R.:]  This eliminates 1394 ack packets and improved throughput
+    by a few percent in some tests with an S400a connection with and without
+    gap count optimization.  Since firewire-net taxes the AR-req DMA unit of
+    a FireWire controller much more than firewire-sbp2 (which uses the
+    middle address space with PCI posted writes too), this commit also
+    changes a related error printk into a ratelimited one as a precaution.
+    
+    Side note:  The IPv4-over-1394 drivers of Mac OS X 10.4, Windows XP SP3,
+    and the Thesycon 1394 bus driver for Windows all use the middle address
+    space too.
 
-@@ -1057,6 +1058,7 @@ static void context_tasklet(unsigned long data)
- 		address = le32_to_cpu(last->branch_address);
- 		z = address & 0xf;
- 		address &= ~0xf;
-+		ctx->current_bus = address;
+First I tested firewire-net performance before and after the patch withthe
+following two nodes:
 
- 		/* If the branch address points to a buffer outside of the
- 		 * current buffer, advance to the next buffer. */
-@@ -2732,6 +2734,14 @@ static int handle_ir_packet_per_buffer(struct context *context,
- 		/* Descriptor(s) not done yet, stop iteration */
- 		return 0;
+Phenom II X4 2.5 GHz, Agere FW643e, x86-64 kernel 3.0-rc6 + fixes
+Core 2 Duo 2.33 GHz,  Agere FW323,  x86-32 kernel 3.1-rc8
 
-+	while (!(d->control & cpu_to_le16(DESCRIPTOR_BRANCH_ALWAYS))) {
-+		d++;
-+		dma_sync_single_for_cpu(context->ohci->card.device,
-+					le32_to_cpu(d->data_address),
-+					le16_to_cpu(d->req_count),
-+					DMA_FROM_DEVICE);
-+	}
-+
- 	p = last + 1;
- 	copy_iso_headers(ctx, p);
+I configured the 'performance' CPU frequency scaling governor.  Both
+kernels have a few moderately (?) performance impacting debug options
+enabled.  I tested with pure-ftpd on the Phenom and ncftp on the Core 2,
+transferring a > 500 MB large file back and forth, but with the entire
+file in the vfs caches.  I tested with gap count 5 and with gap count 63,
+the latter simply by attaching a third node to the FW643e.
 
-@@ -2759,6 +2769,11 @@ static int handle_ir_buffer_fill(struct context *context,
- 		/* Descriptor(s) not done yet, stop iteration */
- 		return 0;
+                        before patch    after patch
+---------------------------------------------------------------
+FW643e -> FW323 gc5     25   MB/s       circa 27 MB/s, unstable
+FW643e <- FW323 gc5     20.5 MB/s       21   MB/s
+FW643e -> FW323 gc63    20   MB/s       21   MB/s
+FW643e <- FW323 gc63    18   MB/s       18.5 MB/s
 
-+	dma_sync_single_for_cpu(context->ohci->card.device,
-+				le32_to_cpu(last->data_address),
-+				le16_to_cpu(last->req_count),
-+				DMA_FROM_DEVICE);
-+
- 	if (le16_to_cpu(last->control) & DESCRIPTOR_IRQ_ALWAYS)
- 		ctx->base.callback.mc(&ctx->base,
- 				      le32_to_cpu(last->data_address) +
-@@ -2769,6 +2784,40 @@ static int handle_ir_buffer_fill(struct context *context,
- 	return 1;
- }
+Each number is an average out of four tests.  Variation within each group
+of four tests was in the order of magnitude of 1.5 MB/s.
 
-+static inline void sync_it_packet_for_cpu(struct context *context,
-+					  struct descriptor *pd)
-+{
-+	__le16 control;
-+
-+	/* only packets beginning with OUTPUT_MORE* have data buffers */
-+	if (pd->control & cpu_to_le16(DESCRIPTOR_BRANCH_ALWAYS))
-+		return;
-+
-+	/* skip over the OUTPUT_MORE_IMMEDIATE descriptor */
-+	pd += 2;
-+
-+	/*
-+	 * If the packet has a header, the first OUTPUT_MORE/LAST descriptor's
-+	 * data buffer is in the context program's coherent page and must not
-+	 * be synced.
-+	 */
-+	if ((le32_to_cpu(pd->data_address) & PAGE_MASK) ==
-+	    (context->current_bus          & PAGE_MASK)) {
-+		if (pd->control & cpu_to_le16(DESCRIPTOR_BRANCH_ALWAYS))
-+			return;
-+		pd++;
-+	}
-+
-+	do {
-+		dma_sync_single_for_cpu(context->ohci->card.device,
-+					le32_to_cpu(pd->data_address),
-+					le16_to_cpu(pd->req_count),
-+					DMA_TO_DEVICE);
-+		control = pd->control;
-+		pd++;
-+	} while (!(control & cpu_to_le16(DESCRIPTOR_BRANCH_ALWAYS)));
-+}
-+
- static int handle_it_packet(struct context *context,
- 			    struct descriptor *d,
- 			    struct descriptor *last)
-@@ -2785,6 +2834,8 @@ static int handle_it_packet(struct context *context,
- 		/* Descriptor(s) not done yet, stop iteration */
- 		return 0;
+"Unstable" in "FW643e -> FW323 gc5, after" means that about each second
+attempt to transfer the file got stuck, the route between the peers was
+lost, and at least a 1394 bus reset had to be performed to get it back.
 
-+	sync_it_packet_for_cpu(context, d);
-+
- 	i = ctx->header_length;
- 	if (i + 4 < PAGE_SIZE) {
- 		/* Present this value as big-endian to match the receive code */
-@@ -3154,6 +3205,10 @@ static int queue_iso_transmit(struct iso_context *ctx,
- 		page_bus = page_private(buffer->pages[page]);
- 		pd[i].data_address = cpu_to_le32(page_bus + offset);
+To determine whether the instability had anything to do with the patch or
+was only coincidental, I removed it first on the FW323 without betterment,
+then on the FW643e.  At that time I had a panic in firewire-net module
+removal (which most definitely could not have been caused by the patch).  I
+then decided to reboot into 3.1-rc8 instead of 3.0-rc6+ with the plan to
+repeat the entire test series.
 
-+		dma_sync_single_for_device(ctx->context.ohci->card.device,
-+					   page_bus + offset, length,
-+					   DMA_TO_DEVICE);
-+
- 		payload_index += length;
- 	}
+However, suddenly I get only about 15 MB/s throughput.  Pure-ftpd is
+consuming 100% CPU on the Phenom CPU.  Perhaps I have kernel debug options
+configured in which destroy CPU performance in these tests.  100 Mb/s
+Ethernet with 10.5 MB/s FTP throughput results in about 30% CPU usage by
+pure-ftpd though.  The ncftp client on the Core 2 uses about 70% CPU over
+FireWire and over Ethernet alike.
 
-@@ -3178,6 +3233,7 @@ static int queue_iso_packet_per_buffer(struct iso_context *ctx,
- 				       struct fw_iso_buffer *buffer,
- 				       unsigned long payload)
- {
-+	struct device *device = ctx->context.ohci->card.device;
- 	struct descriptor *d, *pd;
- 	dma_addr_t d_bus, page_bus;
- 	u32 z, header_z, rest;
-@@ -3232,6 +3288,9 @@ static int queue_iso_packet_per_buffer(struct iso_context *ctx,
- 			page_bus = page_private(buffer->pages[page]);
- 			pd->data_address = cpu_to_le32(page_bus + offset);
-
-+			dma_sync_single_for_device(device, page_bus + offset,
-+						   length, DMA_FROM_DEVICE);
-+
- 			offset = (offset + length) & ~PAGE_MASK;
- 			rest -= length;
- 			if (offset == 0)
-@@ -3291,6 +3350,10 @@ static int queue_iso_buffer_fill(struct iso_context *ctx,
- 		page_bus = page_private(buffer->pages[page]);
- 		d->data_address = cpu_to_le32(page_bus + offset);
-
-+		dma_sync_single_for_device(ctx->context.ohci->card.device,
-+					   page_bus + offset, length,
-+					   DMA_FROM_DEVICE);
-+
- 		rest -= length;
- 		offset = 0;
- 		page++;
+I shall repeat that some other time with some saner kernels.  Or maybe
+this box wants to be power-cycled or whatever.
+-- 
+Stefan Richter
+-=====-==-== =-=- -=--=
+http://arcgraph.de/sr/
 
 
 
