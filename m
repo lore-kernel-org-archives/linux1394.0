@@ -1,42 +1,49 @@
-MIME-Version: 1.0
-Sender: ddennedy@gmail.com
+Date: Wed, 19 Oct 2011 13:31:45 +0200
+From: Stefan Richter <stefanr@s5r6.in-berlin.de>
+Subject: [PATCH libavc1394] Increase 1394 transaction retry delay for old
+	camcorders
+Message-ID: <20111019133145.0c7243dd@stein>
 In-Reply-To: <20111019132536.4aa84f05@stein>
 References: <20111019132536.4aa84f05@stein>
-Date: Wed, 19 Oct 2011 10:09:34 -0700
-Message-ID: <CABBVo1nx7Km4a5sgiOwPawiHFVn__M-db468+6QJDrVFWZi2Mw@mail.gmail.com>
-Subject: Re: ack-busy handling for old Panasonic-based camcorders
-From: Dan Dennedy <dan@dennedy.org>
-Content-Type: text/plain; charset="ISO-8859-1"
-Content-Transfer-Encoding: quoted-printable
+Mime-Version: 1.0
+Content-Type: text/plain; charset=US-ASCII
+Content-Transfer-Encoding: 7bit
 List-Id: <linux1394-devel.lists.sourceforge.net>
-To: Stefan Richter <stefanr@s5r6.in-berlin.de>
-Cc: linux1394-devel@lists.sourceforge.net
+To: Dan Dennedy <dan@dennedy.org>, linux1394-devel@lists.sourceforge.net
 
-On Wed, Oct 19, 2011 at 4:25 AM, Stefan Richter
-<stefanr@s5r6.in-berlin.de> wrote:
-> Hi Dan,
->
-> to follow-up on the discussion in August, I finally (a) refreshed the
-> earlier libraw1394 patch which adds ack-busy retries to all blocking
-> transaction APIs, (b) wrote alternative patches for libiec61883 and
-> libavc1394/librom1394 which only increase the retry delays that are
-> already present at these higher levels.
->
-> I am sending these 1 versus 2 patches in replies to this posting. =A0Shal=
-l I
-> commit the former patch to libraw1394, or would you rather take the latter
-> two into libiec61883 and libavc1394/librom1394?
+Some older Panasonic made camcorders (Panasonic AG-EZ30 and NV-DX110,
+Grundig Scenos DLC 2000) reject requests with ack_busy_X if a request is
+sent immediately after they sent a response to a prior transaction.
 
-Heh, well, I already tested the libraw1394 patch and gave a positive
-report on that approach. So, let's just go with that. I think more
-distros will be inclined to update libraw1394 than the other two.
-However, it should be noted that this alone is not a cure-all for
-dvgrab and Kino with my ill-behaved device. Both of those poll the
-AV/C transport status and timecode more frequently that it likes - on
-the order of hundred ms.
+One or two retries after about 10 millisecods works reliably with these
+camcorders, whereas the former 20 microseconds delay was too low,
+especially with current kernels with possibly lower 1394 transaction
+handling latency than with older kernels.
+---
+ common/raw1394util.h |    4 ++--
+ 1 file changed, 2 insertions(+), 2 deletions(-)
 
---=20
-+-DRD-+
+Index: b/common/raw1394util.h
+===================================================================
+--- a/common/raw1394util.h
++++ b/common/raw1394util.h
+@@ -12,9 +12,9 @@ extern "C"
+ #endif
+ 
+ /* maximum number of retry attempts on raw1394 async transactions */
+-#define MAXTRIES 20
++#define MAXTRIES 10
+ /* amount of delay in nanoseconds to wait before retrying raw1394 async transaction */
+-#define RETRY_DELAY 20000
++#define RETRY_DELAY (10 * 1000 * 1000)
+ 
+ /* Mask and shift macros */
+ #define RAW1394_MASK_ACK(x) ((x) >> 16)
+
+-- 
+Stefan Richter
+-=====-==-== =-=- =--==
+http://arcgraph.de/sr/
 
 
 
