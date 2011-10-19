@@ -1,8 +1,8 @@
-Date: Wed, 19 Oct 2011 13:30:39 +0200
+Date: Wed, 19 Oct 2011 13:29:13 +0200
 From: Stefan Richter <stefanr@s5r6.in-berlin.de>
-Subject: [PATCH libiec61883] Increase 1394 transaction retry delay for old
-	camcorders.
-Message-ID: <20111019133039.1bce201a@stein>
+Subject: [PATCH libraw1394 update] retry raw1394_read/write/lock/lock64 with
+	delays after ack-busy
+Message-ID: <20111019132913.628c63d3@stein>
 In-Reply-To: <20111019132536.4aa84f05@stein>
 References: <20111019132536.4aa84f05@stein>
 Mime-Version: 1.0
@@ -11,90 +11,94 @@ Content-Transfer-Encoding: 7bit
 List-Id: <linux1394-devel.lists.sourceforge.net>
 To: Dan Dennedy <dan@dennedy.org>, linux1394-devel@lists.sourceforge.net
 
-Some older Panasonic made camcorders (Panasonic AG-EZ30 and NV-DX110,
-Grundig Scenos DLC 2000) reject requests with ack_busy_X if a request is
-sent immediately after they sent a response to a prior transaction.
+Applications or higher-level libraries have retry strategies of their own
+in place, but they don't work too well sometimes.  For example, old
+Panasonic camcorders require pauses in the order of several milliseconds
+between response of a former transaction and request of the next one,
+but libavc1394 and libiec61883 retry already after 20 microseconds.
 
-One or two retries after about 10 millisecods works reliably with these
-camcorders, whereas the former 20 microseconds delay was too low,
-especially with current kernels with possibly lower 1394 transaction
-handling latency than with older kernels.
+This change cures all FCP transaction failures ("send oops") in kino and
+dvgrab that I was getting with Panasonic NV-DX110.
 
-This change also introduces transaction retries to lock compare-swap
-transactions used for plug register access.
+The additional latency in raw1394_read/write/lock/lock64 appears to be
+the better alternative compared to terminal I/O failures.  Besides, a
+caller of this blocking request API should at least in theory be
+prepared to cope with transaction durations in the order of a few seconds.
+IEEE 1394 specifies split transaction timeouts of up to 8 seconds.  An
+application which needs more control should use the non-blocking request
+API, i.e. raw1394_start_read/write/lock/lock64.
+
+We specifically only retry after ack-busy, not after any of the other
+types of transaction failures that may or may not succeed if retried.
+
+This change is only done in the firewire-core backend (a.k.a. juju).
+The same could be added to the raw1394 backend (a.k.a. linux1394) but is
+not as important there, perhaps because transaction completion latency
+in the ieee1394 core very much increases the success rate of existing
+retry code in libavc1394 and friends.
+
+Signed-off-by: Stefan Richter <stefanr@s5r6.in-berlin.de>
 ---
- src/cooked.c |   21 +++++++++++++++++++--
- src/cooked.h |    5 +++++
- src/plug.c   |    2 +-
- 3 files changed, 25 insertions(+), 3 deletions(-)
+Update: Use nanosleep instead of usleep to stay close to POSIX.
 
-diff --git a/src/cooked.c b/src/cooked.c
-index 6f41618..8b07617 100644
---- a/src/cooked.c
-+++ b/src/cooked.c
-@@ -35,10 +35,10 @@
- 
- 
- /* maximum number of retry attempts on raw1394 async transactions */
--#define MAXTRIES 20
-+#define MAXTRIES 10
- 
- /* amount of delay in nanoseconds to wait before retrying raw1394 async transaction */
--#define RETRY_DELAY 20000
-+#define RETRY_DELAY (10 * 1000 * 1000)
- 
- int
- iec61883_cooked_read(raw1394handle_t handle, nodeid_t node, nodeaddr_t addr,
-@@ -71,3 +71,20 @@ iec61883_cooked_write(raw1394handle_t handle, nodeid_t node, nodeaddr_t addr,
-     }
-     return -1;
+ src/fw.c |   30 +++++++++++++++++++++++++++++-
+ 1 files changed, 29 insertions(+), 1 deletions(-)
+
+diff --git a/src/fw.c b/src/fw.c
+index fc51e2f..cfaab13 100644
+--- a/src/fw.c
++++ b/src/fw.c
+@@ -17,6 +17,7 @@
+ #include <sys/ioctl.h>
+ #include <sys/epoll.h>
+ #include <sys/inotify.h>
++#include <time.h>
+ #include <unistd.h>
+ #include <fcntl.h>
+ #include <errno.h>
+@@ -1281,7 +1282,7 @@ sync_callback(raw1394handle_t handle, void *data, raw1394_errcode_t err)
  }
-+
-+int
-+iec61883_cooked_lock(raw1394handle_t handle, nodeid_t node, nodeaddr_t addr,
-+                    unsigned int extcode, quadlet_t data, quadlet_t arg,
-+                    quadlet_t *result)
-+{
-+    int retval, i;
-+	struct timespec ts = {0, RETRY_DELAY};
-+    for (i = 0; i < MAXTRIES; i++) {
-+        retval = raw1394_lock (handle, node, addr, extcode, data, arg, result);
-+        if (retval < 0 && errno == EAGAIN)
-+            nanosleep(&ts, NULL);
-+        else
-+            return retval;
-+    }
-+    return -1;
-+}
-diff --git a/src/cooked.h b/src/cooked.h
-index 80eb345..3b64175 100644
---- a/src/cooked.h
-+++ b/src/cooked.h
-@@ -27,6 +27,11 @@ int
- iec61883_cooked_write(raw1394handle_t handle, nodeid_t node, nodeaddr_t addr,
-             size_t length, quadlet_t *data);
  
-+int
-+iec61883_cooked_lock(raw1394handle_t handle, nodeid_t node, nodeaddr_t addr,
-+		unsigned int extcode, quadlet_t data, quadlet_t arg,
-+		quadlet_t *result);
+ static int
+-send_request_sync(raw1394handle_t handle, int tcode,
++_send_request_sync(raw1394handle_t handle, int tcode,
+ 		  nodeid_t node, nodeaddr_t addr,
+ 		  size_t in_length, void *in, size_t out_length, void *out)
+ {
+@@ -1309,6 +1310,33 @@ send_request_sync(raw1394handle_t handle, int tcode,
+ 	return (errno ? -1 : 0);
+ }
+ 
++static int
++send_request_sync(raw1394handle_t handle, int tcode,
++		  nodeid_t node, nodeaddr_t addr,
++		  size_t in_length, void *in, size_t out_length, void *out)
++{
++	static const struct timespec delay = {
++		.tv_sec  = 0,
++		.tv_nsec = 10 * 1000 * 1000,
++	};
++	fw_handle_t fwhandle = handle->mode.fw;
++	int i, ret;
 +
- /*
-  * constants for use with raw1394 ARM
-  * The following probably should be in raw1394.h
-diff --git a/src/plug.c b/src/plug.c
-index 734e322..bd62487 100644
---- a/src/plug.c
-+++ b/src/plug.c
-@@ -72,7 +72,7 @@ iec61883_plug_set(raw1394handle_t h, nodeid_t n, nodeaddr_t a, quadlet_t value)
- 		/* convert endian */
- 		compare = htonl(compare);
- 		swap = htonl(value);
--		result = raw1394_lock( h, n, CSR_REGISTER_BASE + a, EXTCODE_COMPARE_SWAP, swap, compare, &new);
-+		result = iec61883_cooked_lock( h, n, CSR_REGISTER_BASE + a, EXTCODE_COMPARE_SWAP, swap, compare, &new);
- 		if (new != compare)
- 			result = -EAGAIN;
- 	}
++	/*
++	 * Retry after ack-busy, but give the responder some breathing room.
++	 * 10 ms delay between retries is proper for ancient camcorders.
++	 */
++	for (i = 1; ; i++) {
++		ret = _send_request_sync(handle, tcode, node, addr,
++					 in_length, in, out_length, out);
++		if (ret == 0 || i == 10 || fwhandle->err != -RCODE_BUSY)
++			break;
++		nanosleep(&delay, NULL);
++	}
++
++	return ret;
++}
++
+ int
+ read_config_rom(fw_handle_t handle, nodeid_t node, nodeaddr_t addr,
+ 	     size_t length, quadlet_t *buffer)
 -- 
 1.7.3.4
 
