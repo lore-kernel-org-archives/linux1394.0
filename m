@@ -1,67 +1,139 @@
-Date: Mon, 31 Oct 2011 18:32:59 +0100
+Date: Mon, 31 Oct 2011 17:44:54 +0100
 From: Stefan Richter <stefanr@s5r6.in-berlin.de>
-Subject: [git pull] FireWire updates post 3.1
-Message-ID: <20111031183259.4427c1e6@stein>
+Subject: Re: libraw1394 and libiec61883 backup repositories and tarballs
+Message-ID: <20111031174454.18722820@stein>
+In-Reply-To: <CABBVo1nQEedhp3aSzO37ATGWpoSa6Df8gi7aX2D8Un68MAT3Jg@mail.gmail.com>
+References: <20110917204249.3902c539@stein>
+	<CABBVo1nQEedhp3aSzO37ATGWpoSa6Df8gi7aX2D8Un68MAT3Jg@mail.gmail.com>
 Mime-Version: 1.0
-Content-Type: text/plain; charset="US-ASCII"
-Content-Transfer-Encoding: base64
+Content-Type: multipart/signed; micalg=PGP-SHA1;
+	boundary="Sig_/zziJCDEtlcFS2oEd68PH6I9";
+	protocol="application/pgp-signature"
 List-Id: <linux1394-devel.lists.sourceforge.net>
-To: Linus Torvalds <torvalds@linux-foundation.org>, Andrew Morton <akpm@linux-foundation.org>
-Cc: linux1394-devel@lists.sourceforge.net, linux-kernel@vger.kernel.org
+To: linux1394-devel@lists.sourceforge.net
+Cc: linux1394-user@lists.sourceforge.net, Dan Dennedy <dan@dennedy.org>
 
-LS0tLS1CRUdJTiBQR1AgU0lHTkVEIE1FU1NBR0UtLS0tLQ0KSGFzaDogU0hBMQ0KDQpMaW51cywg
-cGxlYXNlIHB1bGwgZnJvbSB0aGUgZm9yLWxpbnVzIGJyYW5jaCBhdA0KDQogICAgZ2l0Oi8vZ2l0
-Lmtlcm5lbC5vcmcvcHViL3NjbS9saW51eC9rZXJuZWwvZ2l0L2llZWUxMzk0L2xpbnV4MTM5NC5n
-aXQgZm9yLWxpbnVzDQoNCiAgICBoZWFkIHNoYTE6IGE1NzJlNjg4Y2Y1ZDk5ZDIzODIwMTZjNzI0
-MWVjMzdiNTIzYjAxMzcNCg0KdG8gcmVjZWl2ZSB0aGUgZm9sbG93aW5nIHVwZGF0ZXMgZm9yIHRo
-ZSBJRUVFIDEzOTQgKEZpcmVXaXJlKSBzdWJzeXN0ZW0uDQpXZSBoYXZlIGdvdA0KICAtIHNvbWUg
-amFuaXRvcmlhbCB3b3JrLA0KICAtIHN1cHBvcnQgZm9yIHRoZSBUSSBUU0I0MUJBM0QgUzQwMGJl
-dGEgcGh5IGFzIGxvY2FsIHBoeSwNCiAgLSBiYW5kd2lkdGggaW1wcm92ZW1lbnQgb2YgSVB2NC1v
-dmVyLTEzOTQgYmV0d2VlbiAyJS4uLjMwJQ0KICAgIChkZXBlbmRpbmcgb24gcGFydGljdWxhciBo
-YXJkd2FyZTsgdGhlIGdhaW5zIGFyZSBhcHBhcmVudGx5IGF0IHRoZQ0KICAgIGxvd2VyIGVuZCBv
-ZiB0aGlzIHJhbmdlIGluIGNhc2Ugb2YgdHlwaWNhbCBQQyBoYXJkd2FyZSksDQogIC0gYSBmaXgg
-Zm9yIGNlcnRhaW4gdG9wb2xvZ3kgc2Nhbm5pbmcgYm9yZGVyIGNhc2VzLA0KICAtIERNQSBtYXBw
-aW5nIGZpeGVzLg0KDQpUaGUgbGF0dGVyIGZpeCBpbnRyb2R1Y2VzIGZhbHNlIHJ1bnRpbWUgd2Fy
-bmluZ3MgZnJvbSB0aGUgRE1BIGRlYnVnDQpmYWNpbGl0eS4gIENsZW1lbnMgcG9zdGVkIGEgZml4
-IGZvciB0aGF0IGluDQpodHRwczovL2xrbWwub3JnL2xrbWwvMjAxMS8xMC8xNS8xMDQgYW5kIEkg
-d2lsbCBrZWVwIGFueSBleWUgb24gaXQNCm1ha2luZyBpdHMgd2F5IGludG8geW91ciB0cmVlIGV2
-ZW50dWFsbHkuDQoNCkV2ZXJ5dGhpbmcgaGFzIGJlZW4gaW4gbGludXgtbmV4dCBmb3IgYSB3aGls
-ZSwgYWxzbyBkdXJpbmcgdGhlDQprZXJuZWwub3JnIGRvd250aW1lLiAgU2luY2UgbW9zdCBvciBh
-bGwgb2YgdGhlIHBhdGNoZXMgd2VyZSBub3QgQ2MnZA0KdG8gTEtNTCwgSSB3aWxsIHBvc3QgdGhl
-IGZ1bGwgbG9nIGFuZCBkaWZmIGluIGEgZm9sbG93LXVwLg0KDQpDbGVtZW5zIExhZGlzY2ggKDIp
-Og0KICAgICAgZmlyZXdpcmU6IG9oY2k6IHdvcmsgYXJvdW5kIHNlbGZJRCBqdW5rIGR1ZSB0byB3
-cm9uZyBnYXAgY291bnQNCiAgICAgIGZpcmV3aXJlOiBvaGNpOiBmaXggaXNvY2hyb25vdXMgRE1B
-IHN5bmNocm9uaXphdGlvbg0KDQpTdGVmYW4gUmljaHRlciAoNik6DQogICAgICBmaXJld2lyZTog
-c2JwMjogcmVtb3ZlIG9ic29sZXRlIHJlZmVyZW5jZSBjb3VudGluZw0KICAgICAgZmlyZXdpcmU6
-IHNicDI6IG1vdmUgc29tZSBjb2RlIHRvIG1vcmUgc2Vuc2libGUgcGxhY2VzDQogICAgICBmaXJl
-d2lyZTogc2JwMjogZm9sZCB0d28gZnVuY3Rpb25zIGludG8gb25lDQogICAgICBmaXJld2lyZTog
-b2hjaTogVFNCNDFCQTNEIHN1cHBvcnQgdHdlYWtzDQogICAgICBmaXJld2lyZTogb2hjaTogb3B0
-aW1pemUgVFNCNDFCQTNEIGRldGVjdGlvbg0KICAgICAgZmlyZXdpcmU6IHVzZSBjbGFtcCBhbmQg
-bWluMyBtYWNyb3MNCg0KU3RlcGhhbiBHYXR6a2EgKDMpOg0KICAgICAgZmlyZXdpcmU6IG9oY2k6
-IE1vdmUgY29kZSBmcm9tIHRoZSBidXMgcmVzZXQgdGFza2xldCBpbnRvIGEgd29ya3F1ZXVlDQog
-ICAgICBmaXJld2lyZTogb2hjaTogQWRkIHN1cHBvcnQgZm9yIFRTQjQxQkEzRCBwaHkNCiAgICAg
-IGZpcmV3aXJlOiBuZXQ6IFVzZSBwb3N0ZWQgd3JpdGVzDQoNCiBkcml2ZXJzL2ZpcmV3aXJlL2Nv
-cmUtdHJhbnNhY3Rpb24uYyB8ICAgIDQgKy0NCiBkcml2ZXJzL2ZpcmV3aXJlL25ldC5jICAgICAg
-ICAgICAgICB8ICAgMTUgKy0tDQogZHJpdmVycy9maXJld2lyZS9vaGNpLmMgICAgICAgICAgICAg
-fCAgMjU1ICsrKysrKysrKysrKysrKysrKysrKysrKysrKysrKysrLS0NCiBkcml2ZXJzL2ZpcmV3
-aXJlL3NicDIuYyAgICAgICAgICAgICB8ICAyNjAgKysrKysrKysrKysrKysrLS0tLS0tLS0tLS0t
-LS0tLS0tLS0NCiA0IGZpbGVzIGNoYW5nZWQsIDM2MiBpbnNlcnRpb25zKCspLCAxNzIgZGVsZXRp
-b25zKC0pDQoNClRoYW5rcywNCi0gLS0gDQpTdGVmYW4gUmljaHRlcg0KLSAtPT09PT0tPT0tPT0g
-PS09LSA9PT09PQ0KaHR0cDovL2FyY2dyYXBoLmRlL3NyLw0KLS0tLS1CRUdJTiBQR1AgU0lHTkFU
-VVJFLS0tLS0NClZlcnNpb246IEdudVBHIHYyLjAuMTcgKEdOVS9MaW51eCkNCg0KaVFJY0JBRUJB
-Z0FHQlFKT3J0dllBQW9KRUhuemI3SlVYWG5RNEtRUC8xTUFXT2FTZFNOeFFUNHhRSEwwckd4cA0K
-NU5rbjlQR2puZm92M214UHJMUDNnWUhOSXNMMnUxN0tNWWp0djRJeXFzalVDTnQ3RTlEV2U1bzN4
-UEdSdGs4ZA0KcWhpY24vOVpPKyttRUp6cmZqY0lGdXNsT1Q3a0VLOUFob08waDdod3lhUnByM3pX
-Yk0rWGMySG9vZm5JRWF2UQ0KbDJxQWl4MUNaOWRVNElTeVFjb3BrVmIzMER1Nnk3MXAvZWJqRDRr
-QkNnT1BrZHpGNlRiUEMzK2lOY2VrRk5XQQ0Kc1VtMGNEY042cGVySnoxZ2NWQ2YwTS9kZDNkdnJD
-ckVJU2xOR0pPd1NQbWRySVlTYjB4R1pGNTRLZmlsK09DVA0KNU43UERPRkYyMWRDd3U1NDBxRjFK
-eVVWdVBMLyt1cDRyRWIza3NRd0huREZja2s4OHZyMklWaVUvcEdGb2VlZQ0KT0lDK3RNVzZGZ04v
-MldOZ0FLTFpDTC9RVmVKZllnK1ZCUjFXYy8wejlTTWFsVjBjamZtUlN3S0xsakFWOWhTYw0KOXhU
-eG93blhQNEF3NWJCS0hjdVhBamU0TWxYZFRuTHArTDk4R2xNb0psMlB6SC92K2FtL3BLaU4ySVdC
-Vko3Qw0KWm1FdE9jaW1Telp3Z2xqN0pUdXVQeVppN1VpZzlTdTJrU2dQandrTksrSEJlWFZHbFFB
-ZGQxRnFBZi9qZE5SSQ0KSHlXYjdGNU5XYnBMdlNtVDUwVGNHRUpGUkEzd2s2azJ6VXFCcXA1U2pQ
-bHF4VG1FbGEvOTZuNW8yNHRvcWxxMw0KNGRHUldWZVZKT2FJTndKQ1c2MDhLdU9lbEZzQi83SEd3
-MnU0V2k1SW0zY0d4RTJGWm5jSlEwdDRGaVBuZXQ0ZQ0KTUh6VTg0blpVWkdhSXdSWmxCTG4NCj00
-bEgzDQotLS0tLUVORCBQR1AgU0lHTkFUVVJFLS0tLS0NCg==
+--Sig_/zziJCDEtlcFS2oEd68PH6I9
+Content-Type: text/plain; charset="UTF-8"
+Content-Transfer-Encoding: quoted-printable
+
+On Sep 17 Dan Dennedy wrote:
+> On Sat, Sep 17, 2011 at 11:42 AM, Stefan Richter
+> <stefanr@s5r6.in-berlin.de> wrote:
+> > since kernel.org is taking an extended time off without any hint when it
+> > will come back, I uploaded copies of the git repositories and of the la=
+st
+> > source release tarballs of libraw1394 and libiec61883 to the following
+> > places:
+> >
+> > git clone/pull/fetch:
+> > =C2=A0 =C2=A0 =C2=A0 =C2=A0git://git.user.in-berlin.de/s5r6/libraw1394.=
+git
+> > =C2=A0 =C2=A0 =C2=A0 =C2=A0git://git.user.in-berlin.de/s5r6/libiec61883=
+.git
+> >
+> > gitweb:
+> > =C2=A0 =C2=A0 =C2=A0 =C2=A0https://redmine.user.in-berlin.de/projects/l=
+ibraw1394/repository
+> > =C2=A0 =C2=A0 =C2=A0 =C2=A0https://redmine.user.in-berlin.de/projects/l=
+ibiec61883/repository
+> >
+> > tarballs:
+> > =C2=A0 =C2=A0 =C2=A0 =C2=A0https://redmine.user.in-berlin.de/projects/l=
+ibraw1394/files
+> > =C2=A0 =C2=A0 =C2=A0 =C2=A0https://redmine.user.in-berlin.de/projects/l=
+ibiec61883/files
+> >
+> > All of those are copied from my PC at home, except for
+> > libiec61883-1.2.0.tar.gz which I didn't have anymore but found on the w=
+eb
+> > from a mirror of ftp.kernel.org. =C2=A0I compared the contents of this =
+tarball
+> > with the result of "make dist" and it is all well.
+> >
+> > Dan also still has got git trees but I don't know whether he has tarbal=
+ls:
+>=20
+> Older tarballs are on http://sourceforge.net/projects/libraw1394/files/
+
+Git trees have been restored at kernel.org now.  The URL of the kernel
+driver repo has changed a bit (dropped the -2.6 suffix), the URLs of the
+library repos are the original ones.
+
+=3D=3D 1394 kernel drivers =3D=3D
+
+git fetch/pull/clone:
+	git://git.kernel.org/pub/scm/linux/kernel/git/ieee1394/linux1394.git
+	http://git.kernel.org/pub/scm/linux/kernel/git/ieee1394/linux1394.git
+	https://git.kernel.org/pub/scm/linux/kernel/git/ieee1394/linux1394.git
+
+gitweb:
+	http://git.kernel.org/?p=3Dlinux/kernel/git/ieee1394/linux1394.git
+	https://git.kernel.org/?p=3Dlinux/kernel/git/ieee1394/linux1394.git
+
+=3D=3D libraw1394 =3D=3D
+
+git fetch/pull/clone:
+	git://git.kernel.org/pub/scm/libs/ieee1394/libraw1394.git
+	http://git.kernel.org/pub/scm/libs/ieee1394/libraw1394.git
+	https://git.kernel.org/pub/scm/libs/ieee1394/libraw1394.git
+
+gitweb:
+	http://git.kernel.org/?p=3Dlibs/ieee1394/libraw1394.git
+	https://git.kernel.org/?p=3Dlibs/ieee1394/libraw1394.git
+
+=3D=3D libiec61883 =3D=3D
+
+This is maintained by Dan, hence the master repo is located at
+
+git fetch/pull/clone:
+	git://dennedy.org/libiec61883.git
+
+gitweb:
+	http://www.dennedy.org/cgi-bin/gitweb.cgi?p=3Ddennedy.org/libiec61883.git
+	https://www.dennedy.org/cgi-bin/gitweb.cgi?p=3Ddennedy.org/libiec61883.git
+
+but a backup repo which I update irregularly is located at
+
+git fetch/pull/clone:
+	git://git.kernel.org/pub/scm/libs/ieee1394/libiec61883.git
+	http://git.kernel.org/pub/scm/libs/ieee1394/libiec61883.git
+	https://git.kernel.org/pub/scm/libs/ieee1394/libiec61883.git
+
+gitweb:
+	http://git.kernel.org/?p=3Dlibs/ieee1394/libiec61883.git
+	https://git.kernel.org/?p=3Dlibs/ieee1394/libiec61883.git
+
+I am not yet able to upload release tarballs of libraw1394 and libiec61883
+to kernel.org and do not know when this will be reinstated.
+--=20
+Stefan Richter
+-=3D=3D=3D=3D=3D-=3D=3D-=3D=3D =3D-=3D- =3D=3D=3D=3D=3D
+http://arcgraph.de/sr/
+
+--Sig_/zziJCDEtlcFS2oEd68PH6I9
+Content-Type: application/pgp-signature; name=signature.asc
+Content-Disposition: attachment; filename=signature.asc
+
+-----BEGIN PGP SIGNATURE-----
+Version: GnuPG v2.0.17 (GNU/Linux)
+
+iQIcBAEBAgAGBQJOrtCLAAoJEHnzb7JUXXnQhl8P/RuRc1i03ifsnyFrk7n6pUjS
+1moBPIxf7wDPGICxKJtmPCTHWIjVnFlhB4crm2cY2WYWiKu2roB3bSJ0IkYco7vQ
+dGbbXU4w/t9lY/rFziWJk5+nyW6c42ytNvu9pkCHnAg906IsWKRxI3TuEWByNEyq
+GNVmR/MbFKV0oP2JdZtiLTdIhtoDmwvcIe5N8O/6mVoisqO5gCvDLNaF49N8KYAj
+s2vQdBF6zMlagefuxneWSJvYZwQ8/LaGslpVll1QmWeonH8Ly49GA/nv4bEUW/CW
+m4Wfavgr60vmN+712yxT8CWoQ5bkyWSEWbcwUwcUjJfPmRpkPYLAfAf6ZonNXzsk
+Aat4oAzfb+ITuJrg83gEzPnqo0X1Pm2tqWjYsrqCW7FrZsQlftTMTJ8/XyXfXGV5
+CpqJaI0AUHOqHoYpzt/0OHDTQvIwlS5rsRv7QTxIPCaDLXTopeMLXSFONiunozvR
+qIdewfmdAqRxfuIUIlabB1VWmMupgNH7Z6ARogibcQda5KHYrFbRtmoXEza9czso
+TGV5NEJ6w0lDkyIpB6t+Y52s8rnRap3O+74LLi5BxC6BalAmDs2sj6RctxQ3y02b
+fMju0NxE3/ztnX4hUaNdOzDe4ChTdgRqTdEV0wSJxN65Q5/hq0FBzqr+/6PgUj/U
+ThZimSyjIkrWF+E4wYfg
+=D3wq
+-----END PGP SIGNATURE-----
+
+--Sig_/zziJCDEtlcFS2oEd68PH6I9--
+
 
 
