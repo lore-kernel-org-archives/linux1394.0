@@ -1,48 +1,26 @@
-Date: Sat, 19 Nov 2011 18:21:27 +0100
-From: =?utf-8?B?VG9tw6HFoSBKYW5vdcWhZWs=?= <tomi@nomi.cz>
-Subject: Re: DMAR:[fault reason 02] Present bit in context entry is clear
-	(firewire-ohci)
-Message-ID: <20111119172127.GA31915@nomi.cz>
-References: <4BF7B147.9020502@s5r6.in-berlin.de>
-	<20100522121212.GQ10452@parisc-linux.org>
-	<1274553643.11551.17300.camel@macbook.infradead.org>
-	<20100522120905.154ff932@jbarnes-x201>
-MIME-Version: 1.0
-In-Reply-To: <20100522120905.154ff932@jbarnes-x201>
-Content-Type: text/plain; charset="utf-8"
-Content-Transfer-Encoding: quoted-printable
-Content-Disposition: inline
+Date: Wed, 9 Nov 2011 19:51:59 +0100
+From: Stefan Richter <stefanr@s5r6.in-berlin.de>
+Subject: linux1394 wiki at kernel.org
+Message-ID: <20111109195159.7574a275@stein>
+In-Reply-To: <20111031174454.18722820@stein>
+References: <20110917204249.3902c539@stein>
+	<CABBVo1nQEedhp3aSzO37ATGWpoSa6Df8gi7aX2D8Un68MAT3Jg@mail.gmail.com>
+	<20111031174454.18722820@stein>
+Mime-Version: 1.0
+Content-Type: text/plain; charset=US-ASCII
+Content-Transfer-Encoding: 7bit
 List-Id: <linux1394-devel.lists.sourceforge.net>
-To: Jesse Barnes <jbarnes@virtuousgeek.org>
-Cc: Matthew Wilcox <matthew@wil.cx>, linux-pci@vger.kernel.org, linux-kernel@vger.kernel.org, Dominik Brodowski <linux@dominikbrodowski.net>, Stefan Richter <stefanr@s5r6.in-berlin.de>, linux1394-devel@lists.sourceforge.net, David Woodhouse <dwmw2@infradead.org>
+To: linux1394-devel@lists.sourceforge.net
+Cc: linux1394-user@lists.sourceforge.net
 
-Hello guys,
-
-On Sat, May 22, 2010 at 12:09:05PM -0700, Jesse Barnes wrote:
-> On Sat, 22 May 2010 19:40:43 +0100
-> David Woodhouse <dwmw2@infradead.org> wrote:
-> > [...]
-> > Yeah, the DMAR looks at the source-id in the PCIe transactions, and it
-> > sounds like those are all 04:00.0. But we've probably set up the DMAR to
-> > allow the transactions from 04:00.4, and then it naturally faults when a
-> > "different" device actually ends up doing the transaction.
-> >=20
-> > If you make the pci_find_upstream_pcie_bridge() function do the
-> > appropriate thing for this device, does it then work as expected?
-> >=20
-> > Whether that's a _sane_ thing to do or not is possibly more of a Jesse
-> > question...
->=20
-> Well, if cardbus bridges tend to behave this way in general it would
-> make sense to simply use the cardbus bride id everywhere, rather than
-> the specific functions of the device.  Cc'ing Dominik.
-
-Any news on this one? It is still an issue with current kernel on current
-hardware (like my ThinkPad T420). :-(
-
-Regards,
---=20
-Tom=C3=A1=C5=A1 Janou=C5=A1ek, a.k.a. Liskni_si, http://work.lisk.in/
+I just noticed that https://ieee1394.wiki.kernel.org/ is back online,
+but for the time being it is read-only.  I have been told that it will be
+fully restored by the kernel.org team as soon as hardware and manpower
+allow.
+-- 
+Stefan Richter
+-=====-==-== =-== -=--=
+http://arcgraph.de/sr/
 
 
 
