@@ -1,53 +1,45 @@
-Message-ID: <4ED656F6.4080709@ladisch.de>
-Date: Wed, 30 Nov 2011 17:16:54 +0100
-From: Clemens Ladisch <clemens@ladisch.de>
 MIME-Version: 1.0
-Subject: Re: DMAR:[fault reason 02] Present bit in context entry is clear
-	(firewire-ohci)
-References: <4BF7B147.9020502@s5r6.in-berlin.de>
-	<20100522121212.GQ10452@parisc-linux.org>
-	<1274553643.11551.17300.camel@macbook.infradead.org>
-	<20100522120905.154ff932@jbarnes-x201>
-	<20111119172127.GA31915@nomi.cz>
-In-Reply-To: <20111119172127.GA31915@nomi.cz>
+Sender: hramrach@gmail.com
+In-Reply-To: <20111126103604.1a9db162@stein>
+References: <20111002125048.0fbe8d21@stein> <20111005235140.5597591a@stein>
+	<20111103190532.33b42a22@stein>
+	<31A8D4AB-28F5-4808-A735-A4D488C3B89C@mac.com>
+	<20111126103604.1a9db162@stein>
+From: Michal Suchanek <hramrach@centrum.cz>
+Date: Sat, 26 Nov 2011 13:00:14 +0100
+Message-ID: <CAOMqctTev4VyufgjQe0R3gib5Qib2RMqwUj-YMEz+bMNZZ4bSw@mail.gmail.com>
+Subject: Re: Changes to the FireWire kernel drivers in Linux 3.1
 Content-Type: text/plain; charset="UTF-8"
 Content-Transfer-Encoding: quoted-printable
 List-Id: <linux1394-devel.lists.sourceforge.net>
-To: =?UTF-8?B?VG9tw6HFoSBKYW5vdcWhZWs=?= <tomi@nomi.cz>
-Cc: Matthew Wilcox <matthew@wil.cx>, linux-pci@vger.kernel.org, linux-kernel@vger.kernel.org, Dominik Brodowski <linux@dominikbrodowski.net>, Stefan Richter <stefanr@s5r6.in-berlin.de>, Jesse Barnes <jbarnes@virtuousgeek.org>, linux1394-devel@lists.sourceforge.net, David Woodhouse <dwmw2@infradead.org>
+To: Stefan Richter <stefanr@s5r6.in-berlin.de>
+Cc: Jack Chaney <jackchaney@mac.com>, linux1394-devel@lists.sourceforge.net, linux1394-user@lists.sourceforge.net
 
-Tom=C3=A1=C5=A1 Janou=C5=A1ek wrote:
-> On Sat, May 22, 2010 at 12:09:05PM -0700, Jesse Barnes wrote:
->> On Sat, 22 May 2010 19:40:43 +0100
->> David Woodhouse <dwmw2@infradead.org> wrote:
->>> [...]
->>> Yeah, the DMAR looks at the source-id in the PCIe transactions, and it
->>> sounds like those are all 04:00.0. But we've probably set up the DMAR to
->>> allow the transactions from 04:00.4, and then it naturally faults when a
->>> "different" device actually ends up doing the transaction.
->>>
->>> If you make the pci_find_upstream_pcie_bridge() function do the
->>> appropriate thing for this device, does it then work as expected?
->>>
->>> Whether that's a _sane_ thing to do or not is possibly more of a Jesse
->>> question...
+On 26 November 2011 10:36, Stefan Richter <stefanr@s5r6.in-berlin.de> wrote:
+> On Nov 22 Jack Chaney wrote:
+> [block layer bugs WRT device removal]
+>> I have been relying on Ubuntu 11.10 and I must reboot to minimize
+>> expose to this problem. Also, I redistribute a shareware application
+>> in a bootable iso file, and I need to remaster when this is fixed.
 >>
->> Well, if cardbus bridges tend to behave this way in general it would
->> make sense to simply use the cardbus bride id everywhere, rather than
->> the specific functions of the device.  Cc'ing Dominik.
+>> Please send a heads-up when you know anything positive about this
+>> problem. =C2=A0Thanks.
 >
-> Any news on this one?
+> This is not what you are waiting for to hear, but alas the current
+> 3.2.0-rc still contains issues of this kind:
+> http://marc.info/?l=3Dlinux-scsi&m=3D132214509516626
 
-Apparently not.
+For me the latest 3.2 rc fixed an issue with kernel bug when removing
+an USB floppy so there are some improvements.
 
-Try the patch in <https://bugzilla.redhat.com/show_bug.cgi?id=3D605888>
-that is intended to work around the bug in your Ricoh chip.  Alternatively,
-disable VT-d or FireWire in the BIOS, or add the kernel parameter
-"intel_iommu=3Doff".
+Or maybe I was just lucky and did not see the error because the block
+device happened to always go away at the right time.
 
+3.2 is worth some testing I guess, though.
 
-Regards,
-Clemens
+Thanks
+
+Michal
 
 
 
