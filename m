@@ -1,98 +1,47 @@
-Date: Sun, 4 Dec 2011 12:11:52 +0100
-From: Stefan Richter <stefanr@s5r6.in-berlin.de>
-Subject: Re: [BUG] Firewire nonfunctional after suspend on dell Latitude XT3
-Message-ID: <20111204121152.668fab52@stein>
-In-Reply-To: <CACVXFVOZeB01i67jNAks2UbfgZkTCsOw+Z60F023_-EGrj_TiA@mail.gmail.com>
+MIME-Version: 1.0
+In-Reply-To: <20111203134457.7fe86921@stein>
 References: <CACVXFVP1QtpksnKZjrJhd6k0yVOF_BGuy1O=+7DWvRCkW700MA@mail.gmail.com>
 	<20111203134457.7fe86921@stein>
-	<CACVXFVOZeB01i67jNAks2UbfgZkTCsOw+Z60F023_-EGrj_TiA@mail.gmail.com>
-Mime-Version: 1.0
-Content-Type: text/plain; charset="UTF-8"
+Date: Sat, 3 Dec 2011 21:19:55 +0800
+Message-ID: <CACVXFVOZeB01i67jNAks2UbfgZkTCsOw+Z60F023_-EGrj_TiA@mail.gmail.com>
+Subject: Re: [BUG] Firewire nonfunctional after suspend on dell Latitude XT3
+From: Ming Lei <tom.leiming@gmail.com>
+Content-Type: text/plain; charset="ISO-8859-1"
 Content-Transfer-Encoding: quoted-printable
 List-Id: <linux1394-devel.lists.sourceforge.net>
-To: Ming Lei <tom.leiming@gmail.com>
+To: Stefan Richter <stefanr@s5r6.in-berlin.de>
 Cc: linux1394-devel@lists.sourceforge.net
 
-On Dec 03 Ming Lei wrote:
-> Hi Stefan,
->=20
-> Thanks for your quick response.
->=20
-> On Sat, Dec 3, 2011 at 8:44 PM, Stefan Richter
-> <stefanr@s5r6.in-berlin.de> wrote:
-> > On Dec 02 Ming Lei wrote:
-> >> On 3.2 -rc2, =C2=A0firewire HDD. can't be recognized on our test machi=
-ne after
-> >> system sleep,
-> > [...]
-> >> [1], https://bugs.launchpad.net/ubuntu/+source/linux/+bug/881688/comme=
-nts/4
-> >
-> > (By the way, thank you for forwarding reports to the upstream list.)
-> >
-> > Better to read the whole bug,
-> > https://bugs.launchpad.net/ubuntu/+source/linux/+bug/881688
->=20
-> Originally the bug is reported on ubuntu 11.10 kernel, but I want to
-> see if there is still the problem on the latest upstream kernel, so
-> test and report the result on comment #4 [1], maybe it is another issue
-> which is different with the original one.
->=20
-> [1],https://bugs.launchpad.net/ubuntu/+source/linux/+bug/881688/comments/4
+Hi Stefan,
 
-Well there are two kernels, and three types of misbehaviors:
+Thanks for your quick response.
 
-A) linux-image-3.0.0-12-generic-pae 3.0.0-12.20
-B) linux-image-3.2.0-030200rc2-generic 3.2.0-030200rc2.201111151435
+On Sat, Dec 3, 2011 at 8:44 PM, Stefan Richter
+<stefanr@s5r6.in-berlin.de> wrote:
+> On Dec 02 Ming Lei wrote:
+>> On 3.2 -rc2, =A0firewire HDD. can't be recognized on our test machine af=
+ter
+>> system sleep,
+> [...]
+>> [1], https://bugs.launchpad.net/ubuntu/+source/linux/+bug/881688/comment=
+s/4
+>
+> (By the way, thank you for forwarding reports to the upstream list.)
+>
+> Better to read the whole bug,
+> https://bugs.launchpad.net/ubuntu/+source/linux/+bug/881688
 
-a) reconnect and re-login after resume are rejected by the target which
-   was kept plugged during the suspend--resume cycle (comment #1)
-b) target, if newly plugged in after resume, is not recognized
-   (comment #11, also comment #4?)
-c) fw-ohci logs "register access failure" after resume (comment #4)
+Originally the bug is reported on ubuntu 11.10 kernel, but I want to
+see if there is still the problem on the latest upstream kernel, so
+test and report the result on comment #4 [1], maybe it is another issue
+which is different with the original one.
 
-If I follow the logs and comments correctly, you found the following
-combinations so far, right?
 
-A + a
-B + b?
-B + c
+[1],https://bugs.launchpad.net/ubuntu/+source/linux/+bug/881688/comments/4
 
-As I noted, in case of failure mode a) the controller's self-ID-receive/
-AT-req/ AR-resp/ AR-req DMA units work correctly.  On the other hand, it
-is not quite clear whether the physical response DMA unit of the FireWire
-controller works properly after PM resume.  Either it does not, or the
-target's firmware is thoroughly confused.
-
-In case of failure mode c), at least self-ID-receive DMA still works for
-the initial bus reset after PM resume, seemingly /after/ the SCLK-domain
-register access failure was logged.
-
-To figure out more about failure mode b), please provide IRQ debug logs.
-First, let the fw-ohci driver log all IRQs which it normally receives:
-
-# echo 7 > /sys/module/firewire_ohci/parameters/debug
-(suspend)
-(resume)
-(attach FireWire disk)
-(collect the dmesg)
-
-Then, include bus reset IRQ events which are normally not received by the
-driver.  This requires more than the runtime echo trick:
-
-# modprobe -r firewire-ohci
-# modprobe firewire-ohci debug=3D15
-(suspend)
-(resume)
-(attach FireWire disk)
-(collect the dmesg)
-
-Be prepared that either of this could possibly cause massive logging
-activity.
+thanks,
 --=20
-Stefan Richter
--=3D=3D=3D=3D=3D-=3D=3D-=3D=3D =3D=3D-- --=3D--
-http://arcgraph.de/sr/
+Ming Lei
 
 
 
