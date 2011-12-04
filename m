@@ -1,21 +1,77 @@
-Date: Mon, 5 Dec 2011 14:57:39 +0100
-From: Stefan Richter <stefanr@s5r6.in-berlin.de>
-Subject: SBP-2 target mode
-Message-ID: <20111205145739.6e6d170b@stein>
-Mime-Version: 1.0
-Content-Type: text/plain; charset=US-ASCII
+Message-ID: <4EDBA70E.3090905@ladisch.de>
+Date: Sun, 04 Dec 2011 17:59:58 +0100
+From: Clemens Ladisch <clemens@ladisch.de>
+MIME-Version: 1.0
+Subject: Re: Unhandled IRQs on AMD E-450
+References: <CAPRPZsCrGXKwYiOTzDde=5=8wMnMX0sxFvnustSSz4Z6BYJNzA@mail.gmail.com>	<20111130154445.GA27198@gere.osrc.amd.com>	<1E8B869C0C6913418421A406C094DF7C0205358F@sshaexmb1.amd.com>	<CAPRPZsAL=xUCjTKaSgq117zppvZS0S7fHB0Ebk-JqXvV1vTPCQ@mail.gmail.com>	<4EDB6C10.10102@ladisch.de>	<CAPRPZsAc8wr_2KsRi3LnGi4ic-CzrFLbRvQfkrXckH--vaLkVQ@mail.gmail.com>	<CAPRPZsBdnrProsTaSYnMKi6Q3dSsP9nYkw0CKnmb-BrmJxBivw@mail.gmail.com>	<CAPRPZsBO_hvAv8o0vKh7XuE+RiEunETaxaPsmdm5yPe5YvOdPA@mail.gmail.com>
+	<CAPRPZsDU2+ApCjQvEzRfOXfMLgfDS1j5zXF7hw4wy5yrzT-_7Q@mail.gmail.com>
+In-Reply-To: <CAPRPZsDU2+ApCjQvEzRfOXfMLgfDS1j5zXF7hw4wy5yrzT-_7Q@mail.gmail.com>
+Content-Type: text/plain; charset=ISO-8859-1
 Content-Transfer-Encoding: 7bit
 List-Id: <linux1394-devel.lists.sourceforge.net>
-To: linux1394-devel@lists.sourceforge.net
+To: Jeroen Van den Keybus <jeroen.vandenkeybus@gmail.com>
+Cc: linux1394-devel@lists.sourceforge.net, "Huang, Shane" <Shane.Huang@amd.com>, "Nguyen, Dong" <Dong.Nguyen@amd.com>, Borislav Petkov <bp@amd64.org>, linux-kernel@vger.kernel.org
 
-Somebody is working on a UAS target mode driver:
-    https://lkml.org/lkml/2011/12/5/40
-If and when this work is getting more complete, its interface to target
-core may be a help good template for an SBP-2 target driver.
--- 
-Stefan Richter
--=====-==-== ==-- --=-=
-http://arcgraph.de/sr/
+Jeroen Van den Keybus wrote:
+> The problem occurs with the e1000 idle (unplugged) and under heavy
+> usage (plugged). Time to failure is also in the same order of
+> magnitude (i.e. 1..30 minutes). As of now, I never had IRQ 19 disabled
+> with the e1000 removed. The e1000 delivered with Ubuntu isn't
+> particularly recent (7.3.21-k8-NAPI).
+
+That version number doesn't mean much; there have been many changes to
+the kernel driver since it was last updated.
+
+One interesting patch is <http://git.kernel.org/linus/4c11b8adbc48>;
+please check if you have it (the file was recently moved into
+drivers/net/ethernet/intel/e1000/).  But it's from January, your 3.2-rc*
+should already have it.
+
+> I have succeeded in catching a lspci on the SATA controller with INTx+
+> while IRQ 19 is disabled.  [...]
+> The fact that the next lspci's showed INTx- shows that its pin is
+> definitely not stuck, does it not ?
+
+Indeed; that SATA controller appears to work fine.
+
+> I already lost IRQ 16 after 2 minutes. This kernel doesn't have
+> support for any audio, so there was only firewire_ohci on this line.
+> However, lspci for this device shows a firm INTx+.
+
+Your VT6308 is a widely-used chip, and there are no known interrupt-
+related problems with it.
+
+This PCI status register is part of the device itself, i.e., the
+FireWire controller chip; there is nothing in the rest of the system,
+hardware or software, that could affect this INTx value.  This means
+that the controller itself thinks that there is some FireWire-related
+reason for the interrupts.
+
+To instruct the firewire-ohci driver to log all interrupts and what the
+device thinks the reason for them is, please run:
+
+  echo 4 > /sys/module/firewire_ohci/parameters/debug
+
+As long as there is nothing connected, there should be nothing but
+a timing interrupt every 64 seconds, like this:
+  firewire_ohci: IRQ 00200000 cycle64Seconds
+
+> After 20 min. IRQ 19 was lost again.
+>
+> Now _I_ am lost. The only thing that IRQ 16 and IRQ 19 have in common
+> is that there are devices on them that do have an INTx line but do not
+> use it (MSI instead). However, I ran this kernel with pci=nomsi
+> (earlier post) and IRQs 16 and 19 went down as well.
+
+>>>From the information available so far, it appears that you have two
+similar but _independent_ problems with the e1000 and firewire devices.
+(It might be possible that static electricity zapped both your PCI card
+and the FireWire controller (which is directly near the first PCI slot),
+or something like that.)
+
+
+Regards,
+Clemens
 
 
 
