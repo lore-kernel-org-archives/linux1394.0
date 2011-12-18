@@ -1,40 +1,36 @@
-Date: Tue, 20 Dec 2011 21:23:28 +0100
+Date: Sun, 18 Dec 2011 11:29:05 +0100
 From: Stefan Richter <stefanr@s5r6.in-berlin.de>
-Subject: [PATCH] MAINTAINERS: firewire git URL update
-Message-ID: <20111220212328.782a55f5@stein>
+Subject: [PATCH libraw1394] make a symbol static
+Message-ID: <20111218112905.762b9195@stein>
 Mime-Version: 1.0
 Content-Type: text/plain; charset=US-ASCII
 Content-Transfer-Encoding: 7bit
 List-Id: <linux1394-devel.lists.sourceforge.net>
 To: linux1394-devel@lists.sourceforge.net
-Cc: linux-kernel@vger.kernel.org
+
+This symbol should not be exported.  Fixes commit db5f202d5d0.
 
 Signed-off-by: Stefan Richter <stefanr@s5r6.in-berlin.de>
 ---
-The old URL went away when git.kernel.org was taken offline, and the new URL has
-been in use and been pulled into linux-next since November.
+ src/fw.c |    2 +-
+ 1 files changed, 1 insertions(+), 1 deletions(-)
 
- MAINTAINERS |    2 +-
- 1 file changed, 1 insertion(+), 1 deletion(-)
-
-Index: b/MAINTAINERS
-===================================================================
---- a/MAINTAINERS
-+++ b/MAINTAINERS
-@@ -2621,7 +2621,7 @@ FIREWIRE SUBSYSTEM
- M:	Stefan Richter <stefanr@s5r6.in-berlin.de>
- L:	linux1394-devel@lists.sourceforge.net
- W:	http://ieee1394.wiki.kernel.org/
--T:	git git://git.kernel.org/pub/scm/linux/kernel/git/ieee1394/linux1394-2.6.git
-+T:	git git://git.kernel.org/pub/scm/linux/kernel/git/ieee1394/linux1394.git
- S:	Maintained
- F:	drivers/firewire/
- F:	include/linux/firewire*.h
-
-
+diff --git a/src/fw.c b/src/fw.c
+index cfaab13..094f320 100644
+--- a/src/fw.c
++++ b/src/fw.c
+@@ -1337,7 +1337,7 @@ send_request_sync(raw1394handle_t handle, int tcode,
+ 	return ret;
+ }
+ 
+-int
++static int
+ read_config_rom(fw_handle_t handle, nodeid_t node, nodeaddr_t addr,
+ 	     size_t length, quadlet_t *buffer)
+ {
 -- 
 Stefan Richter
--=====-==-== ==-- =-=--
+-=====-==-== ==-- =--=-
 http://arcgraph.de/sr/
 
 
