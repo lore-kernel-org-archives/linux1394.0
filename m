@@ -1,85 +1,57 @@
-Date: Tue, 3 Jan 2012 22:29:07 +0100
+Date: Sun, 25 Dec 2011 22:51:16 +0100
 From: Stefan Richter <stefanr@s5r6.in-berlin.de>
-Subject: libraw1394 and libiec61883 tarballs back on kernel.org
-Message-ID: <20120103222907.0b416432@stein>
+Subject: Re: Changes to the FireWire kernel drivers in Linux 3.1
+Message-ID: <20111225225116.778a8fd7@stein>
+In-Reply-To: <CAOMqctTev4VyufgjQe0R3gib5Qib2RMqwUj-YMEz+bMNZZ4bSw@mail.gmail.com>
+References: <20111002125048.0fbe8d21@stein> <20111005235140.5597591a@stein>
+	<20111103190532.33b42a22@stein>
+	<31A8D4AB-28F5-4808-A735-A4D488C3B89C@mac.com>
+	<20111126103604.1a9db162@stein>
+	<CAOMqctTev4VyufgjQe0R3gib5Qib2RMqwUj-YMEz+bMNZZ4bSw@mail.gmail.com>
 Mime-Version: 1.0
-Content-Type: multipart/signed; micalg=PGP-SHA1;
-	boundary="Sig_/ElzENT1CU99yW4CriksPDcI";
-	protocol="application/pgp-signature"
-List-Id: <linux1394-devel.lists.sourceforge.net>
-To: linux1394-devel@lists.sourceforge.net
-Cc: linux1394-user@lists.sourceforge.net, Dan Dennedy <dan@dennedy.org>
-
---Sig_/ElzENT1CU99yW4CriksPDcI
-Content-Type: text/plain; charset="US-ASCII"
+Content-Type: text/plain; charset="UTF-8"
 Content-Transfer-Encoding: quoted-printable
+List-Id: <linux1394-devel.lists.sourceforge.net>
+To: Michal Suchanek <hramrach@centrum.cz>
+Cc: Jack Chaney <jackchaney@mac.com>, linux1394-devel@lists.sourceforge.net, linux1394-user@lists.sourceforge.net
 
-Hi all,
+On Nov 26 Michal Suchanek wrote:
+> On 26 November 2011 10:36, Stefan Richter <stefanr@s5r6.in-berlin.de> wrote:
+> > On Nov 22 Jack Chaney wrote:
+> > [block layer bugs WRT device removal]
+> >> I have been relying on Ubuntu 11.10 and I must reboot to minimize
+> >> expose to this problem. Also, I redistribute a shareware application
+> >> in a bootable iso file, and I need to remaster when this is fixed.
+> >>
+> >> Please send a heads-up when you know anything positive about this
+> >> problem. =C2=A0Thanks.
+> >
+> > This is not what you are waiting for to hear, but alas the current
+> > 3.2.0-rc still contains issues of this kind:
+> > http://marc.info/?l=3Dlinux-scsi&m=3D132214509516626
+>=20
+> For me the latest 3.2 rc fixed an issue with kernel bug when removing
+> an USB floppy so there are some improvements.
+>=20
+> Or maybe I was just lucky and did not see the error because the block
+> device happened to always go away at the right time.
+>=20
+> 3.2 is worth some testing I guess, though.
 
-it took longer than necessary, but now the source release tarballs of
-libraw1394 v0.5...v2.0.7 and libiec61883 v1.0.0...v1.2.0 are finally
-available at their former place at kernel.org again:
+3.2-rc7 panics if a program has a /dev/sr* open and issues an ioctl after
+the device was unplugged.  Happens with 1394 CD-ROMs and USB CD-ROMs and
+is 100% reproducible.  http://marc.info/?l=3Dlinux-scsi&m=3D132484684720593
 
-    ftp://ftp.kernel.org/pub/linux/libs/ieee1394/
-    http://www.kernel.org/pub/linux/libs/ieee1394/
-    https://www.kernel.org/pub/linux/libs/ieee1394/
-
-There is a general change of policies and processes at kernel.org:
-Uploaded files are no longer gpg-signed by a daemon at kernel.org but by
-the person who uploaded them.  Only signatures for the original *.tar files
-are installed at kernel.org.  This means that you first need to uncompress
-a downloaded file before you can verify its authenticity, e.g.:
-
-    $ wget ftp://ftp.kernel.org/pub/linux/libs/ieee1394/libiec61883-1.2.0.t=
-ar.{xz,sign}
-    $ xz -d libiec61883-1.2.0.tar.xz
-    $ gpg --verify libiec61883-1.2.0.tar.sign
-
-The tarballs at above URLs are the same as the ones that were there before
-the kernel.org break-in last year, i.e. I did not generate new ones.  I did
-not have own backups of all of them though; I had to collect some of them
-from stale kernel.org FTP mirrors.  I verified their contents against git
-checkouts of the respective versions though.
-
-A pro pos:
-  - Since wiki.kernel.org is still read-only, and with it the ToDo list of
-    ieee1394.wiki.kernel.org, I entered the open issues of libraw1394 at
-    https://redmine.user.in-berlin.de/projects/libraw1394/issues now.
-    This one is read-only for you all too, so just post any issue reports
-    to the mailing list.  Or better yet, post patches. :-)
-  - libraw1394.git is still only two commits ahead of v2.0.7, but I should
-    get a v2.0.8 release out sooner than later (with the usual loose
-    semantics of "soon").
-  - As before, libiec61883 is maintained by Dan; I am just his proxy for
-    file upload to kernel.org.
+When you plan to unplug a CD-ROM or card reader or any other drive which
+announced itself as a removable media device (or when you don't plan to
+unplug it but happen to trip over the cable), and you don't think you have
+any program running anymore which still has a /dev/sr* open, then remember:
+If udisks-daemon or hald is running, it may open the device at any moment
+and thus trigger the same kernel panic right after device removal.
 --=20
 Stefan Richter
--=3D=3D=3D=3D=3D-=3D=3D=3D-- ---=3D ---=3D=3D
+-=3D=3D=3D=3D=3D-=3D=3D-=3D=3D =3D=3D-- =3D=3D--=3D
 http://arcgraph.de/sr/
-
---Sig_/ElzENT1CU99yW4CriksPDcI
-Content-Type: application/pgp-signature; name=signature.asc
-Content-Disposition: attachment; filename=signature.asc
-
------BEGIN PGP SIGNATURE-----
-Version: GnuPG v2.0.17 (GNU/Linux)
-
-iQIcBAEBAgAGBQJPA3MoAAoJEHnzb7JUXXnQo6gQAN9iFoHRrO/dpwiau34Ysz60
-EDqZmx+FNsnRDeO1yEJgQiujCaSR+anxo0nGIHFgpSTc+I0F22/nwSEurbS5ZHFd
-rfGNltaxabZwOEDldvX3Ks25PsRzlI1ETg3QnTSnyLMNPb/oiz1I9nbMmLOIjvon
-PmMCBgbNHLeF80EJxB1XIMI1dNvH57EDfYv2sP2A8zNV/P6HB1RTy9zXmuH1flax
-xwk8PkEwZvdPaB5BZ+9CyxjNFz3iadWH2eC/gvBtutVf024/iv6qwCryWD5sT9an
-lG1xk2pCEGzP5FpWsEzzjll0aAy2+RuYSSJTS55hC6aStHXBSD+PIe4tdIvwrIuE
-esaemoE+b0VcUTr9mH7JHBAdt4Pmhmc+dx65fnaiJesvlsfJhTyFZLbHtPzdgncS
-PCeXYtOM/fyURE6/kJ6FxL+ewbwaLR3+GWxtTNxvoSCVIMVX+8DlFIDLhrwI8hUD
-FLQMyk9PL4ZyEFU5MFrjeyJPlTPzivHtP/cVhdHPgvVzyoZcS7YYQoQxdWCOl4VK
-iw/8asOumzIFwzqFyh4qz/p3v73lPxCqBqAQ4QeJPTiV/hZ4Y/xVqRnxC8tldGSS
-VSTLVs3VhEzaYvXGM8j6XAQr1S6LT7n0olsn28fkjjxlDuc+w1LtGOKfeh2W5Da+
-ssKVy1WaJclJsnx26G1/
-=LH9/
------END PGP SIGNATURE-----
-
---Sig_/ElzENT1CU99yW4CriksPDcI--
 
 
 
