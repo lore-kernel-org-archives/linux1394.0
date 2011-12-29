@@ -1,82 +1,955 @@
+Message-ID: <0009bff2cf42c126b5895d351ffb5eb2.squirrel@krash.be>
+Date: Thu, 29 Dec 2011 12:59:51 +0100
+Subject: firewire_ohci: Register access failure
+From: "Nils Cant" <nils@krash.be>
 MIME-Version: 1.0
-Sender: michaelcochez@gmail.com
-In-Reply-To: <20111213150128.258bf8d6@stein>
-References: <CALgD6Lc-E88ZdbFD_cAWYL9U3GR3Mjyi=rYY2D0LKSVxNQdwGg@mail.gmail.com>
-	<20111213150128.258bf8d6@stein>
-Date: Mon, 26 Dec 2011 16:34:34 +0200
-Message-ID: <CALgD6Lf-t-adkP0uYwNwjSnJxJm3sZUOJpM4eK3DB4k6r8hiNw@mail.gmail.com>
-Subject: Re: Error message
-From: Michael Cochez <miselico@jyu.fi>
-Content-Type: text/plain; charset="UTF-8"
-Content-Transfer-Encoding: quoted-printable
+Content-Type: multipart/mixed;boundary="----=_20111229125951_13215"
+Reply-To: nils@krash.be
 List-Id: <linux1394-devel.lists.sf.net>
-To: Stefan Richter <stefanr@s5r6.in-berlin.de>
-Cc: linux1394-devel@lists.sf.net
+To: linux1394-devel@lists.sf.net
 
-On 13 December 2011 16:01, Stefan Richter <stefanr@s5r6.in-berlin.de> wrote:
-> On Dec 12 Michael Cochez wrote:
->> I see the following message in /var/log/syslog
->> "firewire_ohci: Register access failure - please notify
->> linux1394-devel@lists.sf.net"
->> I see it also appearing when the computer comes out of hibernate mode.
->
-> Thank you for the report.
->
-> This message tells that the FireWire controller is in a certain
-> ill-defined state which the controller specification (OHCI-1394 1.1)
-> allows but doesn't tell how to recover from it. =C2=A0It is about the Fir=
-eWire
-> bus clock temporarily not being on even though we switched it on, and
-> therefore some chip registers malfunction.
->
-> A while ago we added the "please notify us" log message because we wanted
-> to learn whether any controllers exist in reality which suffer from this
-> condition, and what actual problems follow from it.
->
-> Which chip is this, according to "lspci -nn | grep 1394"?
+------=_20111229125951_13215
+Content-Type: text/plain; charset="iso-8859-1"
+Content-Transfer-Encoding: quoted-printable
 
-0b:00.0 FireWire (IEEE 1394) [0c00]: O2 Micro, Inc. OZ600 1394a-2000
-Controller [1217:11f7] (rev 05)
+Hello,
 
->There were
-> several reports lately about an combined FireWire + SDHC controller from
-> O2 Micro which shows this message:
-> https://bugs.launchpad.net/ubuntu/+source/linux/+bug/801719
-> https://bugs.launchpad.net/ubuntu/+source/linux/+bug/881688
-> http://marc.info/?l=3Dlinux1394-devel&m=3D132309283531423
->
-> As you can see from these reports, after this message showed up in the
-> log, people are typically unable to use FireWire devices, or the PC may
-> not wake up from hibernation anymore even if no FireWire device was ever
-> attached.
->
-> If you currently do not use any FireWire device, you should probably look
-> into blacklisting the firewire-ohci kernel module so that is not loaded
-> during boot --- just to eliminate whatever risk there might be that your
-> PC does not wake up too on a bad occasion. =C2=A0How to configure this de=
-pends
-> somewhat on your distribution. =C2=A0(I have not been using distributor k=
-ernels
-> myself for a long time now, hence I am not familiar with these
-> configuration details).
+I was told to notify you of the following error message on my new computer:
 
-Anyone a hint for ubuntu linux? I do not use any FireWire devices, but
-do not have any problems waking up from hibernate mode either.
+Dec 27 23:31:27 fatty kernel: [    1.847407] firewire_ohci: Added fw-ohci
+device 0000:09:00.0, OHCI v1.10, 8 IR + 8 IT contexts, quirks 0x10
+Dec 27 23:31:27 fatty kernel: [    1.847428] firewire_ohci: Register
+access failure - please notify linux1394-devel@lists.sf.net
 
-> Another controller which is known to emit this message is the FireWire
-> part of the Pinnacle MovieBoard, which is probably based on a comparably
-> old Fujitsu FireWire part. =C2=A0But firewire-ohci typically sent a whole=
- storm
-> of such messages when having to deal with the MovieBoard, and had a
-> tendency to hang the entire system then. =C2=A0Current kernels therefore =
-don't
-> enable that controller anymore, until somebody gets around to implement a
-> handler for this "register access failure" condition.
-> --
-> Stefan Richter
-> -=3D=3D=3D=3D=3D-=3D=3D-=3D=3D =3D=3D-- -=3D=3D-=3D
-> http://arcgraph.de/sr/
+uname -a output: Linux fatty 3.1.0-1-amd64 #1 SMP Sun Dec 11 20:36:41 UTC
+2011 x86_64 GNU/Linux
+(Debian wheezy)
+
+lspci output and dmidecode in attachment
+
+It's a Dell Latitude E5520.
 
 Kind regards,
-Michael
+
+Nils=
+
+------=_20111229125951_13215
+Content-Type: text/plain; name="dmidecode.txt"
+Content-Disposition: attachment; filename="dmidecode.txt"
+Content-Transfer-Encoding: quoted-printable
+
+# dmidecode 2.11
+SMBIOS 2.6 present.
+79 structures occupying 3676 bytes.
+Table at 0x000F2110.
+
+Handle 0xDA00, DMI type 218, 251 bytes
+OEM-specific Type
+	Header and Data:
+		DA FB 00 DA B2 00 37 5F 1F 36 40 05 00 05 00 03
+		00 06 00 06 00 05 00 07 00 07 00 00 00 0B 00 0B
+		00 01 00 0C 00 0C 00 02 00 0D 00 0D 00 03 00 0F
+		00 0F 00 00 00 11 00 11 00 02 00 12 00 12 00 04
+		00 28 00 28 00 00 00 29 00 29 00 01 00 2A 00 2A
+		00 02 00 2B 00 2B 00 FF FF 2C 00 2C 00 FF FF 2D
+		00 2D 00 02 00 2E 00 2E 00 00 00 42 00 42 00 01
+		00 43 00 43 00 00 00 55 00 55 00 00 00 5C 00 5C
+		00 01 00 5D 00 5D 00 00 00 65 00 65 00 00 00 66
+		00 66 00 01 00 6D 00 6D 00 05 00 6E 00 6E 00 01
+		00 7D 00 7D 00 FF FF 93 00 93 00 01 00 94 00 94
+		00 00 00 95 00 95 00 01 00 96 00 96 00 00 00 9B
+		00 9B 00 01 00 9F 00 9F 00 00 00 A0 00 A0 00 01
+		00 A1 00 A1 00 00 00 A3 00 A3 00 01 00 D1 00 D1
+		00 01 00 D2 00 D2 00 00 00 E2 00 E2 00 01 00 E3
+		00 E3 00 00 00 FF FF FF FF 00 00
+
+Handle 0xDA01, DMI type 218, 251 bytes
+OEM-specific Type
+	Header and Data:
+		DA FB 01 DA B2 00 37 5F 1F 36 40 E4 00 E4 00 01
+		00 E5 00 E5 00 00 00 EA 00 EA 00 00 00 EB 00 EB
+		00 01 00 EC 00 EC 00 02 00 ED 00 ED 00 00 00 F0
+		00 F0 00 01 00 F1 00 F1 00 00 00 F2 00 F2 00 01
+		00 F3 00 F3 00 02 00 09 01 09 01 00 00 0A 01 0A
+		01 01 00 0B 01 0B 01 00 00 0E 01 0E 01 01 00 0F
+		01 0F 01 00 00 17 01 17 01 00 00 18 01 18 01 01
+		00 19 01 19 01 00 00 1A 01 1A 01 01 00 1F 01 1F
+		01 00 00 20 01 20 01 01 00 21 01 21 01 00 00 22
+		01 22 01 01 00 2D 01 2D 01 01 00 2E 01 2E 01 00
+		00 35 01 35 01 FF 00 37 01 37 01 00 00 38 01 38
+		01 01 00 39 01 39 01 02 00 40 01 40 01 00 00 41
+		01 41 01 01 00 44 01 44 01 00 00 45 01 45 01 01
+		00 46 01 46 01 00 00 47 01 47 01 01 00 4A 01 4A
+		01 00 00 4B 01 4B 01 01 00 52 01 52 01 01 00 53
+		01 53 01 00 00 FF FF FF FF 00 00
+
+Handle 0xDA02, DMI type 218, 251 bytes
+OEM-specific Type
+	Header and Data:
+		DA FB 02 DA B2 00 37 5F 1F 36 40 75 01 75 01 02
+		00 76 01 76 01 01 00 7B 01 7B 01 00 00 7C 01 7C
+		01 01 00 7F 01 7F 01 00 00 80 01 80 01 01 00 81
+		01 81 01 00 00 82 01 82 01 01 00 83 01 83 01 00
+		00 84 01 84 01 01 00 85 01 85 01 00 00 86 01 86
+		01 01 00 89 01 89 01 00 00 8A 01 8A 01 01 00 93
+		01 93 01 00 00 94 01 94 01 01 00 98 01 98 01 04
+		00 9B 01 9B 01 00 00 9C 01 9C 01 01 00 D8 01 D8
+		01 00 00 D9 01 D9 01 01 00 DE 01 DE 01 00 00 DF
+		01 DF 01 01 00 EA 01 EA 01 00 00 EB 01 EB 01 01
+		00 32 02 32 02 02 00 33 02 33 02 01 00 44 02 44
+		02 01 00 45 02 45 02 00 00 4A 02 4A 02 01 00 4B
+		02 4B 02 01 00 4C 02 4C 02 00 00 64 02 64 02 01
+		00 65 02 65 02 00 00 66 02 66 02 01 00 67 02 67
+		02 00 00 68 02 68 02 01 00 69 02 69 02 00 00 6C
+		02 6C 02 01 00 FF FF FF FF 00 00
+
+Handle 0xDA03, DMI type 218, 251 bytes
+OEM-specific Type
+	Header and Data:
+		DA FB 03 DA B2 00 37 5F 1F 36 40 6D 02 6D 02 00
+		00 6E 02 6E 02 00 00 85 02 85 02 01 00 86 02 86
+		02 00 00 94 02 94 02 01 00 95 02 95 02 00 00 A5
+		02 A5 02 01 00 A6 02 A6 02 00 00 A7 02 A7 02 01
+		00 A8 02 A8 02 00 00 B4 02 B4 02 01 00 B5 02 B5
+		02 00 00 BD 02 BD 02 01 00 BE 02 BE 02 00 00 CD
+		02 CD 02 01 00 D8 02 D8 02 FF FF D9 02 D9 02 FF
+		FF DA 02 DA 02 FF FF DB 02 DB 02 FF FF DC 02 DC
+		02 FF FF DD 02 DD 02 FF FF DE 02 DE 02 FF FF DF
+		02 DF 02 FF FF E3 02 E3 02 01 00 E8 02 E8 02 01
+		00 E9 02 E9 02 00 00 ED 02 ED 02 01 00 EE 02 EE
+		02 00 00 12 03 12 03 03 00 13 03 13 03 01 00 14
+		03 14 03 00 00 15 03 15 03 01 00 16 03 16 03 00
+		00 17 03 17 03 01 00 18 03 18 03 00 00 19 03 19
+		03 01 00 1A 03 1A 03 00 00 1B 03 1B 03 01 00 1C
+		03 1C 03 00 00 FF FF FF FF 00 00
+
+Handle 0xDA04, DMI type 218, 113 bytes
+OEM-specific Type
+	Header and Data:
+		DA 71 04 DA B2 00 37 5F 1F 36 40 1D 03 1D 03 01
+		00 1E 03 1E 03 00 00 1F 03 1F 03 01 00 20 03 20
+		03 00 00 25 03 25 03 01 00 26 03 26 03 01 00 29
+		03 29 03 01 00 2A 03 2A 03 00 00 2B 03 2B 03 01
+		00 2C 03 2C 03 00 00 0C 80 0C 80 00 00 04 A0 04
+		A0 01 00 01 F0 01 F0 55 00 03 F0 03 F0 03 00 06
+		F0 06 F0 7F 00 07 F0 07 F0 00 00 FF FF FF FF 00
+		00
+
+Handle 0x0000, DMI type 0, 24 bytes
+BIOS Information
+	Vendor: Dell Inc.
+	Version: A02
+	Release Date: 07/10/2011
+	Address: 0xF0000
+	Runtime Size: 64 kB
+	ROM Size: 2048 kB
+	Characteristics:
+		PCI is supported
+		BIOS is upgradeable
+		BIOS shadowing is allowed
+		Boot from CD is supported
+		Selectable boot is supported
+		EDD is supported
+		5.25"/1.2 MB floppy services are supported (int 13h)
+		3.5"/720 kB floppy services are supported (int 13h)
+		3.5"/2.88 MB floppy services are supported (int 13h)
+		Print screen service is supported (int 5h)
+		8042 keyboard services are supported (int 9h)
+		Serial services are supported (int 14h)
+		Printer services are supported (int 17h)
+		ACPI is supported
+		BIOS boot specification is supported
+		Targeted content distribution is supported
+	BIOS Revision: 4.6
+
+Handle 0x0001, DMI type 1, 27 bytes
+System Information
+	Manufacturer: Dell Inc.
+	Product Name: Latitude E5520
+	Version: 01
+	Serial Number: 7Q365S1
+	UUID: 4C4C4544-0051-3310-8036-B7C04F355331
+	Wake-up Type: Power Switch
+	SKU Number: Not Specified
+	Family: Not Specified
+
+Handle 0x0002, DMI type 2, 15 bytes
+Base Board Information
+	Manufacturer: Dell Inc.
+	Product Name: 03PH4G
+	Version: A01
+	Serial Number: /7Q365S1/CN759001CN0005/
+	Asset Tag: Not Specified
+	Features:
+		Board is a hosting board
+		Board is replaceable
+	Location In Chassis: Not Specified
+	Chassis Handle: 0x0003
+	Type: Motherboard
+	Contained Object Handles: 0
+
+Handle 0x0003, DMI type 3, 21 bytes
+Chassis Information
+	Manufacturer: Dell Inc.
+	Type: Laptop
+	Lock: Not Present
+	Version: Not Specified
+	Serial Number: 7Q365S1
+	Asset Tag: Not Specified
+	Boot-up State: Safe
+	Power Supply State: Safe
+	Thermal State: Safe
+	Security Status: None
+	OEM Information: 0x00000000
+	Height: Unspecified
+	Number Of Power Cords: 1
+	Contained Elements: 0
+
+Handle 0x0004, DMI type 4, 42 bytes
+Processor Information
+	Socket Designation: CPU 1
+	Type: Central Processor
+	Family: Core i5
+	Manufacturer: Intel           =20
+	ID: A7 06 02 00 FF FB EB BF
+	Signature: Type 0, Family 6, Model 42, Stepping 7
+	Flags:
+		FPU (Floating-point unit on-chip)
+		VME (Virtual mode extension)
+		DE (Debugging extension)
+		PSE (Page size extension)
+		TSC (Time stamp counter)
+		MSR (Model specific registers)
+		PAE (Physical address extension)
+		MCE (Machine check exception)
+		CX8 (CMPXCHG8 instruction supported)
+		APIC (On-chip APIC hardware supported)
+		SEP (Fast system call)
+		MTRR (Memory type range registers)
+		PGE (Page global enable)
+		MCA (Machine check architecture)
+		CMOV (Conditional move instruction supported)
+		PAT (Page attribute table)
+		PSE-36 (36-bit page size extension)
+		CLFSH (CLFLUSH instruction supported)
+		DS (Debug store)
+		ACPI (ACPI supported)
+		MMX (MMX technology supported)
+		FXSR (FXSAVE and FXSTOR instructions supported)
+		SSE (Streaming SIMD extensions)
+		SSE2 (Streaming SIMD extensions 2)
+		SS (Self-snoop)
+		HTT (Multi-threading)
+		TM (Thermal monitor supported)
+		PBE (Pending break enabled)
+	Version: Intel(R) Core(TM) i5-2540M CPU @ 2.60GH       =20
+	Voltage: 0.0 V
+	External Clock: 100 MHz
+	Max Speed: 4000 MHz
+	Current Speed: 2600 MHz
+	Status: Populated, Enabled
+	Upgrade: Other
+	L1 Cache Handle: 0x0005
+	L2 Cache Handle: 0x0006
+	L3 Cache Handle: 0x0007
+	Serial Number: To Be Filled By O.E.M.
+	Asset Tag: To Be Filled By O.E.M.
+	Part Number: To Be Filled By O.E.M.
+	Core Count: 2
+	Core Enabled: 2
+	Thread Count: 4
+	Characteristics:
+		64-bit capable
+
+Handle 0x0005, DMI type 7, 19 bytes
+Cache Information
+	Socket Designation: L1-Cache
+	Configuration: Enabled, Not Socketed, Level 1
+	Operational Mode: Write Back
+	Location: Internal
+	Installed Size: 32 kB
+	Maximum Size: 32 kB
+	Supported SRAM Types:
+		Other
+	Installed SRAM Type: Other
+	Speed: Unknown
+	Error Correction Type: None
+	System Type: Unified
+	Associativity: 8-way Set-associative
+
+Handle 0x0006, DMI type 7, 19 bytes
+Cache Information
+	Socket Designation: L2-Cache
+	Configuration: Enabled, Not Socketed, Level 2
+	Operational Mode: Varies With Memory Address
+	Location: Internal
+	Installed Size: 256 kB
+	Maximum Size: 256 kB
+	Supported SRAM Types:
+		Other
+	Installed SRAM Type: Other
+	Speed: Unknown
+	Error Correction Type: None
+	System Type: Unified
+	Associativity: 8-way Set-associative
+
+Handle 0x0007, DMI type 7, 19 bytes
+Cache Information
+	Socket Designation: L3-Cache
+	Configuration: Enabled, Not Socketed, Level 3
+	Operational Mode: Varies With Memory Address
+	Location: Internal
+	Installed Size: 3072 kB
+	Maximum Size: 3072 kB
+	Supported SRAM Types:
+		Other
+	Installed SRAM Type: Other
+	Speed: Unknown
+	Error Correction Type: None
+	System Type: Unified
+	Associativity: Other
+
+Handle 0x0008, DMI type 8, 9 bytes
+Port Connector Information
+	Internal Reference Designator: J1A2B
+	Internal Connector Type: None
+	External Reference Designator: Video
+	External Connector Type: DB-15 female
+	Port Type: Video Port
+
+Handle 0x0009, DMI type 8, 9 bytes
+Port Connector Information
+	Internal Reference Designator: J1F2
+	Internal Connector Type: None
+	External Reference Designator: AC IN
+	External Connector Type: Other
+	Port Type: Other
+
+Handle 0x000A, DMI type 8, 9 bytes
+Port Connector Information
+	Internal Reference Designator: J3A2
+	Internal Connector Type: None
+	External Reference Designator: HDMI
+	External Connector Type: Other
+	Port Type: Video Port
+
+Handle 0x000B, DMI type 8, 9 bytes
+Port Connector Information
+	Internal Reference Designator: J3A3
+	Internal Connector Type: None
+	External Reference Designator: USB1
+	External Connector Type: Access Bus (USB)
+	Port Type: USB
+
+Handle 0x000C, DMI type 8, 9 bytes
+Port Connector Information
+	Internal Reference Designator: J3A3
+	Internal Connector Type: None
+	External Reference Designator: USB2
+	External Connector Type: Access Bus (USB)
+	Port Type: USB
+
+Handle 0x000D, DMI type 8, 9 bytes
+Port Connector Information
+	Internal Reference Designator: J3A3
+	Internal Connector Type: None
+	External Reference Designator: USB3
+	External Connector Type: Access Bus (USB)
+	Port Type: USB
+
+Handle 0x000E, DMI type 8, 9 bytes
+Port Connector Information
+	Internal Reference Designator: J4A1
+	Internal Connector Type: None
+	External Reference Designator: LAN
+	External Connector Type: RJ-45
+	Port Type: Network Port
+
+Handle 0x000F, DMI type 8, 9 bytes
+Port Connector Information
+	Internal Reference Designator: J7J1
+	Internal Connector Type: None
+	External Reference Designator: eSATA Port
+	External Connector Type: SAS/SATA Plug Receptacle
+	Port Type: SATA
+
+Handle 0x0010, DMI type 8, 9 bytes
+Port Connector Information
+	Internal Reference Designator: J8A1
+	Internal Connector Type: None
+	External Reference Designator: FireWire
+	External Connector Type: IEEE 1394
+	Port Type: Firewire (IEEE P1394)
+
+Handle 0x0011, DMI type 8, 9 bytes
+Port Connector Information
+	Internal Reference Designator: J9A1
+	Internal Connector Type: None
+	External Reference Designator: Docking
+	External Connector Type: Other
+	Port Type: Other
+
+Handle 0x0012, DMI type 8, 9 bytes
+Port Connector Information
+	Internal Reference Designator: J8A2
+	Internal Connector Type: None
+	External Reference Designator: Modem
+	External Connector Type: RJ-11
+	Port Type: Modem Port
+
+Handle 0x0013, DMI type 8, 9 bytes
+Port Connector Information
+	Internal Reference Designator: J5B1 - PCH JTAG
+	Internal Connector Type: Other
+	External Reference Designator: Not Specified
+	External Connector Type: None
+	Port Type: Other
+
+Handle 0x0014, DMI type 8, 9 bytes
+Port Connector Information
+	Internal Reference Designator: J9A1 - TPM/PORT 80
+	Internal Connector Type: Other
+	External Reference Designator: Not Specified
+	External Connector Type: None
+	Port Type: Other
+
+Handle 0x0015, DMI type 8, 9 bytes
+Port Connector Information
+	Internal Reference Designator: J2G1 - CPU Fan
+	Internal Connector Type: Other
+	External Reference Designator: Not Specified
+	External Connector Type: None
+	Port Type: Other
+
+Handle 0x0016, DMI type 8, 9 bytes
+Port Connector Information
+	Internal Reference Designator: J4V1 - Memory Slot 1
+	Internal Connector Type: Other
+	External Reference Designator: Not Specified
+	External Connector Type: None
+	Port Type: Other
+
+Handle 0x0017, DMI type 8, 9 bytes
+Port Connector Information
+	Internal Reference Designator: J4V2 - Memory Slot 2
+	Internal Connector Type: Other
+	External Reference Designator: Not Specified
+	External Connector Type: None
+	Port Type: Other
+
+Handle 0x0018, DMI type 9, 17 bytes
+System Slot Information
+	Designation: J5C1
+	Type: x16 PCI Express x16
+	Current Usage: In Use
+	Length: Long
+	ID: 0
+	Characteristics:
+		3.3 V is provided
+		Opening is shared
+		PME signal is supported
+	Bus Address: 0000:00:00.0
+
+Handle 0x0019, DMI type 9, 17 bytes
+System Slot Information
+	Designation: J6C2
+	Type: x1 PCI Express
+	Current Usage: In Use
+	Length: Short
+	ID: 1
+	Characteristics:
+		3.3 V is provided
+		Opening is shared
+		PME signal is supported
+	Bus Address: 0000:00:00.0
+
+Handle 0x001A, DMI type 9, 17 bytes
+System Slot Information
+	Designation: J6D2
+	Type: x1 PCI Express
+	Current Usage: In Use
+	Length: Short
+	ID: 2
+	Characteristics:
+		3.3 V is provided
+		Opening is shared
+		PME signal is supported
+	Bus Address: 0000:00:00.0
+
+Handle 0x001B, DMI type 9, 17 bytes
+System Slot Information
+	Designation: J7C1
+	Type: x1 PCI Express
+	Current Usage: In Use
+	Length: Short
+	ID: 3
+	Characteristics:
+		3.3 V is provided
+		Opening is shared
+		PME signal is supported
+	Bus Address: 0000:00:00.0
+
+Handle 0x001C, DMI type 9, 17 bytes
+System Slot Information
+	Designation: J7D2
+	Type: x1 PCI Express
+	Current Usage: In Use
+	Length: Short
+	ID: 4
+	Characteristics:
+		3.3 V is provided
+		Opening is shared
+		PME signal is supported
+	Bus Address: 0000:00:00.0
+
+Handle 0x001D, DMI type 9, 17 bytes
+System Slot Information
+	Designation: J6C1
+	Type: x1 PCI Express
+	Current Usage: In Use
+	Length: Short
+	ID: 5
+	Characteristics:
+		3.3 V is provided
+		Opening is shared
+		PME signal is supported
+	Bus Address: 0000:00:00.0
+
+Handle 0x001E, DMI type 9, 17 bytes
+System Slot Information
+	Designation: J8C2
+	Type: 32-bit PCI Express x16
+	Current Usage: In Use
+	Length: Long
+	ID: 6
+	Characteristics:
+		3.3 V is provided
+		Opening is shared
+		PME signal is supported
+	Bus Address: 0000:00:00.0
+
+Handle 0x001F, DMI type 9, 17 bytes
+System Slot Information
+	Designation: J6UB
+	Type: x16 PCI Express x16
+	Current Usage: In Use
+	Length: Long
+	ID: 0
+	Characteristics:
+		3.3 V is provided
+		Opening is shared
+		PME signal is supported
+	Bus Address: 0000:00:00.0
+
+Handle 0x0020, DMI type 9, 17 bytes
+System Slot Information
+	Designation: J15BU
+	Type: x4 PCI Express
+	Current Usage: In Use
+	Length: Short
+	ID: 1
+	Characteristics:
+		3.3 V is provided
+		Opening is shared
+		PME signal is supported
+	Bus Address: 0000:00:00.0
+
+Handle 0x0021, DMI type 9, 17 bytes
+System Slot Information
+	Designation: J13BU
+	Type: x1 PCI Express
+	Current Usage: In Use
+	Length: Short
+	ID: 2
+	Characteristics:
+		3.3 V is provided
+		Opening is shared
+		PME signal is supported
+	Bus Address: 0000:00:00.0
+
+Handle 0x0022, DMI type 9, 17 bytes
+System Slot Information
+	Designation: J20BU
+	Type: 32-bit PCI
+	Current Usage: In Use
+	Length: Short
+	ID: 3
+	Characteristics:
+		3.3 V is provided
+		Opening is shared
+		PME signal is supported
+	Bus Address: 0000:00:01.0
+
+Handle 0x0023, DMI type 10, 6 bytes
+On Board Device Information
+	Type: Video
+	Status: Enabled
+	Description: "Intel HD Graphics"
+
+Handle 0x0024, DMI type 10, 6 bytes
+On Board Device Information
+	Type: Ethernet
+	Status: Disabled
+	Description: NETWORK_NAME_STRING
+
+Handle 0x0025, DMI type 11, 5 bytes
+OEM Strings
+	String 1: Dell System
+	String 2: 1[049A]
+	String 3: 3[1.0]
+	String 4: 12[www.dell.com]
+
+Handle 0x0026, DMI type 12, 5 bytes
+System Configuration Options
+	Option 1: To Be Filled By O.E.M.
+
+Handle 0x0027, DMI type 13, 22 bytes
+BIOS Language Information
+	Language Description Format: Long
+	Installable Languages: 1
+		en|US|iso8859-1
+	Currently Installed Language: en|US|iso8859-1
+
+Handle 0x0028, DMI type 16, 15 bytes
+Physical Memory Array
+	Location: System Board Or Motherboard
+	Use: System Memory
+	Error Correction Type: None
+	Maximum Capacity: 16 GB
+	Error Information Handle: Not Provided
+	Number Of Devices: 2
+
+Handle 0x0029, DMI type 17, 28 bytes
+Memory Device
+	Array Handle: 0x0028
+	Error Information Handle: Not Provided
+	Total Width: 64 bits
+	Data Width: 64 bits
+	Size: 4096 MB
+	Form Factor: SODIMM
+	Set: None
+	Locator: ChannelA-DIMM0
+	Bank Locator: BANK 0
+	Type: DDR3
+	Type Detail: Synchronous
+	Speed: 1333 MHz
+	Manufacturer: 830B
+	Serial Number: ED3A207E
+	Asset Tag: 9876543210
+	Part Number: NT4GC64B8HG0NS-CG=20
+	Rank: 2
+
+Handle 0x002B, DMI type 17, 28 bytes
+Memory Device
+	Array Handle: 0x0028
+	Error Information Handle: Not Provided
+	Total Width: 64 bits
+	Data Width: 64 bits
+	Size: 4096 MB
+	Form Factor: SODIMM
+	Set: None
+	Locator: ChannelB-DIMM0
+	Bank Locator: BANK 2
+	Type: DDR3
+	Type Detail: Synchronous
+	Speed: 1333 MHz
+	Manufacturer: 830B
+	Serial Number: 0E2E207E
+	Asset Tag: 9876543210
+	Part Number: NT4GC64B8HG0NS-CG=20
+	Rank: 2
+
+Handle 0x002D, DMI type 19, 15 bytes
+Memory Array Mapped Address
+	Starting Address: 0x00000000000
+	Ending Address: 0x001FFFFFFFF
+	Range Size: 8 GB
+	Physical Array Handle: 0x0028
+	Partition Width: 2
+
+Handle 0x002A, DMI type 20, 19 bytes
+Memory Device Mapped Address
+	Starting Address: 0x00000000000
+	Ending Address: 0x000FFFFFFFF
+	Range Size: 4 GB
+	Physical Device Handle: 0x0029
+	Memory Array Mapped Address Handle: 0x002D
+	Partition Row Position: 1
+	Interleave Position: 1
+	Interleaved Data Depth: 1
+
+Handle 0x002C, DMI type 20, 19 bytes
+Memory Device Mapped Address
+	Starting Address: 0x00100000000
+	Ending Address: 0x001FFFFFFFF
+	Range Size: 4 GB
+	Physical Device Handle: 0x002B
+	Memory Array Mapped Address Handle: 0x002D
+	Partition Row Position: 1
+	Interleave Position: 2
+	Interleaved Data Depth: 1
+
+Handle 0x0030, DMI type 21, 7 bytes
+Built-in Pointing Device
+	Type: Touch Pad
+	Interface: Bus Mouse
+	Buttons: 2
+
+Handle 0x1600, DMI type 22, 26 bytes
+Portable Battery
+	Location: Sys. Battery Bay
+	Manufacturer: Samsung SDI
+	Manufacture Date: 12/01/2011
+	Serial Number: 7588
+	Name: DELL 5CGM41C
+	Design Capacity: 62160 mWh
+	Design Voltage: 11100 mV
+	SBDS Version: 1.0
+	Maximum Error: 25%
+	SBDS Chemistry: LION
+	OEM-specific Information: 0x00000001
+
+Handle 0x0035, DMI type 26, 22 bytes
+Voltage Probe
+	Description: LM78A
+	Location: Unknown
+	Status: Unknown
+	Maximum Value: Unknown
+	Minimum Value: Unknown
+	Resolution: Unknown
+	Tolerance: Unknown
+	Accuracy: Unknown
+	OEM-specific Information: 0x00000000
+	Nominal Value: Unknown
+
+Handle 0x1B00, DMI type 27, 12 bytes
+Cooling Device
+	Type: Fan
+	Status: OK
+	OEM-specific Information: 0x0000DD00
+
+Handle 0x1C00, DMI type 28, 20 bytes
+Temperature Probe
+	Description: CPU Internal Temperature
+	Location: Processor
+	Status: OK
+	Maximum Value: 127.0 deg C
+	Minimum Value: 0.0 deg C
+	Resolution: 1.000 deg C
+	Tolerance: 0.5 deg C
+	Accuracy: Unknown
+	OEM-specific Information: 0x0000DC00
+
+Handle 0x0039, DMI type 29, 22 bytes
+Electrical Current Probe
+	Description: ABC
+	Location: Unknown
+	Status: Unknown
+	Maximum Value: Unknown
+	Minimum Value: Unknown
+	Resolution: Unknown
+	Tolerance: Unknown
+	Accuracy: Unknown
+	OEM-specific Information: 0x00000000
+	Nominal Value: Unknown
+
+Handle 0x0033, DMI type 32, 20 bytes
+System Boot Information
+	Status: No errors detected
+
+Handle 0x0034, DMI type 34, 11 bytes
+Management Device
+	Description: LM78-1
+	Type: LM78
+	Address: 0x00000000
+	Address Type: I/O Port
+
+Handle 0x003A, DMI type 41, 11 bytes
+Onboard Device
+	Reference Designation:  Onboard IGD
+	Type: Video
+	Status: Enabled
+	Type Instance: 1
+	Bus Address: 0000:00:02.0
+
+Handle 0x003B, DMI type 41, 11 bytes
+Onboard Device
+	Reference Designation:  Onboard LAN
+	Type: Ethernet
+	Status: Disabled
+	Type Instance: 1
+	Bus Address: 0000:00:19.0
+
+Handle 0x003C, DMI type 41, 11 bytes
+Onboard Device
+	Reference Designation:  Onboard Audio
+	Type: Sound
+	Status: Enabled
+	Type Instance: 1
+	Bus Address: 0000:00:1b.0
+
+Handle 0x003D, DMI type 129, 8 bytes
+OEM-specific Type
+	Header and Data:
+		81 08 3D 00 01 01 02 01
+	Strings:
+		Intel_ASF
+		Intel ASF_001
+
+Handle 0xB100, DMI type 177, 12 bytes
+OEM-specific Type
+	Header and Data:
+		B1 0C 00 B1 02 00 00 00 00 00 00 00
+
+Handle 0xB200, DMI type 178, 80 bytes
+OEM-specific Type
+	Header and Data:
+		B2 50 00 B2 07 01 0C 00 08 01 0A 00 09 01 0B 00
+		0A 01 12 00 3B 00 20 00 41 00 12 00 42 00 18 00
+		48 00 14 00 50 00 13 00 10 00 FF 00 11 00 FF 00
+		12 00 FF 00 13 00 FF 00 14 00 FF 00 1E 00 FF 00
+		1F 00 FF 00 20 00 FF 00 21 00 FF 00 22 00 FF 00
+	Strings:
+		                                           =20
+
+Handle 0xD000, DMI type 208, 16 bytes
+OEM-specific Type
+	Header and Data:
+		D0 10 00 D0 02 05 FE 00 9A 04 01 02 00 00 00 00
+	Strings:
+		20111222
+		20111227
+
+Handle 0xD100, DMI type 209, 12 bytes
+OEM-specific Type
+	Header and Data:
+		D1 0C 00 D1 00 00 00 03 04 0F 80 03
+
+Handle 0xD200, DMI type 210, 12 bytes
+OEM-specific Type
+	Header and Data:
+		D2 0C 00 D2 00 00 00 03 06 80 04 03
+
+Handle 0xD800, DMI type 216, 9 bytes
+OEM-specific Type
+	Header and Data:
+		D8 09 00 D8 01 02 01 10 01
+	Strings:
+		"Intel Corp."
+		"2089"
+
+Handle 0xD900, DMI type 217, 8 bytes
+OEM-specific Type
+	Header and Data:
+		D9 08 00 D9 01 02 01 03
+	Strings:
+		US-101
+		Proprietary
+
+Handle 0xDB00, DMI type 219, 11 bytes
+OEM-specific Type
+	Header and Data:
+		DB 0B 00 DB 03 01 02 03 FF 00 00
+	Strings:
+		System Device Bay
+		CD-ROM,CD-RW,DVD,DVD+RW,DVD+/-RW,Hard Disk
+		CD-ROM
+
+Handle 0xDB01, DMI type 219, 11 bytes
+OEM-specific Type
+	Header and Data:
+		DB 0B 01 DB 03 01 02 03 FF 00 00
+	Strings:
+		System eSATA Bay
+		CD-ROM,CD-RW,DVD,DVD+RW,DVD+/-RW,Hard Disk
+		EMPTY    =20
+
+Handle 0xDC00, DMI type 220, 20 bytes
+OEM-specific Type
+	Header and Data:
+		DC 14 00 DC 01 F0 00 00 03 F0 00 00 00 00 06 F0
+		07 F0 00 00
+
+Handle 0xDD00, DMI type 221, 19 bytes
+OEM-specific Type
+	Header and Data:
+		DD 13 00 DD 00 00 00 00 00 03 00 00 00 00 00 00
+		00 00 00
+
+Handle 0xDE00, DMI type 222, 16 bytes
+OEM-specific Type
+	Header and Data:
+		DE 10 00 DE 01 04 00 00 11 12 23 01 22 01 00 00
+
+Handle 0xDE01, DMI type 129, 8 bytes
+OEM-specific Type
+	Header and Data:
+		81 08 01 DE 01 01 02 01
+	Strings:
+		Intel_ASF
+		Intel_ASF_001
+
+Handle 0xDE02, DMI type 130, 20 bytes
+OEM-specific Type
+	Header and Data:
+		82 14 02 DE 24 41 4D 54 00 00 00 00 00 A5 2F 02
+		00 00 00 00
+
+Handle 0xDE03, DMI type 131, 64 bytes
+OEM-specific Type
+	Header and Data:
+		83 40 03 DE 37 00 00 00 00 00 00 00 00 00 00 00
+		F8 00 49 1C FF FF FF FF 01 20 00 00 01 00 07 00
+		2D 04 0B 00 00 00 00 00 C8 00 FF FF 00 00 00 02
+		82 00 00 00 B2 00 00 00 76 50 72 6F 00 00 00 00
+
+Handle 0xDE04, DMI type 127, 4 bytes
+End Of Table
+
+------=_20111229125951_13215
+Content-Type: text/plain; name="lspci.txt"
+Content-Disposition: attachment; filename="lspci.txt"
+Content-Transfer-Encoding: quoted-printable
+
+00:00.0 Host bridge: Intel Corporation 2nd Generation Core Processor Fami=
+ly DRAM Controller (rev 09)
+00:02.0 VGA compatible controller: Intel Corporation 2nd Generation Core =
+Processor Family Integrated Graphics Controller (rev 09)
+00:16.0 Communication controller: Intel Corporation 6 Series/C200 Series =
+Chipset Family MEI Controller #1 (rev 04)
+00:1a.0 USB controller: Intel Corporation 6 Series/C200 Series Chipset Fa=
+mily USB Enhanced Host Controller #2 (rev 04)
+00:1b.0 Audio device: Intel Corporation 6 Series/C200 Series Chipset Fami=
+ly High Definition Audio Controller (rev 04)
+00:1c.0 PCI bridge: Intel Corporation 6 Series/C200 Series Chipset Family=
+ PCI Express Root Port 1 (rev b4)
+00:1c.1 PCI bridge: Intel Corporation 6 Series/C200 Series Chipset Family=
+ PCI Express Root Port 2 (rev b4)
+00:1c.2 PCI bridge: Intel Corporation 6 Series/C200 Series Chipset Family=
+ PCI Express Root Port 3 (rev b4)
+00:1c.5 PCI bridge: Intel Corporation 6 Series/C200 Series Chipset Family=
+ PCI Express Root Port 6 (rev b4)
+00:1c.6 PCI bridge: Intel Corporation 6 Series/C200 Series Chipset Family=
+ PCI Express Root Port 7 (rev b4)
+00:1d.0 USB controller: Intel Corporation 6 Series/C200 Series Chipset Fa=
+mily USB Enhanced Host Controller #1 (rev 04)
+00:1f.0 ISA bridge: Intel Corporation HM65 Express Chipset Family LPC Con=
+troller (rev 04)
+00:1f.2 SATA controller: Intel Corporation 6 Series/C200 Series Chipset F=
+amily 6 port SATA AHCI Controller (rev 04)
+00:1f.3 SMBus: Intel Corporation 6 Series/C200 Series Chipset Family SMBu=
+s Controller (rev 04)
+02:00.0 Network controller: Intel Corporation Centrino Advanced-N 6205 (r=
+ev 34)
+09:00.0 FireWire (IEEE 1394): O2 Micro, Inc. 1394 OHCI Compliant Host Con=
+troller (rev 05)
+09:00.1 SD Host controller: O2 Micro, Inc. Integrated MMC/SD controller (=
+rev 05)
+09:00.2 Mass storage controller: O2 Micro, Inc. O2 Flash Memory Card (rev=
+ 05)
+0a:00.0 Ethernet controller: Broadcom Corporation NetXtreme BCM5761 Gigab=
+it Ethernet PCIe (rev 10)
+------=_20111229125951_13215--
+
+
 
