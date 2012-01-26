@@ -1,31 +1,41 @@
-Date: Wed, 25 Jan 2012 21:26:41 +0100
+Date: Thu, 26 Jan 2012 09:47:52 +0100
 From: Stefan Richter <stefanr@s5r6.in-berlin.de>
 Subject: Re: Firewire_ohci error
-Message-ID: <20120125212641.6149bb9d@stein>
-In-Reply-To: <D441417E0DA9A04492DABBEA6934666801290D@CUTMBX2.cut.ac.za>
+Message-ID: <20120126094752.6cb70c79@stein>
+In-Reply-To: <D441417E0DA9A04492DABBEA69346668012940@CUTMBX2.cut.ac.za>
 References: <D441417E0DA9A04492DABBEA6934666801290D@CUTMBX2.cut.ac.za>
+	<20120125212641.6149bb9d@stein>
+	<D441417E0DA9A04492DABBEA69346668012940@CUTMBX2.cut.ac.za>
 Mime-Version: 1.0
 Content-Type: text/plain; charset=US-ASCII
 Content-Transfer-Encoding: 7bit
 List-Id: <linux1394-devel.lists.sf.net>
-To: Pillay Lance <lpillay@cut.ac.za>
-Cc: linux1394-devel@lists.sf.net
+To: linux1394-devel@lists.sf.net
+Cc: Pillay Lance <lpillay@cut.ac.za>
 
-On Jan 25 Pillay Lance wrote:
-> I get a firewire_ohci: Register access failure on my Dell M4600
+For linux1394-devel:
 
-According to what I find on the web, the M4600 contains a
+On Jan 26 Pillay Lance wrote:
+> Thanks Stefan.. my laptop gives this error most commonly when
+> I switch users in Centos6.. right after I log out of one user
+> and I am expecting to be presented with the log screen for me
+> to select another user to log in as.. the result is a restart
+> of the machine.
+> 
+> I read the link and I think I'm going to disable the firewire..
 
-	FireWire (IEEE 1394): O2 Micro, Inc. Device 11f7 (rev 05)
-	SD Host controller: O2 Micro, Inc. Device 8320 (rev 05)
-	Mass storage controller: O2 Micro, Inc. Device 8330 (rev 05)
+This sounds pretty bad.  Does anybody have an idea how an X session stop/
+start could cause the FireWire controller to send an interrupt (with
+regAccessFail event bit and possibly others)?
 
-combi controller.  This chips is known to emit the interrupt which causes
-the message that you got in the kernel log.  Here is a summary of possible
-problems after this kind of failure:
-http://marc.info/?l=linux1394-devel&m=132533395400436
+According to e.g. http://forums.gentoo.org/viewtopic-p-6821838.html, the
+graphics controller in Dell M4600 is an AMD Radeon HD6700M.
+
+Sounds to me like there is primarily a graphics driver problem, and the
+FireWire issue is a byproduct.  (Sadly, I still haven't found the time yet
+to work on proper regAccessFail handling in firewire-ohci...)
 -- 
 Stefan Richter
--=====-===-- ---= ==--=
+-=====-===-- ---= ==-=-
 http://arcgraph.de/sr/
 
