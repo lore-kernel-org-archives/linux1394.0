@@ -1,41 +1,44 @@
-Date: Thu, 26 Jan 2012 09:47:52 +0100
-From: Stefan Richter <stefanr@s5r6.in-berlin.de>
-Subject: Re: Firewire_ohci error
-Message-ID: <20120126094752.6cb70c79@stein>
-In-Reply-To: <D441417E0DA9A04492DABBEA69346668012940@CUTMBX2.cut.ac.za>
-References: <D441417E0DA9A04492DABBEA6934666801290D@CUTMBX2.cut.ac.za>
-	<20120125212641.6149bb9d@stein>
-	<D441417E0DA9A04492DABBEA69346668012940@CUTMBX2.cut.ac.za>
-Mime-Version: 1.0
-Content-Type: text/plain; charset=US-ASCII
+Message-ID: <4F21C036.2030805@ladisch.de>
+Date: Thu, 26 Jan 2012 22:05:58 +0100
+From: Clemens Ladisch <clemens@ladisch.de>
+MIME-Version: 1.0
+Subject: [PATCH] firewire: ohci: add reset packet quirk for SB Audigy
+Content-Type: text/plain; charset=ISO-8859-1
 Content-Transfer-Encoding: 7bit
 List-Id: <linux1394-devel.lists.sf.net>
-To: linux1394-devel@lists.sf.net
-Cc: Pillay Lance <lpillay@cut.ac.za>
+To: Stefan Richter <stefanr@s5r6.in-berlin.de>
+Cc: linux1394-devel@lists.sf.net
 
-For linux1394-devel:
+The Audigy's SB1394 controller is actually from Texas Instruments
+and has the same bus reset packet generation bug, so it needs the
+same quirk entry.
 
-On Jan 26 Pillay Lance wrote:
-> Thanks Stefan.. my laptop gives this error most commonly when
-> I switch users in Centos6.. right after I log out of one user
-> and I am expecting to be presented with the log screen for me
-> to select another user to log in as.. the result is a restart
-> of the machine.
-> 
-> I read the link and I think I'm going to disable the firewire..
+Signed-off-by: Clemens Ladisch <clemens@ladisch.de>
+Cc: 2.6.36+ <stable@vger.kernel.org>
+---
+ drivers/firewire/ohci.c |    4 ++++
+ 1 files changed, 4 insertions(+), 0 deletions(-)
 
-This sounds pretty bad.  Does anybody have an idea how an X session stop/
-start could cause the FireWire controller to send an interrupt (with
-regAccessFail event bit and possibly others)?
+diff --git a/drivers/firewire/ohci.c b/drivers/firewire/ohci.c
+index 68b3c1b..e110a11 100644
+--- a/drivers/firewire/ohci.c
++++ b/drivers/firewire/ohci.c
+@@ -263,6 +263,7 @@ static inline struct fw_ohci *fw_ohci(struct fw_card *card)
+ static char ohci_driver_name[] = KBUILD_MODNAME;
 
-According to e.g. http://forums.gentoo.org/viewtopic-p-6821838.html, the
-graphics controller in Dell M4600 is an AMD Radeon HD6700M.
+ #define PCI_DEVICE_ID_AGERE_FW643	0x5901
++#define PCI_DEVICE_ID_CREATIVE_SB1394	0x4001
+ #define PCI_DEVICE_ID_JMICRON_JMB38X_FW	0x2380
+ #define PCI_DEVICE_ID_TI_TSB12LV22	0x8009
+ #define PCI_DEVICE_ID_TI_TSB12LV26	0x8020
+@@ -289,6 +290,9 @@ static const struct {
+ 	{PCI_VENDOR_ID_ATT, PCI_DEVICE_ID_AGERE_FW643, 6,
+ 		QUIRK_NO_MSI},
 
-Sounds to me like there is primarily a graphics driver problem, and the
-FireWire issue is a byproduct.  (Sadly, I still haven't found the time yet
-to work on proper regAccessFail handling in firewire-ohci...)
--- 
-Stefan Richter
--=====-===-- ---= ==-=-
-http://arcgraph.de/sr/
++	{PCI_VENDOR_ID_CREATIVE, PCI_DEVICE_ID_CREATIVE_SB1394, PCI_ANY_ID,
++		QUIRK_RESET_PACKET},
++
+ 	{PCI_VENDOR_ID_JMICRON, PCI_DEVICE_ID_JMICRON_JMB38X_FW, PCI_ANY_ID,
+ 		QUIRK_NO_MSI},
+
 
