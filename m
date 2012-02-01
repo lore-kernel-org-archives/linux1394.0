@@ -1,50 +1,39 @@
-Message-ID: <4F29978A.3010707@redhat.com>
-Date: Wed, 01 Feb 2012 11:50:34 -0800
-From: Andy Grover <agrover@redhat.com>
+Message-ID: <4F29951D.6070608@bootc.net>
+Date: Wed, 01 Feb 2012 19:40:13 +0000
+From: Chris Boot <bootc@bootc.net>
 MIME-Version: 1.0
-Subject: Re: FireWire/SBP2 Target mode
-References: <4E4BD560.4010806@bootc.net> <4E4D3B88.30003@ladisch.de>
-In-Reply-To: <4E4D3B88.30003@ladisch.de>
-Content-Type: text/plain; charset=ISO-8859-1
+Subject: Re: 1394 sbp-2 target mode
+References: <4F29934B.2040904@redhat.com>
+In-Reply-To: <4F29934B.2040904@redhat.com>
+Content-Type: text/plain; charset=UTF-8; format=flowed
 Content-Transfer-Encoding: 7bit
 List-Id: <linux1394-devel.lists.sourceforge.net>
-To: Clemens Ladisch <clemens@ladisch.de>
-Cc: linux1394-devel@lists.sourceforge.net, target-devel@vger.kernel.org, lkml <linux-kernel@vger.kernel.org>, linux-scsi@vger.kernel.org
+To: Andy Grover <agrover@redhat.com>
+Cc: linux1394-devel@lists.sourceforge.net
 
-Sorry to raise this thread from the dead.
+On 01/02/2012 19:32, Andy Grover wrote:
+> You said a few months ago you may be working on this?
+>
+> Let me know if I can help test :)
+>
+> Regards -- Andy
 
-Chris Boot wrote Aug 2011-ish:
-> I would very much like to see something like this added to the
-> kernel, and would very much like to contribute to writing this
-> feature. However my kernel development knowledge is very limited
-> indeed so this would require a lot hand-holding and mentoring.
+Andy,
 
-If you're still interested, I'd definitely encourage you to work on this
-project. Me and others on target-devel would be happy to help with any
-target-related advice.
+Yes I have been working on this on and off, but not for a while. Not 
+being the world's biggest expert on kernel programming I bit off more 
+than I could chew! I've been meaning to pick it up again now that the 
+USB gadget target driver exists.
 
-On 08/18/2011 09:19 AM, Clemens Ladisch wrote:
-> Chris Boot wrote:
->> Now that we have a nice SCSI target framework in the kernel, and drivers
->> either in-tree or being worked on for iSCSI, FC, FCoE, SAS and iSER, I
->> was wondering about the possibility of adding FireWire to that list.
-> 
-> As far as I can tell from briefly looking at the framework, this would
-> require both a fabric module (which is nicely abstracted) and a new
-> protocol (which doesn't seem to be).
-> 
-> Is there any documentation of how to add a new LIO protocol?
-> 
-> And what is the difference between a protocol and a fabric?
+I would really appreciate some help to get this going again, to be 
+honest. Is there a good way to get some collaboration going on this?
 
-Right now the documentation is the other fabric modules, alas.
+Cheers,
+Chris
 
-You're saying the sbp2 protocol can theoretically be used other places
-besides firewire? I'd say put it all in the fabric module for now.
-
-You can also join irc.oftc.net #storage and ask more questions there.
-
-Regards -- Andy
+-- 
+Chris Boot
+bootc@bootc.net
 
 
 
