@@ -1,57 +1,97 @@
-Message-ID: <4F2FD1F4.9050702@bootc.net>
-Date: Mon, 06 Feb 2012 13:13:24 +0000
-From: Chris Boot <bootc@bootc.net>
-MIME-Version: 1.0
-Subject: Re: FireWire/SBP2 Target mode
-References: <4E4BD560.4010806@bootc.net> <4E4D3B88.30003@ladisch.de>
-	<4F29978A.3010707@redhat.com> <20120201224156.0773ebc6@stein>
-	<4F2A55B9.4040005@panasas.com> <4F2A60DC.9030007@ladisch.de>
-In-Reply-To: <4F2A60DC.9030007@ladisch.de>
-Content-Type: text/plain; charset=UTF-8; format=flowed
+Date: Sun, 5 Feb 2012 19:35:50 +0100
+From: Stefan Richter <stefanr@s5r6.in-berlin.de>
+Subject: [PATCH linux-3.0.19] firewire: cdev: fix 32 bit userland on 64 bit
+	kernel compat corner cases
+Message-ID: <20120205193550.4952815c@stein>
+In-Reply-To: <4F2EB196.4010306@ladisch.de>
+References: <CADmzSSh_gRKxjGNk7c938mhZQhe3N-18KJrqq4UpG8L6FcCQDQ@mail.gmail.com>
+	<4E415305.3040404@ladisch.de> <4E4159D1.9020208@ladisch.de>
+	<20110809221719.74e29be5@stein> <4E4231DF.2060303@ladisch.de>
+	<20110810163444.768d583d@stein> <4E42BA4D.7080203@ladisch.de>
+	<20110810234635.11ea2ea1@stein> <20110811000604.4a5ec5b7@stein>
+	<20120205163026.526ed56a@stein> <4F2EB196.4010306@ladisch.de>
+Mime-Version: 1.0
+Content-Type: text/plain; charset=US-ASCII
 Content-Transfer-Encoding: 7bit
 List-Id: <linux1394-devel.lists.sourceforge.net>
-To: target-devel@vger.kernel.org, linux1394-devel@lists.sourceforge.net
-Cc: linux-scsi@vger.kernel.org, lkml <linux-kernel@vger.kernel.org>, Stefan Richter <stefanr@s5r6.in-berlin.de>, Boaz Harrosh <bharrosh@panasas.com>, Andy Grover <agrover@redhat.com>
+To: stable@kernel.org
+Cc: linux1394-devel@lists.sourceforge.net
 
-Hi folks,
+Date: Thu, 11 Aug 2011 00:06:04 +0200
 
-I've been forging ahead in the last few days with my target code and 
-have got to a point where it appears to work fairly well and now needs 
-some real testing and ideally some initial review.
+commit 9c1176b6a28850703ea6e3a0f0c703f6d6c61cd3 upstream.
 
-So far I've tested that I can export LUNs to Linux and Mac OS X machines 
-and they can read/write data without issues as you might expect. I've 
-even installed Mac OS X onto an exported LUN and booted from it on an 
-old PowerBook without issue.
+Clemens points out that we need to use compat_ptr() in order to safely
+cast from u64 to addresses of a 32-bit usermode client.
 
-You can pull the code from:
-git://github.com/bootc/Linux-SBP-2-Target.git
+Before, our conversion went wrong
+  - in practice if the client cast from pointer to integer such that
+    sign-extension happened, (libraw1394 and libdc1394 at least were not
+    doing that, IOW were not affected)
+or
+  - in theory on s390 (which doesn't have FireWire though) and on the
+    tile architecture, regardless of what the client does.
+The bug would usually be observed as the initial get_info ioctl failing
+with "Bad address" (EFAULT).
 
-Or use GitHub to have a look etc...:
-https://github.com/bootc/Linux-SBP-2-Target
+Reported-by: Carl Karsten <carl@personnelware.com>
+Reported-by: Clemens Ladisch <clemens@ladisch.de>
+Signed-off-by: Stefan Richter <stefanr@s5r6.in-berlin.de>
+---
+ drivers/firewire/core-cdev.c |   24 +++++++++++++++++++++---
+ 1 files changed, 21 insertions(+), 3 deletions(-)
 
-I used the following script to set up a LUN on the target:
+Another fix from 3.1; it's applicable to 2.6.36.y...3.0.y.
 
-modprobe firewire-sbp-target
-mkdir /sys/kernel/config/target/sbp
-mkdir /sys/kernel/config/target/sbp/test
-mkdir /sys/kernel/config/target/sbp/test/unit_0
-mkdir /sys/kernel/config/target/sbp/test/unit_0/lun/lun_0
-ln -s /sys/kernel/config/target/core/iblock_0/test 
-/sys/kernel/config/target/sbp/test/unit_0/lun/lun_0/test
-echo 1 > /sys/kernel/config/target/sbp/test/unit_0/enable
+diff --git a/drivers/firewire/core-cdev.c b/drivers/firewire/core-cdev.c
+index e6ad3bb..4799393 100644
+--- a/drivers/firewire/core-cdev.c
++++ b/drivers/firewire/core-cdev.c
+@@ -216,15 +216,33 @@ struct inbound_phy_packet_event {
+ 	struct fw_cdev_event_phy_packet phy_packet;
+ };
+ 
+-static inline void __user *u64_to_uptr(__u64 value)
++#ifdef CONFIG_COMPAT
++static void __user *u64_to_uptr(u64 value)
++{
++	if (is_compat_task())
++		return compat_ptr(value);
++	else
++		return (void __user *)(unsigned long)value;
++}
++
++static u64 uptr_to_u64(void __user *ptr)
++{
++	if (is_compat_task())
++		return ptr_to_compat(ptr);
++	else
++		return (u64)(unsigned long)ptr;
++}
++#else
++static inline void __user *u64_to_uptr(u64 value)
+ {
+ 	return (void __user *)(unsigned long)value;
+ }
+ 
+-static inline __u64 uptr_to_u64(void __user *ptr)
++static inline u64 uptr_to_u64(void __user *ptr)
+ {
+-	return (__u64)(unsigned long)ptr;
++	return (u64)(unsigned long)ptr;
+ }
++#endif /* CONFIG_COMPAT */
+ 
+ static int fw_device_op_open(struct inode *inode, struct file *file)
+ {
+-- 
+1.7.3.4
 
-Please note that you can't then disable a unit until all the targets are 
-logged-out. For Linux this usually means 'rmmod firewire_sbp2'. This is 
-one of the first things I'd like to fix but I'm not entirely sure how to 
-go about it yet.
-
-Thanks,
-Chris
 
 -- 
-Chris Boot
-bootc@bootc.net
+Stefan Richter
+-=====-===-- --=- --=-=
+http://arcgraph.de/sr/
 
 
 
