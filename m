@@ -1,84 +1,77 @@
+From: Chris Boot <bootc@bootc.net>
+Subject: [RFC][PATCH] firewire: Add function to get speed from opaque struct
+	fw_request
+Date: Mon,  6 Feb 2012 22:17:41 +0000
+Message-Id: <1328566661-80768-1-git-send-email-bootc@bootc.net>
 MIME-Version: 1.0
-In-Reply-To: <5C167A1D-2203-4F1C-B538-E99DD87E7E42@bootc.net>
-References: <4E4BD560.4010806@bootc.net> <4E4D3B88.30003@ladisch.de>
-	<4F29978A.3010707@redhat.com> <20120201224156.0773ebc6@stein>
-	<4F2A55B9.4040005@panasas.com> <4F2A60DC.9030007@ladisch.de>
-	<4F2FD1F4.9050702@bootc.net> <4F2FE705.3070509@ladisch.de>
-	<4F2FE8DA.70502@bootc.net> <20120206212628.6880c506@stein>
-	<5C167A1D-2203-4F1C-B538-E99DD87E7E42@bootc.net>
-From: Julian Calaby <julian.calaby@gmail.com>
-Date: Tue, 7 Feb 2012 10:00:38 +1100
-Message-ID: <CAGRGNgWf0epcam-jpCzMCSqefCKDSm892mw-X49FrcoRO0QYrQ@mail.gmail.com>
-Subject: Re: FireWire/SBP2 Target mode
-Content-Type: text/plain; charset="windows-1252"
+Content-Type: text/plain; charset="UTF-8"
 Content-Transfer-Encoding: quoted-printable
 List-Id: <linux1394-devel.lists.sourceforge.net>
-To: Chris Boot <bootc@bootc.net>
-Cc: linux1394-devel@lists.sourceforge.net, target-devel@vger.kernel.org, linux-scsi@vger.kernel.org, lkml <linux-kernel@vger.kernel.org>, Stefan Richter <stefanr@s5r6.in-berlin.de>, Boaz Harrosh <bharrosh@panasas.com>, Andy Grover <agrover@redhat.com>
+To: linux1394-devel@lists.sourceforge.net
+Cc: Stefan Richter <stefanr@s5r6.in-berlin.de>, linux-kernel@vger.kernel.org
 
-Hi,
+[ Would something like the following be acceptable as an addition to the
+FireWire stack? This would be enough for me to get the speed of the
+request for my work on the SBP-2 target code. ]
 
-On Tue, Feb 7, 2012 at 09:28, Chris Boot <bootc@bootc.net> wrote:
-> On 6 Feb 2012, at 20:26, Stefan Richter wrote:
->
->> On Feb 06 Chris Boot wrote:
->>> On 06/02/2012 14:43, Clemens Ladisch wrote:
->>>> Chris Boot wrote:
->>>>> You can pull the code from:
->>>>> git://github.com/bootc/Linux-SBP-2-Target.git
->>>>
->>>> The TODO file says:
->>>>> * Update Juju so we can get the speed in the fw_address_handler callb=
-ack
->>>>
->>>> What is the speed needed for?
->>>
->>> "The speed at which the block write request to the MANAGEMENT_AGENT
->>> register is received shall determine the speed used by the target for
->>> all subsequent requests to read the initiator=92s configuration ROM, fe=
-tch
->>> ORB=92s from initiator memory or store status at the initiator=92s
->>> status_FIFO. Command block ORB=92s separately specify the speed for
->>> requests addressed to the data buffer or page table."
->>>
->>> (T10/1155D Revision 4 page 53/54)
->>
->> I guess it is not too hard to add this to the AR-req handler. =A0On the
->> other hand, I see little reason to follow the SBP-2 spec to the letter
->> here. =A0The target driver could just use the maximum speed that the core
->> figured out. =A0On the other hand, this requires of course
->> =A0- the target to wait for core to finish scanning an initiator,
->> =A0- the core to offer an API to look up an fw_device by a
->> =A0 =A0card--generation--nodeID tuple.
->>
->> The intention of the spec is IMO clearly to enable target implementations
->> that do not need to implement topology scanning. =A0I have a hard time to
->> think of a valid scenario where an initiator needs to be able to steer a
->> target towards a lower wire speed than what the participating links and
->> PHYs actually support.
->
-> The only thing stopping me from getting the speed is the fact that struct=
- fw_request is opaque. The value is easily available from request->response=
-.speed and I kind of do that already in a very hackish way. I've sent a sep=
-arate patch which adds a function that can be used to access that one value.
->
-> Waiting until the bus scan is complete isn't actually that great as I see=
- the first LOGIN requests often before the fw_node is seen at all. I'd have=
- to turn away the requester and hope they try again. I'm fairly sure my lit=
-tle tweak in my patch is a simple enough solution.
+Sometimes it's useful to know the FireWire speed of the request that has
+just come in to a fw_address_handler callback. As struct fw_request is
+opaque we can't peek inside to get the speed out of the struct fw_packet
+that's just inside. For example, the SBP-2 spec says:
 
-Stupid question: Could you use a completion queue or something
-equivalent to wait until you have seen the fw_node, *then* process the
-LOGIN request?
+"The speed at which the block write request to the MANAGEMENT_AGENT
+register is received shall determine the speed used by the target for
+all subsequent requests to read the initiator=E2=80=99s configuration ROM, =
+fetch
+ORB=E2=80=99s from initiator memory or store status at the initiator=E2=80=
+=99s
+status_FIFO. Command block ORB=E2=80=99s separately specify the speed for
+requests addressed to the data buffer or page table."
 
-Thanks,
+[ ANSI T10/1155D Revision 4 page 53/54 ]
 
+Signed-off-by: Chris Boot <bootc@bootc.net>
+Cc: Clemens Ladisch <clemens@ladisch.de>
+Cc: Stefan Richter <stefanr@s5r6.in-berlin.de>
+---
+ drivers/firewire/core-transaction.c |    6 ++++++
+ include/linux/firewire.h            |    1 +
+ 2 files changed, 7 insertions(+), 0 deletions(-)
+
+diff --git a/drivers/firewire/core-transaction.c b/drivers/firewire/core-tr=
+ansaction.c
+index 855ab3f..89c882d 100644
+--- a/drivers/firewire/core-transaction.c
++++ b/drivers/firewire/core-transaction.c
+@@ -820,6 +820,12 @@ void fw_send_response(struct fw_card *card,
+ }
+ EXPORT_SYMBOL(fw_send_response);
+=20
++int fw_request_speed(struct fw_request *request)
++{
++	return request->response.speed;
++}
++EXPORT_SYMBOL(fw_request_speed);
++
+ static void handle_exclusive_region_request(struct fw_card *card,
+ 					    struct fw_packet *p,
+ 					    struct fw_request *request,
+diff --git a/include/linux/firewire.h b/include/linux/firewire.h
+index 84ccf8e..eded4e4 100644
+--- a/include/linux/firewire.h
++++ b/include/linux/firewire.h
+@@ -340,6 +340,7 @@ int fw_core_add_address_handler(struct fw_address_handl=
+er *handler,
+ void fw_core_remove_address_handler(struct fw_address_handler *handler);
+ void fw_send_response(struct fw_card *card,
+ 		      struct fw_request *request, int rcode);
++int fw_request_speed(struct fw_request *request);
+ void fw_send_request(struct fw_card *card, struct fw_transaction *t,
+ 		     int tcode, int destination_id, int generation, int speed,
+ 		     unsigned long long offset, void *payload, size_t length,
 --=20
-Julian Calaby
+1.7.8.3
 
-Email: julian.calaby@gmail.com
-Profile: http://www.google.com/profiles/julian.calaby/
-.Plan: http://sites.google.com/site/juliancalaby/
 
 
 
