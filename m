@@ -1,95 +1,75 @@
-Message-ID: <4F317E54.9060607@bootc.net>
-Date: Tue, 07 Feb 2012 19:41:08 +0000
-From: Chris Boot <bootc@bootc.net>
-MIME-Version: 1.0
-Subject: Re: [RFC][PATCH] firewire: Add function to get speed from opaque
-	struct fw_request
-References: <1328566661-80768-1-git-send-email-bootc@bootc.net>
-	<20120207191517.7b73978c@stein>
-In-Reply-To: <20120207191517.7b73978c@stein>
-Content-Type: text/plain; charset=UTF-8; format=flowed
+Date: Tue, 7 Feb 2012 20:17:30 +0100
+From: Stefan Richter <stefanr@s5r6.in-berlin.de>
+Subject: Re: FireWire/SBP2 Target mode
+Message-ID: <20120207201730.1c8cf6a3@stein>
+In-Reply-To: <4F30D4F6.1040802@bootc.net>
+References: <4E4BD560.4010806@bootc.net> <4E4D3B88.30003@ladisch.de>
+	<4F29978A.3010707@redhat.com> <20120201224156.0773ebc6@stein>
+	<4F2A55B9.4040005@panasas.com> <4F2A60DC.9030007@ladisch.de>
+	<4F2FD1F4.9050702@bootc.net> <4F2FE705.3070509@ladisch.de>
+	<4F2FE8DA.70502@bootc.net> <20120206212628.6880c506@stein>
+	<5C167A1D-2203-4F1C-B538-E99DD87E7E42@bootc.net>
+	<CAGRGNgWf0epcam-jpCzMCSqefCKDSm892mw-X49FrcoRO0QYrQ@mail.gmail.com>
+	<476E7976-738A-4202-9FC4-FA5B060EA95F@bootc.net>
+	<4F30D4F6.1040802@bootc.net>
+Mime-Version: 1.0
+Content-Type: text/plain; charset=US-ASCII
 Content-Transfer-Encoding: 7bit
 List-Id: <linux1394-devel.lists.sourceforge.net>
-To: Stefan Richter <stefanr@s5r6.in-berlin.de>
-Cc: linux1394-devel@lists.sourceforge.net, linux-kernel@vger.kernel.org
+To: Chris Boot <bootc@bootc.net>
+Cc: Andy Grover <agrover@redhat.com>, linux-scsi@vger.kernel.org, Julian Calaby <julian.calaby@gmail.com>, lkml <linux-kernel@vger.kernel.org>, target-devel@vger.kernel.org, Boaz Harrosh <bharrosh@panasas.com>, linux1394-devel@lists.sourceforge.net
 
-On 07/02/2012 18:15, Stefan Richter wrote:
-> On Feb 06 Chris Boot wrote:
->> [ Would something like the following be acceptable as an addition to the
->> FireWire stack? This would be enough for me to get the speed of the
->> request for my work on the SBP-2 target code. ]
-> [...]
->> --- a/drivers/firewire/core-transaction.c
->> +++ b/drivers/firewire/core-transaction.c
->> @@ -820,6 +820,12 @@ void fw_send_response(struct fw_card *card,
->>   }
->>   EXPORT_SYMBOL(fw_send_response);
->>
->> +int fw_request_speed(struct fw_request *request)
->> +{
->> +	return request->response.speed;
->> +}
->> +EXPORT_SYMBOL(fw_request_speed);
->> +
->>   static void handle_exclusive_region_request(struct fw_card *card,
->>   					    struct fw_packet *p,
->>   					    struct fw_request *request,
->> diff --git a/include/linux/firewire.h b/include/linux/firewire.h
->> index 84ccf8e..eded4e4 100644
->> --- a/include/linux/firewire.h
->> +++ b/include/linux/firewire.h
->> @@ -340,6 +340,7 @@ int fw_core_add_address_handler(struct fw_address_handler *handler,
->>   void fw_core_remove_address_handler(struct fw_address_handler *handler);
->>   void fw_send_response(struct fw_card *card,
->>   		      struct fw_request *request, int rcode);
->> +int fw_request_speed(struct fw_request *request);
->>   void fw_send_request(struct fw_card *card, struct fw_transaction *t,
->>   		     int tcode, int destination_id, int generation, int speed,
->>   		     unsigned long long offset, void *payload, size_t length,
->
-> Whenever you add a new exported function, please add a brief kerneldoc
-> comment right above its definition.  Can be a one-liner in this case.
-> Apart from this,
->
-> Acked-by: Stefan Richter <stefanr@s5r6.in-berlin.de>
->
-> You can queue this via your SBP-2 target patch series (at which I haven't
-> looked yet), followed right away by a change to your driver which uses the
-> new symbol.  Or even better, fold these two changes into one.
+On Feb 07 Chris Boot wrote:
+> On 06/02/2012 23:09, Chris Boot wrote:
+> > On 6 Feb 2012, at 23:00, Julian Calaby wrote:
+> >> On Tue, Feb 7, 2012 at 09:28, Chris Boot<bootc@bootc.net>  wrote:
+> >>> Waiting until the bus scan is complete isn't actually that great
+> >>> as I see the first LOGIN requests often before the fw_node is seen
+> >>> at all. I'd have to turn away the requester and hope they try again.
 
-I'll add some kerneldoc to it before I make it part of my series, it 
-might as well be part of the same thing. Thanks for the ack!
+An SBP-2 initiator should be prepared to retry its first login attempt if
+it sent it shortly after a bus reset.  The target may still hold
+reservations for previously loggend in initiators for up to reconnect_hold
++ 2 seconds after bus reset.
 
-> Not sure if four more characters should be spent on the symbol's name
-> (fw_get_request_speed).  If you already thought about it and preferred
-> fw_request_speed, keep it that way.
+> >>> I'm fairly sure my little tweak in my patch is a simple enough
+> >>> solution.
 
-I did briefly consider it but I came up with 'fw_request_get_speed()' 
-and didn't like it. fw_get_request_speed() makes sense to me though so 
-I'll make the change before I send it out again.
+Yep.
 
-> There are at least two alternatives to your proposal:
->
->    - We could move the definition of struct fw_request from
->      drivers/firewire/core-transaction.c to include/linux/firewire.h.
->      That would make for a rather bad driver API though.
->
->    - We could expand the function type fw_address_callback_t() by a speed
->      argument.  The other users of the API (firewire-core itself,
->      firewire-sbp2, firewire-net, firedtv, snd-firewire-lib, and other
->      as yet unmerged firewire sound drivers) and any other perceivable
->      future user of the API would not care of that speed though.
->
-> I.e. the proposed "get speed of request" helper seems better.
+> >> Stupid question: Could you use a completion queue or something
+> >> equivalent to wait until you have seen the fw_node, *then* process the
+> >> LOGIN request?
+> >
+> > The fw_address_handler callback is called in interrupt context, and
+> > I can't sleep from within there. As far as I'm aware I must call
+> > fw_send_response() from within the callback and can't defer that until
+> > I've scheduled something on a work queue. Please correct me if I'm
+> > wrong though, as that might be useful anyway.
+> 
+> Hmm sorry I've thought about this overnight and clearly I was talking 
+> rubbish. Yes, I need to reply in the fw_address_handler but all I tend 
+> to do in there is schedule a task to the the main part of the work 
+> anyway. As most of the operations require fetching an ORB from the 
+> initiator I have to do this from user context.
 
-Great!
+Technically there are two things to perform:
 
-Thanks,
-Chris
+ 1. Finish the inbound IEEE 1394 transaction to the management agent
+    register by means of fw_send_response().  As far as I can tell, you
+    don't have to do that in the address_callback().  But there is little
+    reason not to.
 
+    fw_send_response() ends the lifetime of an fw_request, so read the
+    speed code before you respond.
+
+ 2. Finish the inbound SBP-2 transaction; here the login.  This and
+    everything that leads up to it is definitely easiest to implement in
+    a process context, e.g. workqueue item.
 -- 
-Chris Boot
-bootc@bootc.net
+Stefan Richter
+-=====-===-- --=- --===
+http://arcgraph.de/sr/
 
 
 
