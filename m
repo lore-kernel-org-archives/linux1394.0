@@ -1,60 +1,69 @@
-Subject: Re: 1394 sbp-2 target mode
-From: "Nicholas A. Bellinger" <nab@linux-iscsi.org>
-In-Reply-To: <4F2A64EF.3000700@bootc.net>
-References: <4F29934B.2040904@redhat.com> <4F29951D.6070608@bootc.net>
-	<4F29997D.20101@redhat.com>  <4F2A64EF.3000700@bootc.net>
-Date: Wed, 08 Feb 2012 20:19:34 -0800
-Message-ID: <1328761174.8326.99.camel@haakon2.linux-iscsi.org>
-Mime-Version: 1.0
-Content-Type: text/plain; charset="UTF-8"
+Message-ID: <4F318131.7020004@bootc.net>
+Date: Tue, 07 Feb 2012 19:53:21 +0000
+From: Chris Boot <bootc@bootc.net>
+MIME-Version: 1.0
+Subject: Re: FireWire/SBP2 Target mode
+References: <4E4BD560.4010806@bootc.net> <4E4D3B88.30003@ladisch.de>
+	<4F29978A.3010707@redhat.com> <20120201224156.0773ebc6@stein>
+	<4F2A55B9.4040005@panasas.com> <4F2A60DC.9030007@ladisch.de>
+	<4F2FD1F4.9050702@bootc.net> <4F2FE705.3070509@ladisch.de>
+	<4F2FE8DA.70502@bootc.net> <20120206212628.6880c506@stein>
+	<5C167A1D-2203-4F1C-B538-E99DD87E7E42@bootc.net>
+	<CAGRGNgWf0epcam-jpCzMCSqefCKDSm892mw-X49FrcoRO0QYrQ@mail.gmail.com>
+	<476E7976-738A-4202-9FC4-FA5B060EA95F@bootc.net>
+	<4F30D4F6.1040802@bootc.net> <20120207201730.1c8cf6a3@stein>
+In-Reply-To: <20120207201730.1c8cf6a3@stein>
+Content-Type: text/plain; charset=UTF-8; format=flowed
 Content-Transfer-Encoding: 7bit
 List-Id: <linux1394-devel.lists.sourceforge.net>
-To: Chris Boot <bootc@bootc.net>
-Cc: Jerome Martin <jxm@risingtidesystems.com>, Andy Grover <agrover@redhat.com>, linux1394-devel@lists.sourceforge.net, target-devel <target-devel@vger.kernel.org>
+To: Stefan Richter <stefanr@s5r6.in-berlin.de>
+Cc: Andy Grover <agrover@redhat.com>, linux-scsi@vger.kernel.org, Julian Calaby <julian.calaby@gmail.com>, lkml <linux-kernel@vger.kernel.org>, target-devel@vger.kernel.org, Boaz Harrosh <bharrosh@panasas.com>, linux1394-devel@lists.sourceforge.net
 
-On Thu, 2012-02-02 at 10:26 +0000, Chris Boot wrote:
+On 07/02/2012 19:17, Stefan Richter wrote:
+> On Feb 07 Chris Boot wrote:
+>> On 06/02/2012 23:09, Chris Boot wrote:
+>>> On 6 Feb 2012, at 23:00, Julian Calaby wrote:
+>>>> Stupid question: Could you use a completion queue or something
+>>>> equivalent to wait until you have seen the fw_node, *then* process the
+>>>> LOGIN request?
+>>>
+>>> The fw_address_handler callback is called in interrupt context, and
+>>> I can't sleep from within there. As far as I'm aware I must call
+>>> fw_send_response() from within the callback and can't defer that until
+>>> I've scheduled something on a work queue. Please correct me if I'm
+>>> wrong though, as that might be useful anyway.
+>>
+>> Hmm sorry I've thought about this overnight and clearly I was talking
+>> rubbish. Yes, I need to reply in the fw_address_handler but all I tend
+>> to do in there is schedule a task to the the main part of the work
+>> anyway. As most of the operations require fetching an ORB from the
+>> initiator I have to do this from user context.
+>
+> Technically there are two things to perform:
+>
+>   1. Finish the inbound IEEE 1394 transaction to the management agent
+>      register by means of fw_send_response().  As far as I can tell, you
+>      don't have to do that in the address_callback().  But there is little
+>      reason not to.
+>
+>      fw_send_response() ends the lifetime of an fw_request, so read the
+>      speed code before you respond.
+>
+>   2. Finish the inbound SBP-2 transaction; here the login.  This and
+>      everything that leads up to it is definitely easiest to implement in
+>      a process context, e.g. workqueue item.
 
-<SNIP>
+Yep I do exactly that - I save the speed then schedule_work() inside the 
+address callback, then call fw_send_response() still within the 
+callback. The work callback uses fw_run_transaction() to fetch the ORB 
+and deal with it.
 
-> 
-> I've dusted off my code a bit and compile-tested it (only) so far. I 
-> thought I'd push what I have into github so you can take an early look 
-> while I start setting up my testing rig again.
-> 
-> The code as it is now is at:
-> git://github.com/bootc/Linux-SBP-2-Target.git
-> https://github.com/bootc/Linux-SBP-2-Target
-> 
-> I know my locking leaves something to be desired and I'm sure I'm using 
-> atomics wrong, and I'm sure you'll tell me a lot more is wrong too! :-) 
-> But I'd like to hear all of your comments.
-> 
-> PS: if you try to actually use it, you have to blacklist the 
-> firewire-sbp2 module or bad things will happen as it tries to connect to 
-> the target on the local node.
-> 
+Cheers,
+Chris
 
-Hi Chris,
-
-Just wanted to mention that I'm quite impressed with the progress being
-made in the last weeks to get an SBP-2 firewire target up with
-target-core.
-
-I've looked only briefly at the control plane in sbp_configfs.c so far,
-and do not have any objections.  I'll have some more time in the next
-weeks to take a closer look at the I/O path, but things look to be on
-the right track..
-
-Oh yeah, booting MacOSX off an old Power-book using firewire-sbp-target
-is pretty cool and definitely deserves a screenshot + logs in the LIO
-wiki!  8-)
-
---nab
-
-P.S: We'd also be happy to add /var/target/fabric/sbp.spec so that sbp
-can be used from rtslib scripts and rtsadmin/targetcli if you're
-interested.  (jxm CC'ed)
-
+-- 
+Chris Boot
+bootc@bootc.net
 
 
 
