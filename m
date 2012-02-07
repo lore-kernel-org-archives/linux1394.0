@@ -1,81 +1,145 @@
-Date: Tue, 7 Feb 2012 19:15:17 +0100
-From: Stefan Richter <stefanr@s5r6.in-berlin.de>
-Subject: Re: [RFC][PATCH] firewire: Add function to get speed from opaque
-	struct fw_request
-Message-ID: <20120207191517.7b73978c@stein>
-In-Reply-To: <1328566661-80768-1-git-send-email-bootc@bootc.net>
-References: <1328566661-80768-1-git-send-email-bootc@bootc.net>
-Mime-Version: 1.0
-Content-Type: text/plain; charset=US-ASCII
-Content-Transfer-Encoding: 7bit
+MIME-Version: 1.0
+In-Reply-To: <4F30D4F6.1040802@bootc.net>
+References: <4E4BD560.4010806@bootc.net> <4E4D3B88.30003@ladisch.de>
+	<4F29978A.3010707@redhat.com> <20120201224156.0773ebc6@stein>
+	<4F2A55B9.4040005@panasas.com> <4F2A60DC.9030007@ladisch.de>
+	<4F2FD1F4.9050702@bootc.net> <4F2FE705.3070509@ladisch.de>
+	<4F2FE8DA.70502@bootc.net> <20120206212628.6880c506@stein>
+	<5C167A1D-2203-4F1C-B538-E99DD87E7E42@bootc.net>
+	<CAGRGNgWf0epcam-jpCzMCSqefCKDSm892mw-X49FrcoRO0QYrQ@mail.gmail.com>
+	<476E7976-738A-4202-9FC4-FA5B060EA95F@bootc.net>
+	<4F30D4F6.1040802@bootc.net>
+From: Julian Calaby <julian.calaby@gmail.com>
+Date: Tue, 7 Feb 2012 21:06:57 +1100
+Message-ID: <CAGRGNgXj37g6Q5W+hwkBjQHh3a8to+2Vq5Yx_omC8p9bdZrdBw@mail.gmail.com>
+Subject: Re: FireWire/SBP2 Target mode
+Content-Type: text/plain; charset="windows-1252"
+Content-Transfer-Encoding: quoted-printable
 List-Id: <linux1394-devel.lists.sourceforge.net>
 To: Chris Boot <bootc@bootc.net>
-Cc: linux1394-devel@lists.sourceforge.net, linux-kernel@vger.kernel.org
+Cc: linux1394-devel@lists.sourceforge.net, target-devel@vger.kernel.org, linux-scsi@vger.kernel.org, lkml <linux-kernel@vger.kernel.org>, Stefan Richter <stefanr@s5r6.in-berlin.de>, Boaz Harrosh <bharrosh@panasas.com>, Andy Grover <agrover@redhat.com>
 
-On Feb 06 Chris Boot wrote:
-> [ Would something like the following be acceptable as an addition to the
-> FireWire stack? This would be enough for me to get the speed of the
-> request for my work on the SBP-2 target code. ]
-[...]
-> --- a/drivers/firewire/core-transaction.c
-> +++ b/drivers/firewire/core-transaction.c
-> @@ -820,6 +820,12 @@ void fw_send_response(struct fw_card *card,
->  }
->  EXPORT_SYMBOL(fw_send_response);
->  
-> +int fw_request_speed(struct fw_request *request)
-> +{
-> +	return request->response.speed;
-> +}
-> +EXPORT_SYMBOL(fw_request_speed);
-> +
->  static void handle_exclusive_region_request(struct fw_card *card,
->  					    struct fw_packet *p,
->  					    struct fw_request *request,
-> diff --git a/include/linux/firewire.h b/include/linux/firewire.h
-> index 84ccf8e..eded4e4 100644
-> --- a/include/linux/firewire.h
-> +++ b/include/linux/firewire.h
-> @@ -340,6 +340,7 @@ int fw_core_add_address_handler(struct fw_address_handler *handler,
->  void fw_core_remove_address_handler(struct fw_address_handler *handler);
->  void fw_send_response(struct fw_card *card,
->  		      struct fw_request *request, int rcode);
-> +int fw_request_speed(struct fw_request *request);
->  void fw_send_request(struct fw_card *card, struct fw_transaction *t,
->  		     int tcode, int destination_id, int generation, int speed,
->  		     unsigned long long offset, void *payload, size_t length,
+Hi,
 
-Whenever you add a new exported function, please add a brief kerneldoc
-comment right above its definition.  Can be a one-liner in this case.
-Apart from this,
+On Tue, Feb 7, 2012 at 18:38, Chris Boot <bootc@bootc.net> wrote:
+> On 06/02/2012 23:09, Chris Boot wrote:
+>>
+>>
+>> On 6 Feb 2012, at 23:00, Julian Calaby wrote:
+>>
+>>> Hi,
+>>>
+>>> On Tue, Feb 7, 2012 at 09:28, Chris Boot<bootc@bootc.net> =A0wrote:
+>>>>
+>>>> On 6 Feb 2012, at 20:26, Stefan Richter wrote:
+>>>>
+>>>>> On Feb 06 Chris Boot wrote:
+>>>>>>
+>>>>>> On 06/02/2012 14:43, Clemens Ladisch wrote:
+>>>>>>>
+>>>>>>> Chris Boot wrote:
+>>>>>>>>
+>>>>>>>> You can pull the code from:
+>>>>>>>> git://github.com/bootc/Linux-SBP-2-Target.git
+>>>>>>>
+>>>>>>>
+>>>>>>> The TODO file says:
+>>>>>>>>
+>>>>>>>> * Update Juju so we can get the speed in the fw_address_handler
+>>>>>>>> callback
+>>>>>>>
+>>>>>>>
+>>>>>>> What is the speed needed for?
+>>>>>>
+>>>>>>
+>>>>>> "The speed at which the block write request to the MANAGEMENT_AGENT
+>>>>>> register is received shall determine the speed used by the target for
+>>>>>> all subsequent requests to read the initiator=92s configuration ROM,
+>>>>>> fetch
+>>>>>> ORB=92s from initiator memory or store status at the initiator=92s
+>>>>>> status_FIFO. Command block ORB=92s separately specify the speed for
+>>>>>> requests addressed to the data buffer or page table."
+>>>>>>
+>>>>>> (T10/1155D Revision 4 page 53/54)
+>>>>>
+>>>>>
+>>>>> I guess it is not too hard to add this to the AR-req handler. =A0On t=
+he
+>>>>> other hand, I see little reason to follow the SBP-2 spec to the letter
+>>>>> here. =A0The target driver could just use the maximum speed that the =
+core
+>>>>> figured out. =A0On the other hand, this requires of course
+>>>>> =A0- the target to wait for core to finish scanning an initiator,
+>>>>> =A0- the core to offer an API to look up an fw_device by a
+>>>>> =A0 =A0card--generation--nodeID tuple.
+>>>>>
+>>>>> The intention of the spec is IMO clearly to enable target
+>>>>> implementations
+>>>>> that do not need to implement topology scanning. =A0I have a hard tim=
+e to
+>>>>> think of a valid scenario where an initiator needs to be able to steer
+>>>>> a
+>>>>> target towards a lower wire speed than what the participating links a=
+nd
+>>>>> PHYs actually support.
+>>>>
+>>>>
+>>>> The only thing stopping me from getting the speed is the fact that
+>>>> struct fw_request is opaque. The value is easily available from
+>>>> request->response.speed and I kind of do that already in a very hackis=
+h way.
+>>>> I've sent a separate patch which adds a function that can be used to a=
+ccess
+>>>> that one value.
+>>>>
+>>>> Waiting until the bus scan is complete isn't actually that great as I
+>>>> see the first LOGIN requests often before the fw_node is seen at all. =
+I'd
+>>>> have to turn away the requester and hope they try again. I'm fairly su=
+re my
+>>>> little tweak in my patch is a simple enough solution.
+>>>
+>>>
+>>> Stupid question: Could you use a completion queue or something
+>>> equivalent to wait until you have seen the fw_node, *then* process the
+>>> LOGIN request?
+>>
+>>
+>> The fw_address_handler callback is called in interrupt context, and I
+>> can't sleep from within there. As far as I'm aware I must call
+>> fw_send_response() from within the callback and can't defer that until I=
+'ve
+>> scheduled something on a work queue. Please correct me if I'm wrong thou=
+gh,
+>> as that might be useful anyway.
+>
+>
+> Hmm sorry I've thought about this overnight and clearly I was talking
+> rubbish. Yes, I need to reply in the fw_address_handler but all I tend to=
+ do
+> in there is schedule a task to the the main part of the work anyway. As m=
+ost
+> of the operations require fetching an ORB from the initiator I have to do
+> this from user context.
+>
+> So it's possible I could do this by waiting in my scheduled work function
+> until the fw_node is available and get the speed from that - but that see=
+ms
+> like an inordinate amount of work when I can follow the standard and do it
+> really easily by pulling it out of the fw_request.
 
-Acked-by: Stefan Richter <stefanr@s5r6.in-berlin.de>
+Fair enough, I assumed that there might have been some reason why you
+wouldn't have it at that point, not just convention getting in the
+way.
 
-You can queue this via your SBP-2 target patch series (at which I haven't
-looked yet), followed right away by a change to your driver which uses the
-new symbol.  Or even better, fold these two changes into one.
+Thanks,
 
-Not sure if four more characters should be spent on the symbol's name
-(fw_get_request_speed).  If you already thought about it and preferred
-fw_request_speed, keep it that way.
+--=20
+Julian Calaby
 
-There are at least two alternatives to your proposal:
-
-  - We could move the definition of struct fw_request from
-    drivers/firewire/core-transaction.c to include/linux/firewire.h.
-    That would make for a rather bad driver API though.
-
-  - We could expand the function type fw_address_callback_t() by a speed
-    argument.  The other users of the API (firewire-core itself,
-    firewire-sbp2, firewire-net, firedtv, snd-firewire-lib, and other
-    as yet unmerged firewire sound drivers) and any other perceivable
-    future user of the API would not care of that speed though.
-
-I.e. the proposed "get speed of request" helper seems better.
--- 
-Stefan Richter
--=====-===-- --=- --===
-http://arcgraph.de/sr/
+Email: julian.calaby@gmail.com
+Profile: http://www.google.com/profiles/julian.calaby/
+.Plan: http://sites.google.com/site/juliancalaby/
 
 
 
