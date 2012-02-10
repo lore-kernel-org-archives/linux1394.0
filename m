@@ -1,7 +1,7 @@
 From: Chris Boot <bootc@bootc.net>
-Subject: [PATCH 3/3] firewire-sbp2: Fix SCSI sense data mangling
-Date: Fri, 10 Feb 2012 13:41:54 +0000
-Message-Id: <1328881314-26544-4-git-send-email-bootc@bootc.net>
+Subject: [PATCH 1/3] firewire-sbp2: Take into account Unit_Unique_ID
+Date: Fri, 10 Feb 2012 13:41:52 +0000
+Message-Id: <1328881314-26544-2-git-send-email-bootc@bootc.net>
 In-Reply-To: <1328881314-26544-1-git-send-email-bootc@bootc.net>
 References: <EE1CAC85-DF0C-4C21-B2BD-446C481C938F@bootc.net>
 	<1328881314-26544-1-git-send-email-bootc@bootc.net>
@@ -11,48 +11,68 @@ List-Id: <linux1394-devel.lists.sourceforge.net>
 To: linux1394-devel@lists.sourceforge.net
 Cc: Stefan Richter <stefanr@s5r6.in-berlin.de>, linux-kernel@vger.kernel.org
 
-SCSI sense data in SBP-2/3 is carried in an unusual format that means we
-have to un-mangle it on our end before we pass it to the SCSI subsystem.
-Currently our un-mangling code doesn't quite follow the SBP-2 standard
-in that we always assume Current and never Deferred error types, we
-never set the VALID bit, and we mishandle the FILEMARK, EOM and ILI
-bits.
+If the target's unit directory contains a Unit_Unique_ID entry, we
+should use that as the target's GUID for identification purposes. The
+SBP-2 standards document says:
 
-This patch fixes the sense un-mangling to correctly handle those and
-follow the spec.
+"Although the node unique ID (EUI-64) present in the bus information
+block is sufficient to uniquely identify nodes attached to Serial Bus,
+it is insufficient to identify a target when a vendor implements a
+device with multiple Serial Bus node connections. In this case initiator
+software requires information by which a particular target may be
+uniquely identified, regardless of the Serial Bus access path used."
+
+[ IEEE T10 P1155D Revision 4, Section 7.6 (page 51) ] and
+[ IEEE T10 P1467D Revision 5, Section 7.9 (page 74) ]
 
 Signed-off-by: Chris Boot <bootc@bootc.net>
 Cc: Stefan Richter <stefanr@s5r6.in-berlin.de>
 ---
- drivers/firewire/sbp2.c |   13 +++++++++++--
- 1 files changed, 11 insertions(+), 2 deletions(-)
+ drivers/firewire/sbp2.c |   17 +++++++++++++++++
+ 1 files changed, 17 insertions(+), 0 deletions(-)
 
 diff --git a/drivers/firewire/sbp2.c b/drivers/firewire/sbp2.c
-index 1572a79..ff632c2 100644
+index 80e95aa..ed5bbbf 100644
 --- a/drivers/firewire/sbp2.c
 +++ b/drivers/firewire/sbp2.c
-@@ -1318,10 +1318,19 @@ static void sbp2_unmap_scatterlist(struct device *card_device,
- static unsigned int sbp2_status_to_sense_data(u8 *sbp2_status, u8 *sense_data)
- {
- 	int sam_status;
-+	int sfmt = (sbp2_status[0] >> 6) & 0x03;
+@@ -211,6 +211,7 @@ static struct fw_device *target_device(struct sbp2_target *tgt)
+ #define SBP2_CSR_UNIT_CHARACTERISTICS	0x3a
+ #define SBP2_CSR_FIRMWARE_REVISION	0x3c
+ #define SBP2_CSR_LOGICAL_UNIT_NUMBER	0x14
++#define SBP2_CSR_UNIT_UNIQUE_ID		0x8d
+ #define SBP2_CSR_LOGICAL_UNIT_DIRECTORY	0xd4
  
--	sense_data[0] = 0x70;
-+	if (sfmt == 2 || sfmt == 3) {
-+		/*
-+		 * Reserved for future standardization (2) or
-+		 * Status block format vendor-dependent (3)
-+		 */
-+		return DID_ERROR << 16;
-+	}
+ /* Management orb opcodes */
+@@ -997,6 +998,17 @@ static int sbp2_add_logical_unit(struct sbp2_target *tgt, int lun_entry)
+ 	return 0;
+ }
+ 
++static int sbp2_get_unit_unique_id(struct sbp2_target *tgt,
++				    const u32 *leaf)
++{
++	if ((leaf[0] & 0xffff0000) != 0x00020000)
++		return -EINVAL;
 +
-+	sense_data[0] = 0x70 | sfmt | (sbp2_status[1] & 0x80);
- 	sense_data[1] = 0x0;
--	sense_data[2] = sbp2_status[1];
-+	sense_data[2] = ((sbp2_status[1] << 1) & 0xe0) | (sbp2_status[1] & 0x0f);
- 	sense_data[3] = sbp2_status[4];
- 	sense_data[4] = sbp2_status[5];
- 	sense_data[5] = sbp2_status[6];
++	tgt->guid = (u64)leaf[1] << 32 | leaf[2];
++
++	return 0;
++}
++
+ static int sbp2_scan_logical_unit_dir(struct sbp2_target *tgt,
+ 				      const u32 *directory)
+ {
+@@ -1048,6 +1060,11 @@ static int sbp2_scan_unit_dir(struct sbp2_target *tgt, const u32 *directory,
+ 				return -ENOMEM;
+ 			break;
+ 
++		case SBP2_CSR_UNIT_UNIQUE_ID:
++			if (sbp2_get_unit_unique_id(tgt, ci.p - 1 + value) < 0)
++				return -EINVAL;
++			break;
++
+ 		case SBP2_CSR_LOGICAL_UNIT_DIRECTORY:
+ 			/* Adjust for the increment in the iterator */
+ 			if (sbp2_scan_logical_unit_dir(tgt, ci.p - 1 + value) < 0)
 -- 
 1.7.8.3
 
