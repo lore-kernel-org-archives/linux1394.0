@@ -1,74 +1,72 @@
-Date: Sun, 12 Feb 2012 15:12:47 +0100
-From: Stefan Richter <stefanr@s5r6.in-berlin.de>
-Subject: Re: [RFC][PATCH 00/13] firewire-sbp-target: FireWire SBP-2 SCSI target
-Message-ID: <20120212151247.3d33d45b@stein>
+From: Chris Boot <bootc@bootc.net>
+Subject: [PATCH 13/13] firewire-sbp-target: Add to target Kconfig and Makefile
+Date: Sat, 11 Feb 2012 19:44:12 +0000
+Message-Id: <1328989452-20921-14-git-send-email-bootc@bootc.net>
 In-Reply-To: <1328989452-20921-1-git-send-email-bootc@bootc.net>
 References: <4E4BD560.4010806@bootc.net>
 	<1328989452-20921-1-git-send-email-bootc@bootc.net>
-Mime-Version: 1.0
-Content-Type: text/plain; charset=US-ASCII
-Content-Transfer-Encoding: 7bit
+Content-Type: text/plain; charset="utf-8"
+Content-Transfer-Encoding: 8bit
 List-Id: <linux1394-devel.lists.sourceforge.net>
-To: Chris Boot <bootc@bootc.net>
-Cc: linux1394-devel@lists.sourceforge.net, linux-kernel@vger.kernel.org, nab@linux-iscsi.org, target-devel@vger.kernel.org, agrover@redhat.com
+To: linux1394-devel@lists.sourceforge.net, target-devel@vger.kernel.org
+Cc: linux-kernel@vger.kernel.org, nab@linux-iscsi.org, stefanr@s5r6.in-berlin.de, agrover@redhat.com
 
-On Feb 11 Chris Boot wrote:
-> Well after lots of work I have a working and generally (at least I think)
-> sensible starting point for the FireWire target. It appears to work fine in all
-> the configurations I've tested it against, including Linux and Mac OS X
-> initiators.
+This commit also adds an entry to the MAINTAINERS file.
 
-I only very quickly scrolled through your patches yet.  Looks all very
-readable and well laid out.  Some random thoughts:
+Signed-off-by: Chris Boot <bootc@bootc.net>
+Cc: Andy Grover <agrover@redhat.com>
+Cc: Clemens Ladisch <clemens@ladisch.de>
+Cc: Nicholas A. Bellinger <nab@linux-iscsi.org>
+Cc: Stefan Richter <stefanr@s5r6.in-berlin.de>
+---
+ MAINTAINERS             |    9 +++++++++
+ drivers/target/Kconfig  |    1 +
+ drivers/target/Makefile |    1 +
+ 3 files changed, 11 insertions(+), 0 deletions(-)
 
-Some of the smaller source files could certainly be merged with other
-ones without loss of readability.
-
-Some comments about what the code is doing can be removed since the
-function names are very well readable on their own.  Example:
-+	/* read the peer's GUID */
-+	ret = read_peer_guid(&guid, req);
-
-The APIs which you include from "../../firewire/core.h" should eventually
-be moved to <linux/firewire.h>.  I think it does not matter whether this
-is done before or after mainline merge.  When we do so we should check
-whether the affected APIs can be improved for usage in drivers.
-
-Many of the printks should surely be demoted to debug messages with
-runtime on-and-off switch.
-
-There are list traversals and list manipulations that make an impression
-as if they wanted to be mutex- or lock-protected, but I haven't looked yet
-in which contexts these accesses happen.
-
-sbp_proto.c:
-+/*
-+ * Handlers for Serial Attached SCSI (SBP)
-+ */
-                 ^ ^ ^ ^ ^ ^ ^ ^ ^ ^ Serial Bus Protocol
-Though this is also readily apparent from the top comment in the file.
-
-The four EXPORT_SYMBOLs in sbp_proto.c can be removed, it seems.
-
-sbp_login.c:
-+			pr_notice("initiator already logged-in\n");
+diff --git a/MAINTAINERS b/MAINTAINERS
+index c0f348d..252aa72 100644
+--- a/MAINTAINERS
++++ b/MAINTAINERS
+@@ -2695,6 +2695,15 @@ T:	git git://git.alsa-project.org/alsa-kernel.git
+ S:	Maintained
+ F:	sound/firewire/
+ 
++FIREWIRE SBP-2 TARGET
++M:  Chris Boot <bootc@bootc.net>
++L:  linux-scsi@vger.kernel.org
++L:  target-devel@vger.kernel.org
++L:  linux1394-devel@lists.sourceforge.net
++T:  git git://git.kernel.org/pub/scm/linux/kernel/git/nab/lio-core-2.6.git master
++S:  Maintained
++F:  drivers/target/sbp/
 +
-+			/*
-+			 * SBP-2 R4 says we should return access denied, but
-+			 * that can confuse initiators. Instead we need to
-+			 * treat this like a reconnect, but send the login
-+			 * response block like a fresh login.
-+			 */
-Are there initiators which don't bother with reconnect but send relogin
-straight away?
-
-Kconfig:
-"default n" is redundant.
-"*older* Apple computers":  They are still manufactured with this feature.
+ FIREWIRE SUBSYSTEM
+ M:	Stefan Richter <stefanr@s5r6.in-berlin.de>
+ L:	linux1394-devel@lists.sourceforge.net
+diff --git a/drivers/target/Kconfig b/drivers/target/Kconfig
+index fc5fa9f..2cfa467 100644
+--- a/drivers/target/Kconfig
++++ b/drivers/target/Kconfig
+@@ -41,5 +41,6 @@ source "drivers/target/tcm_fc/Kconfig"
+ source "drivers/target/iscsi/Kconfig"
+ source "drivers/target/tcm_vhost/Kconfig"
+ source "drivers/target/usb-gadget/Kconfig"
++source "drivers/target/sbp/Kconfig"
+ 
+ endif
+diff --git a/drivers/target/Makefile b/drivers/target/Makefile
+index 6b5f526..1ae8862 100644
+--- a/drivers/target/Makefile
++++ b/drivers/target/Makefile
+@@ -28,3 +28,4 @@ obj-$(CONFIG_TCM_FC)		+= tcm_fc/
+ obj-$(CONFIG_ISCSI_TARGET)	+= iscsi/
+ obj-$(CONFIG_TCM_VHOST)		+= tcm_vhost/
+ obj-$(CONFIG_TARGET_USB_GADGET)	+= usb-gadget/
++obj-$(CONFIG_FIREWIRE_SBP_TARGET) += sbp/
 -- 
-Stefan Richter
--=====-===-- --=- -==--
-http://arcgraph.de/sr/
+1.7.9
+
 
 
 
