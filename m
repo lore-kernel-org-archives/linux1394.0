@@ -1,56 +1,56 @@
-Message-ID: <4F368D6F.90702@ladisch.de>
-Date: Sat, 11 Feb 2012 16:46:55 +0100
-From: Clemens Ladisch <clemens@ladisch.de>
-MIME-Version: 1.0
-Subject: Re: [PATCH 2/3] firewire-sbp2: Ignore SBP-2 targets on the local node
-References: <EE1CAC85-DF0C-4C21-B2BD-446C481C938F@bootc.net>	<1328881314-26544-1-git-send-email-bootc@bootc.net>	<1328881314-26544-3-git-send-email-bootc@bootc.net>
-	<20120211122832.25f00d59@stein> <4F365C01.6000807@ladisch.de>
-	<4F365FA8.40600@bootc.net>
-In-Reply-To: <4F365FA8.40600@bootc.net>
-Content-Type: text/plain; charset=UTF-8
+Date: Sat, 11 Feb 2012 14:06:05 +0100
+From: Stefan Richter <stefanr@s5r6.in-berlin.de>
+Subject: Re: [PATCH 1/3] firewire-sbp2: Take into account Unit_Unique_ID
+Message-ID: <20120211140605.0501e039@stein>
+In-Reply-To: <4F365E75.2030302@bootc.net>
+References: <EE1CAC85-DF0C-4C21-B2BD-446C481C938F@bootc.net>
+	<1328881314-26544-1-git-send-email-bootc@bootc.net>
+	<1328881314-26544-2-git-send-email-bootc@bootc.net>
+	<20120211121250.5e2fe781@stein> <4F365E75.2030302@bootc.net>
+Mime-Version: 1.0
+Content-Type: text/plain; charset=US-ASCII
 Content-Transfer-Encoding: 7bit
 List-Id: <linux1394-devel.lists.sourceforge.net>
 To: Chris Boot <bootc@bootc.net>
-Cc: Greg KH <gregkh@linuxfoundation.org>, Stefan Richter <stefanr@s5r6.in-berlin.de>, linux1394-devel@lists.sourceforge.net, linux-kernel@vger.kernel.org
+Cc: linux1394-devel@lists.sourceforge.net, linux-kernel@vger.kernel.org, linux-scsi@vger.kernel.org
 
-Chris Boot wrote:
-> On 11/02/2012 12:16, Clemens Ladisch wrote:
->> Stefan Richter wrote:
->>> On Feb 10 Chris Boot wrote:
->>>> +    /* ignore targets on the local node */
->>>> +    if (device->node == device->card->local_node) {
->>>> +        dev_set_drvdata(&unit->device, NULL);
->>>> +        return 0;
->>>> +    }
->>>
->>> But I do wonder:  Shouldn't this be implemented by returning from the
->>> driver probe method with an error? If so, which errno should be returned?
->>
->> -ENODEV or -ENXIO.
->
-> Perhaps,
+On Feb 11 Chris Boot wrote:
+> On 11/02/2012 11:12, Stefan Richter wrote:
+> > On Feb 10 Chris Boot wrote:
+> >> +	if ((leaf[0]&  0xffff0000) != 0x00020000)
+> >> +		return -EINVAL;
+> >
+> > This could be relaxed to "if (leaf[0]<  0x00020000)", but the stricter
+> > check is fine too.
+> 
+> Well the standard does say the length must be exactly 2 rather than just 
+> defining it a leaf node that contains an EUI-64. But I did not realise 
+> various firmware gets things quite so wrong sometimes...
 
-It's what really_probe() in drivers/base/dd.c requires:
+I expect firmware writers to get length == 2 right, but we need to
+protect ourselves against very dumb mistakes or malicious input of course.
 
-	if (ret != -ENODEV && ret != -ENXIO) {
-		/* driver matched but the probe failed */
-		printk(KERN_WARNING
-		       "%s: probe of %s failed with error %d\n",
-		       drv->name, dev_name(dev), ret);
-	} else {
-		pr_debug("%s: probe of %s rejects match %d\n",
-		       drv->name, dev_name(dev), ret);
-	}
+Whether the length field is 2 or not could be totally ignored by
+firewire-sbp2 just like we ignore the block CRC, except that we need to
+catch the corner case of a bogus Config ROM where the descriptor leaf
+overlaps the 1 kB ROM size limit, or that it is placed right at the end of
+the ROM but is shorter than 2 quadlets.
 
-> but the meaning of those isn't quite what is happening here. We aren't
-> saying the device doesn't exist or is inaccessible, just that we don't
-> want to talk to it...
+core-device.c::read_config_rom() already catches the cases of blocks
+overlapping the end of the ROM but merely handles them by overwriting the
+block length by 0.  Higher-level code which reads a descriptor block or
+directory block in the Config ROM cache is required to respect the length
+field of the block.  We could simplify this for upper layer code by
+overwriting the pointer to the block instead of the header of the block,
+like it is done already with pointers to blocks outside of the ROM.
 
-ENODEV does not mean "no device" but "no _such_ device".
-
-
-Regards,
-Clemens
+Anyway; if the length of an alleged EUI-64 descriptor leaf is greater than
+2, I agree that there is little reason to look at the rest of the
+descriptor; it would likely contain garbage too.
+-- 
+Stefan Richter
+-=====-===-- --=- -=-==
+http://arcgraph.de/sr/
 
 
 
