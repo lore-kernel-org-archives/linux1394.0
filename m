@@ -1,7 +1,7 @@
 From: Chris Boot <bootc@bootc.net>
-Subject: [PATCH v2 10/11] firewire-sbp-target: Add sbp_scsi_cmnd.{c,h}
-Date: Wed, 15 Feb 2012 14:47:27 +0000
-Message-Id: <1329317248-94128-11-git-send-email-bootc@bootc.net>
+Subject: [PATCH v2 09/11] firewire-sbp-target: Add sbp_target_agent.{c,h}
+Date: Wed, 15 Feb 2012 14:47:26 +0000
+Message-Id: <1329317248-94128-10-git-send-email-bootc@bootc.net>
 In-Reply-To: <1329317248-94128-1-git-send-email-bootc@bootc.net>
 References: <1328989452-20921-1-git-send-email-bootc@bootc.net>
 	<1329317248-94128-1-git-send-email-bootc@bootc.net>
@@ -11,9 +11,8 @@ List-Id: <linux1394-devel.lists.sourceforge.net>
 To: linux1394-devel@lists.sourceforge.net, target-devel@vger.kernel.org
 Cc: linux-kernel@vger.kernel.org, nab@linux-iscsi.org, stefanr@s5r6.in-berlin.de, agrover@redhat.com
 
-Miscellaneous functions for dealing with SCSI commands, status, sense
-data and data read/write. This is where the real grunt work of pushing
-data in and out of the FireWire bus happens.
+This implements the SBP-2 Command Block Agent, or Target Agent. This is
+what receives SCSI commands and forwards them to the target framework.
 
 Signed-off-by: Chris Boot <bootc@bootc.net>
 Cc: Andy Grover <agrover@redhat.com>
@@ -21,18 +20,18 @@ Cc: Clemens Ladisch <clemens@ladisch.de>
 Cc: Nicholas A. Bellinger <nab@linux-iscsi.org>
 Cc: Stefan Richter <stefanr@s5r6.in-berlin.de>
 ---
- drivers/target/sbp/sbp_scsi_cmnd.c |  360 ++++++++++++++++++++++++++++++++++++
- drivers/target/sbp/sbp_scsi_cmnd.h |    6 +
- 2 files changed, 366 insertions(+), 0 deletions(-)
- create mode 100644 drivers/target/sbp/sbp_scsi_cmnd.c
- create mode 100644 drivers/target/sbp/sbp_scsi_cmnd.h
+ drivers/target/sbp/sbp_target_agent.c |  356 +++++++++++++++++++++++++++++++++
+ drivers/target/sbp/sbp_target_agent.h |   27 +++
+ 2 files changed, 383 insertions(+), 0 deletions(-)
+ create mode 100644 drivers/target/sbp/sbp_target_agent.c
+ create mode 100644 drivers/target/sbp/sbp_target_agent.h
 
-diff --git a/drivers/target/sbp/sbp_scsi_cmnd.c b/drivers/target/sbp/sbp_scsi_cmnd.c
+diff --git a/drivers/target/sbp/sbp_target_agent.c b/drivers/target/sbp/sbp_target_agent.c
 new file mode 100644
-index 0000000..e0b4b71
+index 0000000..66b0b78
 --- /dev/null
-+++ b/drivers/target/sbp/sbp_scsi_cmnd.c
-@@ -0,0 +1,360 @@
++++ b/drivers/target/sbp/sbp_target_agent.c
+@@ -0,0 +1,356 @@
 +/*
 + * SBP2 target driver (SCSI over IEEE1394 in target mode)
 + *
@@ -56,355 +55,372 @@ index 0000000..e0b4b71
 +#define KMSG_COMPONENT "sbp_target"
 +#define pr_fmt(fmt) KMSG_COMPONENT ": " fmt
 +
-+#include <linux/kernel.h>
 +#include <linux/firewire.h>
 +#include <linux/firewire-constants.h>
-+
-+#include <scsi/scsi.h>
-+#include <scsi/scsi_tcq.h>
++#include <linux/slab.h>
 +
 +#include <target/target_core_base.h>
-+#include <target/target_core_fabric.h>
-+#include <target/target_core_fabric_configfs.h>
-+#include <target/target_core_configfs.h>
 +
 +#include "sbp_base.h"
++#include "sbp_management_agent.h"
++#include "sbp_login.h"
 +#include "sbp_target_agent.h"
 +#include "sbp_scsi_cmnd.h"
 +
-+/*
-+ * Wraps fw_run_transaction taking into account page size and max payload, and
-+ * retries the transaction if it fails
-+ */
-+static int sbp_run_transaction(struct sbp_target_request *req, int tcode,
-+	unsigned long long offset, void *payload, size_t length)
++static int tgt_agent_rw_agent_state(struct fw_card *card,
++	int tcode, int generation, void *data,
++	struct sbp_target_agent *agent)
 +{
-+	struct sbp_login_descriptor *login = req->agent->login;
-+	struct sbp_session *sess = login->sess;
-+	int ret, speed, max_payload, pg_size, seg_off = 0, seg_len;
++	__be32 state;
 +
-+	speed = CMDBLK_ORB_SPEED(be32_to_cpu(req->orb.misc));
-+	max_payload = 4 << CMDBLK_ORB_MAX_PAYLOAD(be32_to_cpu(req->orb.misc));
-+	pg_size = CMDBLK_ORB_PG_SIZE(be32_to_cpu(req->orb.misc));
++	switch (tcode) {
++	case TCODE_READ_QUADLET_REQUEST:
++		pr_debug("tgt_agent AGENT_STATE READ\n");
 +
-+	if (pg_size) {
-+		pr_err("sbp_run_transaction: page size ignored\n");
-+		pg_size = 0x100 << pg_size;
-+	}
++		state = cpu_to_be32(atomic_read(&agent->state));
++		memcpy(data, &state, sizeof(state));
 +
-+	while (seg_off < length) {
-+		seg_len = length - seg_off;
-+		if (seg_len > max_payload)
-+			seg_len = max_payload;
++		return RCODE_COMPLETE;
++	
++	case TCODE_WRITE_QUADLET_REQUEST:
++		/* ignored */
++		return RCODE_COMPLETE;
 +
-+		/* FIXME: take page_size into account */
-+
-+		/* FIXME: retry failed data transfers */
-+		ret = fw_run_transaction(sess->card, tcode,
-+				sess->node_id, sess->generation, speed,
-+				offset + seg_off, payload + seg_off, seg_len);
-+		if (ret != RCODE_COMPLETE) {
-+			pr_debug("sbp_run_transaction: txn failed: %x\n", ret);
-+			return -EIO;
-+		}
-+
-+		seg_off += seg_len;
-+	}
-+
-+	return 0;
-+}
-+
-+static int sbp_fetch_command(struct sbp_target_request *req)
-+{
-+	int ret, cmd_len, copy_len;
-+
-+	cmd_len = scsi_command_size(req->orb.command_block);
-+
-+	req->cmd_buf = kmalloc(cmd_len, GFP_KERNEL);
-+	if (!req->cmd_buf)
-+		return -ENOMEM;
-+
-+	memcpy(req->cmd_buf, req->orb.command_block,
-+		min_t(int, cmd_len, sizeof(req->orb.command_block)));
-+
-+	if (cmd_len > sizeof(req->orb.command_block)) {
-+		pr_debug("sbp_fetch_command: filling in long command\n");
-+		copy_len = cmd_len - sizeof(req->orb.command_block);
-+
-+		ret = sbp_run_transaction(req, TCODE_READ_BLOCK_REQUEST,
-+			req->orb_pointer + sizeof(req->orb),
-+			req->cmd_buf + sizeof(req->orb.command_block),
-+			copy_len);
-+		if (ret)
-+			return ret;
-+	}
-+
-+	return 0;
-+}
-+
-+static int sbp_fetch_page_table(struct sbp_target_request *req)
-+{
-+	int pg_tbl_sz, ret;
-+	struct sbp_page_table_entry *pg_tbl;
-+
-+	if (!CMDBLK_ORB_PG_TBL_PRESENT(be32_to_cpu(req->orb.misc)))
-+		return 0;
-+
-+	pg_tbl_sz = CMDBLK_ORB_DATA_SIZE(be32_to_cpu(req->orb.misc)) *
-+		sizeof(struct sbp_page_table_entry);
-+
-+	pg_tbl = kmalloc(pg_tbl_sz, GFP_KERNEL);
-+	if (!pg_tbl)
-+		return -ENOMEM;
-+
-+	ret = sbp_run_transaction(req, TCODE_READ_BLOCK_REQUEST,
-+		sbp2_pointer_to_addr(&req->orb.data_descriptor),
-+		pg_tbl, pg_tbl_sz);
-+	if (ret) {
-+		kfree(pg_tbl);
-+		return ret;
-+	}
-+
-+	req->pg_tbl = pg_tbl;
-+	return 0;
-+}
-+
-+static void sbp_calc_data_length_direction(struct sbp_target_request *req,
-+	u32 *data_len, enum dma_data_direction *data_dir)
-+{
-+	int data_size, direction, idx;
-+
-+	data_size = CMDBLK_ORB_DATA_SIZE(be32_to_cpu(req->orb.misc));
-+	direction = CMDBLK_ORB_DIRECTION(be32_to_cpu(req->orb.misc));
-+
-+	if (!data_size) {
-+		*data_len = 0;
-+		*data_dir = DMA_NONE;
-+		return;
-+	}
-+
-+	*data_dir = direction ? DMA_FROM_DEVICE : DMA_TO_DEVICE;
-+
-+	if (req->pg_tbl) {
-+		*data_len = 0;
-+		for (idx = 0; idx < data_size; idx++) {
-+			*data_len += be16_to_cpu(
-+					req->pg_tbl[idx].segment_length);
-+		}
-+	} else {
-+		*data_len = data_size;
-+	}
-+}
-+
-+void sbp_handle_command(struct sbp_target_request *req)
-+{
-+	struct sbp_login_descriptor *login = req->agent->login;
-+	struct sbp_session *sess = login->sess;
-+	int ret, unpacked_lun;
-+	u32 data_length;
-+	enum dma_data_direction data_dir;
-+
-+	ret = sbp_fetch_command(req);
-+	if (ret) {
-+		pr_debug("sbp_handle_command: fetch command failed: %d\n", ret);
-+		req->status.status |= cpu_to_be32(
-+			STATUS_BLOCK_RESP(STATUS_RESP_TRANSPORT_FAILURE) |
-+			STATUS_BLOCK_DEAD(0) |
-+			STATUS_BLOCK_LEN(1) |
-+			STATUS_BLOCK_SBP_STATUS(SBP_STATUS_UNSPECIFIED_ERROR));
-+		sbp_send_status(req);
-+		sbp_free_request(req);
-+		return;
-+	}
-+
-+	ret = sbp_fetch_page_table(req);
-+	if (ret) {
-+		pr_debug("sbp_handle_command: fetch page table failed: %d\n",
-+			ret);
-+		req->status.status |= cpu_to_be32(
-+			STATUS_BLOCK_RESP(STATUS_RESP_TRANSPORT_FAILURE) |
-+			STATUS_BLOCK_DEAD(0) |
-+			STATUS_BLOCK_LEN(1) |
-+			STATUS_BLOCK_SBP_STATUS(SBP_STATUS_UNSPECIFIED_ERROR));
-+		sbp_send_status(req);
-+		sbp_free_request(req);
-+		return;
-+	}
-+
-+	unpacked_lun = req->agent->login->lun->unpacked_lun;
-+	sbp_calc_data_length_direction(req, &data_length, &data_dir);
-+
-+	pr_debug("sbp_handle_command unpacked_lun:%d data_len:%d data_dir:%d\n",
-+			unpacked_lun, data_length, data_dir);
-+
-+	target_submit_cmd(&req->se_cmd, sess->se_sess, req->cmd_buf,
-+			req->sense_buf, unpacked_lun, data_length,
-+			MSG_SIMPLE_TAG, data_dir, 0);
-+}
-+
-+/*
-+ * DMA_TO_DEVICE = read from initiator (SCSI WRITE)
-+ * DMA_FROM_DEVICE = write to initiator (SCSI READ)
-+ */
-+int sbp_rw_data(struct sbp_target_request *req)
-+{
-+	int ret, tcode;
-+
-+	tcode = (req->se_cmd.data_direction == DMA_TO_DEVICE) ?
-+		TCODE_READ_BLOCK_REQUEST :
-+		TCODE_WRITE_BLOCK_REQUEST;
-+
-+	if (req->pg_tbl) {
-+		int idx, offset = 0, data_size;
-+
-+		data_size = CMDBLK_ORB_DATA_SIZE(be32_to_cpu(req->orb.misc));
-+
-+		for (idx = 0; idx < data_size; idx++) {
-+			struct sbp_page_table_entry *pte = &req->pg_tbl[idx];
-+			int pte_len = be16_to_cpu(pte->segment_length);
-+			u64 pte_offset =
-+				(u64)be16_to_cpu(pte->segment_base_hi) << 32 |
-+				be32_to_cpu(pte->segment_base_lo);
-+
-+			ret = sbp_run_transaction(req, tcode, pte_offset,
-+					req->data_buf + offset, pte_len);
-+			if (ret)
-+				break;
-+
-+			offset += pte_len;
-+		}
-+	} else {
-+		ret = sbp_run_transaction(req, tcode,
-+				sbp2_pointer_to_addr(&req->orb.data_descriptor),
-+				req->data_buf, req->se_cmd.data_length);
-+	}
-+
-+	return ret;
-+}
-+
-+int sbp_send_status(struct sbp_target_request *req)
-+{
-+	int ret, length;
-+	struct sbp_login_descriptor *login = req->agent->login;
-+
-+	length = (((be32_to_cpu(req->status.status) >> 24) & 0x07) + 1) * 4;
-+
-+	ret = sbp_run_transaction(req, TCODE_WRITE_BLOCK_REQUEST,
-+			login->status_fifo_addr, &req->status, length);
-+	if (ret) {
-+		pr_debug("sbp_send_status: write failed: %d\n", ret);
-+		return ret;
-+	}
-+
-+	pr_debug("sbp_send_status: status write complete for ORB: 0x%llx\n",
-+			req->orb_pointer);
-+
-+	return 0;
-+}
-+
-+static void sbp_sense_mangle(struct sbp_target_request *req)
-+{
-+	struct se_cmd *se_cmd = &req->se_cmd;
-+	u8 *sense = req->sense_buf;
-+	u8 *status = req->status.data;
-+
-+	WARN_ON(se_cmd->scsi_sense_length < 18);
-+
-+	switch (sense[0] & 0x7f) { 		/* sfmt */
-+	case 0x70: /* current, fixed */
-+		status[0] = 0 << 6;
-+		break;
-+	case 0x71: /* deferred, fixed */
-+		status[0] = 1 << 6;
-+		break;
-+	case 0x72: /* current, descriptor */
-+	case 0x73: /* deferred, descriptor */
 +	default:
-+		/*
-+		 * TODO: SBP-3 specifies what we should do with descriptor
-+		 * format sense data
-+		 */
-+		pr_err("sbp_send_sense: unknown sense format: 0x%x\n",
-+			sense[0]);
-+		req->status.status |= cpu_to_be32(
-+			STATUS_BLOCK_RESP(STATUS_RESP_REQUEST_COMPLETE) |
-+			STATUS_BLOCK_DEAD(0) |
-+			STATUS_BLOCK_LEN(1) |
-+			STATUS_BLOCK_SBP_STATUS(SBP_STATUS_REQUEST_ABORTED));
++		return RCODE_TYPE_ERROR;
++	}
++}
++
++static int tgt_agent_rw_agent_reset(struct fw_card *card,
++	int tcode, int generation, void *data,
++	struct sbp_target_agent *agent)
++{
++	switch (tcode) {
++	case TCODE_WRITE_QUADLET_REQUEST:
++		pr_debug("tgt_agent AGENT_RESET\n");
++		atomic_set(&agent->state, AGENT_STATE_RESET);
++		return RCODE_COMPLETE;
++
++	default:
++		return RCODE_TYPE_ERROR;
++	}
++}
++
++static int tgt_agent_rw_orb_pointer(struct fw_card *card,
++	int tcode, int generation, void *data,
++	struct sbp_target_agent *agent)
++{
++	struct sbp2_pointer *ptr = data;
++	int ret;
++
++	switch (tcode) {
++	case TCODE_WRITE_BLOCK_REQUEST:
++		smp_wmb();
++		atomic_cmpxchg(&agent->state,
++				AGENT_STATE_RESET, AGENT_STATE_SUSPENDED);
++		smp_wmb();
++		if (atomic_cmpxchg(&agent->state,
++					AGENT_STATE_SUSPENDED,
++					AGENT_STATE_ACTIVE)
++				!= AGENT_STATE_SUSPENDED)
++			return RCODE_CONFLICT_ERROR;
++		smp_wmb();
++
++		agent->orb_pointer = sbp2_pointer_to_addr(ptr);
++
++		pr_debug("tgt_agent ORB_POINTER write: 0x%llx\n",
++			agent->orb_pointer);
++
++		ret = queue_work(sbp_workqueue, &agent->work);
++		if (!ret)
++			return RCODE_CONFLICT_ERROR;
++
++		return RCODE_COMPLETE;
++
++	case TCODE_READ_BLOCK_REQUEST:
++		pr_debug("tgt_agent ORB_POINTER READ\n");
++		addr_to_sbp2_pointer(agent->orb_pointer, ptr);
++		return RCODE_COMPLETE;
++
++	default:
++		return RCODE_TYPE_ERROR;
++	}
++}
++
++static int tgt_agent_rw_doorbell(struct fw_card *card,
++	int tcode, int generation, void *data,
++	struct sbp_target_agent *agent)
++{
++	int ret;
++
++	switch (tcode) {
++	case TCODE_WRITE_QUADLET_REQUEST:
++		smp_wmb();
++		if (atomic_cmpxchg(&agent->state,
++					AGENT_STATE_SUSPENDED,
++					AGENT_STATE_ACTIVE)
++				!= AGENT_STATE_SUSPENDED)
++			return RCODE_CONFLICT_ERROR;
++		smp_wmb();
++
++		pr_debug("tgt_agent DOORBELL\n");
++
++		ret = queue_work(sbp_workqueue, &agent->work);
++		if (!ret)
++			return RCODE_CONFLICT_ERROR;
++
++		return RCODE_COMPLETE;
++
++	case TCODE_READ_QUADLET_REQUEST:
++		return RCODE_COMPLETE;
++	
++	default:
++		return RCODE_TYPE_ERROR;
++	}
++}
++
++static int tgt_agent_rw_unsolicited_status_enable(struct fw_card *card,
++	int tcode, int generation, void *data,
++	struct sbp_target_agent *agent)
++{
++	switch (tcode) {
++	case TCODE_WRITE_QUADLET_REQUEST:
++		pr_debug("tgt_agent UNSOLICITED_STATUS_ENABLE\n");
++		atomic_set(&agent->login->unsolicited_status_enable, 1);
++		return RCODE_COMPLETE;
++
++	case TCODE_READ_QUADLET_REQUEST:
++		return RCODE_COMPLETE;
++
++	default:
++		return RCODE_TYPE_ERROR;
++	}
++}
++
++static void tgt_agent_rw(struct fw_card *card,
++	struct fw_request *request, int tcode, int destination, int source,
++	int generation, unsigned long long offset, void *data, size_t length,
++	void *callback_data)
++{
++	struct sbp_target_agent *agent = callback_data;
++	int rcode = RCODE_ADDRESS_ERROR;
++
++	/* turn offset into the offset from the start of the block */
++	offset -= agent->handler.offset;
++
++	if (source != agent->login->sess->node_id) {
++		pr_notice("ignoring request from foreign node (%x != %x)\n",
++				source, agent->login->sess->node_id);
++		fw_send_response(card, request, RCODE_TYPE_ERROR);
 +		return;
 +	}
 +
-+	status[0] |= se_cmd->scsi_status & 0x3f;/* status */
-+	status[1] =
-+		(sense[0] & 0x80) |		/* valid */
-+		((sense[2] & 0xe0) >> 1) |	/* mark, eom, ili */
-+		(sense[2] & 0x0f);		/* sense_key */
-+	status[2] = se_cmd->scsi_asc;		/* sense_code */
-+	status[3] = se_cmd->scsi_ascq;		/* sense_qualifier */
++	if (offset == 0x00 && length == 4) {
++		/* AGENT_STATE */
++		rcode = tgt_agent_rw_agent_state(card, tcode,
++			generation, data, agent);
++	} else if (offset == 0x04 && length == 4) {
++		/* AGENT_RESET */
++		rcode = tgt_agent_rw_agent_reset(card, tcode,
++			generation, data, agent);
++	} else if (offset == 0x08 && length == 8) {
++		/* ORB_POINTER */
++		rcode = tgt_agent_rw_orb_pointer(card, tcode,
++			generation, data, agent);
++	} else if (offset == 0x10 && length == 4) {
++		/* DOORBELL */
++		rcode = tgt_agent_rw_doorbell(card, tcode,
++			generation, data, agent);
++	} else if (offset == 0x14 && length == 4) {
++		/* UNSOLICITED_STATUS_ENABLE */
++		rcode = tgt_agent_rw_unsolicited_status_enable(card, tcode,
++			generation, data, agent);
++	}
 +
-+	/* information */
-+	status[4] = sense[3];
-+	status[5] = sense[4];
-+	status[6] = sense[5];
-+	status[7] = sense[6];
-+
-+	/* CDB-dependent */
-+	status[8] = sense[8];
-+	status[9] = sense[9];
-+	status[10] = sense[10];
-+	status[11] = sense[11];
-+
-+	/* fru */
-+	status[12] = sense[14];
-+
-+	/* sense_key-dependent */
-+	status[13] = sense[15];
-+	status[14] = sense[16];
-+	status[15] = sense[17];
-+
-+	req->status.status |= cpu_to_be32(
-+		STATUS_BLOCK_RESP(STATUS_RESP_REQUEST_COMPLETE) |
-+		STATUS_BLOCK_DEAD(0) |
-+		STATUS_BLOCK_LEN(5) |
-+		STATUS_BLOCK_SBP_STATUS(SBP_STATUS_OK));
++	fw_send_response(card, request, rcode);
 +}
 +
-+int sbp_send_sense(struct sbp_target_request *req)
++static void tgt_agent_process_work(struct work_struct *work)
 +{
-+	struct se_cmd *se_cmd = &req->se_cmd;
++	struct sbp_target_request *req =
++		container_of(work, struct sbp_target_request, work);
 +
-+	if (se_cmd->scsi_sense_length) {
-+		sbp_sense_mangle(req);
-+	} else {
++	switch (ORB_REQUEST_FORMAT(be32_to_cpu(req->orb.misc))) {
++	case 0:/* Format specified by this standard */
++		sbp_handle_command(req);
++		return;
++	case 1: /* Reserved for future standardization */
++	case 2: /* Vendor-dependent */
 +		req->status.status |= cpu_to_be32(
 +			STATUS_BLOCK_RESP(STATUS_RESP_REQUEST_COMPLETE) |
 +			STATUS_BLOCK_DEAD(0) |
 +			STATUS_BLOCK_LEN(1) |
-+			STATUS_BLOCK_SBP_STATUS(SBP_STATUS_OK));
++			STATUS_BLOCK_SBP_STATUS(SBP_STATUS_REQ_TYPE_NOTSUPP));
++		sbp_send_status(req);
++		sbp_free_request(req);
++		return;
++	case 3: /* Dummy ORB */
++		req->status.status |= cpu_to_be32(
++			STATUS_BLOCK_RESP(STATUS_RESP_REQUEST_COMPLETE) |
++			STATUS_BLOCK_DEAD(0) |
++			STATUS_BLOCK_LEN(1) |
++			STATUS_BLOCK_SBP_STATUS(SBP_STATUS_DUMMY_ORB_COMPLETE));
++		sbp_send_status(req);
++		sbp_free_request(req);
++		return;
++	default:
++		BUG();
++	}
++}
++
++static void tgt_agent_fetch_work(struct work_struct *work)
++{
++	struct sbp_target_agent *agent =
++		container_of(work, struct sbp_target_agent, work);
++	struct sbp_session *sess = agent->login->sess;
++	struct sbp_target_request *req;
++	int ret;
++
++	smp_rmb();
++	if (atomic_read(&agent->state) != AGENT_STATE_ACTIVE)
++		return;
++
++	req = kzalloc(sizeof(*req), GFP_KERNEL);
++	if (!req) {
++		atomic_cmpxchg(&agent->state, AGENT_STATE_ACTIVE,
++				AGENT_STATE_DEAD);
++		return;
 +	}
 +
-+	return sbp_send_status(req);
++	req->agent = agent;
++	req->orb_pointer = agent->orb_pointer;
++	req->status.status = cpu_to_be32(
++			STATUS_BLOCK_ORB_OFFSET_HIGH(req->orb_pointer >> 32));
++	req->status.orb_low = cpu_to_be32(agent->orb_pointer & 0xfffffffc);
++	INIT_WORK(&req->work, tgt_agent_process_work);
++
++	/* read in the ORB */
++	ret = fw_run_transaction(sess->card, TCODE_READ_BLOCK_REQUEST,
++		sess->node_id, sess->generation, sess->speed,
++		req->orb_pointer, &req->orb, sizeof(req->orb));
++	if (ret != RCODE_COMPLETE) {
++		pr_debug("tgt_orb fetch failed: %x\n", ret);
++		req->status.status |= cpu_to_be32(
++			STATUS_BLOCK_RESP(STATUS_RESP_TRANSPORT_FAILURE) |
++			STATUS_BLOCK_DEAD(1) |
++			STATUS_BLOCK_LEN(1) |
++			STATUS_BLOCK_SBP_STATUS(SBP_STATUS_UNSPECIFIED_ERROR));
++		sbp_send_status(req);
++		sbp_free_request(req);
++		atomic_cmpxchg(&agent->state, AGENT_STATE_ACTIVE,
++				AGENT_STATE_DEAD);
++		return;
++	}
++
++	pr_debug("tgt_orb ptr:0x%llx next_orb:0x%llx data_descriptor:0x%llx misc:0x%x\n",
++			req->orb_pointer,
++			sbp2_pointer_to_addr(&req->orb.next_orb),
++			sbp2_pointer_to_addr(&req->orb.data_descriptor),
++			be32_to_cpu(req->orb.misc));
++
++	if (req->orb_pointer >> 32)
++		pr_debug("ORB with high bits set\n");
++
++	if (be32_to_cpu(req->orb.next_orb.high) & 0x80000000) {
++		/* NULL next-ORB */
++		req->status.status |= cpu_to_be32(
++				STATUS_BLOCK_SRC(STATUS_SRC_ORB_FINISHED));
++	} else {
++		/* non-NULL next-ORB */
++		req->status.status |= cpu_to_be32(
++				STATUS_BLOCK_SRC(STATUS_SRC_ORB_CONTINUING));
++	}
++
++	queue_work(sbp_workqueue, &req->work);
++
++	/* check if we should carry on processing */
++	if (be32_to_cpu(req->orb.next_orb.high) & 0x80000000) {
++		/* null next_orb */
++		atomic_cmpxchg(&agent->state, AGENT_STATE_ACTIVE,
++				AGENT_STATE_SUSPENDED);
++	} else {
++		pr_debug("non-NULL next-ORB\n");
++		agent->orb_pointer = sbp2_pointer_to_addr(&req->orb.next_orb);
++		queue_work(sbp_workqueue, &agent->work);
++	}
 +}
 +
-+void sbp_free_request(struct sbp_target_request *req)
++struct sbp_target_agent *sbp_target_agent_register(
++		struct sbp_login_descriptor *login)
 +{
-+	kfree(req->pg_tbl);
-+	kfree(req->cmd_buf);
-+	kfree(req->data_buf);
-+	kfree(req);
-+}
-diff --git a/drivers/target/sbp/sbp_scsi_cmnd.h b/drivers/target/sbp/sbp_scsi_cmnd.h
-new file mode 100644
-index 0000000..5e82b25
---- /dev/null
-+++ b/drivers/target/sbp/sbp_scsi_cmnd.h
-@@ -0,0 +1,6 @@
++	struct sbp_target_agent *agent;
++	int ret;
 +
-+void sbp_handle_command(struct sbp_target_request *req);
-+int sbp_rw_data(struct sbp_target_request *req);
-+int sbp_send_status(struct sbp_target_request *req);
-+int sbp_send_sense(struct sbp_target_request *req);
-+void sbp_free_request(struct sbp_target_request *req);
++	agent = kmalloc(sizeof(*agent), GFP_KERNEL);
++	if (!agent)
++		return ERR_PTR(-ENOMEM);
++
++	agent->handler.length = 0x20;
++	agent->handler.address_callback = tgt_agent_rw;
++	agent->handler.callback_data = agent;
++
++	agent->login = login;
++	atomic_set(&agent->state, AGENT_STATE_RESET);
++	INIT_WORK(&agent->work, tgt_agent_fetch_work);
++	agent->orb_pointer = (u64)-1;
++
++	ret = fw_core_add_address_handler(&agent->handler,
++		&sbp_register_region);
++	if (ret < 0) {
++		kfree(agent);
++		return ERR_PTR(ret);
++	}
++
++	return agent;
++}
++
++void sbp_target_agent_unregister(struct sbp_target_agent *agent)
++{
++	if (atomic_read(&agent->state) == AGENT_STATE_ACTIVE)
++		flush_work_sync(&agent->work);
++
++	fw_core_remove_address_handler(&agent->handler);
++	kfree(agent);
++}
++
+diff --git a/drivers/target/sbp/sbp_target_agent.h b/drivers/target/sbp/sbp_target_agent.h
+new file mode 100644
+index 0000000..cddcc2f
+--- /dev/null
++++ b/drivers/target/sbp/sbp_target_agent.h
+@@ -0,0 +1,27 @@
++
++struct sbp_target_agent {
++	struct fw_address_handler handler;
++	struct sbp_login_descriptor *login;
++	atomic_t state;
++	struct work_struct work;
++	u64 orb_pointer;
++};
++
++struct sbp_target_request {
++	struct sbp_target_agent *agent;
++	u64 orb_pointer;
++	struct sbp_command_block_orb orb;
++	struct sbp_status_block status;
++	struct work_struct work;
++
++	struct se_cmd se_cmd;
++	struct sbp_page_table_entry *pg_tbl;
++	void *cmd_buf;
++	void *data_buf;
++
++	unsigned char sense_buf[TRANSPORT_SENSE_BUFFER];
++};
++
++struct sbp_target_agent *sbp_target_agent_register(
++		struct sbp_login_descriptor *login);
++void sbp_target_agent_unregister(struct sbp_target_agent *agent);
 -- 
 1.7.9
 
