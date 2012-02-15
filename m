@@ -1,13 +1,11 @@
-Date: Wed, 15 Feb 2012 23:01:51 +0100
+Date: Wed, 15 Feb 2012 22:27:41 +0100
 From: Stefan Richter <stefanr@s5r6.in-berlin.de>
-Subject: Re: [PATCH v2 01/11] firewire: Add function to get speed from
-	opaque struct fw_request
-Message-ID: <20120215230151.3467cd8a@stein>
-In-Reply-To: <4F3C0333.6060306@bootc.net>
+Subject: Re: [PATCH v2 09/11] firewire-sbp-target: Add sbp_target_agent.{c,h}
+Message-ID: <20120215222741.6b7388dc@stein>
+In-Reply-To: <1329317248-94128-10-git-send-email-bootc@bootc.net>
 References: <1328989452-20921-1-git-send-email-bootc@bootc.net>
 	<1329317248-94128-1-git-send-email-bootc@bootc.net>
-	<1329317248-94128-2-git-send-email-bootc@bootc.net>
-	<20120215200919.10d9e2eb@stein> <4F3C0333.6060306@bootc.net>
+	<1329317248-94128-10-git-send-email-bootc@bootc.net>
 Mime-Version: 1.0
 Content-Type: text/plain; charset=US-ASCII
 Content-Transfer-Encoding: 7bit
@@ -16,61 +14,48 @@ To: Chris Boot <bootc@bootc.net>
 Cc: linux1394-devel@lists.sourceforge.net, linux-kernel@vger.kernel.org, nab@linux-iscsi.org, target-devel@vger.kernel.org, agrover@redhat.com
 
 On Feb 15 Chris Boot wrote:
-> On 15/02/2012 19:09, Stefan Richter wrote:
-> > On Feb 15 Chris Boot wrote:
-> >> --- a/drivers/firewire/core-transaction.c
-> >> +++ b/drivers/firewire/core-transaction.c
-> >> @@ -820,6 +820,22 @@ void fw_send_response(struct fw_card *card,
-> >>   }
-> >>   EXPORT_SYMBOL(fw_send_response);
-> >>
-> >> +/**
-> >> + * fw_get_request_speed() - Discover bus speed used for this request
-> >> + * @request:	The struct fw_request from which to obtain the speed.
-> >> + *
-> >> + * In certain circumstances it's important to be able to obtain the speed at
-> >> + * which a request was made to an address handler, for example when
-> >> + * implementing an SBP-2 or SBP-3 target. This function inspects the response
-> >> + * object to obtain the speed, which is copied from the request packet in
-> >> + * allocate_request().
-> >> + */
-> >> +int fw_get_request_speed(struct fw_request *request)
-> >> +{
-> >> +	return request->response.speed;
-> >> +}
-> >> +EXPORT_SYMBOL(fw_get_request_speed);
-> >
-> > Uh oh, what have I done by asking for a comment? :-)
-> >
-> > Can you tell what's wrong with this API documentation?
-> 
-> Better to have too much than too little? :-)
-> 
-> Linux 3.4, now with added Enterprise.
-> 
-> Shall I cut it down a bit?
+> --- /dev/null
+> +++ b/drivers/target/sbp/sbp_target_agent.c
+[...]
+> +static int tgt_agent_rw_orb_pointer(struct fw_card *card,
+> +	int tcode, int generation, void *data,
+> +	struct sbp_target_agent *agent)
+> +{
+> +	struct sbp2_pointer *ptr = data;
+> +	int ret;
+> +
+> +	switch (tcode) {
+> +	case TCODE_WRITE_BLOCK_REQUEST:
+> +		smp_wmb();
+> +		atomic_cmpxchg(&agent->state,
+> +				AGENT_STATE_RESET, AGENT_STATE_SUSPENDED);
+> +		smp_wmb();
+> +		if (atomic_cmpxchg(&agent->state,
+> +					AGENT_STATE_SUSPENDED,
+> +					AGENT_STATE_ACTIVE)
+> +				!= AGENT_STATE_SUSPENDED)
+> +			return RCODE_CONFLICT_ERROR;
+> +		smp_wmb();
 
-a)  The implementation of the function should not be explained here;
-after all it is meant to be opaque to API users.  Besides, if somebody
-changes the implementation he will for sure forget to change the comment.
+Why the double state change?
 
-b)  It is fairly self-evident at which occasions an API user would want
-to use this function.  (Everytime when he needs to know that speed.)
+And as asked at the patch, which writes are the barriers meant to order,
+and how does the corresponding read side look like?  Or are these barriers
+not actually needed after all?
 
-c)  The function call argument does not really need to be explained
-either as soon as the purpose of the function has been made known.
+[...]
+> +void sbp_target_agent_unregister(struct sbp_target_agent *agent)
+> +{
+> +	if (atomic_read(&agent->state) == AGENT_STATE_ACTIVE)
+> +		flush_work_sync(&agent->work);
+> +
+> +	fw_core_remove_address_handler(&agent->handler);
+> +	kfree(agent);
+> +}
 
-So in my first response where I already acked your patch I should have
-simply asked for
-
-/**
- * fw_get_request_speed() - returns speed at which the @request was received
- */
-
-to be added to your patch.  :-)
-
-Patch review could be so easy for everyone involved if the reviewer knew
-how to express himself...
+So, asking once more without having read the code in full yet:  Are you
+sure that agent->state is not going to change anymore after you tested it
+here?
 -- 
 Stefan Richter
 -=====-===-- --=- -====
