@@ -1,49 +1,64 @@
-Date: Wed, 15 Feb 2012 20:09:19 +0100
-From: Stefan Richter <stefanr@s5r6.in-berlin.de>
-Subject: Re: [PATCH v2 01/11] firewire: Add function to get speed from
-	opaque struct fw_request
-Message-ID: <20120215200919.10d9e2eb@stein>
-In-Reply-To: <1329317248-94128-2-git-send-email-bootc@bootc.net>
-References: <1328989452-20921-1-git-send-email-bootc@bootc.net>
-	<1329317248-94128-1-git-send-email-bootc@bootc.net>
-	<1329317248-94128-2-git-send-email-bootc@bootc.net>
-Mime-Version: 1.0
-Content-Type: text/plain; charset=US-ASCII
-Content-Transfer-Encoding: 7bit
+From: Chris Boot <bootc@bootc.net>
+Subject: [PATCH v2 3/3] firewire-sbp2: Fix SCSI sense data mangling
+Date: Wed, 15 Feb 2012 14:59:10 +0000
+Message-Id: <1329317950-101579-4-git-send-email-bootc@bootc.net>
+In-Reply-To: <1329317950-101579-1-git-send-email-bootc@bootc.net>
+References: <1328881314-26544-1-git-send-email-bootc@bootc.net>
+	<1329317950-101579-1-git-send-email-bootc@bootc.net>
+Content-Type: text/plain; charset="utf-8"
+Content-Transfer-Encoding: 8bit
 List-Id: <linux1394-devel.lists.sourceforge.net>
-To: Chris Boot <bootc@bootc.net>
-Cc: linux1394-devel@lists.sourceforge.net, linux-kernel@vger.kernel.org, nab@linux-iscsi.org, target-devel@vger.kernel.org, agrover@redhat.com
+To: linux1394-devel@lists.sourceforge.net
+Cc: Stefan Richter <stefanr@s5r6.in-berlin.de>, linux-kernel@vger.kernel.org
 
-On Feb 15 Chris Boot wrote:
-> --- a/drivers/firewire/core-transaction.c
-> +++ b/drivers/firewire/core-transaction.c
-> @@ -820,6 +820,22 @@ void fw_send_response(struct fw_card *card,
->  }
->  EXPORT_SYMBOL(fw_send_response);
->  
-> +/**
-> + * fw_get_request_speed() - Discover bus speed used for this request
-> + * @request:	The struct fw_request from which to obtain the speed.
-> + *
-> + * In certain circumstances it's important to be able to obtain the speed at
-> + * which a request was made to an address handler, for example when
-> + * implementing an SBP-2 or SBP-3 target. This function inspects the response
-> + * object to obtain the speed, which is copied from the request packet in
-> + * allocate_request().
-> + */
-> +int fw_get_request_speed(struct fw_request *request)
-> +{
-> +	return request->response.speed;
-> +}
-> +EXPORT_SYMBOL(fw_get_request_speed);
+SCSI sense data in SBP-2/3 is carried in an unusual format that means we
+have to un-mangle it on our end before we pass it to the SCSI subsystem.
+Currently our un-mangling code doesn't quite follow the SBP-2 standard
+in that we always assume Current and never Deferred error types, we
+never set the VALID bit, and we mishandle the FILEMARK, EOM and ILI
+bits.
 
-Uh oh, what have I done by asking for a comment? :-)
+This patch fixes the sense un-mangling to correctly handle those and
+follow the spec.
 
-Can you tell what's wrong with this API documentation?
+Signed-off-by: Chris Boot <bootc@bootc.net>
+Cc: Stefan Richter <stefanr@s5r6.in-berlin.de>
+Cc: Clemens Ladisch <clemens@ladisch.de>
+---
+(This patch is unchanged from v1)
+
+ drivers/firewire/sbp2.c |   13 +++++++++++--
+ 1 files changed, 11 insertions(+), 2 deletions(-)
+
+diff --git a/drivers/firewire/sbp2.c b/drivers/firewire/sbp2.c
+index 9e9631f..b12c6ba 100644
+--- a/drivers/firewire/sbp2.c
++++ b/drivers/firewire/sbp2.c
+@@ -1302,10 +1302,19 @@ static void sbp2_unmap_scatterlist(struct device *card_device,
+ static unsigned int sbp2_status_to_sense_data(u8 *sbp2_status, u8 *sense_data)
+ {
+ 	int sam_status;
++	int sfmt = (sbp2_status[0] >> 6) & 0x03;
+ 
+-	sense_data[0] = 0x70;
++	if (sfmt == 2 || sfmt == 3) {
++		/*
++		 * Reserved for future standardization (2) or
++		 * Status block format vendor-dependent (3)
++		 */
++		return DID_ERROR << 16;
++	}
++
++	sense_data[0] = 0x70 | sfmt | (sbp2_status[1] & 0x80);
+ 	sense_data[1] = 0x0;
+-	sense_data[2] = sbp2_status[1];
++	sense_data[2] = ((sbp2_status[1] << 1) & 0xe0) | (sbp2_status[1] & 0x0f);
+ 	sense_data[3] = sbp2_status[4];
+ 	sense_data[4] = sbp2_status[5];
+ 	sense_data[5] = sbp2_status[6];
 -- 
-Stefan Richter
--=====-===-- --=- -====
-http://arcgraph.de/sr/
+1.7.9
+
 
 
 
