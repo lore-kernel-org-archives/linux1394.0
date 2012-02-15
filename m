@@ -1,7 +1,7 @@
 From: Chris Boot <bootc@bootc.net>
-Subject: [PATCH v2 3/3] firewire-sbp2: Fix SCSI sense data mangling
-Date: Wed, 15 Feb 2012 14:59:10 +0000
-Message-Id: <1329317950-101579-4-git-send-email-bootc@bootc.net>
+Subject: [PATCH v2 2/3] firewire-sbp2: Ignore SBP-2 targets on the local node
+Date: Wed, 15 Feb 2012 14:59:09 +0000
+Message-Id: <1329317950-101579-3-git-send-email-bootc@bootc.net>
 In-Reply-To: <1329317950-101579-1-git-send-email-bootc@bootc.net>
 References: <1328881314-26544-1-git-send-email-bootc@bootc.net>
 	<1329317950-101579-1-git-send-email-bootc@bootc.net>
@@ -11,51 +11,34 @@ List-Id: <linux1394-devel.lists.sourceforge.net>
 To: linux1394-devel@lists.sourceforge.net
 Cc: Stefan Richter <stefanr@s5r6.in-berlin.de>, linux-kernel@vger.kernel.org
 
-SCSI sense data in SBP-2/3 is carried in an unusual format that means we
-have to un-mangle it on our end before we pass it to the SCSI subsystem.
-Currently our un-mangling code doesn't quite follow the SBP-2 standard
-in that we always assume Current and never Deferred error types, we
-never set the VALID bit, and we mishandle the FILEMARK, EOM and ILI
-bits.
-
-This patch fixes the sense un-mangling to correctly handle those and
-follow the spec.
+The firewire-sbp2 module tries to login to an SBP-2/3 target even when
+it is running on the local node, which fails because of the inability to
+fetch data from DMA mapped regions using firewire transactions on the
+local node. It also doesn't make much sense to have the initiator and
+target on the same node, so this patch prevents this behaviour.
 
 Signed-off-by: Chris Boot <bootc@bootc.net>
 Cc: Stefan Richter <stefanr@s5r6.in-berlin.de>
 Cc: Clemens Ladisch <clemens@ladisch.de>
 ---
-(This patch is unchanged from v1)
-
- drivers/firewire/sbp2.c |   13 +++++++++++--
- 1 files changed, 11 insertions(+), 2 deletions(-)
+ drivers/firewire/sbp2.c |    4 ++++
+ 1 files changed, 4 insertions(+), 0 deletions(-)
 
 diff --git a/drivers/firewire/sbp2.c b/drivers/firewire/sbp2.c
-index 9e9631f..b12c6ba 100644
+index a8f43d2..9e9631f 100644
 --- a/drivers/firewire/sbp2.c
 +++ b/drivers/firewire/sbp2.c
-@@ -1302,10 +1302,19 @@ static void sbp2_unmap_scatterlist(struct device *card_device,
- static unsigned int sbp2_status_to_sense_data(u8 *sbp2_status, u8 *sense_data)
- {
- 	int sam_status;
-+	int sfmt = (sbp2_status[0] >> 6) & 0x03;
+@@ -1133,6 +1133,10 @@ static int sbp2_probe(struct device *dev)
+ 	struct Scsi_Host *shost;
+ 	u32 model, firmware_revision;
  
--	sense_data[0] = 0x70;
-+	if (sfmt == 2 || sfmt == 3) {
-+		/*
-+		 * Reserved for future standardization (2) or
-+		 * Status block format vendor-dependent (3)
-+		 */
-+		return DID_ERROR << 16;
-+	}
++	/* ignore targets on the local node */
++	if (device->is_local)
++		return -ENODEV;
 +
-+	sense_data[0] = 0x70 | sfmt | (sbp2_status[1] & 0x80);
- 	sense_data[1] = 0x0;
--	sense_data[2] = sbp2_status[1];
-+	sense_data[2] = ((sbp2_status[1] << 1) & 0xe0) | (sbp2_status[1] & 0x0f);
- 	sense_data[3] = sbp2_status[4];
- 	sense_data[4] = sbp2_status[5];
- 	sense_data[5] = sbp2_status[6];
+ 	if (dma_get_max_seg_size(device->card->device) > SBP2_MAX_SEG_SIZE)
+ 		BUG_ON(dma_set_max_seg_size(device->card->device,
+ 					    SBP2_MAX_SEG_SIZE));
 -- 
 1.7.9
 
