@@ -1,7 +1,7 @@
 From: Chris Boot <bootc@bootc.net>
-Subject: [PATCH v2 2/3] firewire-sbp2: Ignore SBP-2 targets on the local node
-Date: Wed, 15 Feb 2012 14:59:09 +0000
-Message-Id: <1329317950-101579-3-git-send-email-bootc@bootc.net>
+Subject: [PATCH v2 1/3] firewire-sbp2: Take into account Unit_Unique_ID
+Date: Wed, 15 Feb 2012 14:59:08 +0000
+Message-Id: <1329317950-101579-2-git-send-email-bootc@bootc.net>
 In-Reply-To: <1329317950-101579-1-git-send-email-bootc@bootc.net>
 References: <1328881314-26544-1-git-send-email-bootc@bootc.net>
 	<1329317950-101579-1-git-send-email-bootc@bootc.net>
@@ -11,34 +11,64 @@ List-Id: <linux1394-devel.lists.sourceforge.net>
 To: linux1394-devel@lists.sourceforge.net
 Cc: Stefan Richter <stefanr@s5r6.in-berlin.de>, linux-kernel@vger.kernel.org
 
-The firewire-sbp2 module tries to login to an SBP-2/3 target even when
-it is running on the local node, which fails because of the inability to
-fetch data from DMA mapped regions using firewire transactions on the
-local node. It also doesn't make much sense to have the initiator and
-target on the same node, so this patch prevents this behaviour.
+If the target's unit directory contains a Unit_Unique_ID entry, we
+should use that as the target's GUID for identification purposes. The
+SBP-2 standards document says:
+
+"Although the node unique ID (EUI-64) present in the bus information
+block is sufficient to uniquely identify nodes attached to Serial Bus,
+it is insufficient to identify a target when a vendor implements a
+device with multiple Serial Bus node connections. In this case initiator
+software requires information by which a particular target may be
+uniquely identified, regardless of the Serial Bus access path used."
+
+[ IEEE T10 P1155D Revision 4, Section 7.6 (page 51) ] and
+[ IEEE T10 P1467D Revision 5, Section 7.9 (page 74) ]
 
 Signed-off-by: Chris Boot <bootc@bootc.net>
 Cc: Stefan Richter <stefanr@s5r6.in-berlin.de>
 Cc: Clemens Ladisch <clemens@ladisch.de>
 ---
- drivers/firewire/sbp2.c |    4 ++++
- 1 files changed, 4 insertions(+), 0 deletions(-)
+ drivers/firewire/sbp2.c |   12 ++++++++++++
+ 1 files changed, 12 insertions(+), 0 deletions(-)
 
 diff --git a/drivers/firewire/sbp2.c b/drivers/firewire/sbp2.c
-index a8f43d2..9e9631f 100644
+index 80e95aa..a8f43d2 100644
 --- a/drivers/firewire/sbp2.c
 +++ b/drivers/firewire/sbp2.c
-@@ -1133,6 +1133,10 @@ static int sbp2_probe(struct device *dev)
- 	struct Scsi_Host *shost;
- 	u32 model, firmware_revision;
+@@ -211,6 +211,7 @@ static struct fw_device *target_device(struct sbp2_target *tgt)
+ #define SBP2_CSR_UNIT_CHARACTERISTICS	0x3a
+ #define SBP2_CSR_FIRMWARE_REVISION	0x3c
+ #define SBP2_CSR_LOGICAL_UNIT_NUMBER	0x14
++#define SBP2_CSR_UNIT_UNIQUE_ID		0x8d
+ #define SBP2_CSR_LOGICAL_UNIT_DIRECTORY	0xd4
  
-+	/* ignore targets on the local node */
-+	if (device->is_local)
-+		return -ENODEV;
+ /* Management orb opcodes */
+@@ -997,6 +998,13 @@ static int sbp2_add_logical_unit(struct sbp2_target *tgt, int lun_entry)
+ 	return 0;
+ }
+ 
++static void sbp2_get_unit_unique_id(struct sbp2_target *tgt,
++				    const u32 *leaf)
++{
++	if ((leaf[0] & 0xffff0000) == 0x00020000)
++		tgt->guid = (u64)leaf[1] << 32 | leaf[2];
++}
 +
- 	if (dma_get_max_seg_size(device->card->device) > SBP2_MAX_SEG_SIZE)
- 		BUG_ON(dma_set_max_seg_size(device->card->device,
- 					    SBP2_MAX_SEG_SIZE));
+ static int sbp2_scan_logical_unit_dir(struct sbp2_target *tgt,
+ 				      const u32 *directory)
+ {
+@@ -1048,6 +1056,10 @@ static int sbp2_scan_unit_dir(struct sbp2_target *tgt, const u32 *directory,
+ 				return -ENOMEM;
+ 			break;
+ 
++		case SBP2_CSR_UNIT_UNIQUE_ID:
++			sbp2_get_unit_unique_id(tgt, ci.p - 1 + value);
++			break;
++
+ 		case SBP2_CSR_LOGICAL_UNIT_DIRECTORY:
+ 			/* Adjust for the increment in the iterator */
+ 			if (sbp2_scan_logical_unit_dir(tgt, ci.p - 1 + value) < 0)
 -- 
 1.7.9
 
