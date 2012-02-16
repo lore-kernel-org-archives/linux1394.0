@@ -1,110 +1,93 @@
-Message-ID: <4F3CDA54.3030905@bootc.net>
-Date: Thu, 16 Feb 2012 10:28:36 +0000
+Message-ID: <4F3CD307.4020008@bootc.net>
+Date: Thu, 16 Feb 2012 09:57:27 +0000
 From: Chris Boot <bootc@bootc.net>
 MIME-Version: 1.0
-Subject: Re: [PATCH v2 07/11] firewire-sbp-target: add sbp_management_agent.{c,
-	h}
+Subject: Re: [PATCH v2 05/11] firewire-sbp-target: Add sbp_configfs.c
 References: <1328989452-20921-1-git-send-email-bootc@bootc.net>
 	<1329317248-94128-1-git-send-email-bootc@bootc.net>
-	<1329317248-94128-8-git-send-email-bootc@bootc.net>
-	<20120215204836.063bbd36@stein>
-In-Reply-To: <20120215204836.063bbd36@stein>
+	<1329317248-94128-6-git-send-email-bootc@bootc.net>
+	<20120215202135.61165ee0@stein>
+In-Reply-To: <20120215202135.61165ee0@stein>
 Content-Type: text/plain; charset=UTF-8; format=flowed
 Content-Transfer-Encoding: 7bit
 List-Id: <linux1394-devel.lists.sourceforge.net>
 To: Stefan Richter <stefanr@s5r6.in-berlin.de>
 Cc: linux1394-devel@lists.sourceforge.net, linux-kernel@vger.kernel.org, nab@linux-iscsi.org, target-devel@vger.kernel.org, agrover@redhat.com
 
-On 15/02/2012 19:48, Stefan Richter wrote:
+On 15/02/2012 19:21, Stefan Richter wrote:
 > On Feb 15 Chris Boot wrote:
 >> --- /dev/null
->> +++ b/drivers/target/sbp/sbp_management_agent.c
+>> +++ b/drivers/target/sbp/sbp_configfs.c
+>> @@ -0,0 +1,751 @@
+>> +/*
+>> + * SBP2 target driver (SCSI over IEEE1394 in target mode)
+>> + *
+>> + * Copyright (C) 2011  Chris Boot<bootc@bootc.net>
+>> + *
+>> + * This program is free software; you can redistribute it and/or modify
+>> + * it under the terms of the GNU General Public License as published by
+>> + * the Free Software Foundation; either version 2 of the License, or
+>> + * (at your option) any later version.
+>> + *
+>> + * This program is distributed in the hope that it will be useful,
+>> + * but WITHOUT ANY WARRANTY; without even the implied warranty of
+>> + * MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the
+>> + * GNU General Public License for more details.
+>> + *
+>> + * You should have received a copy of the GNU General Public License
+>> + * along with this program; if not, write to the Free Software Foundation,
+>> + * Inc., 59 Temple Place - Suite 330, Boston, MA 02111-1307, USA.
+>> + */
+>> +
+>> +#define KMSG_COMPONENT "sbp_target"
+>> +#define pr_fmt(fmt) KMSG_COMPONENT ": " fmt
+>> +
+>> +#include<linux/module.h>
+>> +#include<linux/moduleparam.h>
+>> +#include<linux/version.h>
+>> +#include<linux/init.h>
+>> +#include<linux/slab.h>
+>> +#include<linux/kthread.h>
+>> +#include<linux/types.h>
+>> +#include<linux/string.h>
+>> +#include<linux/configfs.h>
+>> +#include<linux/ctype.h>
+>> +#include<linux/firewire.h>
+>> +
+>> +#include<asm/unaligned.h>
+>> +
+>> +#include<target/target_core_base.h>
+>> +#include<target/target_core_backend.h>
+>> +#include<target/target_core_fabric.h>
+>> +#include<target/target_core_configfs.h>
+>> +#include<target/target_core_fabric_configfs.h>
+>> +#include<target/configfs_macros.h>
+>> +
+>> +#include "sbp_base.h"
+>> +#include "sbp_fabric.h"
+>> +#include "sbp_management_agent.h"
+>> +
+>> +/* Local pointer to allocated TCM configfs fabric module */
+>> +struct target_fabric_configfs *sbp_fabric_configfs;
+>> +
+>> +struct workqueue_struct *sbp_workqueue;
+>
+> #include<linux/workqueue.h>  goes before this.
+
+Yep.
+
 > [...]
->> +static void sbp_mgt_agent_rw(struct fw_card *card,
->> +	struct fw_request *request, int tcode, int destination, int source,
->> +	int generation, unsigned long long offset, void *data, size_t length,
->> +	void *callback_data)
->> +{
->> +	struct sbp_management_agent *agent = callback_data;
->> +	struct sbp2_pointer *ptr = data;
->> +
->> +	if (!agent->tport->enable) {
->> +		fw_send_response(card, request, RCODE_ADDRESS_ERROR);
->> +		return;
+>> +	sbp_workqueue = alloc_workqueue("firewire-sbp-target", WQ_UNBOUND, 0);
+>> +	if (!sbp_workqueue) {
+>> +		target_fabric_configfs_deregister(fabric);
+>> +		return -ENOMEM;
 >> +	}
->> +
->> +	if ((offset != agent->handler.offset) || (length != 8)) {
->> +		fw_send_response(card, request, RCODE_ADDRESS_ERROR);
->> +		return;
->> +	}
->> +
->> +	if (tcode == TCODE_WRITE_BLOCK_REQUEST) {
->> +		struct sbp_management_request *req;
->> +		int ret;
->> +
->> +		smp_wmb();
->> +		if (atomic_cmpxchg(&agent->state,
->> +					MANAGEMENT_AGENT_STATE_IDLE,
->> +					MANAGEMENT_AGENT_STATE_BUSY) !=
->> +				MANAGEMENT_AGENT_STATE_IDLE) {
->> +			pr_notice("ignoring management request while busy\n");
->> +
->> +			fw_send_response(card, request, RCODE_CONFLICT_ERROR);
->> +			return;
->> +		}
 >
-> There is a rule of thumb which says:  If you add a memory barrier anywhere
-> in your code, also add a comment saying which accesses this barrier is
-> meant to bring into order.
->
-> So after the write barrier is apparently the agent->state access.  What
-> access is before the barrier?
->
-> And how does the read side look like?
->
-> These questions are mostly rhetoric.  It is quite likely that this code is
-> better off with a plain and simple mutex serialization.
+> What are your specific requirements that you cannot use one of the
+> system-wide workqueues?
 
-Well as I mentioned in my previous messages atomics and locking are 
-pretty new ideas to me. Having only really done threading in PERL 
-before, the world of doing it in the kernel is rather different! :-) The 
-memory barriers are there after I looked in Documentation/atomic_ops.txt 
-and clearly misunderstood the entire thing.
-
-Reading about mutexes though I see I can't use them from interrupt 
-context, but doesn't the FireWire address handler execute in interrupt 
-context? I have to check the state of the management agent in the 
-address handler to properly reject requests from the initiator when the 
-agent is busy. I guess a spinlock is called for in this situation, 
-possibly using spin_trylock() in the address handler to avoid blocking?
-
-> [...]
->> +void sbp_management_agent_unregister(struct sbp_management_agent *agent)
->> +{
->> +	if (atomic_read(&agent->state) != MANAGEMENT_AGENT_STATE_IDLE)
->> +		flush_work_sync(&agent->work);
->> +
->> +	fw_core_remove_address_handler(&agent->handler);
->> +	kfree(agent);
->> +}
->
-> I still have yet to test-apply all your patches, look at the sum of the
-> code and understand what the execution contexts and critical sections
-> are.  So I really should not yet ask the next, uninformed question.
->
-> Looking at this function, I wonder:  Can the agent->state change after you
-> read it, and what would happen then?
-
-The agent state could change between the read and before the address 
-handler is unregistered, this would require an initiator to keep sending 
-management requests long after the FW unit descriptor is removed though.
-
-I guess to solve this in a bulletproof manner I need a kref in struct 
-sbp_management_agent and a spinlock(?), and a new state to say the agent 
-is going away. That way if I happen to receive requests while the agent 
-is being removed it can reply with address errors before the address 
-handler is fully removed. I'd also need something similar in the target 
-agent.
+Nothing specific, I just thought it was sensible to use your own 
+workqueue if you put enough work into it. I'll switch to the system queues.
 
 -- 
 Chris Boot
