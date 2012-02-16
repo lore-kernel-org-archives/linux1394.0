@@ -1,42 +1,80 @@
-Message-ID: <4F3CC9DD.6070101@bootc.net>
-Date: Thu, 16 Feb 2012 09:18:21 +0000
+Message-ID: <4F3CC88D.3020701@bootc.net>
+Date: Thu, 16 Feb 2012 09:12:45 +0000
 From: Chris Boot <bootc@bootc.net>
 MIME-Version: 1.0
-Subject: Re: [PATCH v2 02/11] firewire: Move fw_card kref functions into
-	linux/firewire.h
+Subject: Re: [PATCH v2 01/11] firewire: Add function to get speed from opaque
+	struct fw_request
 References: <1328989452-20921-1-git-send-email-bootc@bootc.net>
 	<1329317248-94128-1-git-send-email-bootc@bootc.net>
-	<1329317248-94128-3-git-send-email-bootc@bootc.net>
-	<20120215201004.0f8f4300@stein>
-In-Reply-To: <20120215201004.0f8f4300@stein>
+	<1329317248-94128-2-git-send-email-bootc@bootc.net>
+	<20120215200919.10d9e2eb@stein> <4F3C0333.6060306@bootc.net>
+	<20120215230151.3467cd8a@stein>
+In-Reply-To: <20120215230151.3467cd8a@stein>
 Content-Type: text/plain; charset=UTF-8; format=flowed
 Content-Transfer-Encoding: 7bit
 List-Id: <linux1394-devel.lists.sourceforge.net>
 To: Stefan Richter <stefanr@s5r6.in-berlin.de>
 Cc: linux1394-devel@lists.sourceforge.net, linux-kernel@vger.kernel.org, nab@linux-iscsi.org, target-devel@vger.kernel.org, agrover@redhat.com
 
-On 15/02/2012 19:10, Stefan Richter wrote:
+On 15/02/2012 22:01, Stefan Richter wrote:
 > On Feb 15 Chris Boot wrote:
->> When writing a firewire driver that doesn't deal with struct fw_device
->> objects (e.g. it only publishes FireWire units and doesn't subscribe to
->> them), you likely need to keep referenced to struct fw_card objects so
->> that you can send messages to other nodes. This patch moves
->> fw_card_put(), fw_card_get() and fw_card_release() into the public
->> include/linux/firewire.h header instead of drivers/firewire/core.h, and
->> adds EXPORT_SYMBOL_GPL(fw_card_release).
+>> On 15/02/2012 19:09, Stefan Richter wrote:
+>>> On Feb 15 Chris Boot wrote:
+>>>> --- a/drivers/firewire/core-transaction.c
+>>>> +++ b/drivers/firewire/core-transaction.c
+>>>> @@ -820,6 +820,22 @@ void fw_send_response(struct fw_card *card,
+>>>>    }
+>>>>    EXPORT_SYMBOL(fw_send_response);
+>>>>
+>>>> +/**
+>>>> + * fw_get_request_speed() - Discover bus speed used for this request
+>>>> + * @request:	The struct fw_request from which to obtain the speed.
+>>>> + *
+>>>> + * In certain circumstances it's important to be able to obtain the speed at
+>>>> + * which a request was made to an address handler, for example when
+>>>> + * implementing an SBP-2 or SBP-3 target. This function inspects the response
+>>>> + * object to obtain the speed, which is copied from the request packet in
+>>>> + * allocate_request().
+>>>> + */
+>>>> +int fw_get_request_speed(struct fw_request *request)
+>>>> +{
+>>>> +	return request->response.speed;
+>>>> +}
+>>>> +EXPORT_SYMBOL(fw_get_request_speed);
+>>>
+>>> Uh oh, what have I done by asking for a comment? :-)
+>>>
+>>> Can you tell what's wrong with this API documentation?
 >>
->> The firewire-sbp-target module requires these so it can keep a reference
->> to the fw_card object in order that it can fetch ORBs to execute and
->> read/write related data and status information.
+>> Better to have too much than too little? :-)
 >>
->> Signed-off-by: Chris Boot<bootc@bootc.net>
->> Cc: Clemens Ladisch<clemens@ladisch.de>
+>> Linux 3.4, now with added Enterprise.
+>>
+>> Shall I cut it down a bit?
 >
-> Acked-by: Stefan Richter<stefanr@s5r6.in-berlin.de>
+> a)  The implementation of the function should not be explained here;
+> after all it is meant to be opaque to API users.  Besides, if somebody
+> changes the implementation he will for sure forget to change the comment.
+>
+> b)  It is fairly self-evident at which occasions an API user would want
+> to use this function.  (Everytime when he needs to know that speed.)
+>
+> c)  The function call argument does not really need to be explained
+> either as soon as the purpose of the function has been made known.
+>
+> So in my first response where I already acked your patch I should have
+> simply asked for
+>
+> /**
+>   * fw_get_request_speed() - returns speed at which the @request was received
+>   */
+>
+> to be added to your patch.  :-)
+>
+> Patch review could be so easy for everyone involved if the reviewer knew
+> how to express himself...
 
-Thanks!
-
-[snip]
+I guess it comes from me just trying too hard... Will fix for v3.
 
 Cheers,
 Chris
