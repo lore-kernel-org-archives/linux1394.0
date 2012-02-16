@@ -1,58 +1,53 @@
-Date: Sat, 18 Feb 2012 15:42:23 +0100
+Date: Thu, 16 Feb 2012 15:12:19 +0100
 From: Stefan Richter <stefanr@s5r6.in-berlin.de>
-Subject: fw_core_remove_address_handler races?
-Message-ID: <20120218154223.6c6c62a0@stein>
+Subject: Re: [PATCH v2 07/11] firewire-sbp-target: add
+	sbp_management_agent.{c,h}
+Message-ID: <20120216151219.151c2339@stein>
+In-Reply-To: <4F3CDA54.3030905@bootc.net>
+References: <1328989452-20921-1-git-send-email-bootc@bootc.net>
+	<1329317248-94128-1-git-send-email-bootc@bootc.net>
+	<1329317248-94128-8-git-send-email-bootc@bootc.net>
+	<20120215204836.063bbd36@stein> <4F3CDA54.3030905@bootc.net>
 Mime-Version: 1.0
 Content-Type: text/plain; charset=US-ASCII
 Content-Transfer-Encoding: 7bit
 List-Id: <linux1394-devel.lists.sourceforge.net>
-To: linux1394-devel@lists.sourceforge.net
+To: Chris Boot <bootc@bootc.net>
+Cc: linux1394-devel@lists.sourceforge.net, linux-kernel@vger.kernel.org, nab@linux-iscsi.org, target-devel@vger.kernel.org, agrover@redhat.com
 
-Hi,
+On Feb 16 Chris Boot wrote:
+> Reading about mutexes though I see I can't use them from interrupt 
+> context, but doesn't the FireWire address handler execute in interrupt 
+> context? I have to check the state of the management agent in the 
+> address handler to properly reject requests from the initiator when the 
+> agent is busy. I guess a spinlock is called for in this situation, 
+> possibly using spin_trylock() in the address handler to avoid blocking?
 
-talking with Chris about sbp-target on irc I am beginning to wonder whether
-our current fw_core_remove_address_handler() callers are safe.
+Yes; the request-receive callback (address handler) is executed in tasklet
+context.  All drivers which use this currently use the spin_lock_irqsave
+API variant.  I am considering to change the entire subsystem to use
+spin_lock_bh only.  IMO you could use spin_lock_bh in your target code, or
+spin_lock for locks which are _only_ ever taken in tasklet context.
 
-On exit, fw_core_remove_address_handler() guarantees that the handler is
-not going to be called anymore.  But it does not guarantee that the
-handler is not running anymore.
+Plain spin_lock cannot be used, neither in the address handler nor in any
+process context which grabs the same lock as the address handler.
 
-Example user #1, drivers/firewire/sbp2.c::sbp2_remove():
+The use cases for trylock variants of the locking APIs are somewhat
+special.  If in doubt, ignore that trylock APIs exist.
 
-		if (lu->login_id != INVALID_LOGIN_ID) {
-[...]
-			sbp2_send_management_orb(lu, node_id, generation,
-						 SBP2_LOGOUT_REQUEST,
-						 lu->login_id, NULL);
-		}
-		fw_core_remove_address_handler(&lu->address_handler);
-		list_del(&lu->link);
-		kfree(lu);
+In strict terms, spin_trylock avoids busy-waiting for a contended lock.
+mutex_trylock avoids blocking in the sense of sleeping wait for a contended
+mutex.  However, to expand on the obvious, the trylock variants are only
+useful if whatever action which was meant to be performed can be aborted
+without problem, e.g. if upper layers would be able to retry at some later
+occasion.
 
-So sbp2_send_management_orb() blocks until logout status was written.
-Fine, but it actually waits with a time-out, and besides, what stops a
-devious target to write unsolicited status?
-
-Example user #2, sound/firewire/fcp.c:
-
-static void __exit fcp_module_exit(void)
-{
-	WARN_ON(!list_empty(&transactions));
-	fw_core_remove_address_handler(&response_register_handler);
-}
-
-Wouldn't this blow up if the module is unloaded by one CPU while the
-sound/firewire/fcp.c::fcp_response() tasklet is running on another CPU?
-Even if all FCP transactions had been completed at that time (so at least
-the WARN_ON would not complain), there could have been an unsolicited
-FCP_RESPONSE gone in and being handled.
-
-So right now it seems to me that fw_core_remove_address_handler() should
-be extended to additionally guarantee on exit that the handler is not being
-executed on another CPU.
+(I am still interested in closer looks at the execution contexts and object
+lifetime rules in your code, but spare time vs. mental capacity seem
+regularly at odds...)
 -- 
 Stefan Richter
--=====-===-- --=- =--=-
+-=====-===-- --=- =----
 http://arcgraph.de/sr/
 
 
