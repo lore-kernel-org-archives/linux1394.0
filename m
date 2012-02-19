@@ -1,156 +1,107 @@
-Date: Sun, 19 Feb 2012 17:57:22 +0100
-From: Guus Sliepen <guus@debian.org>
-Subject: Re: libraw1394 v2.0.8 released
-Message-ID: <20120219165722.GH1261@sliepen.org>
-References: <20120219161451.26391422@stein>
-MIME-Version: 1.0
-Content-Type: multipart/signed; micalg=pgp-sha1;
-	protocol="application/pgp-signature"; boundary="0UhZIN3Sa23/ILEd"
-Content-Disposition: inline
-In-Reply-To: <20120219161451.26391422@stein>
+Date: Sun, 19 Feb 2012 16:14:51 +0100
+From: Stefan Richter <stefanr@s5r6.in-berlin.de>
+Subject: libraw1394 v2.0.8 released
+Message-ID: <20120219161451.26391422@stein>
+Mime-Version: 1.0
+Content-Type: multipart/signed; micalg=PGP-SHA1;
+	boundary="Sig_/WUTc/OTXLDl27nT=DyRiZhu";
+	protocol="application/pgp-signature"
 List-Id: <linux1394-devel.lists.sourceforge.net>
-To: Stefan Richter <stefanr@s5r6.in-berlin.de>
-Cc: linux1394-devel@lists.sourceforge.net
+To: linux1394-devel@lists.sourceforge.net
+Cc: linux1394-user@lists.sourceforge.net
 
---0UhZIN3Sa23/ILEd
-Content-Type: multipart/mixed; boundary="WoqaC9TUMqqIOlla"
-Content-Disposition: inline
-
---WoqaC9TUMqqIOlla
-Content-Type: text/plain; charset="us-ascii"
-Content-Transfer-Encoding: quoted-printable
-Content-Disposition: inline
-
-On Sun, Feb 19, 2012 at 04:14:51PM +0100, Stefan Richter wrote:
-
-> after needless delay, the next stable version 2.0.8 of libraw1394
-> (the Linux legacy programming interface to low-level IEEE 1394 I/O)
-> is out there.
-
-Great! When I compiled it I got two warnings, and both warranted a small fi=
-x. I
-also ran it through cppcheck just to be sure, it found an UTF-8 whitespace
-character where it didn't belong. Patches are attached.
-
---=20
-Met vriendelijke groet / with kind regards,
-      Guus Sliepen <guus@debian.org>
-
---WoqaC9TUMqqIOlla
-Content-Type: text/x-diff; charset=iso-8859-1
-Content-Disposition: attachment; filename="0001-Remove-UTF-8-whitespace.patch"
+--Sig_/WUTc/OTXLDl27nT=DyRiZhu
+Content-Type: text/plain; charset="US-ASCII"
 Content-Transfer-Encoding: quoted-printable
 
-=46rom 37b600ee078225d0a009f7787b3f61cc419f9e59 Mon Sep 17 00:00:00 2001
-=46rom: Guus Sliepen <guus@debian.org>
-Date: Sun, 19 Feb 2012 17:56:37 +0100
-Subject: [PATCH 1/3] Remove UTF-8 whitespace.
+Hi all,
 
-Found by cppcheck.
----
- src/readwrite.c |    2 +-
- 1 files changed, 1 insertions(+), 1 deletions(-)
+after needless delay, the next stable version 2.0.8 of libraw1394
+(the Linux legacy programming interface to low-level IEEE 1394 I/O)
+is out there.  The changes are:
 
-diff --git a/src/readwrite.c b/src/readwrite.c
-index e86f70b..003d280 100644
---- a/src/readwrite.c
-+++ b/src/readwrite.c
-@@ -33,7 +33,7 @@
- #if HAVE_VALGRIND_VALGRIND_H
- # include <valgrind/memcheck.h>
- # ifndef VALGRIND_MAKE_MEM_DEFINED_IF_ADDRESSABLE
--# =A0define VALGRIND_MAKE_MEM_DEFINED_IF_ADDRESSABLE(m, n) do {} while(0)
-+#  define VALGRIND_MAKE_MEM_DEFINED_IF_ADDRESSABLE(m, n) do {} while(0)
- # endif
- #else
- # define VALGRIND_MAKE_MEM_DEFINED_IF_ADDRESSABLE(m, n) do {} while(0)
+    - Performance improvement:
+      Configuration ROM access via raw1394_read() is dramatically faster
+      and very robust now.  We read the kernel's Configuration ROM cache
+      instead of the actual register of the FireWire device.  This should
+      have been implemented already many years ago.
+
+    - Interoperability fix:
+      Internally retry raw1394_read/write/lock/lock64() after ack-busy
+      response.  Most notably this fixes control of some older Panasonic-
+      based camcorders, e.g. Panasonic NV-DX110, Panasonic AG-EZ30, and
+      Grundig Scenos DLC 2000.
+
+    - Small bug fixes.
+
+Gitweb:
+      https://git.kernel.org/?p=3Dlibs/ieee1394/libraw1394.git
+
+Git clone:
+      git://git.kernel.org/pub/scm/libs/ieee1394/libraw1394.git
+      https://git.kernel.org/pub/scm/libs/ieee1394/libraw1394.git
+
+Tarball:
+      https://www.kernel.org/pub/linux/libs/ieee1394/libraw1394-2.0.8.tar.b=
+z2
+      https://www.kernel.org/pub/linux/libs/ieee1394/libraw1394-2.0.8.tar.gz
+      https://www.kernel.org/pub/linux/libs/ieee1394/libraw1394-2.0.8.tar.xz
+      https://www.kernel.org/pub/linux/libs/ieee1394/libraw1394-2.0.8.tar.s=
+ign
+      ftp://ftp.kernel.org/pub/linux/libs/ieee1394/libraw1394-2.0.8.tar.bz2
+      ftp://ftp.kernel.org/pub/linux/libs/ieee1394/libraw1394-2.0.8.tar.gz
+      ftp://ftp.kernel.org/pub/linux/libs/ieee1394/libraw1394-2.0.8.tar.xz
+      ftp://ftp.kernel.org/pub/linux/libs/ieee1394/libraw1394-2.0.8.tar.sign
+
+Due to kernel.org's upload mechanism, the gpg signature *.sign can only be
+used to verify the *.tar after unpacking one of the *.tar.{bz2,gz,xz}.
+
+Shortlog and diffstat since v2.0.8:
+
+Peter Hurley (2):
+      Reset device fd upon error condition in handle_inotify()
+      Process multiple inotify events
+
+Stefan Richter (5):
+      redirect Config ROM reads into the kernel's ROM cache
+      retry raw1394_read/write/lock/lock64 with delays after ack-busy
+      Continue inotify event handling even after failure in one event
+      Make a symbol static
+      configure.ac, Changelog, NEWS etc.: update to version 2.0.8
+
+ ChangeLog    |   24 ++++++++++
+ NEWS         |    9 ++++
+ configure.ac |    2 +-
+ src/fw.c     |  116 ++++++++++++++++++++++++++++++++++++++++++++++----
+ 4 files changed, 141 insertions(+), 10 deletions(-)
 --=20
-1.7.9
+Stefan Richter
+-=3D=3D=3D=3D=3D-=3D=3D=3D-- --=3D- =3D--=3D=3D
+http://arcgraph.de/sr/
 
-
---WoqaC9TUMqqIOlla
-Content-Type: text/x-diff; charset=us-ascii
-Content-Disposition: attachment;
-	filename="0002-Return-an-error-in-handle_inotify-if-event-struct-co.patch"
-Content-Transfer-Encoding: quoted-printable
-
-=46rom 1fde8d022c6e489b04bad22c52520c7526b863fc Mon Sep 17 00:00:00 2001
-=46rom: Guus Sliepen <guus@debian.org>
-Date: Sun, 19 Feb 2012 17:59:45 +0100
-Subject: [PATCH 2/3] Return an error in handle_inotify() if event struct
- could not be read.
-
----
- src/fw.c |    2 ++
- 1 files changed, 2 insertions(+), 0 deletions(-)
-
-diff --git a/src/fw.c b/src/fw.c
-index baa3e93..b42fe5e 100644
---- a/src/fw.c
-+++ b/src/fw.c
-@@ -372,6 +372,8 @@ handle_inotify(raw1394handle_t handle, struct epoll_clo=
-sure *ec,
-=20
- 	event =3D (struct inotify_event *) fwhandle->buffer;
- 	len =3D read(fwhandle->inotify_fd, event, BUFFER_SIZE);
-+	if (len < 0)
-+		return -1;
- 	if (!(event->mask & IN_CREATE))
- 		return -1;
- 	if (!is_fw_device_name(event->name))
---=20
-1.7.9
-
-
---WoqaC9TUMqqIOlla
-Content-Type: text/x-diff; charset=us-ascii
-Content-Disposition: attachment;
-	filename="0003-Fix-incorrect-use-of-instead-of.patch"
-Content-Transfer-Encoding: quoted-printable
-
-=46rom 103bce5369c46f6126b0a732b4188e61d494ec3a Mon Sep 17 00:00:00 2001
-=46rom: Guus Sliepen <guus@debian.org>
-Date: Sun, 19 Feb 2012 18:00:28 +0100
-Subject: [PATCH 3/3] Fix incorrect use of =3D=3D instead of =3D.
-
----
- src/fw.c |    2 +-
- 1 files changed, 1 insertions(+), 1 deletions(-)
-
-diff --git a/src/fw.c b/src/fw.c
-index b42fe5e..bf934a4 100644
---- a/src/fw.c
-+++ b/src/fw.c
-@@ -834,7 +834,7 @@ handle_arm_request(raw1394handle_t handle, struct addre=
-ss_closure *ac,
-=20
- 	rrb =3D malloc(sizeof *rrb + in_length + response.length);
- 	if (rrb =3D=3D NULL) {
--		errno =3D=3D ENOMEM;
-+		errno =3D ENOMEM;
- 		return -1;
- 	}
-=20
---=20
-1.7.9
-
-
---WoqaC9TUMqqIOlla--
-
---0UhZIN3Sa23/ILEd
-Content-Type: application/pgp-signature; name="signature.asc"
-Content-Description: Digital signature
-Content-Disposition: inline
+--Sig_/WUTc/OTXLDl27nT=DyRiZhu
+Content-Type: application/pgp-signature; name=signature.asc
+Content-Disposition: attachment; filename=signature.asc
 
 -----BEGIN PGP SIGNATURE-----
-Version: GnuPG v1.4.10 (GNU/Linux)
+Version: GnuPG v2.0.17 (GNU/Linux)
 
-iEYEARECAAYFAk9BKfIACgkQAxLow12M2nupIgCfdtBH8IrbRDxR2XFyBqPrjazQ
-f6cAn2J3PZVeR7miQiE7ugcbJ/BNrDPR
-=B7ZW
+iQIcBAEBAgAGBQJPQRHxAAoJEHnzb7JUXXnQnp4QAM7O1YplaXBQjGcggysIhsnm
+yvBnxe93LT7cOi2uGN8KTkxoZB97hQwvn1xtB85RhQkCqplm9HcZ3a+/AkV9vJ7h
+VeIuhU+wQ9JJYIi1vRqHPa3oAFa6pmlr5/+O8b/2CNJRlq/AaKSsjeyfAQ3vnQw9
+j5h6f1U6XNpP769fmplwaXplTw1l3QxrpWWzJmgadvFydsQrk9Mo3OuOLEDeQfL4
+tRFnvI+t88tUlWDzmAW/ao6jn3pgBYOgdfhbyF4JhytVRxYWBkYjpKMyOxmmci6F
+UNEhUxPGzeEdyAC3A6j9t91iCiYQRpjvyQq9hJfzzCOy3vXlnDA7MdZCa4ZtYa6H
+hK+VyU0QqY15IlwD1a7deA0oiAuBSw4BL8Xq5EB16C/M+i9E1W0gKVocRf/p4Iz/
+rpcH41a3aIpRh+BFwWwvZV8zpdjIERLcTbXqN5RYqJkPVdkF7ylSxP/CH3YnxvP1
+V7Yl6vufnSLsis1xZLm0QvNndUbTVsDs2Dhvc+Daes6U94emG5fvizwIJWzFrdKQ
+2bEdxQy517b41KYzKi11FWMcy+Oxk8NQ1aPSGYkQTTyyfdDgn7phcwtegnWxTlgL
+AwgClTlmVX8Akbl103OQvcrE/MX2vo3Iclw8zeZt1/4Ap8RCoN1P8oyJWtieFQj8
+DDUN/V+PldrFPQhe+CKI
+=yK1j
 -----END PGP SIGNATURE-----
 
---0UhZIN3Sa23/ILEd--
+--Sig_/WUTc/OTXLDl27nT=DyRiZhu--
 
 
 
