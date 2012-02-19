@@ -1,53 +1,62 @@
-Date: Sun, 19 Feb 2012 20:59:28 +0100
-From: Guus Sliepen <guus@debian.org>
+Date: Sun, 19 Feb 2012 20:11:56 +0100
+From: Stefan Richter <stefanr@s5r6.in-berlin.de>
 Subject: Re: Small fixes, take two.
-Message-ID: <20120219195928.GJ1261@sliepen.org>
+Message-ID: <20120219201156.5e24687c@stein>
+In-Reply-To: <20120219180050.GJ8347@sliepen.org>
 References: <20120219161451.26391422@stein> <20120219165722.GH1261@sliepen.org>
-	<20120219180050.GJ8347@sliepen.org> <20120219201156.5e24687c@stein>
-MIME-Version: 1.0
-Content-Type: multipart/signed; micalg=pgp-sha1;
-	protocol="application/pgp-signature"; boundary="v+Mbu5iuT/5Blw/K"
-Content-Disposition: inline
-In-Reply-To: <20120219201156.5e24687c@stein>
+	<20120219180050.GJ8347@sliepen.org>
+Mime-Version: 1.0
+Content-Type: multipart/signed; micalg=PGP-SHA1;
+	boundary="Sig_/86tuPig5lwEpaLQ1B3DD6f2";
+	protocol="application/pgp-signature"
 List-Id: <linux1394-devel.lists.sourceforge.net>
-To: Stefan Richter <stefanr@s5r6.in-berlin.de>
+To: Guus Sliepen <guus@debian.org>
 Cc: linux1394-devel@lists.sourceforge.net
 
---v+Mbu5iuT/5Blw/K
-Content-Type: text/plain; charset="us-ascii"
+--Sig_/86tuPig5lwEpaLQ1B3DD6f2
+Content-Type: text/plain; charset="US-ASCII"
 Content-Transfer-Encoding: quoted-printable
-Content-Disposition: inline
 
-On Sun, Feb 19, 2012 at 08:11:56PM +0100, Stefan Richter wrote:
-
-> > One of them (unchecked return value of read()) was already fixed.
+On Feb 19 Guus Sliepen wrote:
+> On Sun, Feb 19, 2012 at 05:57:22PM +0100, Guus Sliepen wrote:
+> > When I compiled it I got two warnings, and both warranted a small fix.
 >=20
-> Shouldn't an if (len < 0) return -1; still be added?
+> One of them (unchecked return value of read()) was already fixed.
 
-I don't know. handle_inotify() calls process_inotify_event(), which returns=
- 0
-in some error conditions. I guess it depends on what errors can happen...
-EAGAIN/EINTR can be ignored perhaps, others could be considered fatal. But
-would it ever happen that the inotify fd itself goes bad?
+Shouldn't an if (len < 0) return -1; still be added?
 
+> Here are new
+> patches that should apply cleanly to the latest git.
+
+Committed and pushed out, thanks.
 --=20
-Met vriendelijke groet / with kind regards,
-      Guus Sliepen <guus@debian.org>
+Stefan Richter
+-=3D=3D=3D=3D=3D-=3D=3D=3D-- --=3D- =3D--=3D=3D
+http://arcgraph.de/sr/
 
---v+Mbu5iuT/5Blw/K
-Content-Type: application/pgp-signature; name="signature.asc"
-Content-Description: Digital signature
-Content-Disposition: inline
+--Sig_/86tuPig5lwEpaLQ1B3DD6f2
+Content-Type: application/pgp-signature; name=signature.asc
+Content-Disposition: attachment; filename=signature.asc
 
 -----BEGIN PGP SIGNATURE-----
-Version: GnuPG v1.4.10 (GNU/Linux)
+Version: GnuPG v2.0.17 (GNU/Linux)
 
-iEYEARECAAYFAk9BVJ8ACgkQAxLow12M2ns52wCeO61xCbCqK4felLpfHrNv5Vj1
-/0QAoJjpvD8bN+RGVPbGbcYUKjI0wLdD
-=nPx1
+iQIcBAEBAgAGBQJPQUmDAAoJEHnzb7JUXXnQG6EQAJY0P9DmbWbgQMn+45zFPW5R
+6eYHY3S1bLqcPBIzBZoKql7ZBSlTmFH/vyJUmbBrdscOmR7NrDMSNy4KuCZo314R
+fb6sDLMNRvIK9n3NlSAKbAgY4JiXeoY5w4MXv1yWOoTdj8Cd3fqGcugrS8T0CjM8
+5SSHjrAQaoXGvTK3pkeD4xPgvoEq4Wkd/LQDHJ68eEDueRIONJPxYYgCVvFgYOMU
+L5aUieUdUbYZa2TVb/tdC7ba5kHEzzRMnGjsspPU4ms/N3poDL53N49e98tsM8Iv
+v7p2cuP7e+DEW4C0EURr8lH2FwxdXksBtyYH+aGV17YQeRPRe10fi/pHmxrNr58p
+b05DcUIB5CBT5s4w7o8wY/ly8RzQlNO4Haehr/ZbQgbNvfnJGZrjcJ4Sr/dGy7qb
+Ru8x/gn9YRWwV0LJYJA1Dq5E+YyU7OUO7esDx6Yl52kfQxtEyDcGMrhHisvvFIrY
+UcmdyGahUUq6ryr1ljDXEz96xwFLN0emPzrsXaKVVMu2DoNZtB/jDXFRCdyAbFng
+f5SyPk94wGl4pSutzHnxPolhRQs1qaAPsdeRz+ZpO05Bsjcr/VY3BlTTvAZWFv6A
+r7PIZC6yyYz/3bqtA68qRKEYXixm1Q5JWM0I5Y3LId1W0MhIvGGDgWpdhT9sas+w
+9VRUwnu1mXhoOBC2HvtG
+=gbwb
 -----END PGP SIGNATURE-----
 
---v+Mbu5iuT/5Blw/K--
+--Sig_/86tuPig5lwEpaLQ1B3DD6f2--
 
 
 
