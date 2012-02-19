@@ -1,62 +1,123 @@
-Date: Sun, 19 Feb 2012 20:11:56 +0100
-From: Stefan Richter <stefanr@s5r6.in-berlin.de>
-Subject: Re: Small fixes, take two.
-Message-ID: <20120219201156.5e24687c@stein>
-In-Reply-To: <20120219180050.GJ8347@sliepen.org>
+Date: Sun, 19 Feb 2012 19:00:50 +0100
+From: Guus Sliepen <guus@debian.org>
+Subject: Small fixes, take two.
+Message-ID: <20120219180050.GJ8347@sliepen.org>
 References: <20120219161451.26391422@stein> <20120219165722.GH1261@sliepen.org>
-	<20120219180050.GJ8347@sliepen.org>
-Mime-Version: 1.0
-Content-Type: multipart/signed; micalg=PGP-SHA1;
-	boundary="Sig_/86tuPig5lwEpaLQ1B3DD6f2";
-	protocol="application/pgp-signature"
+MIME-Version: 1.0
+Content-Type: multipart/signed; micalg=pgp-sha1;
+	protocol="application/pgp-signature"; boundary="L+ofChggJdETEG3Y"
+Content-Disposition: inline
+In-Reply-To: <20120219165722.GH1261@sliepen.org>
 List-Id: <linux1394-devel.lists.sourceforge.net>
-To: Guus Sliepen <guus@debian.org>
-Cc: linux1394-devel@lists.sourceforge.net
+To: Stefan Richter <stefanr@s5r6.in-berlin.de>, linux1394-devel@lists.sourceforge.net
 
---Sig_/86tuPig5lwEpaLQ1B3DD6f2
-Content-Type: text/plain; charset="US-ASCII"
+--L+ofChggJdETEG3Y
+Content-Type: multipart/mixed; boundary="rWhLK7VZz0iBluhq"
+Content-Disposition: inline
+
+--rWhLK7VZz0iBluhq
+Content-Type: text/plain; charset="us-ascii"
+Content-Transfer-Encoding: quoted-printable
+Content-Disposition: inline
+
+On Sun, Feb 19, 2012 at 05:57:22PM +0100, Guus Sliepen wrote:
+
+> > after needless delay, the next stable version 2.0.8 of libraw1394
+> > (the Linux legacy programming interface to low-level IEEE 1394 I/O)
+> > is out there.
+>=20
+> Great! When I compiled it I got two warnings, and both warranted a small =
+fix.
+
+One of them (unchecked return value of read()) was already fixed. Here are =
+new
+patches that should apply cleanly to the latest git.
+
+--=20
+Met vriendelijke groet / with kind regards,
+      Guus Sliepen <guus@debian.org>
+
+--rWhLK7VZz0iBluhq
+Content-Type: text/x-diff; charset=iso-8859-1
+Content-Disposition: attachment; filename="0001-Remove-UTF-8-whitespace.patch"
 Content-Transfer-Encoding: quoted-printable
 
-On Feb 19 Guus Sliepen wrote:
-> On Sun, Feb 19, 2012 at 05:57:22PM +0100, Guus Sliepen wrote:
-> > When I compiled it I got two warnings, and both warranted a small fix.
->=20
-> One of them (unchecked return value of read()) was already fixed.
+=46rom 15fc7175ab173b94dbd8f5f6e1300300e4b4433f Mon Sep 17 00:00:00 2001
+=46rom: Guus Sliepen <guus@sliepen.eu.org>
+Date: Sun, 19 Feb 2012 19:02:40 +0100
+Subject: [PATCH 1/2] Remove UTF-8 whitespace.
 
-Shouldn't an if (len < 0) return -1; still be added?
+Found by cppcheck.
+---
+ src/readwrite.c |    2 +-
+ 1 files changed, 1 insertions(+), 1 deletions(-)
 
-> Here are new
-> patches that should apply cleanly to the latest git.
-
-Committed and pushed out, thanks.
+diff --git a/src/readwrite.c b/src/readwrite.c
+index e86f70b..003d280 100644
+--- a/src/readwrite.c
++++ b/src/readwrite.c
+@@ -33,7 +33,7 @@
+ #if HAVE_VALGRIND_VALGRIND_H
+ # include <valgrind/memcheck.h>
+ # ifndef VALGRIND_MAKE_MEM_DEFINED_IF_ADDRESSABLE
+-# =A0define VALGRIND_MAKE_MEM_DEFINED_IF_ADDRESSABLE(m, n) do {} while(0)
++#  define VALGRIND_MAKE_MEM_DEFINED_IF_ADDRESSABLE(m, n) do {} while(0)
+ # endif
+ #else
+ # define VALGRIND_MAKE_MEM_DEFINED_IF_ADDRESSABLE(m, n) do {} while(0)
 --=20
-Stefan Richter
--=3D=3D=3D=3D=3D-=3D=3D=3D-- --=3D- =3D--=3D=3D
-http://arcgraph.de/sr/
+1.7.9
 
---Sig_/86tuPig5lwEpaLQ1B3DD6f2
-Content-Type: application/pgp-signature; name=signature.asc
-Content-Disposition: attachment; filename=signature.asc
+
+--rWhLK7VZz0iBluhq
+Content-Type: text/x-diff; charset=us-ascii
+Content-Disposition: attachment;
+	filename="0002-Fix-incorrect-use-of-instead-of.patch"
+Content-Transfer-Encoding: quoted-printable
+
+=46rom 969657885f0505de28df3e49fa5463d585884387 Mon Sep 17 00:00:00 2001
+=46rom: Guus Sliepen <guus@sliepen.eu.org>
+Date: Sun, 19 Feb 2012 19:04:16 +0100
+Subject: [PATCH 2/2] Fix incorrect use of =3D=3D instead of =3D.
+
+---
+ src/fw.c |    2 +-
+ 1 files changed, 1 insertions(+), 1 deletions(-)
+
+diff --git a/src/fw.c b/src/fw.c
+index 1131d23..03fae66 100644
+--- a/src/fw.c
++++ b/src/fw.c
+@@ -851,7 +851,7 @@ handle_arm_request(raw1394handle_t handle, struct addre=
+ss_closure *ac,
+=20
+ 	rrb =3D malloc(sizeof *rrb + in_length + response.length);
+ 	if (rrb =3D=3D NULL) {
+-		errno =3D=3D ENOMEM;
++		errno =3D ENOMEM;
+ 		return -1;
+ 	}
+=20
+--=20
+1.7.9
+
+
+--rWhLK7VZz0iBluhq--
+
+--L+ofChggJdETEG3Y
+Content-Type: application/pgp-signature; name="signature.asc"
+Content-Description: Digital signature
+Content-Disposition: inline
 
 -----BEGIN PGP SIGNATURE-----
-Version: GnuPG v2.0.17 (GNU/Linux)
+Version: GnuPG v1.4.10 (GNU/Linux)
 
-iQIcBAEBAgAGBQJPQUmDAAoJEHnzb7JUXXnQG6EQAJY0P9DmbWbgQMn+45zFPW5R
-6eYHY3S1bLqcPBIzBZoKql7ZBSlTmFH/vyJUmbBrdscOmR7NrDMSNy4KuCZo314R
-fb6sDLMNRvIK9n3NlSAKbAgY4JiXeoY5w4MXv1yWOoTdj8Cd3fqGcugrS8T0CjM8
-5SSHjrAQaoXGvTK3pkeD4xPgvoEq4Wkd/LQDHJ68eEDueRIONJPxYYgCVvFgYOMU
-L5aUieUdUbYZa2TVb/tdC7ba5kHEzzRMnGjsspPU4ms/N3poDL53N49e98tsM8Iv
-v7p2cuP7e+DEW4C0EURr8lH2FwxdXksBtyYH+aGV17YQeRPRe10fi/pHmxrNr58p
-b05DcUIB5CBT5s4w7o8wY/ly8RzQlNO4Haehr/ZbQgbNvfnJGZrjcJ4Sr/dGy7qb
-Ru8x/gn9YRWwV0LJYJA1Dq5E+YyU7OUO7esDx6Yl52kfQxtEyDcGMrhHisvvFIrY
-UcmdyGahUUq6ryr1ljDXEz96xwFLN0emPzrsXaKVVMu2DoNZtB/jDXFRCdyAbFng
-f5SyPk94wGl4pSutzHnxPolhRQs1qaAPsdeRz+ZpO05Bsjcr/VY3BlTTvAZWFv6A
-r7PIZC6yyYz/3bqtA68qRKEYXixm1Q5JWM0I5Y3LId1W0MhIvGGDgWpdhT9sas+w
-9VRUwnu1mXhoOBC2HvtG
-=gbwb
+iEYEARECAAYFAk9BONIACgkQAxLow12M2nup+ACfQjP/t/70yZzHaZFItlNnHpvk
+JLkAoLMod0AtBD3KgYv+VB2+iY9u+YUL
+=GMj1
 -----END PGP SIGNATURE-----
 
---Sig_/86tuPig5lwEpaLQ1B3DD6f2--
+--L+ofChggJdETEG3Y--
 
 
 
