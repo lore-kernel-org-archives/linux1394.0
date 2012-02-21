@@ -1,37 +1,31 @@
-MIME-Version: 1.0
-Sender: skroon@gmail.com
-Date: Fri, 10 Feb 2012 10:19:22 +0200
-Message-ID: <CAH=PsmrB1w3_t3zXdFwvEkbPS29wmvMgE__-Zq-JCdtEtp4WAQ@mail.gmail.com>
-Subject: Register access failure
-From: Steve Kroon <kroon@sun.ac.za>
-Content-Type: multipart/alternative; boundary=bcaec54fb9e03a42da04b897c973
+Date: Tue, 21 Feb 2012 16:49:10 +0100
+From: Stefan Richter <stefanr@s5r6.in-berlin.de>
+Subject: Re: Register access failure
+Message-ID: <20120221164910.4ddc4b5b@stein>
+In-Reply-To: <CAH=PsmrB1w3_t3zXdFwvEkbPS29wmvMgE__-Zq-JCdtEtp4WAQ@mail.gmail.com>
+References: <CAH=PsmrB1w3_t3zXdFwvEkbPS29wmvMgE__-Zq-JCdtEtp4WAQ@mail.gmail.com>
+Mime-Version: 1.0
+Content-Type: text/plain; charset=US-ASCII
+Content-Transfer-Encoding: 7bit
 List-Id: <linux1394-devel.lists.sf.net>
-To: linux1394-devel@lists.sf.net
+To: Steve Kroon <kroon@sun.ac.za>
+Cc: linux1394-devel@lists.sf.net
 
---bcaec54fb9e03a42da04b897c973
-Content-Type: text/plain; charset=ISO-8859-1
+On Feb 10 Steve Kroon wrote:
+> When attempting to hibernate my computer, I received the message: "Register
+> access failure - please report to linux1394-devel@lists.sf.net".
 
-Hi.
+Thanks for the report, and sorry for the somewhat delayed reply.  Can you
+tell us which make and model your computer is and which FireWire controller
+is built in (run "lspci -nn | grep 1394")?
 
-When attempting to hibernate my computer, I received the message: "Register
-access failure - please report to linux1394-devel@lists.sf.net".
+Also, does the message appear just once or multiple times per hibernation
+attempt?  And before or after?  Is the PC able to hibernate despite the
+error?
 
-So that's what I'm doing.
-
-Regards,
+Thanks,
 -- 
-Steve Kroon
-
---bcaec54fb9e03a42da04b897c973
-Content-Transfer-Encoding: quoted-printable
-MIME-Version: 1.0
-Content-Type: text/plain; charset="ISO-8859-1"
-
-Hi.<br><br>When attempting to hibernate my computer, I received the message=
-: &quot;Register access failure - please report to <a href=3D"mailto:linux1=
-394-devel@lists.sf.net">linux1394-devel@lists.sf.net</a>&quot;.<br><br>So that&=
-#39;s what I&#39;m doing.<br clear=3D"all">
-<br>Regards,<br>-- <br>Steve Kroon<br><br>
-
---bcaec54fb9e03a42da04b897c973--
+Stefan Richter
+-=====-===-- --=- =-=-=
+http://arcgraph.de/sr/
 
