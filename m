@@ -1,38 +1,51 @@
-Date: Wed, 22 Feb 2012 23:17:16 +0100
+Date: Tue, 21 Feb 2012 14:01:03 +0100
 From: Stefan Richter <stefanr@s5r6.in-berlin.de>
-Subject: Re: [PATCH v2 0/3] firewire-sbp2: Various fixes
-Message-ID: <20120222231716.7a7907fd@stein>
-In-Reply-To: <1329317950-101579-1-git-send-email-bootc@bootc.net>
-References: <1328881314-26544-1-git-send-email-bootc@bootc.net>
-	<1329317950-101579-1-git-send-email-bootc@bootc.net>
+Subject: Re: [PATCH 1/2] Driver: firewire: Use the macro DMA_BIT_MASK().
+Message-ID: <20120221140103.773d0962@stein>
+In-Reply-To: <1329818893-8276-1-git-send-email-santoshprasadnayak@gmail.com>
+References: <1329818893-8276-1-git-send-email-santoshprasadnayak@gmail.com>
 Mime-Version: 1.0
 Content-Type: text/plain; charset=US-ASCII
 Content-Transfer-Encoding: 7bit
 List-Id: <linux1394-devel.lists.sourceforge.net>
-To: Chris Boot <bootc@bootc.net>
-Cc: linux1394-devel@lists.sourceforge.net, linux-kernel@vger.kernel.org
+To: santosh nayak <santoshprasadnayak@gmail.com>
+Cc: linux1394-devel@lists.sourceforge.net, kernel-janitors@vger.kernel.org, linux-kernel@vger.kernel.org
 
-On Feb 15 Chris Boot wrote:
-> In writing my SBP-2 target code I found a few areas in the firewire-sbp2
-> initiator code that needed some attention:
+On Feb 21 santosh nayak wrote:
+> Use the macro DMA_BIT_MASK instead of the constant  0xffffffff
 > 
-> 1. The Unit_Unique_ID property in SBP-2 unit directories is ignored, but this
->    should be used when working out the target port name instead of the node's
->    GUID if it is present. (Suggestion of Stefan Richter)
+> Signed-off-by: Santosh Nayak <santoshprasadnayak@gmail.com>
+> ---
+>  drivers/firewire/nosy.c |    4 ++--
+>  1 files changed, 2 insertions(+), 2 deletions(-)
 > 
-> 2. The initiator tries to login to any and all SBP-2 targets, including ones on
->    the local node. This fails due to how the firewire stack / initiator code
->    works but is most likely undesirable behaviour, so this patch makes
->    firewire-sbp2 ignore SBP-2 targets on the local node.
-> 
-> 3. SBP-2 sends SCSI sense data over the wire in an unusual format which
->    requires un-mangling before we can pass it to the SCSI subsystem. Some of
->    this mangling is currently being done incorrectly, so this patch fixes it.
+> diff --git a/drivers/firewire/nosy.c b/drivers/firewire/nosy.c
+> index 763626b..a7c4422 100644
+> --- a/drivers/firewire/nosy.c
+> +++ b/drivers/firewire/nosy.c
+> @@ -36,7 +36,7 @@
+>  #include <linux/timex.h>
+>  #include <linux/uaccess.h>
+>  #include <linux/wait.h>
+> -
+> +#include <linux/dma-mapping.h>
+>  #include <linux/atomic.h>
+>  #include <asm/byteorder.h>
+>  
+> @@ -536,7 +536,7 @@ add_card(struct pci_dev *dev, const struct pci_device_id *unused)
+>  	u32 p, end;
+>  	int ret, i;
+>  
+> -	if (pci_set_dma_mask(dev, 0xffffffff)) {
+> +	if (pci_set_dma_mask(dev, DMA_BIT_MASK(32))) {
+>  		dev_err(&dev->dev,
+>  		    "DMA address limits not supported for PCILynx hardware\n");
+>  		return -ENXIO;
 
-Thank you.  Pushed out to linux1394.git
+Thanks, I will commit it to linux1394.git soon.
 -- 
 Stefan Richter
--=====-===-- --=- =-==-
+-=====-===-- --=- =-=-=
 http://arcgraph.de/sr/
 
 
