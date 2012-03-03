@@ -1,92 +1,84 @@
-Date: Sun, 4 Mar 2012 13:48:02 +0100
+Date: Sat, 3 Mar 2012 18:37:22 +0100
 From: Stefan Richter <stefanr@s5r6.in-berlin.de>
-Subject: Re: [PATCH] firewire-sbp2: Initialise sbp2_orb->rcode for
-	management ORBs
-Message-ID: <20120304134802.2ed6fbd6@stein>
-In-Reply-To: <1329600949-55157-1-git-send-email-bootc@bootc.net>
-References: <1329600949-55157-1-git-send-email-bootc@bootc.net>
+Subject: Re: [PATCH v2 08/11] firewire-sbp-target: Add sbp_login.{c,h}
+Message-ID: <20120303183722.04cdbfee@stein>
+In-Reply-To: <4F3CE6A1.9050602@bootc.net>
+References: <1328989452-20921-1-git-send-email-bootc@bootc.net>
+	<1329317248-94128-1-git-send-email-bootc@bootc.net>
+	<1329317248-94128-9-git-send-email-bootc@bootc.net>
+	<20120215220052.040e680a@stein> <4F3CE6A1.9050602@bootc.net>
 Mime-Version: 1.0
 Content-Type: text/plain; charset=US-ASCII
 Content-Transfer-Encoding: 7bit
 List-Id: <linux1394-devel.lists.sourceforge.net>
 To: Chris Boot <bootc@bootc.net>
-Cc: linux1394-devel@lists.sourceforge.net, linux-kernel@vger.kernel.org
+Cc: linux1394-devel@lists.sourceforge.net, linux-kernel@vger.kernel.org, nab@linux-iscsi.org, target-devel@vger.kernel.org, agrover@redhat.com
 
-On Feb 18 Chris Boot wrote:
-> When sending ORBs the struct sbp2_orb->rcode field should be initialised
-> to -1 otherwise complete_transaction() assumes the request is successful
-> (RCODE_COMPLETE is 0). When sending managament ORBs, such as LOGIN or
-> LOGOUT, this was not done and so the initiator would wait for the
-> request to time out before trying again.
-> 
-> Without this, LOGINs are only retried when the management ORB times out,
-> rather than the initiator noticing an error occurred and retrying soon
-> after. For targets that advertise more than one LUN per unit, and can
-> only accept one management request at a time, this means LUNs are only
-> logged in one per timeout period.
-> 
-> Signed-off-by: Chris Boot <bootc@bootc.net>
-> Cc: Stefan Richter <stefanr@s5r6.in-berlin.de>
-> ---
->  drivers/firewire/sbp2.c |    3 +++
->  1 files changed, 3 insertions(+), 0 deletions(-)
-> 
-> diff --git a/drivers/firewire/sbp2.c b/drivers/firewire/sbp2.c
-> index b12c6ba..7776c18 100644
-> --- a/drivers/firewire/sbp2.c
-> +++ b/drivers/firewire/sbp2.c
-> @@ -572,6 +572,9 @@ static int sbp2_send_management_orb(struct sbp2_logical_unit *lu, int node_id,
->  	if (dma_mapping_error(device->card->device, orb->response_bus))
->  		goto fail_mapping_response;
->  
-> +	/* Initialize rcode to something not RCODE_COMPLETE. */
-> +	orb->base.rcode = -1;
-> +
->  	orb->request.response.high = 0;
->  	orb->request.response.low  = cpu_to_be32(orb->response_bus);
->  
+On Feb 16 Chris Boot wrote:
+> The session is only really inspected/maniuplated in the context of work 
+> items, so it's possible I could use mutexes - although in the target 
+> agent address handler I do check the node_id against the one in the 
+> session (and I should really check the generation too). Would memory 
+> barriers be enough for those or would locking be required?
 
-I left this hanging in my inbox for too long, sorry...
+A node ID itself is an incomplete datum.  Only a card--generation--node_ID
+tuple is complete.
 
-While I agree that the current initialization of orb->base.rcode with 0 is
-wrong, I don't think your change alone is sufficient:
+If generation and node ID are written and read concurrently, you have a
+couple of choices to do this consistently:  You could atomically write and
+read an integer which contains 8 bits of generation and 16 bits of node
+ID.  Or you could serialize write and read accesses by a lock or mutex.
+Or you could force the write side to write node ID before generation
+(with an smp_wmb between to enforce order), and the read side to read
+generation before node ID (with an smp_rmb to enforce order).
 
-Consider the case that a login request to LU 0 causes the target to pull
-out the hardware behind that LU out of a powered-down state --- which may
-take a very long time --- and login requests to LU 1 would be aborted by
-the target with resp_conflict_error on any Management_Agent write
-request.  Of course a reasonably clever target would accept login before
-full power-up, but you never now.
+The latter method leaves a brief window in which a reader could pick up a
+current node ID together with an outdated generation.  This is harmless
+because the OHCI hardware and respective precautions in firewire-ohci
+prevents transaction subactions with outdated generation to go out to the
+wire.
 
-We retry login 5 times in 0.2 seconds intervals, and this 1 s in total may
-not be enough.
+It is generally recommended to implement such accesses in drivers with
+locks (spinlocks or mutexes).  Among the various means to deal with
+concurrency issues, locks seem to be best understood by us simple folk who
+hack on drivers. :-)
 
---------
-And a few notes to myself, to be done on top of the above:
+[...]
+> I guess I need to protect access to 
+> the entire session really. Possibly even rwlocks due to only the 
+> management processes ever changing anything, but lots of reads during 
+> command handling.
 
-a) Turn the magic value -1 into a defined constant.  Use that constant
-in the two ORB initializers and in the SBP-2 status write handler.
+The use case for rwlocks is not really the case where infrequent write
+access meets frequent read access.  Rather, the use case is when it is
+important to reduce or prevent contention between readers.
 
-b) The reconnect failure handling seems a bit simplistic.  I changed it
-from Kristian's original retry loop to a shortcut to re-login in commit
-ce896d95cc7886ae05859c5b409a7b2f3b606ec1.  While re-login instead of
-reconnect during management-agent-busy situations works too, retrying
-the reconnect at least during reconnect-hold period may be more robust in
-such situations.
+Rwlocks come with their own downsides though.  I guess the somewhat
+costlier lock implementation could counter the benefit of allowing
+concurrent readers.  Or maybe latency spikes around a write access could be
+an issue.
 
-So the generation check should be replaced by checks for 1394 transaction
-completion with RCODE_CONFLICT_ERROR or RCODE_BUSY, and maybe for some
-other types of 1394 transaction failure or SBP-2 transaction failure.
+I believe I have read somewhere that one should rather use a simple
+spinlock unless exhaustive tests prove that an rwlock really performs
+better.  Furthermore, in many if not all use cases of rwlocks, RCU is
+available as another alternative.  RCU comes with its own set of downsides
+though, for example not being as well and widely understood by programmers
+compared to locking, being less easy to debug (may have improved
+recently), and posing some challenges to RT-PREEMPT kernels.
 
-c) Perhaps retry logout in sbp2_remove() if we clearly detect a
-management-agent-busy situation.
+AFAIU the above considerations cannot be applied 100 % to able-to-sleep
+reader-writer locks, i.e. the kernel's rwsem.  Still, the use case of an
+rwsem (in contrast to a mutex) is not particularly where a datum is rarely
+written and often read, but where it is desirable to let multiple readers
+not block each other.
 
-d) Reduce log spam of the sort of "management write failed" or "failed to
-reconnect" in situations where we know that we deal with such failures
-correctly.
+[Somebody correct me where I'm wrong.]
+
+PS, I cloned your git tree not long ago, but again various distractions
+kept me from having a broader look at your code...
 -- 
 Stefan Richter
--=====-===-- --== --=--
+-=====-===-- --== ---==
 http://arcgraph.de/sr/
 
 
