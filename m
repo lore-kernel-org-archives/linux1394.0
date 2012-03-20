@@ -1,86 +1,26 @@
-Date: Thu, 22 Mar 2012 22:13:01 +0100
+Date: Tue, 20 Mar 2012 19:50:48 +0100
 From: Stefan Richter <stefanr@s5r6.in-berlin.de>
-Subject: [git pull] FireWire updates post v3.3
-Message-ID: <20120322221301.17c7ff5e@stein>
+Subject: Re: Changes to the FireWire kernel drivers in Linux 3.3
+Message-ID: <20120320195048.75d4d99e@stein>
+In-Reply-To: <20120320144951.126a9d43@stein>
+References: <20120320144951.126a9d43@stein>
 Mime-Version: 1.0
 Content-Type: text/plain; charset=US-ASCII
 Content-Transfer-Encoding: 7bit
 List-Id: <linux1394-devel.lists.sourceforge.net>
-To: Linus Torvalds <torvalds@linux-foundation.org>, Andrew Morton <akpm@linux-foundation.org>
-Cc: linux1394-devel@lists.sourceforge.net, linux-kernel@vger.kernel.org
+To: linux1394-user@lists.sourceforge.net
+Cc: linux1394-devel@lists.sourceforge.net
 
-Linus,
+On Mar 20 Stefan Richter wrote:
+> Loosely related to FireWire (but also USB, SATA, and other interconnects):
+> Just last week between 3.3-rc7 and 3.3 final, some fixes for kernel
+> crashes at hot unplug of storage devices were committed.  E.g. an infamous
+> bug with card readers has been addressed.
 
-please pull from the tag "firewire-updates" at
-
-    git://git.kernel.org/pub/scm/linux/kernel/git/ieee1394/linux1394.git firewire-updates
-
-to receive the following IEEE 1394 (FireWire) subsystem updates:
-  - Some SBP-2 initiator fixes, side product from ongoing work on a target.
-  - Reintroduction of an isochronous I/O feature of the older ieee1394 driver
-    stack (flush buffer completions); it was evidently rarely used but not
-    actually unused.  Matching libraw1394 code is already available.
-  - Be sure to prefix all kernel log messages with device name or card name,
-    and other logging related cleanups.
-  - Misc other small cleanups, among them a small API change that affects
-    sound/firewire/.  Clemens Ladisch is aware of it.
-
-Chris Boot (3):
-      firewire: sbp2: Take into account Unit_Unique_ID
-      firewire: sbp2: Ignore SBP-2 targets on the local node
-      firewire: sbp2: Fix SCSI sense data mangling
-
-Clemens Ladisch (9):
-      firewire: ohci: fix too-early completion of IR multichannel buffers
-      firewire: cdev: fix IR multichannel event documentation
-      firewire: ohci: copy_iso_headers(): make comment match the code
-      firewire: ohci: remove unused excess_bytes field
-      firewire: ohci: optimize control bit checks
-      firewire: ohci: simplify iso header pointer arithmetic
-      firewire: ohci: factor out iso completion flushing code
-      firewire: prevent dropping of completed iso packet header data
-      firewire: allow explicit flushing of iso packet completions
-
-Stefan Richter (13):
-      firewire: move fw_device reference counting from drivers to core
-      firewire: ohci: use dev_printk API
-      firewire: sbp2: use dev_printk API
-      firewire: sbp2: identify to driver core as "firewire_sbp2", not "sbp2"
-      firewire: net: identify to driver core as "firewire_net", not "net"
-      firewire: net: use dev_printk API
-      firewire: core: prefix log messages with card name
-      firewire: core: remove obsolete comment
-      firewire: core: fix race at address_handler unregistration
-      firewire: core: convert AR-req handler lock from _irqsave to _bh
-      firewire: sbp2: replace a GFP_ATOMIC allocation
-      firewire: tone down some diagnostic log messages
-      firewire: ohci: move runtime debug facility out of #ifdef
-
-santosh nayak (1):
-      firewire: nosy: Use the macro DMA_BIT_MASK().
-
- drivers/firewire/Kconfig            |    5 -
- drivers/firewire/core-card.c        |   34 +++-
- drivers/firewire/core-cdev.c        |   24 ++-
- drivers/firewire/core-device.c      |   62 +++----
- drivers/firewire/core-iso.c         |    6 +
- drivers/firewire/core-topology.c    |   17 +-
- drivers/firewire/core-transaction.c |   44 ++---
- drivers/firewire/core.h             |   21 ++
- drivers/firewire/net.c              |   43 +++--
- drivers/firewire/nosy.c             |    4 +-
- drivers/firewire/ohci.c             |  350 +++++++++++++++++++++--------------
- drivers/firewire/sbp2.c             |  130 ++++++++-----
- include/linux/firewire-cdev.h       |   39 ++++-
- include/linux/firewire.h            |   16 +--
- sound/firewire/isight.c             |    4 +-
- sound/firewire/speakers.c           |    4 -
- 16 files changed, 478 insertions(+), 325 deletions(-)
-
-Thanks.
+These fixes also went into kernel 3.2.12 and 3.0.25, released yesterday.
 -- 
 Stefan Richter
--=====-===-- --== =-==-
+-=====-===-- --== =-=--
 http://arcgraph.de/sr/
 
 
