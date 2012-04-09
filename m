@@ -1,300 +1,64 @@
-Date: Mon, 9 Apr 2012 20:51:18 +0200
+Date: Mon, 9 Apr 2012 18:26:23 +0200
 From: Stefan Richter <stefanr@s5r6.in-berlin.de>
-Subject: [PATCH] firewire: core: fix DMA mapping direction
-Message-ID: <20120409205118.41f7c9d3@stein>
-In-Reply-To: <20120409182623.2e3f5646@stein>
-References: <20120409182623.2e3f5646@stein>
+Subject: firewire-cdev: DMA synchronization mismatch
+Message-ID: <20120409182623.2e3f5646@stein>
 Mime-Version: 1.0
 Content-Type: text/plain; charset=US-ASCII
 Content-Transfer-Encoding: 7bit
 List-Id: <linux1394-devel.lists.sourceforge.net>
 To: linux1394-devel@lists.sourceforge.net
-Cc: linux-kernel@vger.kernel.org
 
-Seen with recent libdc1394:  If a client mmap()s the buffer of an
-isochronous reception buffer with PROT_READ|PROT_WRITE instead of just
-PROT_READ, firewire-core sets the wrong DMA mapping direction during
-buffer initialization.
+fw_device_op_mmap()'s decision for a DMA direction can go wrong.  I just got
+this after a libdc1394 update on a PC with DMA mapping API debugging turned on:
 
-The fix is to split fw_iso_buffer_init() into allocation and DMA mapping
-and to perform the latter after both buffer and DMA context were
-allocated.  Buffer allocation and context allocation may happen in any
-order, but we need the context type (reception or transmission) in order
-to set the DMA direction of the buffer.
+Apr  9 17:56:14 mini WARNING: at lib/dma-debug.c:989 check_sync+0x2e4/0x508()
+Apr  9 17:56:14 mini Hardware name: Macmini1,1
+Apr  9 17:56:14 mini firewire_ohci 0000:03:03.0: DMA-API: device driver syncs DMA memory with different direction [device address=0x00000000316e3000] [size=4096 bytes] [mapped with DMA_TO_DEVICE] [synced with DMA_FROM_DEVICE]
+Apr  9 17:56:14 mini Modules linked in: firewire_ohci firewire_core netconsole nfs lockd sunrpc rtc sr_mod cdrom sg applesmc snd_hda_codec_idt input_polldev coretemp i2c_i801 snd_hda_intel snd_hda_codec snd_pcm snd_timer sky2 snd snd_page_alloc
+Apr  9 17:56:14 mini Pid: 12837, comm: coriander Not tainted 3.4.0-rc2 #3
+Apr  9 17:56:14 mini Call Trace:
+Apr  9 17:56:14 mini [<c10219e4>] warn_slowpath_common+0x65/0x7a
+Apr  9 17:56:14 mini [<c1111b32>] ? check_sync+0x2e4/0x508
+Apr  9 17:56:14 mini [<c1021a5d>] warn_slowpath_fmt+0x26/0x2a
+Apr  9 17:56:14 mini [<c1111b32>] check_sync+0x2e4/0x508
+Apr  9 17:56:14 mini [<c1286c83>] ? _raw_spin_lock_irqsave+0x35/0x3e
+Apr  9 17:56:14 mini [<c1111d9d>] debug_dma_sync_single_range_for_device+0x47/0x49
+Apr  9 17:56:14 mini [<c1286c83>] ? _raw_spin_lock_irqsave+0x35/0x3e
+Apr  9 17:56:14 mini [<f8aa83c9>] ohci_queue_iso+0x3af/0x59c [firewire_ohci]
+Apr  9 17:56:14 mini [<c1006b28>] ? text_poke_smp_batch+0x37/0x37
+Apr  9 17:56:14 mini [<f82f0089>] fw_iso_context_queue+0xe/0x13 [firewire_core]
+Apr  9 17:56:14 mini [<f82ede19>] ioctl_queue_iso+0x269/0x2ef
+Apr  9 17:56:14 mini [<c10549df>] ? lock_release_non_nested+0x88/0x245
+Apr  9 17:56:14 mini [<c107faf6>] ? might_fault+0x42/0x7c
+Apr  9 17:56:14 mini [<c107faf6>] ? might_fault+0x42/0x7c
+Apr  9 17:56:14 mini [<c110703e>] ? _copy_from_user+0x39/0x4d
+Apr  9 17:56:14 mini [<f82ee6d5>] fw_device_op_ioctl+0xa1/0xcc [firewire_core]
+Apr  9 17:56:14 mini [<f82ee634>] ? ioctl_get_info+0x186/0x186 [firewire_core]
+Apr  9 17:56:14 mini [<c109f025>] do_vfs_ioctl+0x47d/0x4b3
+Apr  9 17:56:14 mini [<c10939fc>] ? fget_light+0x4c/0xd0
+Apr  9 17:56:14 mini [<c109f089>] sys_ioctl+0x2e/0x49
+Apr  9 17:56:14 mini [<c1287b90>] sysenter_do_call+0x12/0x36
+Apr  9 17:56:14 mini ---[ end trace 09babbb7695bf21b ]---
+Apr  9 17:56:14 mini Mapped at:
+Apr  9 17:56:14 mini [<c11127cb>] debug_dma_map_page+0x4e/0x106
+Apr  9 17:56:14 mini [<f82f050b>] fw_iso_buffer_init+0xbf/0x1e8 [firewire_core]
+Apr  9 17:56:14 mini [<f82ed0d2>] fw_device_op_mmap+0x80/0xaf [firewire_core]
+Apr  9 17:56:14 mini [<c1085201>] mmap_region+0x1c9/0x37b
+Apr  9 17:56:14 mini [<c10855e7>] do_mmap_pgoff+0x234/0x27a
 
-Signed-off-by: Stefan Richter <stefanr@s5r6.in-berlin.de>
----
- drivers/firewire/core-cdev.c |   51 ++++++++++++++++++----
- drivers/firewire/core-iso.c  |   80 +++++++++++++++++++++++------------
- drivers/firewire/core.h      |    7 +++
- include/linux/firewire.h     |    1 +
- 4 files changed, 100 insertions(+), 39 deletions(-)
+This code in fw_device_op_mmap...
 
---- a/drivers/firewire/core-cdev.c
-+++ b/drivers/firewire/core-cdev.c
-@@ -22,6 +22,7 @@
- #include <linux/compat.h>
- #include <linux/delay.h>
- #include <linux/device.h>
-+#include <linux/dma-mapping.h>
- #include <linux/errno.h>
- #include <linux/firewire.h>
- #include <linux/firewire-cdev.h>
-@@ -71,6 +72,7 @@ struct client {
- 	u64 iso_closure;
- 	struct fw_iso_buffer buffer;
- 	unsigned long vm_start;
-+	bool buffer_is_mapped;
- 
- 	struct list_head phy_receiver_link;
- 	u64 phy_receiver_closure;
-@@ -960,11 +962,20 @@ static void iso_mc_callback(struct fw_is
- 		    sizeof(e->interrupt), NULL, 0);
- }
- 
-+static enum dma_data_direction iso_dma_direction(struct fw_iso_context *context)
-+{
-+		if (context->type == FW_ISO_CONTEXT_TRANSMIT)
-+			return DMA_TO_DEVICE;
-+		else
-+			return DMA_FROM_DEVICE;
-+}
-+
- static int ioctl_create_iso_context(struct client *client, union ioctl_arg *arg)
- {
- 	struct fw_cdev_create_iso_context *a = &arg->create_iso_context;
- 	struct fw_iso_context *context;
- 	fw_iso_callback_t cb;
-+	int ret;
- 
- 	BUILD_BUG_ON(FW_CDEV_ISO_CONTEXT_TRANSMIT != FW_ISO_CONTEXT_TRANSMIT ||
- 		     FW_CDEV_ISO_CONTEXT_RECEIVE  != FW_ISO_CONTEXT_RECEIVE  ||
-@@ -1005,8 +1016,21 @@ static int ioctl_create_iso_context(stru
- 	if (client->iso_context != NULL) {
- 		spin_unlock_irq(&client->lock);
- 		fw_iso_context_destroy(context);
-+
- 		return -EBUSY;
- 	}
-+	if (!client->buffer_is_mapped) {
-+		ret = fw_iso_buffer_map_dma(&client->buffer,
-+					    client->device->card,
-+					    iso_dma_direction(context));
-+		if (ret < 0) {
-+			spin_unlock_irq(&client->lock);
-+			fw_iso_context_destroy(context);
-+
-+			return ret;
-+		}
-+		client->buffer_is_mapped = true;
-+	}
- 	client->iso_closure = a->closure;
- 	client->iso_context = context;
- 	spin_unlock_irq(&client->lock);
-@@ -1652,7 +1676,6 @@ static long fw_device_op_compat_ioctl(st
- static int fw_device_op_mmap(struct file *file, struct vm_area_struct *vma)
- {
- 	struct client *client = file->private_data;
--	enum dma_data_direction direction;
- 	unsigned long size;
- 	int page_count, ret;
- 
-@@ -1675,20 +1698,28 @@ static int fw_device_op_mmap(struct file
- 	if (size & ~PAGE_MASK)
- 		return -EINVAL;
- 
--	if (vma->vm_flags & VM_WRITE)
--		direction = DMA_TO_DEVICE;
--	else
--		direction = DMA_FROM_DEVICE;
--
--	ret = fw_iso_buffer_init(&client->buffer, client->device->card,
--				 page_count, direction);
-+	ret = fw_iso_buffer_alloc(&client->buffer, page_count);
- 	if (ret < 0)
- 		return ret;
- 
--	ret = fw_iso_buffer_map(&client->buffer, vma);
-+	spin_lock_irq(&client->lock);
-+	if (client->iso_context) {
-+		ret = fw_iso_buffer_map_dma(&client->buffer,
-+				client->device->card,
-+				iso_dma_direction(client->iso_context));
-+		client->buffer_is_mapped = (ret == 0);
-+	}
-+	spin_unlock_irq(&client->lock);
- 	if (ret < 0)
--		fw_iso_buffer_destroy(&client->buffer, client->device->card);
-+		goto fail;
- 
-+	ret = fw_iso_buffer_map_vma(&client->buffer, vma);
-+	if (ret < 0)
-+		goto fail;
-+
-+	return 0;
-+ fail:
-+	fw_iso_buffer_destroy(&client->buffer, client->device->card);
- 	return ret;
- }
- 
---- a/drivers/firewire/core-iso.c
-+++ b/drivers/firewire/core-iso.c
-@@ -39,52 +39,73 @@
-  * Isochronous DMA context management
-  */
- 
--int fw_iso_buffer_init(struct fw_iso_buffer *buffer, struct fw_card *card,
--		       int page_count, enum dma_data_direction direction)
-+int fw_iso_buffer_alloc(struct fw_iso_buffer *buffer, int page_count)
- {
--	int i, j;
--	dma_addr_t address;
--
--	buffer->page_count = page_count;
--	buffer->direction = direction;
-+	int i;
- 
-+	buffer->page_count = 0;
-+	buffer->page_count_mapped = 0;
- 	buffer->pages = kmalloc(page_count * sizeof(buffer->pages[0]),
- 				GFP_KERNEL);
- 	if (buffer->pages == NULL)
--		goto out;
-+		return -ENOMEM;
- 
--	for (i = 0; i < buffer->page_count; i++) {
-+	for (i = 0; i < page_count; i++) {
- 		buffer->pages[i] = alloc_page(GFP_KERNEL | GFP_DMA32 | __GFP_ZERO);
- 		if (buffer->pages[i] == NULL)
--			goto out_pages;
-+			break;
-+	}
-+	buffer->page_count = i;
-+	if (i < page_count) {
-+		fw_iso_buffer_destroy(buffer, NULL);
-+		return -ENOMEM;
-+	}
- 
-+	return 0;
-+}
-+
-+int fw_iso_buffer_map_dma(struct fw_iso_buffer *buffer, struct fw_card *card,
-+			  enum dma_data_direction direction)
-+{
-+	dma_addr_t address;
-+	int i;
-+
-+	buffer->direction = direction;
-+
-+	for (i = 0; i < buffer->page_count; i++) {
- 		address = dma_map_page(card->device, buffer->pages[i],
- 				       0, PAGE_SIZE, direction);
--		if (dma_mapping_error(card->device, address)) {
--			__free_page(buffer->pages[i]);
--			goto out_pages;
--		}
-+		if (dma_mapping_error(card->device, address))
-+			break;
-+
- 		set_page_private(buffer->pages[i], address);
- 	}
-+	buffer->page_count_mapped = i;
-+	if (i < buffer->page_count)
-+		return -ENOMEM;
- 
- 	return 0;
-+}
- 
-- out_pages:
--	for (j = 0; j < i; j++) {
--		address = page_private(buffer->pages[j]);
--		dma_unmap_page(card->device, address,
--			       PAGE_SIZE, direction);
--		__free_page(buffer->pages[j]);
--	}
--	kfree(buffer->pages);
-- out:
--	buffer->pages = NULL;
-+int fw_iso_buffer_init(struct fw_iso_buffer *buffer, struct fw_card *card,
-+		       int page_count, enum dma_data_direction direction)
-+{
-+	int ret;
-+
-+	ret = fw_iso_buffer_alloc(buffer, page_count);
-+	if (ret < 0)
-+		return ret;
- 
--	return -ENOMEM;
-+	ret = fw_iso_buffer_map_dma(buffer, card, direction);
-+	if (ret < 0)
-+		fw_iso_buffer_destroy(buffer, card);
-+
-+	return ret;
- }
- EXPORT_SYMBOL(fw_iso_buffer_init);
- 
--int fw_iso_buffer_map(struct fw_iso_buffer *buffer, struct vm_area_struct *vma)
-+int fw_iso_buffer_map_vma(struct fw_iso_buffer *buffer,
-+			  struct vm_area_struct *vma)
- {
- 	unsigned long uaddr;
- 	int i, err;
-@@ -107,15 +128,18 @@ void fw_iso_buffer_destroy(struct fw_iso
- 	int i;
- 	dma_addr_t address;
- 
--	for (i = 0; i < buffer->page_count; i++) {
-+	for (i = 0; i < buffer->page_count_mapped; i++) {
- 		address = page_private(buffer->pages[i]);
- 		dma_unmap_page(card->device, address,
- 			       PAGE_SIZE, buffer->direction);
--		__free_page(buffer->pages[i]);
- 	}
-+	for (i = 0; i < buffer->page_count; i++)
-+		__free_page(buffer->pages[i]);
- 
- 	kfree(buffer->pages);
- 	buffer->pages = NULL;
-+	buffer->page_count = 0;
-+	buffer->page_count_mapped = 0;
- }
- EXPORT_SYMBOL(fw_iso_buffer_destroy);
- 
---- a/drivers/firewire/core.h
-+++ b/drivers/firewire/core.h
-@@ -3,6 +3,7 @@
- 
- #include <linux/compiler.h>
- #include <linux/device.h>
-+#include <linux/dma-mapping.h>
- #include <linux/fs.h>
- #include <linux/list.h>
- #include <linux/idr.h>
-@@ -169,7 +170,11 @@ void fw_node_event(struct fw_card *card,
- 
- /* -iso */
- 
--int fw_iso_buffer_map(struct fw_iso_buffer *buffer, struct vm_area_struct *vma);
-+int fw_iso_buffer_alloc(struct fw_iso_buffer *buffer, int page_count);
-+int fw_iso_buffer_map_dma(struct fw_iso_buffer *buffer, struct fw_card *card,
-+			  enum dma_data_direction direction);
-+int fw_iso_buffer_map_vma(struct fw_iso_buffer *buffer,
-+			  struct vm_area_struct *vma);
- 
- 
- /* -topology */
---- a/include/linux/firewire.h
-+++ b/include/linux/firewire.h
-@@ -391,6 +391,7 @@ struct fw_iso_buffer {
- 	enum dma_data_direction direction;
- 	struct page **pages;
- 	int page_count;
-+	int page_count_mapped;
- };
- 
- int fw_iso_buffer_init(struct fw_iso_buffer *buffer, struct fw_card *card,
+	if (vma->vm_flags & VM_WRITE)
+		direction = DMA_TO_DEVICE;
+	else
+		direction = DMA_FROM_DEVICE;
 
-
+...is of course bogus.  Looks like we need to split fw_iso_buffer_init
+into an allocation part (to be called in fw_device_op_mmap) and a DMA
+mapping part (to be called in fw_device_op_mmap or in
+ioctl_create_iso_context, whichever of the two is called last, so
+that it is known whether the buffer is going to be used for reception
+or transmission).
 -- 
 Stefan Richter
 -=====-===-- -=-- -=--=
