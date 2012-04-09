@@ -1,80 +1,144 @@
-From: Chris Boot <bootc@bootc.net>
-Subject: [PATCH 01/11] firewire: Add function to get speed from opaque struct
-	fw_request
-Date: Wed, 11 Apr 2012 15:20:33 +0100
-Message-Id: <1334154043-69076-2-git-send-email-bootc@bootc.net>
-In-Reply-To: <1334154043-69076-1-git-send-email-bootc@bootc.net>
-References: <1329317248-94128-1-git-send-email-bootc@bootc.net>
-	<1334154043-69076-1-git-send-email-bootc@bootc.net>
-MIME-Version: 1.0
-Content-Type: text/plain; charset="UTF-8"
-Content-Transfer-Encoding: quoted-printable
+Date: Mon, 9 Apr 2012 21:40:33 +0200
+From: Stefan Richter <stefanr@s5r6.in-berlin.de>
+Subject: Re: [PATCH 2/2] firewire: ohci: omit spinlock IRQ flags where possible
+Message-ID: <20120409214033.72d7a7bc@stein>
+In-Reply-To: <20120409213953.1e3eb5bc@stein>
+References: <20120409213953.1e3eb5bc@stein>
+Mime-Version: 1.0
+Content-Type: text/plain; charset=US-ASCII
+Content-Transfer-Encoding: 7bit
 List-Id: <linux1394-devel.lists.sourceforge.net>
-To: linux1394-devel@lists.sourceforge.net, target-devel@vger.kernel.org
-Cc: linux-kernel@vger.kernel.org, nab@linux-iscsi.org, stefanr@s5r6.in-berlin.de, agrover@redhat.com
+To: linux1394-devel@lists.sourceforge.net
 
-Sometimes it's useful to know the FireWire speed of the request that has
-just come in to a fw_address_handler callback. As struct fw_request is
-opaque we can't peek inside to get the speed out of the struct fw_packet
-that's just inside. For example, the SBP-2 spec says:
+bus_reset_work() is only called from workqueue thread context.
 
-"The speed at which the block write request to the MANAGEMENT_AGENT
-register is received shall determine the speed used by the target for
-all subsequent requests to read the initiator=E2=80=99s configuration ROM, =
-fetch
-ORB=E2=80=99s from initiator memory or store status at the initiator=E2=80=
-=99s
-status_FIFO. Command block ORB=E2=80=99s separately specify the speed for
-requests addressed to the data buffer or page table."
+ohci_set_config_rom() and ohci_allocate_iso_context() perform GFP_KERNEL
+memory allocations, therefore they must be called with interrupts
+enabled.
 
-[ ANSI T10/1155D Revision 4 page 53/54 ]
+Hence these functions may disable and enable local IRQs without having
+to track IRQ state.
 
-Signed-off-by: Chris Boot <bootc@bootc.net>
-Acked-by: Stefan Richter <stefanr@s5r6.in-berlin.de>
-Cc: Clemens Ladisch <clemens@ladisch.de>
+Signed-off-by: Stefan Richter <stefanr@s5r6.in-berlin.de>
 ---
- drivers/firewire/core-transaction.c |    9 +++++++++
- include/linux/firewire.h            |    1 +
- 2 files changed, 10 insertions(+)
+ drivers/firewire/ohci.c |   23 ++++++++++-------------
+ 1 file changed, 10 insertions(+), 13 deletions(-)
 
-diff --git a/drivers/firewire/core-transaction.c b/drivers/firewire/core-tr=
-ansaction.c
-index dea2dcc..db8a965 100644
---- a/drivers/firewire/core-transaction.c
-+++ b/drivers/firewire/core-transaction.c
-@@ -820,6 +820,15 @@ void fw_send_response(struct fw_card *card,
+--- a/drivers/firewire/ohci.c
++++ b/drivers/firewire/ohci.c
+@@ -1824,7 +1824,6 @@ static void bus_reset_work(struct work_s
+ 		container_of(work, struct fw_ohci, bus_reset_work);
+ 	int self_id_count, generation, new_generation, i, j;
+ 	u32 reg;
+-	unsigned long flags;
+ 	void *free_rom = NULL;
+ 	dma_addr_t free_rom_bus = 0;
+ 	bool is_new_root;
+@@ -1931,13 +1930,13 @@ static void bus_reset_work(struct work_s
+ 	}
+ 
+ 	/* FIXME: Document how the locking works. */
+-	spin_lock_irqsave(&ohci->lock, flags);
++	spin_lock_irq(&ohci->lock);
+ 
+ 	ohci->generation = -1; /* prevent AT packet queueing */
+ 	context_stop(&ohci->at_request_ctx);
+ 	context_stop(&ohci->at_response_ctx);
+ 
+-	spin_unlock_irqrestore(&ohci->lock, flags);
++	spin_unlock_irq(&ohci->lock);
+ 
+ 	/*
+ 	 * Per OHCI 1.2 draft, clause 7.2.3.3, hardware may leave unsent
+@@ -1947,7 +1946,7 @@ static void bus_reset_work(struct work_s
+ 	at_context_flush(&ohci->at_request_ctx);
+ 	at_context_flush(&ohci->at_response_ctx);
+ 
+-	spin_lock_irqsave(&ohci->lock, flags);
++	spin_lock_irq(&ohci->lock);
+ 
+ 	ohci->generation = generation;
+ 	reg_write(ohci, OHCI1394_IntEventClear, OHCI1394_busReset);
+@@ -1991,7 +1990,7 @@ static void bus_reset_work(struct work_s
+ 	reg_write(ohci, OHCI1394_PhyReqFilterLoSet, ~0);
+ #endif
+ 
+-	spin_unlock_irqrestore(&ohci->lock, flags);
++	spin_unlock_irq(&ohci->lock);
+ 
+ 	if (free_rom)
+ 		dma_free_coherent(ohci->card.device, CONFIG_ROM_SIZE,
+@@ -2403,7 +2402,6 @@ static int ohci_set_config_rom(struct fw
+ 			       const __be32 *config_rom, size_t length)
+ {
+ 	struct fw_ohci *ohci;
+-	unsigned long flags;
+ 	__be32 *next_config_rom;
+ 	dma_addr_t uninitialized_var(next_config_rom_bus);
+ 
+@@ -2442,7 +2440,7 @@ static int ohci_set_config_rom(struct fw
+ 	if (next_config_rom == NULL)
+ 		return -ENOMEM;
+ 
+-	spin_lock_irqsave(&ohci->lock, flags);
++	spin_lock_irq(&ohci->lock);
+ 
+ 	/*
+ 	 * If there is not an already pending config_rom update,
+@@ -2468,7 +2466,7 @@ static int ohci_set_config_rom(struct fw
+ 
+ 	reg_write(ohci, OHCI1394_ConfigROMmap, ohci->next_config_rom_bus);
+ 
+-	spin_unlock_irqrestore(&ohci->lock, flags);
++	spin_unlock_irq(&ohci->lock);
+ 
+ 	/* If we didn't use the DMA allocation, delete it. */
+ 	if (next_config_rom != NULL)
+@@ -2892,10 +2890,9 @@ static struct fw_iso_context *ohci_alloc
+ 	descriptor_callback_t uninitialized_var(callback);
+ 	u64 *uninitialized_var(channels);
+ 	u32 *uninitialized_var(mask), uninitialized_var(regs);
+-	unsigned long flags;
+ 	int index, ret = -EBUSY;
+ 
+-	spin_lock_irqsave(&ohci->lock, flags);
++	spin_lock_irq(&ohci->lock);
+ 
+ 	switch (type) {
+ 	case FW_ISO_CONTEXT_TRANSMIT:
+@@ -2939,7 +2936,7 @@ static struct fw_iso_context *ohci_alloc
+ 		ret = -ENOSYS;
+ 	}
+ 
+-	spin_unlock_irqrestore(&ohci->lock, flags);
++	spin_unlock_irq(&ohci->lock);
+ 
+ 	if (index < 0)
+ 		return ERR_PTR(ret);
+@@ -2965,7 +2962,7 @@ static struct fw_iso_context *ohci_alloc
+  out_with_header:
+ 	free_page((unsigned long)ctx->header);
+  out:
+-	spin_lock_irqsave(&ohci->lock, flags);
++	spin_lock_irq(&ohci->lock);
+ 
+ 	switch (type) {
+ 	case FW_ISO_CONTEXT_RECEIVE:
+@@ -2978,7 +2975,7 @@ static struct fw_iso_context *ohci_alloc
+ 	}
+ 	*mask |= 1 << index;
+ 
+-	spin_unlock_irqrestore(&ohci->lock, flags);
++	spin_unlock_irq(&ohci->lock);
+ 
+ 	return ERR_PTR(ret);
  }
- EXPORT_SYMBOL(fw_send_response);
-=20
-+/**
-+ * fw_get_request_speed() - returns speed at which the @request was receiv=
-ed
-+ */
-+int fw_get_request_speed(struct fw_request *request)
-+{
-+	return request->response.speed;
-+}
-+EXPORT_SYMBOL(fw_get_request_speed);
-+
- static void handle_exclusive_region_request(struct fw_card *card,
- 					    struct fw_packet *p,
- 					    struct fw_request *request,
-diff --git a/include/linux/firewire.h b/include/linux/firewire.h
-index cdc9b71..4683130 100644
---- a/include/linux/firewire.h
-+++ b/include/linux/firewire.h
-@@ -325,6 +325,7 @@ int fw_core_add_address_handler(struct fw_address_handl=
-er *handler,
- void fw_core_remove_address_handler(struct fw_address_handler *handler);
- void fw_send_response(struct fw_card *card,
- 		      struct fw_request *request, int rcode);
-+int fw_get_request_speed(struct fw_request *request);
- void fw_send_request(struct fw_card *card, struct fw_transaction *t,
- 		     int tcode, int destination_id, int generation, int speed,
- 		     unsigned long long offset, void *payload, size_t length,
---=20
-1.7.9.5
 
+
+-- 
+Stefan Richter
+-=====-===-- -=-- -=--=
+http://arcgraph.de/sr/
 
 
 
