@@ -1,67 +1,56 @@
-MIME-Version: 1.0
-In-Reply-To: <20120406094945.3458772d@stein>
-References: <4F7ACD74.8000206@free-h.org>
-	<20120406094945.3458772d@stein>
-Date: Tue, 10 Apr 2012 09:26:33 +0800
-Message-ID: <CACVXFVPT1hq8OJVUNtzYwnTq-p-eefSs5_qMj4sfSSrxgAT=1w@mail.gmail.com>
+Date: Tue, 10 Apr 2012 22:08:11 +0200
+From: Stefan Richter <stefanr@s5r6.in-berlin.de>
 Subject: Re: firewire_ohci : Register access failure - please notify
 	linux1394-devel@lists.sf.net
-From: Ming Lei <ming.lei@canonical.com>
-Content-Type: text/plain; charset="ISO-8859-1"
-Content-Transfer-Encoding: quoted-printable
+Message-ID: <20120410220811.083f5e34@stein>
+In-Reply-To: <4F847673.6050709@free-h.org>
+References: <4F7ACD74.8000206@free-h.org> <20120406094945.3458772d@stein>
+	<CACVXFVPT1hq8OJVUNtzYwnTq-p-eefSs5_qMj4sfSSrxgAT=1w@mail.gmail.com>
+	<4F847673.6050709@free-h.org>
+Mime-Version: 1.0
+Content-Type: text/plain; charset=US-ASCII
+Content-Transfer-Encoding: 7bit
 List-Id: <linux1394-devel.lists.sf.net>
-To: Stefan Richter <stefanr@s5r6.in-berlin.de>
-Cc: linux1394-devel@lists.sf.net, Anael <anael@free-h.org>
+To: Anael <anael@free-h.org>
+Cc: Ming Lei <ming.lei@canonical.com>, linux1394-devel@lists.sf.net
 
-On Fri, Apr 6, 2012 at 3:49 PM, Stefan Richter
-<stefanr@s5r6.in-berlin.de> wrote:
-> On Apr 03 Anael wrote:
->> I use Ubuntu 10.10 on a laptop dell latitude e5520.
->> When I take to hibernate the computer, and then I reboot it, appears an
->> error :
->> > firewire_ohci : Register access failure - please notify
->> > linux1394-devel@lists.sf.net
->>
->> uname -a =A0:
->> > Linux Anael-Ubuntu-IUT 3.0.0-17-generic-pae #30-Ubuntu SMP Thu Mar 8
->> > 17:53:35 UTC 2012 i686 i686 i386 GNU/Linux
->>
->> I attach to the email a cat of the syslog on the reboot time of the
->> machine (going out of hibernation).
->>
->> What could I do in order to help you to debug this problem ?
->
-> Thank you for the report. =A0There were also some other in the recent pas=
-t,
-> and for some this "register access failure" condition coincided with ---
-> or caused --- inability to resume from PM suspend or a kernel crash.
->
-> A few days agou I posted a kernel patch a few days ago which extents
-> detection of this condition and adds error handling for it where possible:
-> http://marc.info/?t=3D133332135700002
-> But the patch has not been tested yet with an affected controller since I
-> don't have one of the primarily affected ones.
->
-> Since you are using Ubuntu, perhaps Ming Lei could give you directions how
-> to apply the patch or where to get a kernel with the patch so that you
+On Apr 10 Anael wrote:
+> I was able to clone the git repository for the kernel (following 
+> https://wiki.ubuntu.com/Kernel/Dev/KernelGitGuide?action=show&redirect=KernelTeam%2FKernelGitGuide 
+> ).
+> But now, i'm unable to apply correctly the diff file.
+> 
+> I try to make a patch with Marc's code, but I sure I made mistake.
+> 
+> So, I prefer not to try to compile my own home (breaked) kernel.
+> 
+> If anyone is able to provide me a guideline to apply the patch or an 
+> help in order to test the kernel with Marc's patch, it should be 
+> appreciate !
 
-If you'd like to test stefan's patch by yourself, you can clone the ubuntu
-kernel tree via the below link:
+You can download the patch file here:
+http://user.in-berlin.de/~s5r6/linux1394/pending/firewire-ohci-handle-register-access-failure-in-sclk-domain.patch
 
-http://kernel.ubuntu.com/git?p=3Dubuntu/ubuntu-precise.git;a=3Dsummary
+In the git tree, you can for example switch from the current branch to a
+new one by
+  git checkout -b mine
+or from a specific version to a new branch by
+  git checkout -b mine Ubuntu-X.Y.Z
 
-and apply the patch, then build kernel package and install/test it.
+Then try to apply the downloaded patch by
+  git am ~/firewire-ohci-handle-register-access-failure-in-sclk-domain.patch
 
-If you have difficulty to build kernel, I can build the ubuntu kernel image
-with the patch and share the image with you. If you need it, please let me
-know.
+If "git am ..." worked without complaining, configure + build + install + boot
+the kernel.
 
-> could test it. =A0Would be good if you could find out for us whether the
-> patch gets your laptop working without that failure throughout multiple
-> suspend--resume cycles.
+I started to clone git://kernel.ubuntu.com/ubuntu/ubuntu-precise.git just now
+and will check myself whether the patch applies that way.  I wrote the patch
+against Linus 3.4-rc1.  According to what I see in the Ubuntu gitweb, I should
+make sure that the patch applies to a 3.2.y series kernel...
 
-
-Thanks,
---
-Ming Lei
+I will post what I find out. :-)
+-- 
+Stefan Richter
+-=====-===-- -=-- -=-=-
+http://arcgraph.de/sr/
 
