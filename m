@@ -1,8 +1,8 @@
-Message-ID: <4F85A540.8050803@ladisch.de>
-Date: Wed, 11 Apr 2012 17:37:36 +0200
+Message-ID: <4F85A562.8060002@ladisch.de>
+Date: Wed, 11 Apr 2012 17:38:10 +0200
 From: Clemens Ladisch <clemens@ladisch.de>
 MIME-Version: 1.0
-Subject: [PATCH 2/6] firewire: core: improve reread_config_rom() interface
+Subject: [PATCH 3/6] firewire: move rcode_string() to core
 References: <4F85A4CB.5050204@ladisch.de>
 In-Reply-To: <4F85A4CB.5050204@ladisch.de>
 Content-Type: text/plain; charset=ISO-8859-1
@@ -11,101 +11,122 @@ List-Id: <linux1394-devel.lists.sf.net>
 To: Stefan Richter <stefanr@s5r6.in-berlin.de>
 Cc: linux1394-devel@lists.sf.net
 
-The return value of reread_config_rom() was a mixture of two pieces of
-information: whether the function succeeded, and whether the config rom
-had changed.
-
-To clarify the semantics, and to allow returning the actual error code,
-split the second information into a new output parameter.
+There is nothing audio-specific about the rcode_string() helper, so move
+it from snd-firewire-lib into firewire-core to allow other code to use it.
 
 Signed-off-by: Clemens Ladisch <clemens@ladisch.de>
 ---
- drivers/firewire/core-device.c |   40 +++++++++++++++++++---------------------
- 1 files changed, 19 insertions(+), 21 deletions(-)
+ drivers/firewire/core-transaction.c |   26 ++++++++++++++++++++++++++
+ include/linux/firewire.h            |    1 +
+ sound/firewire/lib.c                |   28 +---------------------------
+ sound/firewire/lib.h                |    1 -
+ 4 files changed, 28 insertions(+), 28 deletions(-)
 
-diff --git a/drivers/firewire/core-device.c b/drivers/firewire/core-device.c
-index 8038311..f9f782a 100644
---- a/drivers/firewire/core-device.c
-+++ b/drivers/firewire/core-device.c
-@@ -1069,31 +1069,30 @@ static void fw_device_init(struct work_struct *work)
- 	put_device(&device->device);	/* our reference */
+diff --git a/drivers/firewire/core-transaction.c b/drivers/firewire/core-transaction.c
+index dea2dcc..1c4980c 100644
+--- a/drivers/firewire/core-transaction.c
++++ b/drivers/firewire/core-transaction.c
+@@ -994,6 +994,32 @@ void fw_core_handle_response(struct fw_card *card, struct fw_packet *p)
  }
+ EXPORT_SYMBOL(fw_core_handle_response);
 
--enum {
--	REREAD_BIB_ERROR,
--	REREAD_BIB_UNCHANGED,
--	REREAD_BIB_CHANGED,
--};
--
- /* Reread and compare bus info block and header of root directory */
--static int reread_config_rom(struct fw_device *device, int generation)
-+static int reread_config_rom(struct fw_device *device, int generation,
-+			     bool *changed)
++/**
++ * fw_rcode_string - convert a firewire result code to an error description
++ * @rcode: the result code
++ */
++const char *fw_rcode_string(int rcode)
++{
++	static const char *const names[] = {
++		[RCODE_COMPLETE]       = "no error",
++		[RCODE_CONFLICT_ERROR] = "conflict error",
++		[RCODE_DATA_ERROR]     = "data error",
++		[RCODE_TYPE_ERROR]     = "type error",
++		[RCODE_ADDRESS_ERROR]  = "address error",
++		[RCODE_SEND_ERROR]     = "send error",
++		[RCODE_CANCELLED]      = "timeout",
++		[RCODE_BUSY]           = "busy",
++		[RCODE_GENERATION]     = "bus reset",
++		[RCODE_NO_ACK]         = "no ack",
++	};
++
++	if ((unsigned int)rcode < ARRAY_SIZE(names) && names[rcode])
++		return names[rcode];
++	else
++		return "unknown";
++}
++EXPORT_SYMBOL(fw_rcode_string);
++
+ static const struct fw_address_region topology_map_region =
+ 	{ .start = CSR_REGISTER_BASE | CSR_TOPOLOGY_MAP,
+ 	  .end   = CSR_REGISTER_BASE | CSR_TOPOLOGY_MAP_END, };
+diff --git a/include/linux/firewire.h b/include/linux/firewire.h
+index cdc9b71..8cf5c1b 100644
+--- a/include/linux/firewire.h
++++ b/include/linux/firewire.h
+@@ -334,6 +334,7 @@ int fw_cancel_transaction(struct fw_card *card,
+ int fw_run_transaction(struct fw_card *card, int tcode, int destination_id,
+ 		       int generation, int speed, unsigned long long offset,
+ 		       void *payload, size_t length);
++const char *fw_rcode_string(int rcode);
+
+ static inline int fw_stream_packet_destination_id(int tag, int channel, int sy)
  {
- 	u32 q;
--	int i;
-+	int i, rcode;
+diff --git a/sound/firewire/lib.c b/sound/firewire/lib.c
+index 7e0868e..7409edb 100644
+--- a/sound/firewire/lib.c
++++ b/sound/firewire/lib.c
+@@ -14,32 +14,6 @@
+ #define ERROR_RETRY_DELAY_MS	20
 
- 	for (i = 0; i < 6; i++) {
--		if (read_rom(device, generation, i, &q) != RCODE_COMPLETE)
--			return REREAD_BIB_ERROR;
-+		rcode = read_rom(device, generation, i, &q);
-+		if (rcode != RCODE_COMPLETE)
-+			return rcode;
-
- 		if (i == 0 && q == 0)
- 			/* inaccessible (see read_config_rom); retry later */
--			return REREAD_BIB_ERROR;
-+			return RCODE_BUSY;
-
--		if (q != device->config_rom[i])
--			return REREAD_BIB_CHANGED;
-+		if (q != device->config_rom[i]) {
-+			*changed = true;
-+			return RCODE_COMPLETE;
-+		}
- 	}
-
--	return REREAD_BIB_UNCHANGED;
-+	*changed = false;
-+	return RCODE_COMPLETE;
- }
-
- static void fw_device_refresh(struct work_struct *work)
-@@ -1101,10 +1100,11 @@ static void fw_device_refresh(struct work_struct *work)
- 	struct fw_device *device =
- 		container_of(work, struct fw_device, work.work);
- 	struct fw_card *card = device->card;
--	int node_id = device->node_id;
-+	int ret, node_id = device->node_id;
-+	bool changed;
-
--	switch (reread_config_rom(device, device->generation)) {
--	case REREAD_BIB_ERROR:
-+	ret = reread_config_rom(device, device->generation, &changed);
-+	if (ret != RCODE_COMPLETE) {
- 		if (device->config_rom_retries < MAX_RETRIES / 2 &&
- 		    atomic_read(&device->state) == FW_DEVICE_INITIALIZING) {
- 			device->config_rom_retries++;
-@@ -1113,8 +1113,9 @@ static void fw_device_refresh(struct work_struct *work)
- 			return;
- 		}
- 		goto give_up;
-+	}
-
--	case REREAD_BIB_UNCHANGED:
-+	if (!changed) {
- 		if (atomic_cmpxchg(&device->state,
- 				   FW_DEVICE_INITIALIZING,
- 				   FW_DEVICE_RUNNING) == FW_DEVICE_GONE)
-@@ -1123,9 +1124,6 @@ static void fw_device_refresh(struct work_struct *work)
- 		fw_device_update(work);
- 		device->config_rom_retries = 0;
- 		goto out;
+ /**
+- * rcode_string - convert a firewire result code to a string
+- * @rcode: the result
+- */
+-const char *rcode_string(unsigned int rcode)
+-{
+-	static const char *const names[] = {
+-		[RCODE_COMPLETE]	= "complete",
+-		[RCODE_CONFLICT_ERROR]	= "conflict error",
+-		[RCODE_DATA_ERROR]	= "data error",
+-		[RCODE_TYPE_ERROR]	= "type error",
+-		[RCODE_ADDRESS_ERROR]	= "address error",
+-		[RCODE_SEND_ERROR]	= "send error",
+-		[RCODE_CANCELLED]	= "cancelled",
+-		[RCODE_BUSY]		= "busy",
+-		[RCODE_GENERATION]	= "generation",
+-		[RCODE_NO_ACK]		= "no ack",
+-	};
 -
--	case REREAD_BIB_CHANGED:
--		break;
- 	}
+-	if (rcode < ARRAY_SIZE(names) && names[rcode])
+-		return names[rcode];
+-	else
+-		return "unknown";
+-}
+-EXPORT_SYMBOL(rcode_string);
+-
+-/**
+  * snd_fw_transaction - send a request and wait for its completion
+  * @unit: the driver's unit on the target device
+  * @tcode: the transaction code
+@@ -83,7 +57,7 @@ int snd_fw_transaction(struct fw_unit *unit, int tcode,
+ 			if (!(flags & FW_QUIET))
+ 				dev_err(&unit->device,
+ 					"transaction failed: %s\n",
+-					rcode_string(rcode));
++					fw_rcode_string(rcode));
+ 			return -EIO;
+ 		}
 
- 	/*
+diff --git a/sound/firewire/lib.h b/sound/firewire/lib.h
+index f8b1044..02cfabc 100644
+--- a/sound/firewire/lib.h
++++ b/sound/firewire/lib.h
+@@ -13,7 +13,6 @@ struct fw_unit;
+ int snd_fw_transaction(struct fw_unit *unit, int tcode,
+ 		       u64 offset, void *buffer, size_t length,
+ 		       unsigned int flags);
+-const char *rcode_string(unsigned int rcode);
+
+ /* returns true if retrying the transaction would not make sense */
+ static inline bool rcode_is_permanent_error(int rcode)
 
