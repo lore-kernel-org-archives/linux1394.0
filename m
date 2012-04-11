@@ -1,41 +1,71 @@
-Message-ID: <4F865603.1000809@canonical.com>
-Date: Thu, 12 Apr 2012 00:11:47 -0400
-From: Ayan George <ayan.george@canonical.com>
-MIME-Version: 1.0
-Subject: Re: [PATCH] firewire: ohci: handle register access failure in SClk
-	domain
-References: <20120402005747.5de68180@stein>
-	<CACVXFVPydg5_BiRJV0Vwa1biXBkwd4_pqQ9yyqKU_+aq+bv12Q@mail.gmail.com>
-	<20120402174057.6014e553@stein>
-	<CACVXFVO+LG8OaNGVfSEg7ZRP9a0=njCtkgN-9a9yADsK+hYFjQ@mail.gmail.com>
-In-Reply-To: <CACVXFVO+LG8OaNGVfSEg7ZRP9a0=njCtkgN-9a9yADsK+hYFjQ@mail.gmail.com>
-Content-Type: text/plain; charset=ISO-8859-1
-Content-Transfer-Encoding: 7bit
+From: Chris Boot <bootc@bootc.net>
+Subject: [PATCH 11/11] firewire-sbp-target: Add to target Kconfig and Makefile
+Date: Wed, 11 Apr 2012 15:20:43 +0100
+Message-Id: <1334154043-69076-12-git-send-email-bootc@bootc.net>
+In-Reply-To: <1334154043-69076-1-git-send-email-bootc@bootc.net>
+References: <1329317248-94128-1-git-send-email-bootc@bootc.net>
+	<1334154043-69076-1-git-send-email-bootc@bootc.net>
+Content-Type: text/plain; charset="utf-8"
+Content-Transfer-Encoding: 8bit
 List-Id: <linux1394-devel.lists.sourceforge.net>
-To: Ming Lei <ming.lei@canonical.com>
-Cc: Nils Cant <nils@krash.be>, Vianney <vidac2000@yahoo.fr>, Steve Kroon <kroon@sun.ac.za>, Joel Bourrigaud <joel@bourrigaud.info>, =?ISO-8859-1?Q?Bj=F8rn_Forbord?= <bforbord@broadpark.no>, Marc Legris <marc.legris@canonical.com>, Nikita Kitaev <nikitakit@gmail.com>, Robrecht Dewaele <robrecht.dewaele@gmail.com>, Stefan Richter <stefanr@s5r6.in-berlin.de>, linux1394-devel@lists.sourceforge.net, Klaus Pedersen <projectu@gmail.com>
+To: linux1394-devel@lists.sourceforge.net, target-devel@vger.kernel.org
+Cc: linux-kernel@vger.kernel.org, nab@linux-iscsi.org, stefanr@s5r6.in-berlin.de, agrover@redhat.com
 
-On 04/05/2012 11:20 PM, Ming Lei wrote:
->> Anyway; to apply the patch without extensive conflict resolution you need
->> either 3.4-rc1, or one of 3.{1,2,3} with kernel.org's linux1394.git #master
->> pulled in.  Alternatively I used to have firewire combo patches at
->> http://user.in-berlin.de/~s5r6/linux1394/updates/ but these are a little
->> bit behind right now.
-> 
+This commit also adds an entry to the MAINTAINERS file.
 
-I tried the patch on the Dell machine with the O2 Micro controller.
-Before the patch, the controller would work (recognize a newly connected
-firewire drive) 100% of the time if the module is loaded while the drive
-was connected -- without any quirks.
+Signed-off-by: Chris Boot <bootc@bootc.net>
+Cc: Andy Grover <agrover@redhat.com>
+Cc: Clemens Ladisch <clemens@ladisch.de>
+Cc: Nicholas A. Bellinger <nab@linux-iscsi.org>
+Cc: Stefan Richter <stefanr@s5r6.in-berlin.de>
+---
+ MAINTAINERS             |    9 +++++++++
+ drivers/target/Kconfig  |    1 +
+ drivers/target/Makefile |    1 +
+ 3 files changed, 11 insertions(+)
 
-Still, with the original code, if the module is loaded without the drive
-plugged in, the module would only detect the device a small fraction of
-the time and I could not find a pattern.
-
-After the patch, I could not get the O2 Micro controller to work at all.
- No combination of quirks helped.
-
--ayan
+diff --git a/MAINTAINERS b/MAINTAINERS
+index b31bdff..b084020 100644
+--- a/MAINTAINERS
++++ b/MAINTAINERS
+@@ -2754,6 +2754,15 @@ T:	git git://git.alsa-project.org/alsa-kernel.git
+ S:	Maintained
+ F:	sound/firewire/
+ 
++FIREWIRE SBP-2 TARGET
++M:  Chris Boot <bootc@bootc.net>
++L:  linux-scsi@vger.kernel.org
++L:  target-devel@vger.kernel.org
++L:  linux1394-devel@lists.sourceforge.net
++T:  git git://git.kernel.org/pub/scm/linux/kernel/git/nab/lio-core-2.6.git master
++S:  Maintained
++F:  drivers/target/sbp/
++
+ FIREWIRE SUBSYSTEM
+ M:	Stefan Richter <stefanr@s5r6.in-berlin.de>
+ L:	linux1394-devel@lists.sourceforge.net
+diff --git a/drivers/target/Kconfig b/drivers/target/Kconfig
+index fc5fa9f..2cfa467 100644
+--- a/drivers/target/Kconfig
++++ b/drivers/target/Kconfig
+@@ -41,5 +41,6 @@ source "drivers/target/tcm_fc/Kconfig"
+ source "drivers/target/iscsi/Kconfig"
+ source "drivers/target/tcm_vhost/Kconfig"
+ source "drivers/target/usb-gadget/Kconfig"
++source "drivers/target/sbp/Kconfig"
+ 
+ endif
+diff --git a/drivers/target/Makefile b/drivers/target/Makefile
+index 6b5f526..1ae8862 100644
+--- a/drivers/target/Makefile
++++ b/drivers/target/Makefile
+@@ -28,3 +28,4 @@ obj-$(CONFIG_TCM_FC)		+= tcm_fc/
+ obj-$(CONFIG_ISCSI_TARGET)	+= iscsi/
+ obj-$(CONFIG_TCM_VHOST)		+= tcm_vhost/
+ obj-$(CONFIG_TARGET_USB_GADGET)	+= usb-gadget/
++obj-$(CONFIG_FIREWIRE_SBP_TARGET) += sbp/
+-- 
+1.7.9.5
 
 
 
