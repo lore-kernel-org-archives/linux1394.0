@@ -1,7 +1,7 @@
 From: Chris Boot <bootc@bootc.net>
-Subject: [PATCH 10/11] firewire-sbp-target: Add sbp_scsi_cmnd.{c,h}
-Date: Wed, 11 Apr 2012 15:20:42 +0100
-Message-Id: <1334154043-69076-11-git-send-email-bootc@bootc.net>
+Subject: [PATCH 05/11] firewire-sbp-target: Add sbp_configfs.c
+Date: Wed, 11 Apr 2012 15:20:37 +0100
+Message-Id: <1334154043-69076-6-git-send-email-bootc@bootc.net>
 In-Reply-To: <1334154043-69076-1-git-send-email-bootc@bootc.net>
 References: <1329317248-94128-1-git-send-email-bootc@bootc.net>
 	<1334154043-69076-1-git-send-email-bootc@bootc.net>
@@ -11,9 +11,10 @@ List-Id: <linux1394-devel.lists.sourceforge.net>
 To: linux1394-devel@lists.sourceforge.net, target-devel@vger.kernel.org
 Cc: linux-kernel@vger.kernel.org, nab@linux-iscsi.org, stefanr@s5r6.in-berlin.de, agrover@redhat.com
 
-Miscellaneous functions for dealing with SCSI commands, status, sense
-data and data read/write. This is where the real grunt work of pushing
-data in and out of the FireWire bus happens.
+This is used to glue the target framework's configfs code to the target
+code, and what is used to create targets and link them to LUNs to
+export. The code to create the FireWire unit directory to advertise
+targets on the FireWire bus is also in here.
 
 Signed-off-by: Chris Boot <bootc@bootc.net>
 Cc: Andy Grover <agrover@redhat.com>
@@ -21,18 +22,16 @@ Cc: Clemens Ladisch <clemens@ladisch.de>
 Cc: Nicholas A. Bellinger <nab@linux-iscsi.org>
 Cc: Stefan Richter <stefanr@s5r6.in-berlin.de>
 ---
- drivers/target/sbp/sbp_scsi_cmnd.c |  430 ++++++++++++++++++++++++++++++++++++
- drivers/target/sbp/sbp_scsi_cmnd.h |   12 +
- 2 files changed, 442 insertions(+)
- create mode 100644 drivers/target/sbp/sbp_scsi_cmnd.c
- create mode 100644 drivers/target/sbp/sbp_scsi_cmnd.h
+ drivers/target/sbp/sbp_configfs.c |  737 +++++++++++++++++++++++++++++++++++++
+ 1 file changed, 737 insertions(+)
+ create mode 100644 drivers/target/sbp/sbp_configfs.c
 
-diff --git a/drivers/target/sbp/sbp_scsi_cmnd.c b/drivers/target/sbp/sbp_scsi_cmnd.c
+diff --git a/drivers/target/sbp/sbp_configfs.c b/drivers/target/sbp/sbp_configfs.c
 new file mode 100644
-index 0000000..13407cf
+index 0000000..5399616
 --- /dev/null
-+++ b/drivers/target/sbp/sbp_scsi_cmnd.c
-@@ -0,0 +1,430 @@
++++ b/drivers/target/sbp/sbp_configfs.c
+@@ -0,0 +1,737 @@
 +/*
 + * SBP2 target driver (SCSI over IEEE1394 in target mode)
 + *
@@ -56,431 +55,720 @@ index 0000000..13407cf
 +#define KMSG_COMPONENT "sbp_target"
 +#define pr_fmt(fmt) KMSG_COMPONENT ": " fmt
 +
-+#include <linux/kernel.h>
++#include <linux/module.h>
++#include <linux/moduleparam.h>
++#include <linux/version.h>
++#include <linux/init.h>
++#include <linux/slab.h>
++#include <linux/kthread.h>
++#include <linux/types.h>
++#include <linux/string.h>
++#include <linux/configfs.h>
++#include <linux/ctype.h>
 +#include <linux/firewire.h>
-+#include <linux/firewire-constants.h>
 +
-+#include <scsi/scsi.h>
-+#include <scsi/scsi_tcq.h>
++#include <asm/unaligned.h>
 +
 +#include <target/target_core_base.h>
++#include <target/target_core_backend.h>
 +#include <target/target_core_fabric.h>
-+#include <target/target_core_fabric_configfs.h>
 +#include <target/target_core_configfs.h>
++#include <target/target_core_fabric_configfs.h>
++#include <target/configfs_macros.h>
 +
 +#include "sbp_base.h"
-+#include "sbp_target_agent.h"
-+#include "sbp_scsi_cmnd.h"
++#include "sbp_fabric.h"
++#include "sbp_management_agent.h"
 +
-+/*
-+ * Simple wrapper around fw_run_transaction that retries the transaction several
-+ * times in case of failure, with an exponential backoff.
-+ */
-+int sbp_run_transaction(struct fw_card *card, int tcode, int destination_id,
-+		int generation, int speed, unsigned long long offset,
-+		void *payload, size_t length)
++/* Local pointer to allocated TCM configfs fabric module */
++struct target_fabric_configfs *sbp_fabric_configfs;
++
++/* FireWire address region for management and command block address handlers */
++const struct fw_address_region sbp_register_region = {
++	.start = CSR_REGISTER_BASE + 0x10000,
++	.end   = 0x1000000000000ULL,
++};
++
++static const u32 sbp_unit_directory_template[] = {
++	0x1200609e, /* unit_specifier_id: NCITS/T10 */
++	0x13010483, /* unit_sw_version: 1155D Rev 4 */
++	0x3800609e, /* command_set_specifier_id: NCITS/T10 */
++	0x390104d8, /* command_set: SPC-2 */
++	0x3b000000, /* command_set_revision: 0 */
++	0x3c000001, /* firmware_revision: 1 */
++};
++
++static int sbp_count_se_tpg_luns(struct se_portal_group *tpg)
 +{
-+	int attempt, ret, delay;
++	int i, count = 0;
 +
-+	for (attempt = 1; attempt <= 5; attempt++) {
-+		ret = fw_run_transaction(card, tcode, destination_id,
-+				generation, speed, offset, payload, length);
++	spin_lock(&tpg->tpg_lun_lock);
++	for (i = 0; i < TRANSPORT_MAX_LUNS_PER_TPG; i++) {
++		struct se_lun *se_lun = tpg->tpg_lun_list[i];
 +
-+		switch (ret) {
-+		case RCODE_COMPLETE:
-+		case RCODE_TYPE_ERROR:
-+		case RCODE_ADDRESS_ERROR:
-+		case RCODE_GENERATION:
-+			return ret;
++		if (se_lun->lun_status == TRANSPORT_LUN_STATUS_FREE)
++			continue;
 +
-+		default:
-+			delay = 5 * attempt * attempt;
-+			usleep_range(delay, delay * 2);
-+		}
++		count++;
++	}
++	spin_unlock(&tpg->tpg_lun_lock);
++
++	return count;
++}
++
++static int sbp_update_unit_directory(struct sbp_tport *tport)
++{
++	int num_luns, num_entries, idx = 0, mgt_agt_addr, ret, i;
++	u32 *data;
++
++	if (tport->unit_directory.data) {
++		fw_core_remove_descriptor(&tport->unit_directory);
++		kfree(tport->unit_directory.data);
++		tport->unit_directory.data = NULL;
++	}
++
++	if (!tport->enable || !tport->tpg)
++		return 0;
++
++	num_luns = sbp_count_se_tpg_luns(&tport->tpg->se_tpg);
++
++	/*
++	 * Number of entries in the final unit directory:
++	 *  - all of those in the template
++	 *  - management_agent
++	 *  - unit_characteristics
++	 *  - reconnect_timeout
++	 *  - unit unique ID
++	 *  - one for each LUN
++	 *
++	 *  MUST NOT include leaf or sub-directory entries
++	 */
++	num_entries = ARRAY_SIZE(sbp_unit_directory_template) + 4 + num_luns;
++
++	if (tport->directory_id != -1)
++		num_entries++;
++
++	/* allocate num_entries + 4 for the header and unique ID leaf */
++	data = kcalloc((num_entries + 4), sizeof(u32), GFP_KERNEL);
++	if (!data)
++		return -ENOMEM;
++
++	/* directory_length */
++	data[idx++] = num_entries << 16;
++
++	/* directory_id */
++	if (tport->directory_id != -1)
++		data[idx++] = (CSR_DIRECTORY_ID << 24) | tport->directory_id;
++
++	/* unit directory template */
++	memcpy(&data[idx], sbp_unit_directory_template,
++			sizeof(sbp_unit_directory_template));
++	idx += ARRAY_SIZE(sbp_unit_directory_template);
++
++	/* management_agent */
++	mgt_agt_addr = (tport->mgt_agt->handler.offset - CSR_REGISTER_BASE) / 4;
++	data[idx++] = 0x54000000 | (mgt_agt_addr & 0x00ffffff);
++
++	/* unit_characteristics */
++	data[idx++] = 0x3a000000 |
++		(((tport->mgt_orb_timeout * 2) << 8) & 0xff00) |
++		SBP_ORB_FETCH_SIZE;
++
++	/* reconnect_timeout */
++	data[idx++] = 0x3d000000 | (tport->max_reconnect_timeout & 0xffff);
++
++	/* unit unique ID (leaf is just after LUNs) */
++	data[idx++] = 0x8d000000 | (num_luns + 1);
++
++	spin_lock(&tport->tpg->se_tpg.tpg_lun_lock);
++	for (i = 0; i < TRANSPORT_MAX_LUNS_PER_TPG; i++) {
++		struct se_lun *se_lun = tport->tpg->se_tpg.tpg_lun_list[i];
++		struct se_device *dev;
++		int type;
++
++		if (se_lun->lun_status == TRANSPORT_LUN_STATUS_FREE)
++			continue;
++
++		spin_unlock(&tport->tpg->se_tpg.tpg_lun_lock);
++
++		dev = se_lun->lun_se_dev;
++		type = dev->transport->get_device_type(dev);
++
++		/* logical_unit_number */
++		data[idx++] = 0x14000000 |
++			((type << 16) & 0x1f0000) |
++			(se_lun->unpacked_lun & 0xffff);
++
++		spin_lock(&tport->tpg->se_tpg.tpg_lun_lock);
++	}
++	spin_unlock(&tport->tpg->se_tpg.tpg_lun_lock);
++
++	/* unit unique ID leaf */
++	data[idx++] = 2 << 16;
++	data[idx++] = tport->guid >> 32;
++	data[idx++] = tport->guid;
++
++	tport->unit_directory.length = idx;
++	tport->unit_directory.key = (CSR_DIRECTORY | CSR_UNIT) << 24;
++	tport->unit_directory.data = data;
++
++	ret = fw_core_add_descriptor(&tport->unit_directory);
++	if (ret < 0) {
++		kfree(tport->unit_directory.data);
++		tport->unit_directory.data = NULL;
 +	}
 +
 +	return ret;
 +}
 +
-+/*
-+ * Wrapper around sbp_run_transaction that gets the card, destination,
-+ * generation and speed out of the request's session.
-+ */
-+static int sbp_run_request_transaction(struct sbp_target_request *req,
-+		int tcode, unsigned long long offset, void *payload,
-+		size_t length)
++static ssize_t sbp_parse_wwn(const char *name, u64 *wwn, int strict)
 +{
-+	struct sbp_login_descriptor *login = req->login;
-+	struct sbp_session *sess = login->sess;
-+	struct fw_card *card;
-+	int node_id, generation, speed, ret;
++	const char *cp;
++	char c, nibble;
++	int pos = 0, err;
 +
-+	spin_lock_bh(&sess->lock);
-+	card = fw_card_get(sess->card);
-+	node_id = sess->node_id;
-+	generation = sess->generation;
-+	speed = sess->speed;
-+	spin_unlock_bh(&sess->lock);
-+
-+	ret = sbp_run_transaction(card, tcode, node_id, generation, speed,
-+			offset, payload, length);
-+
-+	fw_card_put(card);
-+
-+	return ret;
++	*wwn = 0;
++	for (cp = name; cp < &name[SBP_NAMELEN - 1]; cp++) {
++		c = *cp;
++		if (c == '\n' && cp[1] == '\0')
++			continue;
++		if (c == '\0') {
++			err = 2;
++			if (pos != 16)
++				goto fail;
++			return cp - name;
++		}
++		err = 3;
++		if (isdigit(c))
++			nibble = c - '0';
++		else if (isxdigit(c) && (islower(c) || !strict))
++			nibble = tolower(c) - 'a' + 10;
++		else
++			goto fail;
++		*wwn = (*wwn << 4) | nibble;
++		pos++;
++	}
++	err = 4;
++fail:
++	printk(KERN_INFO "err %u len %zu pos %u\n",
++			err, cp - name, pos);
++	return -1;
 +}
 +
-+static int sbp_fetch_command(struct sbp_target_request *req)
++static ssize_t sbp_format_wwn(char *buf, size_t len, u64 wwn)
 +{
-+	int ret, cmd_len, copy_len;
-+
-+	cmd_len = scsi_command_size(req->orb.command_block);
-+
-+	req->cmd_buf = kmalloc(cmd_len, GFP_KERNEL);
-+	if (!req->cmd_buf)
-+		return -ENOMEM;
-+
-+	memcpy(req->cmd_buf, req->orb.command_block,
-+		min_t(int, cmd_len, sizeof(req->orb.command_block)));
-+
-+	if (cmd_len > sizeof(req->orb.command_block)) {
-+		pr_debug("sbp_fetch_command: filling in long command\n");
-+		copy_len = cmd_len - sizeof(req->orb.command_block);
-+
-+		ret = sbp_run_request_transaction(req,
-+				TCODE_READ_BLOCK_REQUEST,
-+				req->orb_pointer + sizeof(req->orb),
-+				req->cmd_buf + sizeof(req->orb.command_block),
-+				copy_len);
-+		if (ret != RCODE_COMPLETE)
-+			return -EIO;
-+	}
-+
-+	return 0;
++	return snprintf(buf, len, "%016llx", wwn);
 +}
 +
-+static int sbp_fetch_page_table(struct sbp_target_request *req)
++static struct se_node_acl *sbp_make_nodeacl(
++		struct se_portal_group *se_tpg,
++		struct config_group *group,
++		const char *name)
 +{
-+	int pg_tbl_sz, ret;
-+	struct sbp_page_table_entry *pg_tbl;
++	struct se_node_acl *se_nacl, *se_nacl_new;
++	struct sbp_nacl *nacl;
++	u64 guid = 0;
++	u32 nexus_depth = 1;
 +
-+	if (!CMDBLK_ORB_PG_TBL_PRESENT(be32_to_cpu(req->orb.misc)))
-+		return 0;
++	if (sbp_parse_wwn(name, &guid, 1) < 0)
++		return ERR_PTR(-EINVAL);
 +
-+	pg_tbl_sz = CMDBLK_ORB_DATA_SIZE(be32_to_cpu(req->orb.misc)) *
-+		sizeof(struct sbp_page_table_entry);
++	se_nacl_new = sbp_alloc_fabric_acl(se_tpg);
++	if (!se_nacl_new)
++		return ERR_PTR(-ENOMEM);
 +
-+	pg_tbl = kmalloc(pg_tbl_sz, GFP_KERNEL);
-+	if (!pg_tbl)
-+		return -ENOMEM;
-+
-+	ret = sbp_run_request_transaction(req, TCODE_READ_BLOCK_REQUEST,
-+			sbp2_pointer_to_addr(&req->orb.data_descriptor),
-+			pg_tbl, pg_tbl_sz);
-+	if (ret != RCODE_COMPLETE) {
-+		kfree(pg_tbl);
-+		return -EIO;
++	/*
++	 * se_nacl_new may be released by core_tpg_add_initiator_node_acl()
++	 * when converting a NodeACL from demo mode -> explict
++	 */
++	se_nacl = core_tpg_add_initiator_node_acl(se_tpg, se_nacl_new,
++			name, nexus_depth);
++	if (IS_ERR(se_nacl)) {
++		sbp_release_fabric_acl(se_tpg, se_nacl_new);
++		return se_nacl;
 +	}
 +
-+	req->pg_tbl = pg_tbl;
-+	return 0;
++	nacl = container_of(se_nacl, struct sbp_nacl, se_node_acl);
++	nacl->guid = guid;
++	sbp_format_wwn(nacl->iport_name, SBP_NAMELEN, guid);
++
++	return se_nacl;
 +}
 +
-+static void sbp_calc_data_length_direction(struct sbp_target_request *req,
-+	u32 *data_len, enum dma_data_direction *data_dir)
++static void sbp_drop_nodeacl(struct se_node_acl *se_acl)
 +{
-+	int data_size, direction, idx;
++	struct sbp_nacl *nacl =
++		container_of(se_acl, struct sbp_nacl, se_node_acl);
 +
-+	data_size = CMDBLK_ORB_DATA_SIZE(be32_to_cpu(req->orb.misc));
-+	direction = CMDBLK_ORB_DIRECTION(be32_to_cpu(req->orb.misc));
++	core_tpg_del_initiator_node_acl(se_acl->se_tpg, se_acl, 1);
++	kfree(nacl);
++}
 +
-+	if (!data_size) {
-+		*data_len = 0;
-+		*data_dir = DMA_NONE;
-+		return;
++static int sbp_post_link_lun(
++		struct se_portal_group *se_tpg,
++		struct se_lun *se_lun)
++{
++	struct sbp_tpg *tpg = container_of(se_tpg, struct sbp_tpg, se_tpg);
++
++	return sbp_update_unit_directory(tpg->tport);
++}
++
++static void sbp_pre_unlink_lun(
++		struct se_portal_group *se_tpg,
++		struct se_lun *se_lun)
++{
++	struct sbp_tpg *tpg = container_of(se_tpg, struct sbp_tpg, se_tpg);
++	struct sbp_tport *tport = tpg->tport;
++	int ret;
++
++	if (sbp_count_se_tpg_luns(&tpg->se_tpg) == 0)
++		tport->enable = 0;
++
++	ret = sbp_update_unit_directory(tport);
++	if (ret < 0)
++		pr_err("unlink LUN: failed to update unit directory\n");
++}
++
++static struct se_portal_group *sbp_make_tpg(
++		struct se_wwn *wwn,
++		struct config_group *group,
++		const char *name)
++{
++	struct sbp_tport *tport =
++		container_of(wwn, struct sbp_tport, tport_wwn);
++
++	struct sbp_tpg *tpg;
++	unsigned long tpgt;
++	int ret;
++
++	if (strstr(name, "tpgt_") != name)
++		return ERR_PTR(-EINVAL);
++	if (kstrtoul(name + 5, 10, &tpgt) || tpgt > UINT_MAX)
++		return ERR_PTR(-EINVAL);
++
++	if (tport->tpg) {
++		pr_err("Only one TPG per Unit is possible.\n");
++		return ERR_PTR(-EBUSY);
 +	}
 +
-+	*data_dir = direction ? DMA_FROM_DEVICE : DMA_TO_DEVICE;
++	tpg = kzalloc(sizeof(*tpg), GFP_KERNEL);
++	if (!tpg) {
++		pr_err("Unable to allocate struct sbp_tpg\n");
++		return ERR_PTR(-ENOMEM);
++	}
 +
-+	if (req->pg_tbl) {
-+		*data_len = 0;
-+		for (idx = 0; idx < data_size; idx++) {
-+			*data_len += be16_to_cpu(
-+					req->pg_tbl[idx].segment_length);
++	tpg->tport = tport;
++	tpg->tport_tpgt = tpgt;
++	tport->tpg = tpg;
++
++	/* default attribute values */
++	tport->enable = 0;
++	tport->directory_id = -1;
++	tport->mgt_orb_timeout = 15;
++	tport->max_reconnect_timeout = 5;
++	tport->max_logins_per_lun = 1;
++
++	tport->mgt_agt = sbp_management_agent_register(tport);
++	if (IS_ERR(tport->mgt_agt)) {
++		ret = PTR_ERR(tport->mgt_agt);
++		kfree(tpg);
++		return ERR_PTR(ret);
++	}
++
++	ret = core_tpg_register(&sbp_fabric_configfs->tf_ops, wwn,
++			&tpg->se_tpg, (void *)tpg,
++			TRANSPORT_TPG_TYPE_NORMAL);
++	if (ret < 0) {
++		sbp_management_agent_unregister(tport->mgt_agt);
++		kfree(tpg);
++		return ERR_PTR(ret);
++	}
++
++	return &tpg->se_tpg;
++}
++
++static void sbp_drop_tpg(struct se_portal_group *se_tpg)
++{
++	struct sbp_tpg *tpg = container_of(se_tpg, struct sbp_tpg, se_tpg);
++	struct sbp_tport *tport = tpg->tport;
++
++	core_tpg_deregister(se_tpg);
++	sbp_management_agent_unregister(tport->mgt_agt);
++	tport->tpg = NULL;
++	kfree(tpg);
++}
++
++static struct se_wwn *sbp_make_tport(
++		struct target_fabric_configfs *tf,
++		struct config_group *group,
++		const char *name)
++{
++	struct sbp_tport *tport;
++	u64 guid = 0;
++
++	if (sbp_parse_wwn(name, &guid, 1) < 0)
++		return ERR_PTR(-EINVAL);
++
++	tport = kzalloc(sizeof(*tport), GFP_KERNEL);
++	if (!tport) {
++		pr_err("Unable to allocate struct sbp_tport\n");
++		return ERR_PTR(-ENOMEM);
++	}
++
++	tport->guid = guid;
++	sbp_format_wwn(tport->tport_name, SBP_NAMELEN, guid);
++
++	return &tport->tport_wwn;
++}
++
++static void sbp_drop_tport(struct se_wwn *wwn)
++{
++	struct sbp_tport *tport =
++		container_of(wwn, struct sbp_tport, tport_wwn);
++
++	kfree(tport);
++}
++
++static ssize_t sbp_wwn_show_attr_version(
++		struct target_fabric_configfs *tf,
++		char *page)
++{
++	return sprintf(page, "FireWire SBP fabric module %s\n", SBP_VERSION);
++}
++
++TF_WWN_ATTR_RO(sbp, version);
++
++static struct configfs_attribute *sbp_wwn_attrs[] = {
++	&sbp_wwn_version.attr,
++	NULL,
++};
++
++static ssize_t sbp_tpg_show_directory_id(
++		struct se_portal_group *se_tpg,
++		char *page)
++{
++	struct sbp_tpg *tpg = container_of(se_tpg, struct sbp_tpg, se_tpg);
++	struct sbp_tport *tport = tpg->tport;
++
++	if (tport->directory_id == -1)
++		return sprintf(page, "implicit\n");
++	else
++		return sprintf(page, "%06x\n", tport->directory_id);
++}
++
++static ssize_t sbp_tpg_store_directory_id(
++		struct se_portal_group *se_tpg,
++		const char *page,
++		size_t count)
++{
++	struct sbp_tpg *tpg = container_of(se_tpg, struct sbp_tpg, se_tpg);
++	struct sbp_tport *tport = tpg->tport;
++	unsigned long val;
++
++	if (tport->enable) {
++		pr_err("Cannot change the directory_id on an active target.\n");
++		return -EBUSY;
++	}
++
++	if (strstr(page, "implicit") == page) {
++		tport->directory_id = -1;
++	} else {
++		if (kstrtoul(page, 16, &val) < 0)
++			return -EINVAL;
++		if (val > 0xffffff)
++			return -EINVAL;
++
++		tport->directory_id = val;
++	}
++
++	return count;
++}
++
++static ssize_t sbp_tpg_show_enable(
++		struct se_portal_group *se_tpg,
++		char *page)
++{
++	struct sbp_tpg *tpg = container_of(se_tpg, struct sbp_tpg, se_tpg);
++	struct sbp_tport *tport = tpg->tport;
++	return sprintf(page, "%d\n", tport->enable);
++}
++
++static ssize_t sbp_tpg_store_enable(
++		struct se_portal_group *se_tpg,
++		const char *page,
++		size_t count)
++{
++	struct sbp_tpg *tpg = container_of(se_tpg, struct sbp_tpg, se_tpg);
++	struct sbp_tport *tport = tpg->tport;
++	unsigned long val;
++	int ret;
++
++	if (kstrtoul(page, 0, &val) < 0)
++		return -EINVAL;
++	if ((val != 0) && (val != 1))
++		return -EINVAL;
++
++	if (tport->enable == val)
++		return count;
++
++	if (val) {
++		if (sbp_count_se_tpg_luns(&tpg->se_tpg) == 0) {
++			pr_err("Cannot enable a target with no LUNs!\n");
++			return -EINVAL;
 +		}
 +	} else {
-+		*data_len = data_size;
-+	}
-+}
-+
-+void sbp_handle_command(struct sbp_target_request *req)
-+{
-+	struct sbp_login_descriptor *login = req->login;
-+	struct sbp_session *sess = login->sess;
-+	int ret, unpacked_lun;
-+	u32 data_length;
-+	enum dma_data_direction data_dir;
-+
-+	ret = sbp_fetch_command(req);
-+	if (ret) {
-+		pr_debug("sbp_handle_command: fetch command failed: %d\n", ret);
-+		req->status.status |= cpu_to_be32(
-+			STATUS_BLOCK_RESP(STATUS_RESP_TRANSPORT_FAILURE) |
-+			STATUS_BLOCK_DEAD(0) |
-+			STATUS_BLOCK_LEN(1) |
-+			STATUS_BLOCK_SBP_STATUS(SBP_STATUS_UNSPECIFIED_ERROR));
-+		sbp_send_status(req);
-+		sbp_free_request(req);
-+		return;
-+	}
-+
-+	ret = sbp_fetch_page_table(req);
-+	if (ret) {
-+		pr_debug("sbp_handle_command: fetch page table failed: %d\n",
-+			ret);
-+		req->status.status |= cpu_to_be32(
-+			STATUS_BLOCK_RESP(STATUS_RESP_TRANSPORT_FAILURE) |
-+			STATUS_BLOCK_DEAD(0) |
-+			STATUS_BLOCK_LEN(1) |
-+			STATUS_BLOCK_SBP_STATUS(SBP_STATUS_UNSPECIFIED_ERROR));
-+		sbp_send_status(req);
-+		sbp_free_request(req);
-+		return;
-+	}
-+
-+	unpacked_lun = req->login->lun->unpacked_lun;
-+	sbp_calc_data_length_direction(req, &data_length, &data_dir);
-+
-+	pr_debug("sbp_handle_command ORB:0x%llx unpacked_lun:%d data_len:%d data_dir:%d\n",
-+			req->orb_pointer, unpacked_lun, data_length, data_dir);
-+
-+	target_submit_cmd(&req->se_cmd, sess->se_sess, req->cmd_buf,
-+			req->sense_buf, unpacked_lun, data_length,
-+			MSG_SIMPLE_TAG, data_dir, 0);
-+}
-+
-+/*
-+ * DMA_TO_DEVICE = read from initiator (SCSI WRITE)
-+ * DMA_FROM_DEVICE = write to initiator (SCSI READ)
-+ */
-+int sbp_rw_data(struct sbp_target_request *req)
-+{
-+	struct sbp_session *sess = req->login->sess;
-+	int tcode, sg_miter_flags, max_payload, pg_size, speed, node_id,
-+		generation, num_pte, length, tfr_length,
-+		rcode = RCODE_COMPLETE;
-+	struct sbp_page_table_entry *pte;
-+	unsigned long long offset;
-+	struct fw_card *card;
-+	struct sg_mapping_iter iter;
-+
-+	if (req->se_cmd.data_direction == DMA_FROM_DEVICE) {
-+		tcode = TCODE_WRITE_BLOCK_REQUEST;
-+		sg_miter_flags = SG_MITER_FROM_SG;
-+	} else {
-+		tcode = TCODE_READ_BLOCK_REQUEST;
-+		sg_miter_flags = SG_MITER_TO_SG;
-+	}
-+
-+	max_payload = 4 << CMDBLK_ORB_MAX_PAYLOAD(be32_to_cpu(req->orb.misc));
-+	speed = CMDBLK_ORB_SPEED(be32_to_cpu(req->orb.misc));
-+
-+	pg_size = CMDBLK_ORB_PG_SIZE(be32_to_cpu(req->orb.misc));
-+	if (pg_size) {
-+		pr_err("sbp_run_transaction: page size ignored\n");
-+		pg_size = 0x100 << pg_size;
-+	}
-+
-+	spin_lock_bh(&sess->lock);
-+	card = fw_card_get(sess->card);
-+	node_id = sess->node_id;
-+	generation = sess->generation;
-+	spin_unlock_bh(&sess->lock);
-+
-+	if (req->pg_tbl) {
-+		pte = req->pg_tbl;
-+		num_pte = CMDBLK_ORB_DATA_SIZE(be32_to_cpu(req->orb.misc));
-+
-+		offset = 0;
-+		length = 0;
-+	} else {
-+		pte = NULL;
-+		num_pte = 0;
-+
-+		offset = sbp2_pointer_to_addr(&req->orb.data_descriptor);
-+		length = req->se_cmd.data_length;
-+	}
-+
-+	sg_miter_start(&iter, req->se_cmd.t_data_sg, req->se_cmd.t_data_nents,
-+		sg_miter_flags);
-+
-+	while (length || num_pte) {
-+		if (!length) {
-+			offset = (u64)be16_to_cpu(pte->segment_base_hi) << 32 |
-+				be32_to_cpu(pte->segment_base_lo);
-+			length = be16_to_cpu(pte->segment_length);
-+
-+			pte++;
-+			num_pte--;
++		/* XXX: force-shutdown sessions instead? */
++		spin_lock_bh(&se_tpg->session_lock);
++		if (!list_empty(&se_tpg->tpg_sess_list)) {
++			spin_unlock_bh(&se_tpg->session_lock);
++			return -EBUSY;
 +		}
-+
-+		sg_miter_next(&iter);
-+
-+		tfr_length = min3(length, max_payload, (int)iter.length);
-+
-+		/* FIXME: take page_size into account */
-+
-+		rcode = sbp_run_transaction(card, tcode, node_id,
-+				generation, speed,
-+				offset, iter.addr, tfr_length);
-+
-+		if (rcode != RCODE_COMPLETE)
-+			break;
-+
-+		length -= tfr_length;
-+		offset += tfr_length;
-+		iter.consumed = tfr_length;
++		spin_unlock_bh(&se_tpg->session_lock);
 +	}
 +
-+	sg_miter_stop(&iter);
-+	fw_card_put(card);
++	tport->enable = val;
 +
-+	if (rcode == RCODE_COMPLETE) {
-+		WARN_ON(length != 0);
-+		return 0;
-+	} else {
-+		return -EIO;
++	ret = sbp_update_unit_directory(tport);
++	if (ret < 0) {
++		pr_err("Could not update Config ROM\n");
++		return ret;
 +	}
++
++	return count;
 +}
 +
-+int sbp_send_status(struct sbp_target_request *req)
++TF_TPG_BASE_ATTR(sbp, directory_id, S_IRUGO | S_IWUSR);
++TF_TPG_BASE_ATTR(sbp, enable, S_IRUGO | S_IWUSR);
++
++static struct configfs_attribute *sbp_tpg_base_attrs[] = {
++	&sbp_tpg_directory_id.attr,
++	&sbp_tpg_enable.attr,
++	NULL,
++};
++
++static ssize_t sbp_tpg_attrib_show_mgt_orb_timeout(
++		struct se_portal_group *se_tpg,
++		char *page)
 +{
-+	int ret, length;
-+	struct sbp_login_descriptor *login = req->login;
++	struct sbp_tpg *tpg = container_of(se_tpg, struct sbp_tpg, se_tpg);
++	struct sbp_tport *tport = tpg->tport;
++	return sprintf(page, "%d\n", tport->mgt_orb_timeout);
++}
 +
-+	length = (((be32_to_cpu(req->status.status) >> 24) & 0x07) + 1) * 4;
++static ssize_t sbp_tpg_attrib_store_mgt_orb_timeout(
++		struct se_portal_group *se_tpg,
++		const char *page,
++		size_t count)
++{
++	struct sbp_tpg *tpg = container_of(se_tpg, struct sbp_tpg, se_tpg);
++	struct sbp_tport *tport = tpg->tport;
++	unsigned long val;
++	int ret;
 +
-+	ret = sbp_run_request_transaction(req, TCODE_WRITE_BLOCK_REQUEST,
-+			login->status_fifo_addr, &req->status, length);
-+	if (ret != RCODE_COMPLETE) {
-+		pr_debug("sbp_send_status: write failed: 0x%x\n", ret);
-+		return -EIO;
++	if (kstrtoul(page, 0, &val) < 0)
++		return -EINVAL;
++	if ((val < 1) || (val > 127))
++		return -EINVAL;
++
++	if (tport->mgt_orb_timeout == val)
++		return count;
++
++	tport->mgt_orb_timeout = val;
++
++	ret = sbp_update_unit_directory(tport);
++	if (ret < 0)
++		return ret;
++
++	return count;
++}
++
++static ssize_t sbp_tpg_attrib_show_max_reconnect_timeout(
++		struct se_portal_group *se_tpg,
++		char *page)
++{
++	struct sbp_tpg *tpg = container_of(se_tpg, struct sbp_tpg, se_tpg);
++	struct sbp_tport *tport = tpg->tport;
++	return sprintf(page, "%d\n", tport->max_reconnect_timeout);
++}
++
++static ssize_t sbp_tpg_attrib_store_max_reconnect_timeout(
++		struct se_portal_group *se_tpg,
++		const char *page,
++		size_t count)
++{
++	struct sbp_tpg *tpg = container_of(se_tpg, struct sbp_tpg, se_tpg);
++	struct sbp_tport *tport = tpg->tport;
++	unsigned long val;
++	int ret;
++
++	if (kstrtoul(page, 0, &val) < 0)
++		return -EINVAL;
++	if ((val < 1) || (val > 32767))
++		return -EINVAL;
++
++	if (tport->max_reconnect_timeout == val)
++		return count;
++
++	tport->max_reconnect_timeout = val;
++
++	ret = sbp_update_unit_directory(tport);
++	if (ret < 0)
++		return ret;
++
++	return count;
++}
++
++static ssize_t sbp_tpg_attrib_show_max_logins_per_lun(
++		struct se_portal_group *se_tpg,
++		char *page)
++{
++	struct sbp_tpg *tpg = container_of(se_tpg, struct sbp_tpg, se_tpg);
++	struct sbp_tport *tport = tpg->tport;
++	return sprintf(page, "%d\n", tport->max_logins_per_lun);
++}
++
++static ssize_t sbp_tpg_attrib_store_max_logins_per_lun(
++		struct se_portal_group *se_tpg,
++		const char *page,
++		size_t count)
++{
++	struct sbp_tpg *tpg = container_of(se_tpg, struct sbp_tpg, se_tpg);
++	struct sbp_tport *tport = tpg->tport;
++	unsigned long val;
++
++	if (kstrtoul(page, 0, &val) < 0)
++		return -EINVAL;
++	if ((val < 1) || (val > 127))
++		return -EINVAL;
++
++	/* XXX: also check against current count? */
++
++	tport->max_logins_per_lun = val;
++
++	return count;
++}
++
++TF_TPG_ATTRIB_ATTR(sbp, mgt_orb_timeout, S_IRUGO | S_IWUSR);
++TF_TPG_ATTRIB_ATTR(sbp, max_reconnect_timeout, S_IRUGO | S_IWUSR);
++TF_TPG_ATTRIB_ATTR(sbp, max_logins_per_lun, S_IRUGO | S_IWUSR);
++
++static struct configfs_attribute *sbp_tpg_attrib_attrs[] = {
++	&sbp_tpg_attrib_mgt_orb_timeout.attr,
++	&sbp_tpg_attrib_max_reconnect_timeout.attr,
++	&sbp_tpg_attrib_max_logins_per_lun.attr,
++	NULL,
++};
++
++static struct target_core_fabric_ops sbp_ops = {
++	.get_fabric_name		= sbp_get_fabric_name,
++	.get_fabric_proto_ident		= sbp_get_fabric_proto_ident,
++	.tpg_get_wwn			= sbp_get_fabric_wwn,
++	.tpg_get_tag			= sbp_get_tag,
++	.tpg_get_default_depth		= sbp_get_default_depth,
++	.tpg_get_pr_transport_id	= sbp_get_pr_transport_id,
++	.tpg_get_pr_transport_id_len	= sbp_get_pr_transport_id_len,
++	.tpg_parse_pr_out_transport_id	= sbp_parse_pr_out_transport_id,
++	.tpg_check_demo_mode		= sbp_check_true,
++	.tpg_check_demo_mode_cache	= sbp_check_true,
++	.tpg_check_demo_mode_write_protect = sbp_check_false,
++	.tpg_check_prod_mode_write_protect = sbp_check_false,
++	.tpg_alloc_fabric_acl		= sbp_alloc_fabric_acl,
++	.tpg_release_fabric_acl		= sbp_release_fabric_acl,
++	.tpg_get_inst_index		= sbp_tpg_get_inst_index,
++	.release_cmd			= sbp_release_cmd,
++	.shutdown_session		= sbp_shutdown_session,
++	.close_session			= sbp_close_session,
++	.sess_get_index			= sbp_sess_get_index,
++	.write_pending			= sbp_write_pending,
++	.write_pending_status		= sbp_write_pending_status,
++	.set_default_node_attributes	= sbp_set_default_node_attrs,
++	.get_task_tag			= sbp_get_task_tag,
++	.get_cmd_state			= sbp_get_cmd_state,
++	.queue_data_in			= sbp_queue_data_in,
++	.queue_status			= sbp_queue_status,
++	.queue_tm_rsp			= sbp_queue_tm_rsp,
++	.get_fabric_sense_len		= sbp_get_fabric_sense_len,
++	.set_fabric_sense_len		= sbp_set_fabric_sense_len,
++	.check_stop_free		= sbp_check_stop_free,
++
++	.fabric_make_wwn		= sbp_make_tport,
++	.fabric_drop_wwn		= sbp_drop_tport,
++	.fabric_make_tpg		= sbp_make_tpg,
++	.fabric_drop_tpg		= sbp_drop_tpg,
++	.fabric_post_link		= sbp_post_link_lun,
++	.fabric_pre_unlink		= sbp_pre_unlink_lun,
++	.fabric_make_np			= NULL,
++	.fabric_drop_np			= NULL,
++	.fabric_make_nodeacl		= sbp_make_nodeacl,
++	.fabric_drop_nodeacl		= sbp_drop_nodeacl,
++};
++
++static int sbp_register_configfs(void)
++{
++	struct target_fabric_configfs *fabric;
++	int ret;
++
++	fabric = target_fabric_configfs_init(THIS_MODULE, "sbp");
++	if (!fabric) {
++		pr_err("target_fabric_configfs_init() failed\n");
++		return -ENOMEM;
 +	}
 +
-+	pr_debug("sbp_send_status: status write complete for ORB: 0x%llx\n",
-+			req->orb_pointer);
++	fabric->tf_ops = sbp_ops;
++
++	/*
++	 * Setup default attribute lists for various fabric->tf_cit_tmpl
++	 */
++	TF_CIT_TMPL(fabric)->tfc_wwn_cit.ct_attrs = sbp_wwn_attrs;
++	TF_CIT_TMPL(fabric)->tfc_tpg_base_cit.ct_attrs = sbp_tpg_base_attrs;
++	TF_CIT_TMPL(fabric)->tfc_tpg_attrib_cit.ct_attrs = sbp_tpg_attrib_attrs;
++	TF_CIT_TMPL(fabric)->tfc_tpg_param_cit.ct_attrs = NULL;
++	TF_CIT_TMPL(fabric)->tfc_tpg_np_base_cit.ct_attrs = NULL;
++	TF_CIT_TMPL(fabric)->tfc_tpg_nacl_base_cit.ct_attrs = NULL;
++	TF_CIT_TMPL(fabric)->tfc_tpg_nacl_attrib_cit.ct_attrs = NULL;
++	TF_CIT_TMPL(fabric)->tfc_tpg_nacl_auth_cit.ct_attrs = NULL;
++	TF_CIT_TMPL(fabric)->tfc_tpg_nacl_param_cit.ct_attrs = NULL;
++
++	ret = target_fabric_configfs_register(fabric);
++	if (ret < 0) {
++		pr_err("target_fabric_configfs_register() failed for SBP\n");
++		return ret;
++	}
++
++	sbp_fabric_configfs = fabric;
 +
 +	return 0;
-+}
++};
 +
-+static void sbp_sense_mangle(struct sbp_target_request *req)
++static void sbp_deregister_configfs(void)
 +{
-+	struct se_cmd *se_cmd = &req->se_cmd;
-+	u8 *sense = req->sense_buf;
-+	u8 *status = req->status.data;
-+
-+	WARN_ON(se_cmd->scsi_sense_length < 18);
-+
-+	switch (sense[0] & 0x7f) { 		/* sfmt */
-+	case 0x70: /* current, fixed */
-+		status[0] = 0 << 6;
-+		break;
-+	case 0x71: /* deferred, fixed */
-+		status[0] = 1 << 6;
-+		break;
-+	case 0x72: /* current, descriptor */
-+	case 0x73: /* deferred, descriptor */
-+	default:
-+		/*
-+		 * TODO: SBP-3 specifies what we should do with descriptor
-+		 * format sense data
-+		 */
-+		pr_err("sbp_send_sense: unknown sense format: 0x%x\n",
-+			sense[0]);
-+		req->status.status |= cpu_to_be32(
-+			STATUS_BLOCK_RESP(STATUS_RESP_REQUEST_COMPLETE) |
-+			STATUS_BLOCK_DEAD(0) |
-+			STATUS_BLOCK_LEN(1) |
-+			STATUS_BLOCK_SBP_STATUS(SBP_STATUS_REQUEST_ABORTED));
++	if (!sbp_fabric_configfs)
 +		return;
-+	}
 +
-+	status[0] |= se_cmd->scsi_status & 0x3f;/* status */
-+	status[1] =
-+		(sense[0] & 0x80) |		/* valid */
-+		((sense[2] & 0xe0) >> 1) |	/* mark, eom, ili */
-+		(sense[2] & 0x0f);		/* sense_key */
-+	status[2] = se_cmd->scsi_asc;		/* sense_code */
-+	status[3] = se_cmd->scsi_ascq;		/* sense_qualifier */
++	target_fabric_configfs_deregister(sbp_fabric_configfs);
++	sbp_fabric_configfs = NULL;
++};
 +
-+	/* information */
-+	status[4] = sense[3];
-+	status[5] = sense[4];
-+	status[6] = sense[5];
-+	status[7] = sense[6];
-+
-+	/* CDB-dependent */
-+	status[8] = sense[8];
-+	status[9] = sense[9];
-+	status[10] = sense[10];
-+	status[11] = sense[11];
-+
-+	/* fru */
-+	status[12] = sense[14];
-+
-+	/* sense_key-dependent */
-+	status[13] = sense[15];
-+	status[14] = sense[16];
-+	status[15] = sense[17];
-+
-+	req->status.status |= cpu_to_be32(
-+		STATUS_BLOCK_RESP(STATUS_RESP_REQUEST_COMPLETE) |
-+		STATUS_BLOCK_DEAD(0) |
-+		STATUS_BLOCK_LEN(5) |
-+		STATUS_BLOCK_SBP_STATUS(SBP_STATUS_OK));
-+}
-+
-+int sbp_send_sense(struct sbp_target_request *req)
++static int __init sbp_init(void)
 +{
-+	struct se_cmd *se_cmd = &req->se_cmd;
++	int ret;
 +
-+	if (se_cmd->scsi_sense_length) {
-+		sbp_sense_mangle(req);
-+	} else {
-+		req->status.status |= cpu_to_be32(
-+			STATUS_BLOCK_RESP(STATUS_RESP_REQUEST_COMPLETE) |
-+			STATUS_BLOCK_DEAD(0) |
-+			STATUS_BLOCK_LEN(1) |
-+			STATUS_BLOCK_SBP_STATUS(SBP_STATUS_OK));
-+	}
++	ret = sbp_register_configfs();
++	if (ret < 0)
++		return ret;
 +
-+	return sbp_send_status(req);
-+}
++	return 0;
++};
 +
-+void sbp_free_request(struct sbp_target_request *req)
++static void sbp_exit(void)
 +{
-+	kfree(req->pg_tbl);
-+	kfree(req->cmd_buf);
-+	kfree(req);
-+}
-diff --git a/drivers/target/sbp/sbp_scsi_cmnd.h b/drivers/target/sbp/sbp_scsi_cmnd.h
-new file mode 100644
-index 0000000..d02f4ca
---- /dev/null
-+++ b/drivers/target/sbp/sbp_scsi_cmnd.h
-@@ -0,0 +1,12 @@
++	sbp_deregister_configfs();
++};
 +
-+#include "sbp_target_agent.h"
-+
-+int sbp_run_transaction(struct fw_card *card, int tcode, int destination_id,
-+		int generation, int speed, unsigned long long offset,
-+		void *payload, size_t length);
-+
-+void sbp_handle_command(struct sbp_target_request *req);
-+int sbp_rw_data(struct sbp_target_request *req);
-+int sbp_send_status(struct sbp_target_request *req);
-+int sbp_send_sense(struct sbp_target_request *req);
-+void sbp_free_request(struct sbp_target_request *req);
++MODULE_DESCRIPTION("FireWire SBP fabric driver");
++MODULE_LICENSE("GPL");
++module_init(sbp_init);
++module_exit(sbp_exit);
 -- 
 1.7.9.5
 
