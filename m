@@ -1,7 +1,7 @@
 From: Chris Boot <bootc@bootc.net>
-Subject: [PATCH 04/11] firewire-sbp-target: Add sbp_base.h header
-Date: Wed, 11 Apr 2012 15:20:36 +0100
-Message-Id: <1334154043-69076-5-git-send-email-bootc@bootc.net>
+Subject: [PATCH 08/11] firewire-sbp-target: Add sbp_login.{c,h}
+Date: Wed, 11 Apr 2012 15:20:40 +0100
+Message-Id: <1334154043-69076-9-git-send-email-bootc@bootc.net>
 In-Reply-To: <1334154043-69076-1-git-send-email-bootc@bootc.net>
 References: <1329317248-94128-1-git-send-email-bootc@bootc.net>
 	<1334154043-69076-1-git-send-email-bootc@bootc.net>
@@ -11,10 +11,8 @@ List-Id: <linux1394-devel.lists.sourceforge.net>
 To: linux1394-devel@lists.sourceforge.net, target-devel@vger.kernel.org
 Cc: linux-kernel@vger.kernel.org, nab@linux-iscsi.org, stefanr@s5r6.in-berlin.de, agrover@redhat.com
 
-This header contains defines and structures that are common to many of
-the modules of the target code. This includes SBP-2 protocol structures
-and constants as well as a few structs for setting up the target, LUN
-login information and session setup.
+This file contains the implementation of the login, reconnect and logout
+management ORBs in SBP-2.
 
 Signed-off-by: Chris Boot <bootc@bootc.net>
 Cc: Andy Grover <agrover@redhat.com>
@@ -22,227 +20,713 @@ Cc: Clemens Ladisch <clemens@ladisch.de>
 Cc: Nicholas A. Bellinger <nab@linux-iscsi.org>
 Cc: Stefan Richter <stefanr@s5r6.in-berlin.de>
 ---
- drivers/target/sbp/sbp_base.h |  211 +++++++++++++++++++++++++++++++++++++++++
- 1 file changed, 211 insertions(+)
- create mode 100644 drivers/target/sbp/sbp_base.h
+ drivers/target/sbp/sbp_login.c |  672 ++++++++++++++++++++++++++++++++++++++++
+ drivers/target/sbp/sbp_login.h |   17 +
+ 2 files changed, 689 insertions(+)
+ create mode 100644 drivers/target/sbp/sbp_login.c
+ create mode 100644 drivers/target/sbp/sbp_login.h
 
-diff --git a/drivers/target/sbp/sbp_base.h b/drivers/target/sbp/sbp_base.h
+diff --git a/drivers/target/sbp/sbp_login.c b/drivers/target/sbp/sbp_login.c
 new file mode 100644
-index 0000000..fa6a39b
+index 0000000..bbcc618
 --- /dev/null
-+++ b/drivers/target/sbp/sbp_base.h
-@@ -0,0 +1,211 @@
-+#ifndef _SBP_BASE_H
-+#define _SBP_BASE_H
++++ b/drivers/target/sbp/sbp_login.c
+@@ -0,0 +1,672 @@
++/*
++ * SBP2 target driver (SCSI over IEEE1394 in target mode)
++ *
++ * Copyright (C) 2011  Chris Boot <bootc@bootc.net>
++ *
++ * This program is free software; you can redistribute it and/or modify
++ * it under the terms of the GNU General Public License as published by
++ * the Free Software Foundation; either version 2 of the License, or
++ * (at your option) any later version.
++ *
++ * This program is distributed in the hope that it will be useful,
++ * but WITHOUT ANY WARRANTY; without even the implied warranty of
++ * MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the
++ * GNU General Public License for more details.
++ *
++ * You should have received a copy of the GNU General Public License
++ * along with this program; if not, write to the Free Software Foundation,
++ * Inc., 59 Temple Place - Suite 330, Boston, MA 02111-1307, USA.
++ */
 +
++#define KMSG_COMPONENT "sbp_target"
++#define pr_fmt(fmt) KMSG_COMPONENT ": " fmt
++
++#include <linux/kref.h>
 +#include <linux/firewire.h>
-+#include <linux/spinlock.h>
-+#include <linux/types.h>
-+#include <linux/workqueue.h>
++#include <linux/firewire-constants.h>
++#include <linux/slab.h>
++
 +#include <target/target_core_base.h>
++#include <target/target_core_fabric.h>
 +
-+#define SBP_VERSION  "v0.1"
-+#define SBP_NAMELEN 32
++#include "sbp_base.h"
++#include "sbp_management_agent.h"
++#include "sbp_login.h"
++#include "sbp_target_agent.h"
++#include "sbp_scsi_cmnd.h"
 +
-+#define SBP_ORB_FETCH_SIZE	8
++#define SESSION_MAINTENANCE_INTERVAL HZ
 +
-+#define MANAGEMENT_AGENT_STATE_IDLE	0
-+#define MANAGEMENT_AGENT_STATE_BUSY	1
++static atomic_t login_id = ATOMIC_INIT(0);
 +
-+#define ORB_NOTIFY(v)			(((v) >> 31) & 0x01)
-+#define ORB_REQUEST_FORMAT(v)		(((v) >> 29) & 0x03)
++static void session_maintenance_work(struct work_struct *work);
 +
-+#define MANAGEMENT_ORB_FUNCTION(v)	(((v) >> 16) & 0x0f)
++static int read_peer_guid(u64 *guid, const struct sbp_management_request *req)
++{
++	int ret;
++	__be32 high, low;
 +
-+#define MANAGEMENT_ORB_FUNCTION_LOGIN			0x0
-+#define MANAGEMENT_ORB_FUNCTION_QUERY_LOGINS		0x1
-+#define MANAGEMENT_ORB_FUNCTION_RECONNECT		0x3
-+#define MANAGEMENT_ORB_FUNCTION_SET_PASSWORD		0x4
-+#define MANAGEMENT_ORB_FUNCTION_LOGOUT			0x7
-+#define MANAGEMENT_ORB_FUNCTION_ABORT_TASK		0xb
-+#define MANAGEMENT_ORB_FUNCTION_ABORT_TASK_SET		0xc
-+#define MANAGEMENT_ORB_FUNCTION_LOGICAL_UNIT_RESET	0xe
-+#define MANAGEMENT_ORB_FUNCTION_TARGET_RESET		0xf
++	ret = sbp_run_transaction(req->card, TCODE_READ_QUADLET_REQUEST,
++			req->node_addr, req->generation, req->speed,
++			(CSR_REGISTER_BASE | CSR_CONFIG_ROM) + 3 * 4,
++			&high, sizeof(high));
++	if (ret != RCODE_COMPLETE)
++		return ret;
 +
-+#define LOGIN_ORB_EXCLUSIVE(v)		(((v) >> 28) &   0x01)
-+#define LOGIN_ORB_RESERVED(v)		(((v) >> 24) &   0x0f)
-+#define LOGIN_ORB_RECONNECT(v)		(((v) >> 20) &   0x0f)
-+#define LOGIN_ORB_LUN(v)		(((v) >>  0) & 0xffff)
-+#define LOGIN_ORB_PASSWORD_LENGTH(v)	(((v) >> 16) & 0xffff)
-+#define LOGIN_ORB_RESPONSE_LENGTH(v)	(((v) >>  0) & 0xffff)
++	ret = sbp_run_transaction(req->card, TCODE_READ_QUADLET_REQUEST,
++			req->node_addr, req->generation, req->speed,
++			(CSR_REGISTER_BASE | CSR_CONFIG_ROM) + 4 * 4,
++			&low, sizeof(low));
++	if (ret != RCODE_COMPLETE)
++		return ret;
 +
-+#define RECONNECT_ORB_LOGIN_ID(v)	(((v) >>  0) & 0xffff)
-+#define LOGOUT_ORB_LOGIN_ID(v)		(((v) >>  0) & 0xffff)
++	*guid = (u64)be32_to_cpu(high) << 32 | be32_to_cpu(low);
 +
-+#define CMDBLK_ORB_DIRECTION(v)		(((v) >> 27) &   0x01)
-+#define CMDBLK_ORB_SPEED(v)		(((v) >> 24) &   0x07)
-+#define CMDBLK_ORB_MAX_PAYLOAD(v)	(((v) >> 20) &   0x0f)
-+#define CMDBLK_ORB_PG_TBL_PRESENT(v)	(((v) >> 19) &   0x01)
-+#define CMDBLK_ORB_PG_SIZE(v)		(((v) >> 16) &   0x07)
-+#define CMDBLK_ORB_DATA_SIZE(v)		(((v) >>  0) & 0xffff)
++	return RCODE_COMPLETE;
++}
 +
-+#define STATUS_BLOCK_SRC(v)		(((v) &   0x03) << 30)
-+#define STATUS_BLOCK_RESP(v)		(((v) &   0x03) << 28)
-+#define STATUS_BLOCK_DEAD(v)		(((v) ? 1 : 0)  << 27)
-+#define STATUS_BLOCK_LEN(v)		(((v) &   0x07) << 24)
-+#define STATUS_BLOCK_SBP_STATUS(v)	(((v) &   0xff) << 16)
-+#define STATUS_BLOCK_ORB_OFFSET_HIGH(v)	(((v) & 0xffff) <<  0)
-+
-+#define STATUS_SRC_ORB_CONTINUING	0
-+#define STATUS_SRC_ORB_FINISHED		1
-+#define STATUS_SRC_UNSOLICITED		2
-+
-+#define STATUS_RESP_REQUEST_COMPLETE	0
-+#define STATUS_RESP_TRANSPORT_FAILURE	1
-+#define STATUS_RESP_ILLEGAL_REQUEST	2
-+#define STATUS_RESP_VENDOR_DEPENDENT	3
-+
-+#define SBP_STATUS_OK			0
-+#define SBP_STATUS_REQ_TYPE_NOTSUPP	1
-+#define SBP_STATUS_SPEED_NOTSUPP	2
-+#define SBP_STATUS_PAGE_SIZE_NOTSUPP	3
-+#define SBP_STATUS_ACCESS_DENIED	4
-+#define SBP_STATUS_LUN_NOTSUPP		5
-+#define SBP_STATUS_PAYLOAD_TOO_SMALL	6
-+/* 7 is reserved */
-+#define SBP_STATUS_RESOURCES_UNAVAIL	8
-+#define SBP_STATUS_FUNCTION_REJECTED	9
-+#define SBP_STATUS_LOGIN_ID_UNKNOWN	10
-+#define SBP_STATUS_DUMMY_ORB_COMPLETE	11
-+#define SBP_STATUS_REQUEST_ABORTED	12
-+#define SBP_STATUS_UNSPECIFIED_ERROR	0xff
-+
-+#define AGENT_STATE_RESET	0
-+#define AGENT_STATE_ACTIVE	1
-+#define AGENT_STATE_SUSPENDED	2
-+#define AGENT_STATE_DEAD	3
-+
-+struct sbp2_pointer {
-+	__be32 high;
-+	__be32 low;
-+};
-+
-+struct sbp_command_block_orb {
-+	struct sbp2_pointer next_orb;
-+	struct sbp2_pointer data_descriptor;
-+	__be32 misc;
-+	u8 command_block[12];
-+};
-+
-+struct sbp_page_table_entry {
-+	__be16 segment_length;
-+	__be16 segment_base_hi;
-+	__be32 segment_base_lo;
-+};
-+
-+struct sbp_management_orb {
-+	struct sbp2_pointer ptr1;
-+	struct sbp2_pointer ptr2;
-+	__be32 misc;
-+	__be32 length;
-+	struct sbp2_pointer status_fifo;
-+};
-+
-+struct sbp_status_block {
-+	__be32 status;
-+	__be32 orb_low;
-+	u8 data[24];
-+};
-+
-+struct sbp_login_response_block {
-+	__be32 misc;
-+	struct sbp2_pointer command_block_agent;
-+	__be32 reconnect_hold;
-+};
-+
-+struct sbp_login_descriptor {
-+	struct sbp_session *sess;
-+	struct list_head link;
-+
-+	struct se_lun *lun;
-+
-+	u64 status_fifo_addr;
-+	int exclusive;
-+	u16 login_id;
-+
-+	struct sbp_target_agent *tgt_agt;
-+};
-+
-+struct sbp_session {
-+	spinlock_t lock;
++static struct sbp_session *sbp_session_find_by_guid(
++	struct sbp_tpg *tpg, u64 guid)
++{
 +	struct se_session *se_sess;
-+	struct list_head login_list;
-+	struct delayed_work maint_work;
++	struct sbp_session *sess, *found = NULL;
 +
-+	u64 guid; /* login_owner_EUI_64 */
-+	int node_id; /* login_owner_ID */
++	spin_lock_bh(&tpg->se_tpg.session_lock);
++	list_for_each_entry(se_sess, &tpg->se_tpg.tpg_sess_list, sess_list) {
++		sess = se_sess->fabric_sess_ptr;
++		if (sess->guid == guid)
++			found = sess;
++	}
++	spin_unlock_bh(&tpg->se_tpg.session_lock);
 +
-+	struct fw_card *card;
-+	int generation;
-+	int speed;
-+
-+	int reconnect_hold;
-+	u64 reconnect_expires;
-+};
-+
-+struct sbp_nacl {
-+	/* Initiator EUI-64 */
-+	u64 guid;
-+	/* ASCII formatted GUID for SBP Initiator port */
-+	char iport_name[SBP_NAMELEN];
-+	/* Returned by sbp_make_nodeacl() */
-+	struct se_node_acl se_node_acl;
-+};
-+
-+struct sbp_tpg {
-+	/* Target portal group tag for TCM */
-+	u16 tport_tpgt;
-+	/* Pointer back to sbp_tport */
-+	struct sbp_tport *tport;
-+	/* Returned by sbp_make_tpg() */
-+	struct se_portal_group se_tpg;
-+};
-+
-+struct sbp_tport {
-+	/* Target Unit Identifier (EUI-64) */
-+	u64 guid;
-+	/* Target port name */
-+	char tport_name[SBP_NAMELEN];
-+	/* Returned by sbp_make_tport() */
-+	struct se_wwn tport_wwn;
-+
-+	struct sbp_tpg *tpg;
-+
-+	/* FireWire unit directory */
-+	struct fw_descriptor unit_directory;
-+
-+	/* SBP Management Agent */
-+	struct sbp_management_agent *mgt_agt;
-+
-+	/* Parameters */
-+	int enable;
-+	s32 directory_id;
-+	int mgt_orb_timeout;
-+	int max_reconnect_timeout;
-+	int max_logins_per_lun;
-+};
-+
-+extern struct target_fabric_configfs *sbp_fabric_configfs;
-+extern const struct fw_address_region sbp_register_region;
-+
-+static inline u64 sbp2_pointer_to_addr(const struct sbp2_pointer *ptr)
-+{
-+	return (u64)(be32_to_cpu(ptr->high) & 0x0000ffff) << 32 |
-+		(be32_to_cpu(ptr->low) & 0xfffffffc);
++	return found;
 +}
 +
-+static inline void addr_to_sbp2_pointer(u64 addr, struct sbp2_pointer *ptr)
++static struct sbp_login_descriptor *sbp_login_find_by_lun(
++		struct sbp_session *session, struct se_lun *lun)
 +{
-+	ptr->high = cpu_to_be32(addr >> 32);
-+	ptr->low = cpu_to_be32(addr);
++	struct sbp_login_descriptor *login, *found = NULL;
++
++	spin_lock_bh(&session->lock);
++	list_for_each_entry(login, &session->login_list, link) {
++		if (login->lun == lun)
++			found = login;
++	}
++	spin_unlock_bh(&session->lock);
++
++	return found;
 +}
 +
-+#endif
++static int sbp_login_count_all_by_lun(
++		struct sbp_tpg *tpg,
++		struct se_lun *lun,
++		int exclusive)
++{
++	struct se_session *se_sess;
++	struct sbp_session *sess;
++	struct sbp_login_descriptor *login;
++	int count = 0;
++
++	spin_lock_bh(&tpg->se_tpg.session_lock);
++	list_for_each_entry(se_sess, &tpg->se_tpg.tpg_sess_list, sess_list) {
++		sess = se_sess->fabric_sess_ptr;
++
++		spin_lock_bh(&sess->lock);
++		list_for_each_entry(login, &sess->login_list, link) {
++			if (login->lun != lun)
++				continue;
++
++			if (!exclusive || login->exclusive)
++				count++;
++		}
++		spin_unlock_bh(&sess->lock);
++	}
++	spin_unlock_bh(&tpg->se_tpg.session_lock);
++
++	return count;
++}
++
++static struct sbp_login_descriptor *sbp_login_find_by_id(
++	struct sbp_tpg *tpg, int login_id)
++{
++	struct se_session *se_sess;
++	struct sbp_session *sess;
++	struct sbp_login_descriptor *login, *found = NULL;
++
++	spin_lock_bh(&tpg->se_tpg.session_lock);
++	list_for_each_entry(se_sess, &tpg->se_tpg.tpg_sess_list, sess_list) {
++		sess = se_sess->fabric_sess_ptr;
++
++		spin_lock_bh(&sess->lock);
++		list_for_each_entry(login, &sess->login_list, link) {
++			if (login->login_id == login_id)
++				found = login;
++		}
++		spin_unlock_bh(&sess->lock);
++	}
++	spin_unlock_bh(&tpg->se_tpg.session_lock);
++
++	return found;
++}
++
++static struct se_lun *sbp_get_lun_from_tpg(struct sbp_tpg *tpg, int lun)
++{
++	struct se_portal_group *se_tpg = &tpg->se_tpg;
++	struct se_lun *se_lun;
++
++	if (lun >= TRANSPORT_MAX_LUNS_PER_TPG)
++		return ERR_PTR(-EINVAL);
++
++	spin_lock(&se_tpg->tpg_lun_lock);
++	se_lun = se_tpg->tpg_lun_list[lun];
++
++	if (se_lun->lun_status != TRANSPORT_LUN_STATUS_ACTIVE)
++		se_lun = ERR_PTR(-ENODEV);
++
++	spin_unlock(&se_tpg->tpg_lun_lock);
++
++	return se_lun;
++}
++
++static struct sbp_session *sbp_session_create(
++		struct sbp_tpg *tpg,
++		u64 guid)
++{
++	struct sbp_session *sess;
++	int ret;
++	char guid_str[17];
++	struct se_node_acl *se_nacl;
++
++	sess = kmalloc(sizeof(*sess), GFP_KERNEL);
++	if (!sess) {
++		pr_err("failed to allocate session descriptor\n");
++		return ERR_PTR(-ENOMEM);
++	}
++
++	sess->se_sess = transport_init_session();
++	if (IS_ERR(sess->se_sess)) {
++		pr_err("failed to init se_session\n");
++
++		ret = PTR_ERR(sess->se_sess);
++		kfree(sess);
++		return ERR_PTR(ret);
++	}
++
++	snprintf(guid_str, sizeof(guid_str), "%016llx", guid);
++
++	se_nacl = core_tpg_check_initiator_node_acl(&tpg->se_tpg, guid_str);
++	if (!se_nacl) {
++		pr_warn("Node ACL not found for %s\n", guid_str);
++
++		transport_free_session(sess->se_sess);
++		kfree(sess);
++
++		return ERR_PTR(-EPERM);
++	}
++
++	sess->se_sess->se_node_acl = se_nacl;
++
++	spin_lock_init(&sess->lock);
++	INIT_LIST_HEAD(&sess->login_list);
++	INIT_DELAYED_WORK(&sess->maint_work, session_maintenance_work);
++
++	sess->guid = guid;
++
++	transport_register_session(&tpg->se_tpg, se_nacl, sess->se_sess, sess);
++
++	return sess;
++}
++
++static void sbp_session_release(struct sbp_session *sess, bool cancel_work)
++{
++	spin_lock_bh(&sess->lock);
++	if (!list_empty(&sess->login_list)) {
++		spin_unlock_bh(&sess->lock);
++		return;
++	}
++	spin_unlock_bh(&sess->lock);
++
++	if (cancel_work)
++		cancel_delayed_work_sync(&sess->maint_work);
++
++	transport_deregister_session_configfs(sess->se_sess);
++	transport_deregister_session(sess->se_sess);
++
++	if (sess->card)
++		fw_card_put(sess->card);
++
++	kfree(sess);
++}
++
++static void sbp_login_release(struct sbp_login_descriptor *login,
++	bool cancel_work)
++{
++	struct sbp_session *sess = login->sess;
++
++	/* FIXME: abort/wait on tasks */
++
++	sbp_target_agent_unregister(login->tgt_agt);
++
++	if (sess) {
++		spin_lock_bh(&sess->lock);
++		list_del(&login->link);
++		spin_unlock_bh(&sess->lock);
++
++		sbp_session_release(sess, cancel_work);
++	}
++
++	kfree(login);
++}
++
++void sbp_management_request_login(
++	struct sbp_management_agent *agent, struct sbp_management_request *req,
++	int *status_data_size)
++{
++	struct sbp_tport *tport = agent->tport;
++	struct sbp_tpg *tpg = tport->tpg;
++	struct se_lun *se_lun;
++	int ret;
++	u64 guid;
++	struct sbp_session *sess;
++	struct sbp_login_descriptor *login;
++	struct sbp_login_response_block *response;
++	int login_response_len;
++
++	se_lun = sbp_get_lun_from_tpg(tpg,
++			LOGIN_ORB_LUN(be32_to_cpu(req->orb.misc)));
++	if (IS_ERR(se_lun)) {
++		pr_notice("login to unknown LUN: %d\n",
++			LOGIN_ORB_LUN(be32_to_cpu(req->orb.misc)));
++
++		req->status.status = cpu_to_be32(
++			STATUS_BLOCK_RESP(STATUS_RESP_REQUEST_COMPLETE) |
++			STATUS_BLOCK_SBP_STATUS(SBP_STATUS_LUN_NOTSUPP));
++		return;
++	}
++
++	ret = read_peer_guid(&guid, req);
++	if (ret != RCODE_COMPLETE) {
++		pr_warn("failed to read peer GUID: %d\n", ret);
++
++		req->status.status = cpu_to_be32(
++			STATUS_BLOCK_RESP(STATUS_RESP_TRANSPORT_FAILURE) |
++			STATUS_BLOCK_SBP_STATUS(SBP_STATUS_UNSPECIFIED_ERROR));
++		return;
++	}
++
++	pr_notice("mgt_agent LOGIN to LUN %d from %016llx\n",
++		se_lun->unpacked_lun, guid);
++
++	sess = sbp_session_find_by_guid(tpg, guid);
++	if (sess) {
++		login = sbp_login_find_by_lun(sess, se_lun);
++		if (login) {
++			pr_notice("initiator already logged-in\n");
++
++			/*
++			 * SBP-2 R4 says we should return access denied, but
++			 * that can confuse initiators. Instead we need to
++			 * treat this like a reconnect, but send the login
++			 * response block like a fresh login.
++			 *
++			 * This is required particularly in the case of Apple
++			 * devices booting off the FireWire target, where
++			 * the firmware has an active login to the target. When
++			 * the OS takes control of the session it issues its own
++			 * LOGIN rather than a RECONNECT. To avoid the machine
++			 * waiting until the reconnect_hold expires, we can skip
++			 * the ACCESS_DENIED errors to speed things up.
++			 */
++
++			goto already_logged_in;
++		}
++	}
++
++	/*
++	 * check exclusive bit in login request
++	 * reject with access_denied if any logins present
++	 */
++	if (LOGIN_ORB_EXCLUSIVE(be32_to_cpu(req->orb.misc)) &&
++			sbp_login_count_all_by_lun(tpg, se_lun, 0)) {
++		pr_warn("refusing exclusive login with other active logins\n");
++
++		req->status.status = cpu_to_be32(
++			STATUS_BLOCK_RESP(STATUS_RESP_REQUEST_COMPLETE) |
++			STATUS_BLOCK_SBP_STATUS(SBP_STATUS_ACCESS_DENIED));
++		return;
++	}
++
++	/*
++	 * check exclusive bit in any existing login descriptor
++	 * reject with access_denied if any exclusive logins present
++	 */
++	if (sbp_login_count_all_by_lun(tpg, se_lun, 1)) {
++		pr_warn("refusing login while another exclusive login present\n");
++
++		req->status.status = cpu_to_be32(
++			STATUS_BLOCK_RESP(STATUS_RESP_REQUEST_COMPLETE) |
++			STATUS_BLOCK_SBP_STATUS(SBP_STATUS_ACCESS_DENIED));
++		return;
++	}
++
++	/*
++	 * check we haven't exceeded the number of allowed logins
++	 * reject with resources_unavailable if we have
++	 */
++	if (sbp_login_count_all_by_lun(tpg, se_lun, 0) >=
++			tport->max_logins_per_lun) {
++		pr_warn("max number of logins reached\n");
++
++		req->status.status = cpu_to_be32(
++			STATUS_BLOCK_RESP(STATUS_RESP_REQUEST_COMPLETE) |
++			STATUS_BLOCK_SBP_STATUS(SBP_STATUS_RESOURCES_UNAVAIL));
++		return;
++	}
++
++	if (!sess) {
++		sess = sbp_session_create(tpg, guid);
++		if (IS_ERR(sess)) {
++			switch (PTR_ERR(sess)) {
++			case -EPERM:
++				ret = SBP_STATUS_ACCESS_DENIED;
++				break;
++			default:
++				ret = SBP_STATUS_RESOURCES_UNAVAIL;
++				break;
++			}
++
++			req->status.status = cpu_to_be32(
++				STATUS_BLOCK_RESP(
++					STATUS_RESP_REQUEST_COMPLETE) |
++				STATUS_BLOCK_SBP_STATUS(ret));
++			return;
++		}
++
++		sess->node_id = req->node_addr;
++		sess->card = fw_card_get(req->card);
++		sess->generation = req->generation;
++		sess->speed = req->speed;
++
++		schedule_delayed_work(&sess->maint_work,
++				SESSION_MAINTENANCE_INTERVAL);
++	}
++
++	/* only take the latest reconnect_hold into account */
++	sess->reconnect_hold = min(
++		1 << LOGIN_ORB_RECONNECT(be32_to_cpu(req->orb.misc)),
++		tport->max_reconnect_timeout) - 1;
++
++	login = kmalloc(sizeof(*login), GFP_KERNEL);
++	if (!login) {
++		pr_err("failed to allocate login descriptor\n");
++
++		sbp_session_release(sess, true);
++
++		req->status.status = cpu_to_be32(
++			STATUS_BLOCK_RESP(STATUS_RESP_REQUEST_COMPLETE) |
++			STATUS_BLOCK_SBP_STATUS(SBP_STATUS_RESOURCES_UNAVAIL));
++		return;
++	}
++
++	login->sess = sess;
++	login->lun = se_lun;
++	login->status_fifo_addr = sbp2_pointer_to_addr(&req->orb.status_fifo);
++	login->exclusive = LOGIN_ORB_EXCLUSIVE(be32_to_cpu(req->orb.misc));
++	login->login_id = atomic_inc_return(&login_id);
++
++	login->tgt_agt = sbp_target_agent_register(login);
++	if (IS_ERR(login->tgt_agt)) {
++		ret = PTR_ERR(login->tgt_agt);
++		pr_err("failed to map command block handler: %d\n", ret);
++
++		sbp_session_release(sess, true);
++		kfree(login);
++
++		req->status.status = cpu_to_be32(
++			STATUS_BLOCK_RESP(STATUS_RESP_REQUEST_COMPLETE) |
++			STATUS_BLOCK_SBP_STATUS(SBP_STATUS_RESOURCES_UNAVAIL));
++		return;
++	}
++
++	spin_lock_bh(&sess->lock);
++	list_add_tail(&login->link, &sess->login_list);
++	spin_unlock_bh(&sess->lock);
++
++already_logged_in:
++	response = kzalloc(sizeof(*response), GFP_KERNEL);
++	if (!response) {
++		pr_err("failed to allocate login response block\n");
++
++		sbp_login_release(login, true);
++
++		req->status.status = cpu_to_be32(
++			STATUS_BLOCK_RESP(STATUS_RESP_REQUEST_COMPLETE) |
++			STATUS_BLOCK_SBP_STATUS(SBP_STATUS_RESOURCES_UNAVAIL));
++		return;
++	}
++
++	login_response_len = clamp_val(
++			LOGIN_ORB_RESPONSE_LENGTH(be32_to_cpu(req->orb.length)),
++			12, sizeof(*response));
++	response->misc = cpu_to_be32(
++		((login_response_len & 0xffff) << 16) |
++		(login->login_id & 0xffff));
++	response->reconnect_hold = cpu_to_be32(sess->reconnect_hold & 0xffff);
++	addr_to_sbp2_pointer(login->tgt_agt->handler.offset,
++		&response->command_block_agent);
++
++	ret = sbp_run_transaction(sess->card, TCODE_WRITE_BLOCK_REQUEST,
++		sess->node_id, sess->generation, sess->speed,
++		sbp2_pointer_to_addr(&req->orb.ptr2), response,
++		login_response_len);
++	if (ret != RCODE_COMPLETE) {
++		pr_debug("failed to write login response block: %x\n", ret);
++
++		kfree(response);
++		sbp_login_release(login, true);
++
++		req->status.status = cpu_to_be32(
++			STATUS_BLOCK_RESP(STATUS_RESP_TRANSPORT_FAILURE) |
++			STATUS_BLOCK_SBP_STATUS(SBP_STATUS_UNSPECIFIED_ERROR));
++		return;
++	}
++
++	kfree(response);
++
++	req->status.status = cpu_to_be32(
++		STATUS_BLOCK_RESP(STATUS_RESP_REQUEST_COMPLETE) |
++		STATUS_BLOCK_SBP_STATUS(SBP_STATUS_OK));
++}
++
++void sbp_management_request_query_logins(
++	struct sbp_management_agent *agent, struct sbp_management_request *req,
++	int *status_data_size)
++{
++	pr_notice("QUERY LOGINS not implemented\n");
++	/* FIXME: implement */
++
++	req->status.status = cpu_to_be32(
++		STATUS_BLOCK_RESP(STATUS_RESP_REQUEST_COMPLETE) |
++		STATUS_BLOCK_SBP_STATUS(SBP_STATUS_REQ_TYPE_NOTSUPP));
++}
++
++void sbp_management_request_reconnect(
++	struct sbp_management_agent *agent, struct sbp_management_request *req,
++	int *status_data_size)
++{
++	struct sbp_tport *tport = agent->tport;
++	struct sbp_tpg *tpg = tport->tpg;
++	int ret;
++	u64 guid;
++	struct sbp_login_descriptor *login;
++
++	ret = read_peer_guid(&guid, req);
++	if (ret != RCODE_COMPLETE) {
++		pr_warn("failed to read peer GUID: %d\n", ret);
++
++		req->status.status = cpu_to_be32(
++			STATUS_BLOCK_RESP(STATUS_RESP_TRANSPORT_FAILURE) |
++			STATUS_BLOCK_SBP_STATUS(SBP_STATUS_UNSPECIFIED_ERROR));
++		return;
++	}
++
++	pr_notice("mgt_agent RECONNECT from %016llx\n", guid);
++
++	login = sbp_login_find_by_id(tpg,
++		RECONNECT_ORB_LOGIN_ID(be32_to_cpu(req->orb.misc)));
++
++	if (!login) {
++		pr_err("mgt_agent RECONNECT unknown login ID\n");
++
++		req->status.status = cpu_to_be32(
++			STATUS_BLOCK_RESP(STATUS_RESP_REQUEST_COMPLETE) |
++			STATUS_BLOCK_SBP_STATUS(SBP_STATUS_ACCESS_DENIED));
++		return;
++	}
++
++	if (login->sess->guid != guid) {
++		pr_err("mgt_agent RECONNECT login GUID doesn't match\n");
++
++		req->status.status = cpu_to_be32(
++			STATUS_BLOCK_RESP(STATUS_RESP_REQUEST_COMPLETE) |
++			STATUS_BLOCK_SBP_STATUS(SBP_STATUS_ACCESS_DENIED));
++		return;
++	}
++
++	spin_lock_bh(&login->sess->lock);
++	if (login->sess->card)
++		fw_card_put(login->sess->card);
++
++	/* update the node details */
++	login->sess->generation = req->generation;
++	login->sess->node_id = req->node_addr;
++	login->sess->card = fw_card_get(req->card);
++	login->sess->speed = req->speed;
++	spin_unlock_bh(&login->sess->lock);
++
++	req->status.status = cpu_to_be32(
++		STATUS_BLOCK_RESP(STATUS_RESP_REQUEST_COMPLETE) |
++		STATUS_BLOCK_SBP_STATUS(SBP_STATUS_OK));
++}
++
++void sbp_management_request_logout(
++	struct sbp_management_agent *agent, struct sbp_management_request *req,
++	int *status_data_size)
++{
++	struct sbp_tport *tport = agent->tport;
++	struct sbp_tpg *tpg = tport->tpg;
++	int login_id;
++	struct sbp_login_descriptor *login;
++
++	login_id = LOGOUT_ORB_LOGIN_ID(be32_to_cpu(req->orb.misc));
++
++	login = sbp_login_find_by_id(tpg, login_id);
++	if (!login) {
++		pr_warn("cannot find login: %d\n", login_id);
++
++		req->status.status = cpu_to_be32(
++			STATUS_BLOCK_RESP(STATUS_RESP_REQUEST_COMPLETE) |
++			STATUS_BLOCK_SBP_STATUS(SBP_STATUS_LOGIN_ID_UNKNOWN));
++		return;
++	}
++
++	pr_info("mgt_agent LOGOUT from LUN %d session %d\n",
++		login->lun->unpacked_lun, login->login_id);
++
++	if (req->node_addr != login->sess->node_id) {
++		pr_warn("logout from different node ID\n");
++
++		req->status.status = cpu_to_be32(
++			STATUS_BLOCK_RESP(STATUS_RESP_REQUEST_COMPLETE) |
++			STATUS_BLOCK_SBP_STATUS(SBP_STATUS_ACCESS_DENIED));
++		return;
++	}
++
++	sbp_login_release(login, true);
++
++	req->status.status = cpu_to_be32(
++		STATUS_BLOCK_RESP(STATUS_RESP_REQUEST_COMPLETE) |
++		STATUS_BLOCK_SBP_STATUS(SBP_STATUS_OK));
++}
++
++static void session_check_for_reset(struct sbp_session *sess)
++{
++	bool card_valid = false;
++
++	spin_lock_bh(&sess->lock);
++
++	if (sess->card) {
++		spin_lock_irq(&sess->card->lock);
++		card_valid = (sess->card->local_node != NULL);
++		spin_unlock_irq(&sess->card->lock);
++
++		if (!card_valid) {
++			fw_card_put(sess->card);
++			sess->card = NULL;
++		}
++	}
++
++	if (!card_valid || (sess->generation != sess->card->generation)) {
++		pr_info("Waiting for reconnect from node: %016llx\n",
++				sess->guid);
++
++		sess->node_id = -1;
++		sess->reconnect_expires = get_jiffies_64() +
++			((sess->reconnect_hold + 1) * HZ);
++	}
++
++	spin_unlock_bh(&sess->lock);
++}
++
++static void session_reconnect_expired(struct sbp_session *sess)
++{
++	struct sbp_login_descriptor *login, *temp;
++	LIST_HEAD(login_list);
++
++	pr_info("Reconnect timer expired for node: %016llx\n", sess->guid);
++
++	spin_lock_bh(&sess->lock);
++	list_for_each_entry_safe(login, temp, &sess->login_list, link) {
++		login->sess = NULL;
++		list_del(&login->link);
++		list_add_tail(&login->link, &login_list);
++	}
++	spin_unlock_bh(&sess->lock);
++
++	list_for_each_entry_safe(login, temp, &login_list, link) {
++		list_del(&login->link);
++		sbp_login_release(login, false);
++	}
++
++	sbp_session_release(sess, false);
++}
++
++static void session_maintenance_work(struct work_struct *work)
++{
++	struct sbp_session *sess = container_of(work, struct sbp_session,
++			maint_work.work);
++
++	/* could be called while tearing down the session */
++	spin_lock_bh(&sess->lock);
++	if (list_empty(&sess->login_list)) {
++		spin_unlock_bh(&sess->lock);
++		return;
++	}
++	spin_unlock_bh(&sess->lock);
++
++	if (sess->node_id != -1) {
++		/* check for bus reset and make node_id invalid */
++		session_check_for_reset(sess);
++
++		schedule_delayed_work(&sess->maint_work,
++				SESSION_MAINTENANCE_INTERVAL);
++	} else if (!time_after64(get_jiffies_64(), sess->reconnect_expires)) {
++		/* still waiting for reconnect */
++		schedule_delayed_work(&sess->maint_work,
++				SESSION_MAINTENANCE_INTERVAL);
++	} else {
++		/* reconnect timeout has expired */
++		session_reconnect_expired(sess);
++	}
++}
++
+diff --git a/drivers/target/sbp/sbp_login.h b/drivers/target/sbp/sbp_login.h
+new file mode 100644
+index 0000000..3b016f0
+--- /dev/null
++++ b/drivers/target/sbp/sbp_login.h
+@@ -0,0 +1,17 @@
++
++#include "sbp_base.h"
++#include "sbp_management_agent.h"
++
++extern void sbp_management_request_login(
++	struct sbp_management_agent *agent, struct sbp_management_request *req,
++	int *status_data_size);
++extern void sbp_management_request_query_logins(
++	struct sbp_management_agent *agent, struct sbp_management_request *req,
++	int *status_data_size);
++extern void sbp_management_request_reconnect(
++	struct sbp_management_agent *agent, struct sbp_management_request *req,
++	int *status_data_size);
++extern void sbp_management_request_logout(
++	struct sbp_management_agent *agent, struct sbp_management_request *req,
++	int *status_data_size);
++
 -- 
 1.7.9.5
 
