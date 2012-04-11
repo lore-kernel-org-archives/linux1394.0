@@ -1,9 +1,8 @@
-Message-ID: <4F85A507.3000300@ladisch.de>
-Date: Wed, 11 Apr 2012 17:36:39 +0200
+Message-ID: <4F85A540.8050803@ladisch.de>
+Date: Wed, 11 Apr 2012 17:37:36 +0200
 From: Clemens Ladisch <clemens@ladisch.de>
 MIME-Version: 1.0
-Subject: [PATCH 1/6] firewire: core: wait for inaccessible devices after bus
-	reset
+Subject: [PATCH 2/6] firewire: core: improve reread_config_rom() interface
 References: <4F85A4CB.5050204@ladisch.de>
 In-Reply-To: <4F85A4CB.5050204@ladisch.de>
 Content-Type: text/plain; charset=ISO-8859-1
@@ -12,60 +11,101 @@ List-Id: <linux1394-devel.lists.sf.net>
 To: Stefan Richter <stefanr@s5r6.in-berlin.de>
 Cc: linux1394-devel@lists.sf.net
 
-When reread_config_rom() encountered a config rom that was marked as not
-yet accessible, that device would be treated as "gone".  This would mean
-that that device would effectively vanish until the next bus reset.
+The return value of reread_config_rom() was a mixture of two pieces of
+information: whether the function succeeded, and whether the config rom
+had changed.
 
-The correct way to handle this situation is the same as in
-read_config_rom(), to treat this like other errors and to retry the read
-later, when the (possibly changed) config rom is available.  The device
-is marked "gone" only if it continues to return zero values after these
-retries.
+To clarify the semantics, and to allow returning the actual error code,
+split the second information into a new output parameter.
 
 Signed-off-by: Clemens Ladisch <clemens@ladisch.de>
 ---
- drivers/firewire/core-device.c |    9 +++------
- 1 files changed, 3 insertions(+), 6 deletions(-)
+ drivers/firewire/core-device.c |   40 +++++++++++++++++++---------------------
+ 1 files changed, 19 insertions(+), 21 deletions(-)
 
 diff --git a/drivers/firewire/core-device.c b/drivers/firewire/core-device.c
-index 68109e9..8038311 100644
+index 8038311..f9f782a 100644
 --- a/drivers/firewire/core-device.c
 +++ b/drivers/firewire/core-device.c
-@@ -505,7 +505,7 @@ static int read_config_rom(struct fw_device *device, int generation)
- 		if (read_rom(device, generation, i, &rom[i]) != RCODE_COMPLETE)
- 			goto out;
- 		/*
--		 * As per IEEE1212 7.2, during power-up, devices can
-+		 * As per IEEE1212 7.2, during initialization, devices can
- 		 * reply with a 0 for the first quadlet of the config
- 		 * rom to indicate that they are booting (for example,
- 		 * if the firmware is on the disk of a external
-@@ -1071,7 +1071,6 @@ static void fw_device_init(struct work_struct *work)
+@@ -1069,31 +1069,30 @@ static void fw_device_init(struct work_struct *work)
+ 	put_device(&device->device);	/* our reference */
+ }
 
- enum {
- 	REREAD_BIB_ERROR,
--	REREAD_BIB_GONE,
- 	REREAD_BIB_UNCHANGED,
- 	REREAD_BIB_CHANGED,
- };
-@@ -1087,7 +1086,8 @@ static int reread_config_rom(struct fw_device *device, int generation)
- 			return REREAD_BIB_ERROR;
+-enum {
+-	REREAD_BIB_ERROR,
+-	REREAD_BIB_UNCHANGED,
+-	REREAD_BIB_CHANGED,
+-};
+-
+ /* Reread and compare bus info block and header of root directory */
+-static int reread_config_rom(struct fw_device *device, int generation)
++static int reread_config_rom(struct fw_device *device, int generation,
++			     bool *changed)
+ {
+ 	u32 q;
+-	int i;
++	int i, rcode;
+
+ 	for (i = 0; i < 6; i++) {
+-		if (read_rom(device, generation, i, &q) != RCODE_COMPLETE)
+-			return REREAD_BIB_ERROR;
++		rcode = read_rom(device, generation, i, &q);
++		if (rcode != RCODE_COMPLETE)
++			return rcode;
 
  		if (i == 0 && q == 0)
--			return REREAD_BIB_GONE;
-+			/* inaccessible (see read_config_rom); retry later */
-+			return REREAD_BIB_ERROR;
+ 			/* inaccessible (see read_config_rom); retry later */
+-			return REREAD_BIB_ERROR;
++			return RCODE_BUSY;
 
- 		if (q != device->config_rom[i])
- 			return REREAD_BIB_CHANGED;
-@@ -1114,9 +1114,6 @@ static void fw_device_refresh(struct work_struct *work)
+-		if (q != device->config_rom[i])
+-			return REREAD_BIB_CHANGED;
++		if (q != device->config_rom[i]) {
++			*changed = true;
++			return RCODE_COMPLETE;
++		}
+ 	}
+
+-	return REREAD_BIB_UNCHANGED;
++	*changed = false;
++	return RCODE_COMPLETE;
+ }
+
+ static void fw_device_refresh(struct work_struct *work)
+@@ -1101,10 +1100,11 @@ static void fw_device_refresh(struct work_struct *work)
+ 	struct fw_device *device =
+ 		container_of(work, struct fw_device, work.work);
+ 	struct fw_card *card = device->card;
+-	int node_id = device->node_id;
++	int ret, node_id = device->node_id;
++	bool changed;
+
+-	switch (reread_config_rom(device, device->generation)) {
+-	case REREAD_BIB_ERROR:
++	ret = reread_config_rom(device, device->generation, &changed);
++	if (ret != RCODE_COMPLETE) {
+ 		if (device->config_rom_retries < MAX_RETRIES / 2 &&
+ 		    atomic_read(&device->state) == FW_DEVICE_INITIALIZING) {
+ 			device->config_rom_retries++;
+@@ -1113,8 +1113,9 @@ static void fw_device_refresh(struct work_struct *work)
+ 			return;
  		}
  		goto give_up;
++	}
 
--	case REREAD_BIB_GONE:
--		goto gone;
--
- 	case REREAD_BIB_UNCHANGED:
+-	case REREAD_BIB_UNCHANGED:
++	if (!changed) {
  		if (atomic_cmpxchg(&device->state,
  				   FW_DEVICE_INITIALIZING,
+ 				   FW_DEVICE_RUNNING) == FW_DEVICE_GONE)
+@@ -1123,9 +1124,6 @@ static void fw_device_refresh(struct work_struct *work)
+ 		fw_device_update(work);
+ 		device->config_rom_retries = 0;
+ 		goto out;
+-
+-	case REREAD_BIB_CHANGED:
+-		break;
+ 	}
+
+ 	/*
 
