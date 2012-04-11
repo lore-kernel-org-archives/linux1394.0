@@ -1,8 +1,7 @@
 From: Chris Boot <bootc@bootc.net>
-Subject: [PATCH 02/11] firewire: Move fw_card kref functions into
-	linux/firewire.h
-Date: Wed, 11 Apr 2012 15:20:34 +0100
-Message-Id: <1334154043-69076-3-git-send-email-bootc@bootc.net>
+Subject: [PATCH 06/11] firewire-sbp-target: Add sbp_fabric.{c,h}
+Date: Wed, 11 Apr 2012 15:20:38 +0100
+Message-Id: <1334154043-69076-7-git-send-email-bootc@bootc.net>
 In-Reply-To: <1334154043-69076-1-git-send-email-bootc@bootc.net>
 References: <1329317248-94128-1-git-send-email-bootc@bootc.net>
 	<1334154043-69076-1-git-send-email-bootc@bootc.net>
@@ -12,90 +11,387 @@ List-Id: <linux1394-devel.lists.sourceforge.net>
 To: linux1394-devel@lists.sourceforge.net, target-devel@vger.kernel.org
 Cc: linux-kernel@vger.kernel.org, nab@linux-iscsi.org, stefanr@s5r6.in-berlin.de, agrover@redhat.com
 
-When writing a firewire driver that doesn't deal with struct fw_device
-objects (e.g. it only publishes FireWire units and doesn't subscribe to
-them), you likely need to keep referenced to struct fw_card objects so
-that you can send messages to other nodes. This patch moves
-fw_card_put(), fw_card_get() and fw_card_release() into the public
-include/linux/firewire.h header instead of drivers/firewire/core.h, and
-adds EXPORT_SYMBOL_GPL(fw_card_release).
-
-The firewire-sbp-target module requires these so it can keep a reference
-to the fw_card object in order that it can fetch ORBs to execute and
-read/write related data and status information.
+This serves as further glue between the target framework and SBP-2, in
+this case dealing with SCSI command submission and data in/out.
 
 Signed-off-by: Chris Boot <bootc@bootc.net>
-Acked-by: Stefan Richter <stefanr@s5r6.in-berlin.de>
+Cc: Andy Grover <agrover@redhat.com>
 Cc: Clemens Ladisch <clemens@ladisch.de>
+Cc: Nicholas A. Bellinger <nab@linux-iscsi.org>
+Cc: Stefan Richter <stefanr@s5r6.in-berlin.de>
 ---
- drivers/firewire/core-card.c |    1 +
- drivers/firewire/core.h      |   15 ---------------
- include/linux/firewire.h     |   14 ++++++++++++++
- 3 files changed, 15 insertions(+), 15 deletions(-)
+ drivers/target/sbp/sbp_fabric.c |  314 +++++++++++++++++++++++++++++++++++++++
+ drivers/target/sbp/sbp_fabric.h |   40 +++++
+ 2 files changed, 354 insertions(+)
+ create mode 100644 drivers/target/sbp/sbp_fabric.c
+ create mode 100644 drivers/target/sbp/sbp_fabric.h
 
-diff --git a/drivers/firewire/core-card.c b/drivers/firewire/core-card.c
-index cc595eb..f5552b3 100644
---- a/drivers/firewire/core-card.c
-+++ b/drivers/firewire/core-card.c
-@@ -676,6 +676,7 @@ void fw_card_release(struct kref *kref)
- 
- 	complete(&card->done);
- }
-+EXPORT_SYMBOL_GPL(fw_card_release);
- 
- void fw_core_remove_card(struct fw_card *card)
- {
-diff --git a/drivers/firewire/core.h b/drivers/firewire/core.h
-index 9047f55..b5a2f61 100644
---- a/drivers/firewire/core.h
-+++ b/drivers/firewire/core.h
-@@ -120,21 +120,6 @@ int fw_compute_block_crc(__be32 *block);
- void fw_schedule_bus_reset(struct fw_card *card, bool delayed, bool short_reset);
- void fw_schedule_bm_work(struct fw_card *card, unsigned long delay);
- 
--static inline struct fw_card *fw_card_get(struct fw_card *card)
--{
--	kref_get(&card->kref);
--
--	return card;
--}
--
--void fw_card_release(struct kref *kref);
--
--static inline void fw_card_put(struct fw_card *card)
--{
--	kref_put(&card->kref, fw_card_release);
--}
--
--
- /* -cdev */
- 
- extern const struct file_operations fw_device_ops;
-diff --git a/include/linux/firewire.h b/include/linux/firewire.h
-index 4683130..e83c24a 100644
---- a/include/linux/firewire.h
-+++ b/include/linux/firewire.h
-@@ -135,6 +135,20 @@ struct fw_card {
- 	__be32 maint_utility_register;
- };
- 
-+static inline struct fw_card *fw_card_get(struct fw_card *card)
-+{
-+	kref_get(&card->kref);
+diff --git a/drivers/target/sbp/sbp_fabric.c b/drivers/target/sbp/sbp_fabric.c
+new file mode 100644
+index 0000000..5230851
+--- /dev/null
++++ b/drivers/target/sbp/sbp_fabric.c
+@@ -0,0 +1,314 @@
++/*
++ * SBP2 target driver (SCSI over IEEE1394 in target mode)
++ *
++ * Copyright (C) 2011  Chris Boot <bootc@bootc.net>
++ *
++ * This program is free software; you can redistribute it and/or modify
++ * it under the terms of the GNU General Public License as published by
++ * the Free Software Foundation; either version 2 of the License, or
++ * (at your option) any later version.
++ *
++ * This program is distributed in the hope that it will be useful,
++ * but WITHOUT ANY WARRANTY; without even the implied warranty of
++ * MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the
++ * GNU General Public License for more details.
++ *
++ * You should have received a copy of the GNU General Public License
++ * along with this program; if not, write to the Free Software Foundation,
++ * Inc., 59 Temple Place - Suite 330, Boston, MA 02111-1307, USA.
++ */
 +
-+	return card;
++#define KMSG_COMPONENT "sbp_target"
++#define pr_fmt(fmt) KMSG_COMPONENT ": " fmt
++
++#include <linux/slab.h>
++#include <linux/kthread.h>
++#include <linux/types.h>
++#include <linux/list.h>
++#include <linux/types.h>
++#include <linux/string.h>
++#include <linux/ctype.h>
++#include <linux/firewire.h>
++
++#include <asm/unaligned.h>
++
++#include <scsi/scsi.h>
++#include <scsi/scsi_host.h>
++#include <scsi/scsi_device.h>
++#include <scsi/scsi_cmnd.h>
++#include <scsi/libfc.h>
++
++#include <target/target_core_base.h>
++#include <target/target_core_fabric.h>
++
++#include "sbp_base.h"
++#include "sbp_fabric.h"
++#include "sbp_target_agent.h"
++#include "sbp_scsi_cmnd.h"
++
++int sbp_check_true(struct se_portal_group *se_tpg)
++{
++	return 1;
 +}
 +
-+void fw_card_release(struct kref *kref);
-+
-+static inline void fw_card_put(struct fw_card *card)
++int sbp_check_false(struct se_portal_group *se_tpg)
 +{
-+	kref_put(&card->kref, fw_card_release);
++	return 0;
 +}
 +
- struct fw_attribute_group {
- 	struct attribute_group *groups[2];
- 	struct attribute_group group;
++char *sbp_get_fabric_name(void)
++{
++	return "sbp";
++}
++
++char *sbp_get_fabric_wwn(struct se_portal_group *se_tpg)
++{
++	struct sbp_tpg *tpg = container_of(se_tpg, struct sbp_tpg, se_tpg);
++	struct sbp_tport *tport = tpg->tport;
++
++	return &tport->tport_name[0];
++}
++
++u16 sbp_get_tag(struct se_portal_group *se_tpg)
++{
++	struct sbp_tpg *tpg = container_of(se_tpg, struct sbp_tpg, se_tpg);
++	return tpg->tport_tpgt;
++}
++
++u32 sbp_get_default_depth(struct se_portal_group *se_tpg)
++{
++	return 1;
++}
++
++struct se_node_acl *sbp_alloc_fabric_acl(struct se_portal_group *se_tpg)
++{
++	struct sbp_nacl *nacl;
++
++	nacl = kzalloc(sizeof(struct sbp_nacl), GFP_KERNEL);
++	if (!nacl) {
++		pr_err("Unable to alocate struct sbp_nacl\n");
++		return NULL;
++	}
++
++	return &nacl->se_node_acl;
++}
++
++void sbp_release_fabric_acl(
++	struct se_portal_group *se_tpg,
++	struct se_node_acl *se_nacl)
++{
++	struct sbp_nacl *nacl =
++		container_of(se_nacl, struct sbp_nacl, se_node_acl);
++	kfree(nacl);
++}
++
++u32 sbp_tpg_get_inst_index(struct se_portal_group *se_tpg)
++{
++	return 1;
++}
++
++void sbp_release_cmd(struct se_cmd *se_cmd)
++{
++	struct sbp_target_request *req = container_of(se_cmd,
++			struct sbp_target_request, se_cmd);
++
++	sbp_free_request(req);
++}
++
++int sbp_shutdown_session(struct se_session *se_sess)
++{
++	return 0;
++}
++
++void sbp_close_session(struct se_session *se_sess)
++{
++	return;
++}
++
++u32 sbp_sess_get_index(struct se_session *se_sess)
++{
++	return 0;
++}
++
++int sbp_write_pending(struct se_cmd *se_cmd)
++{
++	struct sbp_target_request *req = container_of(se_cmd,
++			struct sbp_target_request, se_cmd);
++	int ret;
++
++	ret = sbp_rw_data(req);
++	if (ret) {
++		req->status.status |= cpu_to_be32(
++			STATUS_BLOCK_RESP(
++				STATUS_RESP_TRANSPORT_FAILURE) |
++			STATUS_BLOCK_DEAD(0) |
++			STATUS_BLOCK_LEN(1) |
++			STATUS_BLOCK_SBP_STATUS(
++				SBP_STATUS_UNSPECIFIED_ERROR));
++		sbp_send_status(req);
++		return ret;
++	}
++
++	transport_generic_process_write(se_cmd);
++
++	return 0;
++}
++
++int sbp_write_pending_status(struct se_cmd *se_cmd)
++{
++	return 0;
++}
++
++void sbp_set_default_node_attrs(struct se_node_acl *nacl)
++{
++	return;
++}
++
++u32 sbp_get_task_tag(struct se_cmd *se_cmd)
++{
++	struct sbp_target_request *req = container_of(se_cmd,
++			struct sbp_target_request, se_cmd);
++
++	/* only used for printk until we do TMRs */
++	return (u32)req->orb_pointer;
++}
++
++int sbp_get_cmd_state(struct se_cmd *se_cmd)
++{
++	return 0;
++}
++
++int sbp_queue_data_in(struct se_cmd *se_cmd)
++{
++	struct sbp_target_request *req = container_of(se_cmd,
++			struct sbp_target_request, se_cmd);
++	int ret;
++
++	ret = sbp_rw_data(req);
++	if (ret) {
++		req->status.status |= cpu_to_be32(
++			STATUS_BLOCK_RESP(STATUS_RESP_TRANSPORT_FAILURE) |
++			STATUS_BLOCK_DEAD(0) |
++			STATUS_BLOCK_LEN(1) |
++			STATUS_BLOCK_SBP_STATUS(SBP_STATUS_UNSPECIFIED_ERROR));
++		sbp_send_status(req);
++		return ret;
++	}
++
++	return sbp_send_sense(req);
++}
++
++/*
++ * Called after command (no data transfer) or after the write (to device)
++ * operation is completed
++ */
++int sbp_queue_status(struct se_cmd *se_cmd)
++{
++	struct sbp_target_request *req = container_of(se_cmd,
++			struct sbp_target_request, se_cmd);
++
++	return sbp_send_sense(req);
++}
++
++int sbp_queue_tm_rsp(struct se_cmd *se_cmd)
++{
++	return 0;
++}
++
++u16 sbp_set_fabric_sense_len(struct se_cmd *se_cmd, u32 sense_length)
++{
++	return 0;
++}
++
++u16 sbp_get_fabric_sense_len(void)
++{
++	return 0;
++}
++
++int sbp_check_stop_free(struct se_cmd *se_cmd)
++{
++	struct sbp_target_request *req = container_of(se_cmd,
++			struct sbp_target_request, se_cmd);
++
++	transport_generic_free_cmd(&req->se_cmd, 0);
++	return 1;
++}
++
++/*
++ * Handlers for Serial Bus Protocol 2/3 (SBP-2 / SBP-3)
++ */
++u8 sbp_get_fabric_proto_ident(struct se_portal_group *se_tpg)
++{
++	/*
++	 * Return a IEEE 1394 SCSI Protocol identifier for loopback operations
++	 * This is defined in section 7.5.1 Table 362 in spc4r17
++	 */
++	return SCSI_PROTOCOL_SBP;
++}
++
++u32 sbp_get_pr_transport_id(
++	struct se_portal_group *se_tpg,
++	struct se_node_acl *se_nacl,
++	struct t10_pr_registration *pr_reg,
++	int *format_code,
++	unsigned char *buf)
++{
++	int ret;
++
++	/*
++	 * Set PROTOCOL IDENTIFIER to 3h for SBP
++	 */
++	buf[0] = SCSI_PROTOCOL_SBP;
++	/*
++	 * From spc4r17, 7.5.4.4 TransportID for initiator ports using SCSI
++	 * over IEEE 1394
++	 */
++	ret = hex2bin(&buf[8], se_nacl->initiatorname, 8);
++	if (ret < 0)
++		pr_debug("sbp transport_id: invalid hex string\n");
++
++	/*
++	 * The IEEE 1394 Transport ID is a hardcoded 24-byte length
++	 */
++	return 24;
++}
++
++u32 sbp_get_pr_transport_id_len(
++	struct se_portal_group *se_tpg,
++	struct se_node_acl *se_nacl,
++	struct t10_pr_registration *pr_reg,
++	int *format_code)
++{
++	*format_code = 0;
++	/*
++	 * From spc4r17, 7.5.4.4 TransportID for initiator ports using SCSI
++	 * over IEEE 1394
++	 *
++	 * The SBP Transport ID is a hardcoded 24-byte length
++	 */
++	return 24;
++}
++
++/*
++ * Used for handling SCSI fabric dependent TransportIDs in SPC-3 and above
++ * Persistent Reservation SPEC_I_PT=1 and PROUT REGISTER_AND_MOVE operations.
++ */
++char *sbp_parse_pr_out_transport_id(
++	struct se_portal_group *se_tpg,
++	const char *buf,
++	u32 *out_tid_len,
++	char **port_nexus_ptr)
++{
++	/*
++	 * Assume the FORMAT CODE 00b from spc4r17, 7.5.4.4 TransportID
++	 * for initiator ports using SCSI over SBP Serial SCSI Protocol
++	 *
++	 * The TransportID for a IEEE 1394 Initiator Port is of fixed size of
++	 * 24 bytes, and IEEE 1394 does not contain a I_T nexus identifier,
++	 * so we return the **port_nexus_ptr set to NULL.
++	 */
++	*port_nexus_ptr = NULL;
++	*out_tid_len = 24;
++
++	return (char *)&buf[8];
++}
+diff --git a/drivers/target/sbp/sbp_fabric.h b/drivers/target/sbp/sbp_fabric.h
+new file mode 100644
+index 0000000..cf66eca
+--- /dev/null
++++ b/drivers/target/sbp/sbp_fabric.h
+@@ -0,0 +1,40 @@
++
++#include <linux/types.h>
++#include <target/target_core_base.h>
++
++int sbp_check_true(struct se_portal_group *);
++int sbp_check_false(struct se_portal_group *);
++char *sbp_get_fabric_name(void);
++char *sbp_get_fabric_wwn(struct se_portal_group *);
++u16 sbp_get_tag(struct se_portal_group *);
++u32 sbp_get_default_depth(struct se_portal_group *);
++struct se_node_acl *sbp_alloc_fabric_acl(struct se_portal_group *);
++void sbp_release_fabric_acl(struct se_portal_group *,
++		struct se_node_acl *);
++u32 sbp_tpg_get_inst_index(struct se_portal_group *);
++void sbp_release_cmd(struct se_cmd *se_cmd);
++int sbp_shutdown_session(struct se_session *);
++void sbp_close_session(struct se_session *);
++u32 sbp_sess_get_index(struct se_session *);
++int sbp_write_pending(struct se_cmd *);
++int sbp_write_pending_status(struct se_cmd *);
++void sbp_set_default_node_attrs(struct se_node_acl *);
++u32 sbp_get_task_tag(struct se_cmd *);
++int sbp_get_cmd_state(struct se_cmd *);
++int sbp_queue_data_in(struct se_cmd *);
++int sbp_queue_status(struct se_cmd *);
++int sbp_queue_tm_rsp(struct se_cmd *);
++u16 sbp_set_fabric_sense_len(struct se_cmd *, u32);
++u16 sbp_get_fabric_sense_len(void);
++int sbp_check_stop_free(struct se_cmd *se_cmd);
++
++u8 sbp_get_fabric_proto_ident(struct se_portal_group *se_tpg);
++u32 sbp_get_pr_transport_id(struct se_portal_group *se_tpg,
++		struct se_node_acl *se_nacl, struct t10_pr_registration *pr_reg,
++		int *format_code, unsigned char *buf);
++u32 sbp_get_pr_transport_id_len(
++		struct se_portal_group *se_tpg, struct se_node_acl *se_nacl,
++		struct t10_pr_registration *pr_reg, int *format_code);
++char *sbp_parse_pr_out_transport_id(
++		struct se_portal_group *se_tpg, const char *buf,
++		u32 *out_tid_len, char **port_nexus_ptr);
 -- 
 1.7.9.5
 
