@@ -1,41 +1,33 @@
-Date: Tue, 17 Apr 2012 23:08:11 +0200
-From: Stefan Richter <stefanr@s5r6.in-berlin.de>
-Subject: Re: [PATCH 3/6] firewire: move rcode_string() to core
-Message-ID: <20120417230811.6d5ef10b@stein>
-In-Reply-To: <4F85A562.8060002@ladisch.de>
-References: <4F85A4CB.5050204@ladisch.de>
-	<4F85A562.8060002@ladisch.de>
-Mime-Version: 1.0
-Content-Type: text/plain; charset=US-ASCII
+Message-ID: <4F8DD20E.1060005@canonical.com>
+Date: Tue, 17 Apr 2012 16:26:54 -0400
+From: Ayan George <ayan.george@canonical.com>
+MIME-Version: 1.0
+Subject: Re: firewire_ohci : Register access failure - please notify
+	linux1394-devel@lists.sf.net
+References: <4F7ACD74.8000206@free-h.org> <20120406094945.3458772d@stein>
+	<CACVXFVPT1hq8OJVUNtzYwnTq-p-eefSs5_qMj4sfSSrxgAT=1w@mail.gmail.com>
+	<4F847673.6050709@free-h.org> <20120410220811.083f5e34@stein>
+	<20120410222509.441742aa@stein> <4F8D8AFC.2060904@free-h.org>
+	<20120417221519.3c80385d@stein>
+In-Reply-To: <20120417221519.3c80385d@stein>
+Content-Type: text/plain; charset=UTF-8
 Content-Transfer-Encoding: 7bit
 List-Id: <linux1394-devel.lists.sf.net>
-To: Clemens Ladisch <clemens@ladisch.de>
-Cc: linux1394-devel@lists.sf.net
+To: Stefan Richter <stefanr@s5r6.in-berlin.de>
+Cc: Ming Lei <ming.lei@canonical.com>, linux1394-devel@lists.sf.net, Anael <anael@free-h.org>
 
-On Apr 11 Clemens Ladisch wrote:
-> There is nothing audio-specific about the rcode_string() helper, so move
-> it from snd-firewire-lib into firewire-core to allow other code to use it.
-> 
-> Signed-off-by: Clemens Ladisch <clemens@ladisch.de>
-> ---
->  drivers/firewire/core-transaction.c |   26 ++++++++++++++++++++++++++
->  include/linux/firewire.h            |    1 +
->  sound/firewire/lib.c                |   28 +---------------------------
->  sound/firewire/lib.h                |    1 -
->  4 files changed, 28 insertions(+), 28 deletions(-)
+On 04/17/2012 04:15 PM, Stefan Richter wrote:
+> I am Cc'ing Ayan who already tested the mailed version of the patch but
+> alas got bad results:  A connected FireWire drive is now no longer
+> detected by the drivers, and there are not even any kernel messages that
+> would tell what happened...
 
-This is missing an rcode_string -> fw_rcode_string conversion in
-sound/firewire/cmp.c.  I did not notice this until now because at first I
-only quilt-imported the patch on top of a patch series which includes
+Thank you!  I'll pull this right away and test.  What is a preferred way
+to gather and submit debugging messages?
 
-  "ALSA: firewire: extend snd_fw_transaction()"
+I've tried setting debug to -1 and 15 to no avail.
 
-from alsa-kprivate.git firewire-kernel-streaming.
+-ayan
 
-The amended "firewire: move rcode_string() to core" and the rest of the
-series have been pushed to linux1394.git master and for-next now.
--- 
-Stefan Richter
--=====-===-- -=-- =---=
-http://arcgraph.de/sr/
+
 
