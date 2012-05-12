@@ -1,116 +1,44 @@
-Date: Sun, 13 May 2012 22:13:57 +0200
-From: Stefan Richter <stefanr@s5r6.in-berlin.de>
-Subject: Re: [Bug 43244] New: firewire_ohci prevents boot
-Message-ID: <20120513221357.7574ae79@stein>
-In-Reply-To: <bug-43244-4803@https.bugzilla.kernel.org/>
-References: <bug-43244-4803@https.bugzilla.kernel.org/>
-Mime-Version: 1.0
-Content-Type: text/plain; charset=US-ASCII
-Content-Transfer-Encoding: 7bit
+Date: Sat, 12 May 2012 21:37:13 +0930
+From: Jonathan Woithe <jwoithe@just42.net>
+Subject: Re: libraw1394 plans
+Message-ID: <20120512120713.GD17008@marvin.atrad.com.au>
+References: <20120511204434.0988645b@stein>
+MIME-Version: 1.0
+In-Reply-To: <20120511204434.0988645b@stein>
+Content-Type: text/plain; charset=us-ascii
+Content-Transfer-Encoding: 8bit
+Content-Disposition: inline
 List-Id: <linux1394-devel.lists.sourceforge.net>
-To: linux1394-devel@lists.sourceforge.net, Rob Allen <ra-kernel@hotmail.co.uk>
-Cc: bugzilla-daemon@bugzilla.kernel.org
+To: Stefan Richter <stefanr@s5r6.in-berlin.de>
+Cc: jwoithe@just42.net, linux1394-devel@lists.sourceforge.net
 
-Rob,
+On Fri, May 11, 2012 at 08:44:34PM +0200, Stefan Richter wrote:
+> 4. Add an API which does the same as raw1394_read_cycle_timer() but lets
+> the user select a clock other than CLOCK_REALTIME (e.g. the monotonic
+> clock which is never reset by ntpd or other means to set the clock).
+> http://subversion.ffado.org/ticket/242
+> 
+>   - Should that new API stay with u_int64_t *local_time (microseconds,
+>     i.e. a like the struct timeval *tv argument of gettimeofday() but
+>     rolled out to tv_sec * 1000000 + tv_usec), or should we make use of
+>     the nanoseconds resolution that the underlying ioctl would offer, e.g.
+>     as struct timespec *tp like the respective argument of clock_gettime()?
+>     Even if nanoseconds resolution is not required by the application, the
+>     application might want to use clock_gettime() along with this new
+>     libraw1394 API too.
 
-thanks for the report.  Here is the full quote for the list to know. 
-Some comments at the end.
+Refer to my comment in FFADO ticket 242.  In short I'm not fussed, but there
+could be advantages to going the timespec route.
 
-On May 13 bugzilla-daemon@bugzilla.kernel.org wrote:
-> https://bugzilla.kernel.org/show_bug.cgi?id=43244
-> 
->            Summary: firewire_ohci prevents boot
->            Product: Drivers
->            Version: 2.5
->     Kernel Version: 3.1.0-rc3
->           Platform: All
->         OS/Version: Linux
->               Tree: Mainline
->             Status: NEW
->           Severity: high
->           Priority: P1
->          Component: IEEE1394
->         AssignedTo: drivers_ieee1394@kernel-bugs.osdl.org
->         ReportedBy: ra-kernel@hotmail.co.uk
->         Regression: Yes
-> 
-> 
-> Created an attachment (id=73282)
->  --> (https://bugzilla.kernel.org/attachment.cgi?id=73282)
-> lspci -vvv
-> 
-> After upgrading to a 3.2 series kernel (from 3.0 series), my laptop failed to
-> boot. Retrying with nomodeset, the final message is:
-> 
-> firewire_ohci: Failed to set Link Power Status
-> 
-> Afterwards, the machine is completely dead (ignoring Magic SysRq), requiring
-> holding the power button to get anywhere.
-> 
-> Blacklisting firewire_ohci allows the kernel to boot okay.
-> 
-> Having experimented with Ubuntu's mainline kernel builds, it seem to have been
-> introduced between 3.1.0-rc2 (working) and 3.1.0-rc3.
-> 
+>   - Does anybody have a suggestion for a name?  I would tastelessly call it
+>     raw1394_read_cycle_timer2().  Or raw1394_read_cycle_timer_and_clock()
+>     perhaps?
 
-On May 13 bugzilla-daemon@bugzilla.kernel.org wrote:
-> https://bugzilla.kernel.org/show_bug.cgi?id=43244
-> 
-> 
-> 
-> 
-> 
-> --- Comment #1 from Rob Allen <ra-kernel@hotmail.co.uk>  2012-05-13 19:30:19 ---
-> Created an attachment (id=73283)
->  --> (https://bugzilla.kernel.org/attachment.cgi?id=73283)
-> dmesg (filtered) from 3.0 series kernel
-> 
-> This is the dmesg output that firewire_ohci used to produce (under 3.0 series).
-> 
+I'm no good with names. :-(  If we return the clock as well then the
+latter suggestion makes its purpose clear.
 
-The controller is according to the attachment:
-0a:09.0 CardBus bridge: O2 Micro, Inc. OZ711MP1/MS1 MemoryCardBus Controller (rev 21)
-0a:09.1 CardBus bridge: O2 Micro, Inc. OZ711MP1/MS1 MemoryCardBus Controller (rev 21)
-0a:09.4 FireWire (IEEE 1394): O2 Micro, Inc. Firewire (IEEE 1394) (rev 02) (prog-if 10 [OHCI])
-	Subsystem: Acer Incorporated [ALI] Device 0092
-
-$ git shortlog v3.1-rc2..v3.1-rc3 drivers/firewire/
-Linus Torvalds (2):
-      Merge branch 'fixes' of git://git.kernel.org/.../ieee1394/linux1394-2.6
-      Merge branch 'fixes' of git://git.kernel.org/.../ieee1394/linux1394-2.6
-
-Stefan Richter (3):
-      firewire: cdev: fix 32 bit userland on 64 bit kernel compat corner cases
-      firewire: ohci: fix DMA unmapping in an error path
-      firewire: core: handle ack_busy when fetching the Config ROM
-
-None of that code is in the path that is taken up to and after "failed to
-set Link Power Status".  Hence the bug was most certainly not introduced
-by these but
-  - either outside v3.1-rc2..v3.1-rc3, and the bisection went wrong
-    due to a false negative,
-  - or inside v3.1-rc2..v3.1-rc3 but due to some changes to the kernel
-    or to the kernel configuration that are not directly related to
-    firewire.
-
-After "failed to set Link Power Status", firewire-ohci just frees memory
-which it allocated up to that.  Could be that we have a mistake there but
-I doubt it.
-
-Not sure how to proceed from here on.
-
-PS:
-I am Cc'ing bugzilla-daemon@bugzilla.kernel.org but I suspect that
-commenting by mail does not work anymore at bugzilla.kernel.org.  Let's see.
-
-For future reference:  Do not /report/ kernel bugs at the kernel bug tracker.
-It is not for bug reporting.  It is for bug /tracking/, and pretty bad even
-at that.  Report kernel bugs at the kernel mailing lists.  Almost all of them
-are open for postings without prior subscription.
--- 
-Stefan Richter
--=====-===-- -=-= -==-=
-http://arcgraph.de/sr/
+Regards
+  jonathan
 
 
 
