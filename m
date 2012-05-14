@@ -1,87 +1,90 @@
-Date: Mon, 14 May 2012 08:44:21 +0200
-From: Stefan Richter <stefanr@s5r6.in-berlin.de>
-Subject: [Bug 43247] O2 micro SD/MMC+1394 controller: 1394 device can't work
-	(Register access failure)
-Message-ID: <20120514084421.6bec2ecc@stein>
-In-Reply-To: <bug-43247-4803@https.bugzilla.kernel.org/>
-References: <bug-43247-4803@https.bugzilla.kernel.org/>
-Mime-Version: 1.0
-Content-Type: text/plain; charset=US-ASCII
-Content-Transfer-Encoding: 7bit
+MIME-Version: 1.0
+Sender: yhlu.kernel@gmail.com
+In-Reply-To: <4FB0A6F6.9050504@ladisch.de>
+References: <bug-43244-4803@https.bugzilla.kernel.org/>
+	<20120513221357.7574ae79@stein> <4FB0A6F6.9050504@ladisch.de>
+Date: Sun, 13 May 2012 23:39:10 -0700
+Message-ID: <CAE9FiQXA4C8hACXChokL4CZVBDhdh17Qs7tngn5q-pS0U5=bPQ@mail.gmail.com>
+Subject: Re: [Bug 43244] New: firewire_ohci prevents boot
+From: Yinghai Lu <yinghai@kernel.org>
+Content-Type: text/plain; charset="ISO-8859-1"
+Content-Transfer-Encoding: quoted-printable
 List-Id: <linux1394-devel.lists.sourceforge.net>
-To: linux1394-devel@lists.sourceforge.net
-Cc: Ayan George <ayan.george@canonical.com>, jennifer.li@o2micro.com, Anael <anael@free-h.org>
+To: Clemens Ladisch <clemens@ladisch.de>
+Cc: Rob Allen <ra-kernel@hotmail.co.uk>, linux-pci@vger.kernel.org, bugzilla-daemon@bugzilla.kernel.org, Ram Pai <linuxram@us.ibm.com>, Stefan Richter <stefanr@s5r6.in-berlin.de>, linux1394-devel@lists.sourceforge.net
 
-On May 14 bugzilla-daemon@bugzilla.kernel.org wrote:
-> https://bugzilla.kernel.org/show_bug.cgi?id=43247
-> 
->            Summary: 1394 device can't work
->            Product: Drivers
->            Version: 2.5
->     Kernel Version: 2.6.38 and later
->           Platform: All
->         OS/Version: Linux
->               Tree: Mainline
->             Status: NEW
->           Severity: high
->           Priority: P1
->          Component: IEEE1394
->         AssignedTo: drivers_ieee1394@kernel-bugs.osdl.org
->         ReportedBy: jennifer.li@o2micro.com
->         Regression: No
-> 
-> 
-> Hi,
-> 
-> The 1394 initial process will fail and show " Apr  2 11:42:20 localhost kernel:
-> firewire_ohci: Register access failure - please notify
-> linux1394-devel@lists.sf.net".
-> 
-> This issue has happened in the O2 micro SD/MMC+1394 combo function chip + DELL
-> platform Vans or Latitude E5520. We can find the same issue in J-micro USB+1394
-> combo pci expresses card + DELL platform Vans or Latitude E5520.
-> 
-> We found the problem was caused by the initialization process. If the two
-> devices have initial in the same time, the 1394 device can't work. If we have
-> plug in the 1394 device and boot into OS, the 1394 device can work well.
-> 
-> Best regards,
-> Jennifer
-> 
+On Sun, May 13, 2012 at 11:32 PM, Clemens Ladisch <clemens@ladisch.de> wrot=
+e:
+> Stefan Richter wrote:
+>> On May 13 bugzilla-daemon@bugzilla.kernel.org wrote:
+>>> https://bugzilla.kernel.org/show_bug.cgi?id=3D43244
+>>>
+>>> firewire_ohci: Failed to set Link Power Status
+>>>
+>>> Afterwards, the machine is completely dead (ignoring Magic SysRq), requ=
+iring
+>>> holding the power button to get anywhere.
+>>>
+>>> Blacklisting firewire_ohci allows the kernel to boot okay.
+>>>
+>>> Having experimented with Ubuntu's mainline kernel builds, it seem to ha=
+ve been
+>>> introduced between 3.1.0-rc2 (working) and 3.1.0-rc3.
+>>
+>> 0a:09.0 CardBus bridge: O2 Micro, Inc. OZ711MP1/MS1 MemoryCardBus Contro=
+ller (rev 21)
+>> 0a:09.1 CardBus bridge: O2 Micro, Inc. OZ711MP1/MS1 MemoryCardBus Contro=
+ller (rev 21)
+>> 0a:09.4 FireWire (IEEE 1394): O2 Micro, Inc. Firewire (IEEE 1394) (rev 0=
+2) (prog-if 10 [OHCI])
+>>
+>> $ git shortlog v3.1-rc2..v3.1-rc3 drivers/firewire/
+>>
+>> Stefan Richter (3):
+>> =A0 =A0 =A0 firewire: cdev: fix 32 bit userland on 64 bit kernel compat =
+corner cases
+>> =A0 =A0 =A0 firewire: ohci: fix DMA unmapping in an error path
+>> =A0 =A0 =A0 firewire: core: handle ack_busy when fetching the Config ROM
+>>
+>> None of that code is in the path that is taken up to and after "failed to
+>> set Link Power Status". =A0Hence the bug was most certainly not introduc=
+ed
+>> by these but
+>> =A0 - either outside v3.1-rc2..v3.1-rc3, and the bisection went wrong
+>> =A0 =A0 due to a false negative,
+>> =A0 - or inside v3.1-rc2..v3.1-rc3 but due to some changes to the kernel
+>> =A0 =A0 or to the kernel configuration that are not directly related to
+>> =A0 =A0 firewire.
+>
+> These integrated chips tend to have incestuous relationships between their
+> PCI functions; it's possible that some CardBus change broke things.
+>
+> And indeed:
+>
+> $ git shortlog v3.1-rc2..v3.1-rc3 drivers/pci/
+> ...
+> Ram Pai (3):
+> =A0 =A0 =A0PCI : ability to relocate assigned pci-resources
+> =A0 =A0 =A0PCI: make cardbus-bridge resources optional
+> =A0 =A0 =A0PCI: code and comments cleanup
+>
+> Yinghai Lu (2):
+> =A0 =A0 =A0PCI: honor child buses add_size in hot plug configuration
+> =A0 =A0 =A0PCI: make SRIOV resources optional
+>
+>
+> I'm not sure how resource-related changes can result in something that lo=
+oks
+> like a power management issue, but maybe the chip doesn't allow register
+> accesses after its resources are moved, or something like that. =A0Any id=
+eas?
+>
 
-Current discussion:
-http://marc.info/?t=133346965500001
+can you post full log with pci debug enabled with lastest upsteam kernel?
 
-Potential solutions, not yet fully confirmed:
+Thanks
 
-(a) After the CycleTimer acces in ohci_enable(), clear regAccessFail and
-proceed with controller initialization.
-Patch series:
-http://git.kernel.org/?p=linux/kernel/git/ieee1394/linux1394.git;a=shortlog;h=refs/heads/o2micro
-Configure a file in /etc/modprobe.d/ with the line:
-options firewire-ohci cycle_timer_hard_fail=0 sclk_retries=0
-
-Or
-
-(b) Defer ohci->bus_time initialization and updates until the bus time CSR
-is accessed for the first time.
-Patch:
-http://marc.info/?l=linux1394-devel&m=133611307930958
-
-----------------
-
-At this point, we especially need someone to test this latter patch and to
-check
-  - whether this gets the sequence "boot with firewire-ohci automatically
-    loaded -> plug in 1394 device -> access device" to work,
-  - whether this makes suspend/ resume work repeatedly (Linux does not hang
-    during suspend or resume without 1394 device connected; 1394 device can
-    be plugged in and accessed after resume; 1394 device can be plugged in
-    before suspend and still be accessed after resume).
--- 
-Stefan Richter
--=====-===-- -=-= -===-
-http://arcgraph.de/sr/
+Yinghai
 
 
 
