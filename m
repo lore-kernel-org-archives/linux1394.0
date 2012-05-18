@@ -1,60 +1,98 @@
-Date: Sat, 19 May 2012 12:29:49 +0200
-From: Stefan Richter <stefanr@s5r6.in-berlin.de>
-Subject: Re: [PATCH] firewire-sbp2: Initialise sbp2_orb->rcode for
-	management ORBs
-Message-ID: <20120519122949.0024a909@stein>
-In-Reply-To: <20120304134802.2ed6fbd6@stein>
-References: <1329600949-55157-1-git-send-email-bootc@bootc.net>
-	<20120304134802.2ed6fbd6@stein>
-Mime-Version: 1.0
-Content-Type: text/plain; charset=US-ASCII
+Message-ID: <4FB6B06D.9010204@ladisch.de>
+Date: Fri, 18 May 2012 22:26:21 +0200
+From: Clemens Ladisch <clemens@ladisch.de>
+MIME-Version: 1.0
+Subject: Re: [PATCH 4/4] firewire: sbp2: remove overzealous alignment
+	constraints
+References: <4FB67AFC.7090402@ladisch.de>	<4FB67BDD.2030707@ladisch.de>
+	<20120518210855.43cc7e0b@stein>
+In-Reply-To: <20120518210855.43cc7e0b@stein>
+Content-Type: text/plain; charset=ISO-8859-1
 Content-Transfer-Encoding: 7bit
 List-Id: <linux1394-devel.lists.sourceforge.net>
-To: Chris Boot <bootc@bootc.net>
-Cc: linux1394-devel@lists.sourceforge.net, linux-kernel@vger.kernel.org
+To: Stefan Richter <stefanr@s5r6.in-berlin.de>
+Cc: linux1394-devel@lists.sourceforge.net, linux-scsi@vger.kernel.org
 
-On Mar 04 Stefan Richter wrote:
-> On Feb 18 Chris Boot wrote:
-> > When sending ORBs the struct sbp2_orb->rcode field should be initialised
-> > to -1 otherwise complete_transaction() assumes the request is successful
-> > (RCODE_COMPLETE is 0). When sending managament ORBs, such as LOGIN or
-> > LOGOUT, this was not done and so the initiator would wait for the
-> > request to time out before trying again.
-> > 
-> > Without this, LOGINs are only retried when the management ORB times out,
-> > rather than the initiator noticing an error occurred and retrying soon
-> > after. For targets that advertise more than one LUN per unit, and can
-> > only accept one management request at a time, this means LUNs are only
-> > logged in one per timeout period.
-[...]
-> I left this hanging in my inbox for too long, sorry...
-> 
-> While I agree that the current initialization of orb->base.rcode with 0 is
-> wrong, I don't think your change alone is sufficient:
-> 
-> Consider the case that a login request to LU 0 causes the target to pull
-> out the hardware behind that LU out of a powered-down state --- which may
-> take a very long time --- and login requests to LU 1 would be aborted by
-> the target with resp_conflict_error on any Management_Agent write
-> request.  Of course a reasonably clever target would accept login before
-> full power-up, but you never now.
-> 
-> We retry login 5 times in 0.2 seconds intervals, and this 1 s in total may
-> not be enough.
-[...]
+Stefan Richter wrote:
+> On May 18 Clemens Ladisch wrote at linux1394-devel:
+>> The SBP-2/3 specifications do not require any alignment of data
+>> buffers; only their own data structures need to be quadlet-aligned.
+>
+> SBP-2 clause 3.1.2.24 requires that system memory accepts quadlet r/w
+> access.
 
-Chris, I obviously haven't done anything about this potentially too short
-retry period yet; it is still on my list.
+Most of these definitions are just copied from IEC 13213; system
+memory is allowed to accept block R/W requests, and SBP in fact
+requires them.
 
-Perhaps we should not count the number of retries but watch the time that
-retries take.  I.e. accumulate the time that each try takes; break out of
-the retry loop after a maximum time; but reset the accumulated time at a
-bus reset as a precaution for buses with many nodes coming online at
-different times.
--- 
-Stefan Richter
--=====-===-- -=-= =--==
-http://arcgraph.de/sr/
+> Memory which is not aligned at quadlet boundaries is not
+> accessible by quadlet accesses per IEEE 1394 clause 6.2.5.2.2.
+
+SBP-2 explicitly mentions unaligned accesses in 3.2.2, and 9.2 says:
+| When page_table_present is zero, a page_size value of zero indicates
+| that there are no alignment requirements.
+
+>> This patch is perfectly safe because there is no actual change:
+>> the SCSI framework uses a default block queue DMA alignment of
+>> 32 bits anyway.
+>
+> This code was added after recommendation to set it explicitly in the
+> driver:
+> http://marc.info/?l=linux-scsi&m=120137366708017
+> http://thread.gmane.org/gmane.linux.kernel.firewire.devel/11424
+
+That recommendation was based on the assumption that quadlet alignment
+would be actually needed.
+
+> It is probably not going to happen that somebody decreases the SCSI
+> default.  But perhaps we should still keep this explicit...?
+
+Keeping this would be nothing more than paranoia.  But this a perfectly
+fine sentiment for a maintainer dealing with real-world firmware, so
+you might use the patch below instead.  (I'm not budging from my
+interpretation of SBP-2.  :-)
+
+--8<---------------------------------------------------------------->8--
+firewire: sbp2: document the absence of alignment requirements
+
+The SBP-2/3 specifications do not require any alignment of data
+buffers; only their own data structures need to be quadlet-aligned.
+
+Fix the comments to reflect this, but leave the actual alignment at
+32 bits to avoid theoretical problems with target implementations
+that might handle this incorrectly.
+
+Signed-off-by: Clemens Ladisch <clemens@ladisch.de>
+---
+ drivers/firewire/sbp2.c |   10 ++++++----
+ 1 files changed, 6 insertions(+), 4 deletions(-)
+
+--- a/drivers/firewire/sbp2.c
++++ b/drivers/firewire/sbp2.c
+@@ -207,9 +207,8 @@ static const struct device *lu_dev(const struct sbp2_logical_unit *lu)
+ #define SBP2_MAX_CDB_SIZE		16
+
+ /*
+- * The default maximum s/g segment size of a FireWire controller is
+- * usually 0x10000, but SBP-2 only allows 0xffff. Since buffers have to
+- * be quadlet-aligned, we set the length limit to 0xffff & ~3.
++ * The maximum SBP-2 data buffer size is 0xffff.  We quadlet-align this
++ * for compatibility with earlier versions of this driver.
+  */
+ #define SBP2_MAX_SEG_SIZE		0xfffc
+
+@@ -1530,7 +1529,10 @@ static int sbp2_scsi_slave_alloc(struct scsi_device *sdev)
+
+ 	sdev->allow_restart = 1;
+
+-	/* SBP-2 requires quadlet alignment of the data buffers. */
++	/*
++	 * SBP-2 does not require any alignment, but we set it anyway
++	 * for compatibility with earlier versions of this driver.
++	 */
+ 	blk_queue_update_dma_alignment(sdev->request_queue, 4 - 1);
+
+ 	if (lu->tgt->workarounds & SBP2_WORKAROUND_INQUIRY_36)
 
 
 
