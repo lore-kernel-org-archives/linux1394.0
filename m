@@ -1,49 +1,60 @@
-Message-ID: <BLU0-SMTP47479D78AA811CB0B224ADFB71D0@phx.gbl>
-Date: Mon, 21 May 2012 20:33:49 +0100
-From: Rob Allen <ra-kernel@hotmail.co.uk>
-MIME-Version: 1.0
-Subject: Re: [Bug 43244] New: firewire_ohci prevents boot
-References: <bug-43244-4803@https.bugzilla.kernel.org/>
-	<20120513221357.7574ae79@stein> <4FB0A6F6.9050504@ladisch.de>
-	<CAE9FiQXA4C8hACXChokL4CZVBDhdh17Qs7tngn5q-pS0U5=bPQ@mail.gmail.com>
-	<BLU0-SMTP12B809D527F768CCC42B18B7180@phx.gbl>
-	<4FB3B159.2090401@ladisch.de>
-In-Reply-To: <4FB3B159.2090401@ladisch.de>
-Content-Type: text/plain; charset="ISO-8859-1"; format=flowed
+Date: Sat, 19 May 2012 12:29:49 +0200
+From: Stefan Richter <stefanr@s5r6.in-berlin.de>
+Subject: Re: [PATCH] firewire-sbp2: Initialise sbp2_orb->rcode for
+	management ORBs
+Message-ID: <20120519122949.0024a909@stein>
+In-Reply-To: <20120304134802.2ed6fbd6@stein>
+References: <1329600949-55157-1-git-send-email-bootc@bootc.net>
+	<20120304134802.2ed6fbd6@stein>
+Mime-Version: 1.0
+Content-Type: text/plain; charset=US-ASCII
 Content-Transfer-Encoding: 7bit
 List-Id: <linux1394-devel.lists.sourceforge.net>
-To: Clemens Ladisch <clemens@ladisch.de>
-Cc: Ram Pai <linuxram@us.ibm.com>, linux1394-devel@lists.sourceforge.net, Stefan Richter <stefanr@s5r6.in-berlin.de>, Yinghai Lu <yinghai@kernel.org>, linux-pci@vger.kernel.org
+To: Chris Boot <bootc@bootc.net>
+Cc: linux1394-devel@lists.sourceforge.net, linux-kernel@vger.kernel.org
 
-On 16/05/12 14:53, Clemens Ladisch wrote:
-> Rob Allen wrote:
->> On 14/05/12 07:39, Yinghai Lu wrote:
->>> can you post full log with pci debug enabled with lastest upsteam kernel?
->>
->> I'm happy to do that, although I need with some guidance on what I need to
->> enable to get the required output.
->
-> For Ubuntu, see<https://wiki.ubuntu.com/KernelTeam/GitKernelBuild>.
->
-> To enable PCI debugging, enable the configuration options
-> CONFIG_DEBUG_KERNEL and CONFIG_PCI_DEBUG.
+On Mar 04 Stefan Richter wrote:
+> On Feb 18 Chris Boot wrote:
+> > When sending ORBs the struct sbp2_orb->rcode field should be initialised
+> > to -1 otherwise complete_transaction() assumes the request is successful
+> > (RCODE_COMPLETE is 0). When sending managament ORBs, such as LOGIN or
+> > LOGOUT, this was not done and so the initiator would wait for the
+> > request to time out before trying again.
+> > 
+> > Without this, LOGINs are only retried when the management ORB times out,
+> > rather than the initiator noticing an error occurred and retrying soon
+> > after. For targets that advertise more than one LUN per unit, and can
+> > only accept one management request at a time, this means LUNs are only
+> > logged in one per timeout period.
+[...]
+> I left this hanging in my inbox for too long, sorry...
+> 
+> While I agree that the current initialization of orb->base.rcode with 0 is
+> wrong, I don't think your change alone is sufficient:
+> 
+> Consider the case that a login request to LU 0 causes the target to pull
+> out the hardware behind that LU out of a powered-down state --- which may
+> take a very long time --- and login requests to LU 1 would be aborted by
+> the target with resp_conflict_error on any Management_Agent write
+> request.  Of course a reasonably clever target would accept login before
+> full power-up, but you never now.
+> 
+> We retry login 5 times in 0.2 seconds intervals, and this 1 s in total may
+> not be enough.
+[...]
 
-Thanks. I've built the kernel and I can replicate the failure.
+Chris, I obviously haven't done anything about this potentially too short
+retry period yet; it is still on my list.
 
-However, I'm having trouble getting the log output. As soon as I see the 
-"firewire_ohci: Failed to set Link Power Status" message, the machine 
-locks up. After cycling the power, that log output isn't anywhere in 
-/var/log anywhere (even if I booted with 'rw').
-
-After some searching, I guess a decent route is to output to a serial 
-console. The machine in question doesn't have a serial port, although I 
-have a PCI-e serial card somewhere. (Is that likely to work so early in 
-the boot process?)
-
-Can you suggest the best way to get the log output?
-
-Thanks,
-Rob
+Perhaps we should not count the number of retries but watch the time that
+retries take.  I.e. accumulate the time that each try takes; break out of
+the retry loop after a maximum time; but reset the accumulated time at a
+bus reset as a precaution for buses with many nodes coming online at
+different times.
+-- 
+Stefan Richter
+-=====-===-- -=-= =--==
+http://arcgraph.de/sr/
 
 
 
