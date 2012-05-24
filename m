@@ -1,75 +1,53 @@
-Date: Thu, 24 May 2012 21:14:55 +0200
-From: Stefan Richter <stefanr@s5r6.in-berlin.de>
-Subject: [git pull] FireWire updates post v3.4
-Message-ID: <20120524211455.6c3464cd@stein>
-Mime-Version: 1.0
-Content-Type: text/plain; charset=US-ASCII
+Message-ID: <BLU0-SMTP129FFE755310932B1C36438B7000@phx.gbl>
+Date: Thu, 24 May 2012 19:43:18 +0100
+From: Rob Allen <ra-kernel@hotmail.co.uk>
+MIME-Version: 1.0
+Subject: Re: [Bug 43244] New: firewire_ohci prevents boot
+References: <bug-43244-4803@https.bugzilla.kernel.org/>
+	<20120513221357.7574ae79@stein> <4FB0A6F6.9050504@ladisch.de>
+	<CAE9FiQXA4C8hACXChokL4CZVBDhdh17Qs7tngn5q-pS0U5=bPQ@mail.gmail.com>
+	<BLU0-SMTP12B809D527F768CCC42B18B7180@phx.gbl>
+	<4FB3B159.2090401@ladisch.de>
+	<BLU0-SMTP47479D78AA811CB0B224ADFB71D0@phx.gbl>
+	<4FBAA3A5.4070200@ladisch.de> <20120524202610.5c561d99@stein>
+In-Reply-To: <20120524202610.5c561d99@stein>
+Content-Type: text/plain; charset="ISO-8859-1"; format=flowed
 Content-Transfer-Encoding: 7bit
 List-Id: <linux1394-devel.lists.sourceforge.net>
-To: Linus Torvalds <torvalds@linux-foundation.org>, Andrew Morton <akpm@linux-foundation.org>
-Cc: linux1394-devel@lists.sourceforge.net, linux-kernel@vger.kernel.org
+To: Stefan Richter <stefanr@s5r6.in-berlin.de>
+Cc: Yinghai Lu <yinghai@kernel.org>, linux1394-devel@lists.sourceforge.net, Ram Pai <linuxram@us.ibm.com>, linux-pci@vger.kernel.org
 
-Linus,
+On 24/05/12 19:26, Stefan Richter wrote:
+> On May 24 bugzilla-daemon@bugzilla.kernel.org wrote:
+>> https://bugzilla.kernel.org/show_bug.cgi?id=43244
+>>
+>> --- Comment #3 from Rob Allen<ra-kernel@hotmail.co.uk>   2012-05-24 17:30:12 ---
+>> Created an attachment (id=73381)
+>>   -->  (https://bugzilla.kernel.org/attachment.cgi?id=73381)
+>> dmesg from v3.4 with CONFIG_PCI_DEBUG
 
-please pull from the tag "firewire-updates" at
+This dmesg is the result of following Clemens's advice: boot with 
+firewire_ohci blacklisted, increase the log level and then manually load it.
 
-    git://git.kernel.org/pub/scm/linux/kernel/git/ieee1394/linux1394.git firewire-updates
+I was unable to boot with 'debug', because each time I did so, I got a 
+backtrace (*).
 
-to receive the following IEEE 1394 (FireWire) subsystem updates:
+Please let me know if there's anything else I can provide to help.
 
-  - Fix mismatch between DMA mapping direction (was wrong) and DMA synchronization
-    direction (was correct) of isochronous reception buffers of userspace drivers
-    if vma-mapped for R/W access.  For example, libdc1394 was affected.
+--
 
-  - more consistent retry stategy in device discovery/ rediscovery, and improved
-    failure diagnostics
+(*) When booting with 'debug', I experienced repeatable crashes: 1 oops 
+and several bugs at kernel/timer.c:1085. Crashes also occurred without 
+'debug', but not 100% of the time. The stack trace varied, so I'm 
+suspicious (I intend to check the machine's memory). I also reproduced 
+the crash on a stock Ubuntu 3.4 kernel, but failed to do so on a stock 
+Ubuntu 3.2.16 kernel.
 
-  - various small cleanups, e.g. use SCSI layer's DMA mapping API in firewire-sbp2
-
-The last few commits happened rather late for this pull request but I feel comfortable
-with them.  ALSA firewire-lib changes were written by Clemens, hence are implicitly ACKed.
-
-Axel Lin (1):
-      firewire: use module_pci_driver
-
-Clemens Ladisch (10):
-      firewire: core: wait for inaccessible devices after bus reset
-      firewire: core: improve reread_config_rom() interface
-      firewire: move rcode_string() to core
-      firewire: core: log error in case of failed bus manager lock
-      firewire: core: log config rom reading errors
-      firewire: core: fw_device_refresh(): clean up error handling
-      firewire: sbp2: give correct DMA device to scsi framework
-      firewire: sbp2: use scsi_dma_(un)map
-      firewire: sbp2: remove superfluous blk_queue_max_segment_size() call
-      firewire: sbp2: document the absence of alignment requirements
-
-Stefan Richter (4):
-      firewire: core: fix DMA mapping direction
-      firewire: ohci: correct signedness of a local variable
-      firewire: ohci: omit spinlock IRQ flags where possible
-      Merge tag 'v3.4' with SCSI updates, needed for subsequent firewire-sbp2 changes
-
- drivers/firewire/core-card.c        |    4 +-
- drivers/firewire/core-cdev.c        |   51 ++++++++++++---
- drivers/firewire/core-device.c      |  116 +++++++++++++++++------------------
- drivers/firewire/core-iso.c         |   80 +++++++++++++++---------
- drivers/firewire/core-transaction.c |   26 ++++++++
- drivers/firewire/core.h             |    7 ++-
- drivers/firewire/nosy.c             |   20 ++----
- drivers/firewire/ohci.c             |   42 +++++--------
- drivers/firewire/sbp2.c             |   28 ++++-----
- include/linux/firewire.h            |    2 +
- sound/firewire/cmp.c                |    2 +-
- sound/firewire/lib.c                |   28 +--------
- sound/firewire/lib.h                |    1 -
- 13 files changed, 218 insertions(+), 189 deletions(-)
+Assuming this isn't my machine being unreliable, what's my next step for 
+this issue?
 
 Thanks,
--- 
-Stefan Richter
--=====-===-- -=-= ==---
-http://arcgraph.de/sr/
+Rob
 
 
 
