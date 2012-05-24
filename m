@@ -1,73 +1,87 @@
-Message-ID: <4FBE6FDA.4040308@ladisch.de>
-Date: Thu, 24 May 2012 19:28:58 +0200
+Message-ID: <4FBE6FEF.7020805@ladisch.de>
+Date: Thu, 24 May 2012 19:29:19 +0200
 From: Clemens Ladisch <clemens@ladisch.de>
 MIME-Version: 1.0
-Subject: [PATCH 2/2] firewire: core: allocate the low memory region
-References: <4FBE6FB1.8000904@ladisch.de>
-In-Reply-To: <4FBE6FB1.8000904@ladisch.de>
+Subject: [PATCH] firewire: ohci: lazy bus time initialization
+References: <4F7ACD74.8000206@free-h.org>	<20120406094945.3458772d@stein>	<CACVXFVPT1hq8OJVUNtzYwnTq-p-eefSs5_qMj4sfSSrxgAT=1w@mail.gmail.com>	<4F847673.6050709@free-h.org>	<20120410220811.083f5e34@stein>	<20120410222509.441742aa@stein>	<4F8D8AFC.2060904@free-h.org>	<20120417221519.3c80385d@stein>	<4F8DD20E.1060005@canonical.com>	<20120417235524.2ab17063@stein>	<4F8E8B7E.7010900@free-h.org>	<4F917B77.9000107@canonical.com>	<20120420213847.473d651c@stein>	<4F936E74.8040102@canonical.com>	<4F93E3CF.4050409@ladisch.de>	<4F978FF1.1060609@canonical.com>	<20120430105412.59db86aa@stein>	<4F9E9AF2.9080703@ladisch.de>	<4fa1ffcd.zjOmnJ/ux7HuTqoX%ayan.george@canonical.com>	<4FA3780D.9090305@ladisch.de>
+	<20120524083641.5b6e9506@stein>
+In-Reply-To: <20120524083641.5b6e9506@stein>
 Content-Type: text/plain; charset=ISO-8859-1
 Content-Transfer-Encoding: 7bit
 List-Id: <linux1394-devel.lists.sf.net>
 To: Stefan Richter <stefanr@s5r6.in-berlin.de>
 Cc: linux1394-devel@lists.sf.net
 
-Prevent userspace applications from allocating low memory address
-ranges.  Otherwise, if some application happens to allocate such
-a range and intends for a remote node to access it, and if that node
-also implements SBP-2 (which will become more likely with the upcoming
-SBP-2 target support), these accesses would be routed by the physical
-DMA unit to some wrong memory address.
+The Bus_Time CSR is virtually never used, so we can avoid burning CPU in
+interrupt context for 1 or 3 IsochronousCycleTimer accesses every minute
+by not tracking the bus time until the CSR is actually accessed for the
+first time.
 
 Signed-off-by: Clemens Ladisch <clemens@ladisch.de>
 ---
- drivers/firewire/core-transaction.c |   23 +++++++++++++++++++++--
- 1 files changed, 21 insertions(+), 2 deletions(-)
+ drivers/firewire/ohci.c |   18 ++++++++++++------
+ 1 files changed, 12 insertions(+), 6 deletions(-)
 
---- a/drivers/firewire/core-transaction.c
-+++ b/drivers/firewire/core-transaction.c
-@@ -525,9 +525,10 @@ const struct fw_address_region fw_high_memory_region =
- 	{ .start = 0x000100000000ULL, .end = 0xffffe0000000ULL,  };
- EXPORT_SYMBOL(fw_high_memory_region);
+--- a/drivers/firewire/ohci.c
++++ b/drivers/firewire/ohci.c
+@@ -191,6 +191,7 @@ struct fw_ohci {
+ 	unsigned quirks;
+ 	unsigned int pri_req_max;
+ 	u32 bus_time;
++	bool bus_time_running;
+ 	bool is_root;
+ 	bool csr_state_setclear_abdicate;
+ 	int n_ir;
+@@ -1741,6 +1742,13 @@ static u32 update_bus_time(struct fw_ohci *ohci)
+ {
+ 	u32 cycle_time_seconds = get_cycle_time(ohci) >> 25;
 
--#if 0
--const struct fw_address_region fw_low_memory_region =
-+static const struct fw_address_region low_memory_region =
- 	{ .start = 0x000000000000ULL, .end = 0x000100000000ULL,  };
++	if (unlikely(!ohci->bus_time_running)) {
++		reg_write(ohci, OHCI1394_IntMaskSet, OHCI1394_cycle64Seconds);
++		ohci->bus_time = (lower_32_bits(get_seconds()) & ~0x7f) |
++		                 (cycle_time_seconds & 0x40);
++		ohci->bus_time_running = true;
++	}
 +
-+#if 0
- const struct fw_address_region fw_private_region =
- 	{ .start = 0xffffe0000000ULL, .end = 0xfffff0000000ULL,  };
- const struct fw_address_region fw_csr_region =
-@@ -1189,6 +1190,23 @@ static struct fw_address_handler registers = {
- 	.address_callback	= handle_registers,
- };
+ 	if ((ohci->bus_time & 0x40) != (cycle_time_seconds & 0x40))
+ 		ohci->bus_time += 0x40;
 
-+static void handle_low_memory(struct fw_card *card, struct fw_request *request,
-+		int tcode, int destination, int source, int generation,
-+		unsigned long long offset, void *payload, size_t length,
-+		void *callback_data)
-+{
-+	/*
-+	 * This catches requests not handled by the physical DMA unit,
-+	 * i.e., wrong transaction types or unauthorized source nodes.
-+	 */
-+	fw_send_response(card, request, RCODE_TYPE_ERROR);
-+}
-+
-+static struct fw_address_handler low_memory = {
-+	.length			= 0x000100000000ULL,
-+	.address_callback	= handle_low_memory,
-+};
-+
- MODULE_AUTHOR("Kristian Hoegsberg <krh@bitplanet.net>");
- MODULE_DESCRIPTION("Core IEEE1394 transaction logic");
- MODULE_LICENSE("GPL");
-@@ -1279,6 +1297,7 @@ static int __init fw_core_init(void)
- 	set_text_desc(&model_id_descriptor, model);
- 	fw_core_add_address_handler(&topology_map, &topology_map_region);
- 	fw_core_add_address_handler(&registers, &registers_region);
-+	fw_core_add_address_handler(&low_memory, &low_memory_region);
- 	fw_core_add_descriptor(&vendor_id_descriptor);
- 	fw_core_add_descriptor(&model_id_descriptor);
+@@ -2261,7 +2269,7 @@ static int ohci_enable(struct fw_card *card,
+ {
+ 	struct fw_ohci *ohci = fw_ohci(card);
+ 	struct pci_dev *dev = to_pci_dev(card->device);
+-	u32 lps, seconds, version, irqs;
++	u32 lps, version, irqs;
+ 	int i, ret;
+
+ 	if (software_reset(ohci)) {
+@@ -2320,9 +2328,7 @@ static int ohci_enable(struct fw_card *card,
+ 		  (OHCI1394_MAX_PHYS_RESP_RETRIES << 8) |
+ 		  (200 << 16));
+
+-	seconds = lower_32_bits(get_seconds());
+-	reg_write(ohci, OHCI1394_IsochronousCycleTimer, seconds << 25);
+-	ohci->bus_time = seconds & ~0x3f;
++	ohci->bus_time_running = false;
+
+ 	version = reg_read(ohci, OHCI1394_Version) & 0x00ff00ff;
+ 	if (version >= OHCI_VERSION_1_1) {
+@@ -2420,7 +2426,6 @@ static int ohci_enable(struct fw_card *card,
+ 		OHCI1394_postedWriteErr |
+ 		OHCI1394_selfIDComplete |
+ 		OHCI1394_regAccessFail |
+-		OHCI1394_cycle64Seconds |
+ 		OHCI1394_cycleInconsistent |
+ 		OHCI1394_unrecoverableError |
+ 		OHCI1394_cycleTooLong |
+@@ -2709,7 +2714,8 @@ static void ohci_write_csr(struct fw_card *card, int csr_offset, u32 value)
+
+ 	case CSR_BUS_TIME:
+ 		spin_lock_irqsave(&ohci->lock, flags);
+-		ohci->bus_time = (ohci->bus_time & 0x7f) | (value & ~0x7f);
++		ohci->bus_time = (update_bus_time(ohci) & 0x40) |
++		                 (value & ~0x7f);
+ 		spin_unlock_irqrestore(&ohci->lock, flags);
+ 		break;
 
 
