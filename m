@@ -1,512 +1,256 @@
-Message-ID: <4FC23123.8000702@ladisch.de>
-Date: Sun, 27 May 2012 15:50:27 +0200
-From: Clemens Ladisch <clemens@ladisch.de>
-MIME-Version: 1.0
-Subject: Re: [alsa-devel] Help requested: new HSS1394 MIDI back-end
-References: <4FBFE0D5.8030501@mixxx.org>
-In-Reply-To: <4FBFE0D5.8030501@mixxx.org>
-Content-Type: text/plain; charset=ISO-8859-1
+Date: Sat, 26 May 2012 00:21:41 +0200
+From: Stefan Richter <stefanr@s5r6.in-berlin.de>
+Subject: [PATCH libraw1394 3/3] Remove unused code
+Message-ID: <20120526002141.2525d35a@stein>
+In-Reply-To: <20120526001802.38eeaca4@stein>
+References: <20120526001802.38eeaca4@stein>
+Mime-Version: 1.0
+Content-Type: text/plain; charset=US-ASCII
 Content-Transfer-Encoding: 7bit
 List-Id: <linux1394-devel.lists.sourceforge.net>
-To: "Sean M. Pappalardo - D.J. Pegasus" <spappalardo@mixxx.org>
-Cc: alsa-devel@alsa-project.org, linux1394-devel@lists.sourceforge.net
+To: linux1394-devel@lists.sourceforge.net
 
-Sean M. Pappalardo - D.J. Pegasus wrote:
-> where can I find documentation on writing a new MIDI driver for ALSA?
+Signed-off-by: Stefan Richter <stefanr@s5r6.in-berlin.de>
+---
+ src/fw-iso.c |    9 ---------
+ src/fw.c     |   64 +++++++---------------------------------------------------
+ 2 files changed, 7 insertions(+), 66 deletions(-)
 
-See the document "Writing an ALSA Driver", and look at the source code
-of other MIDI drivers, such as, for example, sound/usb/midi.c or the
-(untested) patch below.
+diff --git a/src/fw-iso.c b/src/fw-iso.c
+index ea0a249..15fa233 100644
+--- a/src/fw-iso.c
++++ b/src/fw-iso.c
+@@ -431,14 +431,10 @@ int fw_iso_xmit_sync(raw1394handle_t handle)
+ 
+ int fw_iso_recv_flush(fw_handle_t handle)
+ {
+-#ifdef FW_CDEV_IOC_FLUSH_ISO /* added in kernel 3.4 */
+ 	struct fw_cdev_flush_iso flush;
+ 
+ 	flush.handle = handle->iso.kernel_handle;
+ 	return ioctl(handle->iso.fd, FW_CDEV_IOC_FLUSH_ISO, &flush);
+-#else
+-	return 0;
+-#endif /* defined(FW_CDEV_IOC_FLUSH_ISO) */
+ }
+ 
+ static unsigned int
+@@ -655,7 +651,6 @@ void fw_iso_shutdown(fw_handle_t handle)
+ int fw_read_cycle_timer(fw_handle_t handle,
+ 			u_int32_t *cycle_timer, u_int64_t *local_time)
+ {
+-#ifdef FW_CDEV_IOC_GET_CYCLE_TIMER /* added in kernel 2.6.24 */
+ 	int err;
+ 	struct fw_cdev_get_cycle_timer ctr = { 0 };
+ 
+@@ -665,8 +660,4 @@ int fw_read_cycle_timer(fw_handle_t handle,
+ 		*local_time  = ctr.local_time;
+ 	}
+ 	return err;
+-#else
+-	errno = ENOSYS;
+-	return -1;
+-#endif /* defined(FW_CDEV_IOC_GET_CYCLE_TIMER) */
+ }
+diff --git a/src/fw.c b/src/fw.c
+index 03fae66..6fae12d 100644
+--- a/src/fw.c
++++ b/src/fw.c
+@@ -27,13 +27,9 @@
+ #include "raw1394_private.h"
+ 
+ /*
+- * ABI version history is documented in linux/firewire-cdev.h.
++ * ABI version history is documented in firewire-cdev.h.
+  */
+-#ifdef FW_CDEV_EVENT_REQUEST2
+ #define IMPLEMENTED_CDEV_ABI_VERSION	4
+-#else
+-#define IMPLEMENTED_CDEV_ABI_VERSION	2
+-#endif
+ 
+ int
+ fw_errcode_to_errno(raw1394_errcode_t errcode)
+@@ -324,7 +320,6 @@ handle_device_event(raw1394handle_t handle,
+ 				    u->request.handle,
+ 				    u->request.length, u->request.data);
+ 
+-#ifdef FW_CDEV_EVENT_REQUEST2 /* added in kernel 2.6.36 */
+ 	case FW_CDEV_EVENT_REQUEST2:
+ 		ac = u64_to_ptr(u->request.closure);
+ 		return ac->callback(handle, ac, u->request2.tcode,
+@@ -333,17 +328,13 @@ handle_device_event(raw1394handle_t handle,
+ 				    u->request2.card,
+ 				    u->request2.handle,
+ 				    u->request2.length, u->request2.data);
+-#endif
+ 
+-#ifdef FW_CDEV_EVENT_ISO_RESOURCE_ALLOCATED /* added in kernel 2.6.30 */
+ 	case FW_CDEV_EVENT_ISO_RESOURCE_ALLOCATED:
+ 	case FW_CDEV_EVENT_ISO_RESOURCE_DEALLOCATED:
+ 		memcpy(u64_to_ptr(u->iso_resource.closure), u,
+ 		       sizeof u->iso_resource);
+ 		return 0;
+-#endif
+ 
+-#ifdef FW_CDEV_EVENT_PHY_PACKET_SENT /* added in kernel 2.6.36 */
+ 	case FW_CDEV_EVENT_PHY_PACKET_SENT:
+ 		rc = u64_to_ptr(u->phy_packet.closure);
+ 		errcode = fw_to_raw1394_errcode(u->phy_packet.rcode);
+@@ -351,7 +342,7 @@ handle_device_event(raw1394handle_t handle,
+ 		free(rc);
+ 
+ 		return fwhandle->tag_handler(handle, tag, errcode);
+-#endif
++
+ 	default:
+ 	case FW_CDEV_EVENT_ISO_INTERRUPT:
+ 		/* Never happens. */
+@@ -914,9 +905,8 @@ fw_arm_register(fw_handle_t handle, nodeaddr_t start,
+ 	request.offset = start;
+ 	request.length = length;
+ 	request.closure = ptr_to_u64(&allocation->closure);
+-#if IMPLEMENTED_CDEV_ABI_VERSION >= 4
+ 	request.region_end = start + length;
+-#endif
++
+ 	retval = ioctl(handle->ioctl_fd, FW_CDEV_IOC_ALLOCATE, &request);
+ 	if (retval < 0) {
+ 		free(allocation);
+@@ -1022,24 +1012,16 @@ send_request(fw_handle_t handle, int tcode,
+ 	int ioctl_nr = FW_CDEV_IOC_SEND_REQUEST;
+ 	int fd, i, retval;
+ 
+-#ifdef FW_CDEV_IOC_SEND_STREAM_PACKET /* added in kernel 2.6.30 */
+ 	if (tcode == TCODE_STREAM_DATA) {
+ 		ioctl_nr = FW_CDEV_IOC_SEND_STREAM_PACKET;
+ 		fd = handle->ioctl_fd;
+ 	}
+-#else
+-	if (tcode == TCODE_STREAM_DATA) {
+-		errno = ENOSYS;
+-		return -1;
+-	}
+-#endif
+ 
+-#ifdef FW_CDEV_IOC_SEND_BROADCAST_REQUEST /* added in kernel 2.6.30 */
+ 	if (node == 0xffff) {
+ 		ioctl_nr = FW_CDEV_IOC_SEND_BROADCAST_REQUEST;
+ 		fd = handle->ioctl_fd;
+ 	}
+-#endif
++
+ 	if (ioctl_nr != FW_CDEV_IOC_SEND_REQUEST)
+ 		goto node_id_ok;
+ 
+@@ -1083,7 +1065,6 @@ node_id_ok:
+ 	request->data       = ptr_to_u64(in);
+ 	request->generation = handle->generation;
+ 
+-#ifdef FW_CDEV_IOC_SEND_STREAM_PACKET
+ 	if (tcode == TCODE_STREAM_DATA) {
+ 		struct fw_cdev_send_stream_packet *p
+ 		    = (struct fw_cdev_send_stream_packet *) request;
+@@ -1097,7 +1078,6 @@ node_id_ok:
+ 		p->generation = handle->generation;
+ 		p->speed      = (addr >> 4) & 0x7;
+ 	}
+-#endif
+ 
+ 	retval = ioctl(fd, ioctl_nr, request);
+ 	if (retval < 0)
+@@ -1234,7 +1214,6 @@ fw_start_async_stream(fw_handle_t handle, unsigned int channel,
+ int
+ fw_start_phy_packet_write(fw_handle_t handle, quadlet_t data, unsigned long tag)
+ {
+-#ifdef FW_CDEV_IOC_SEND_PHY_PACKET /* added in kernel 2.6.36 */
+ 	struct fw_cdev_send_phy_packet send_phy_packet;
+ 	struct request_closure *closure;
+ 	int retval;
+@@ -1265,11 +1244,6 @@ fw_start_phy_packet_write(fw_handle_t handle, quadlet_t data, unsigned long tag)
+ 		free(closure);
+ 
+ 	return retval;
+-#else
+-	errno = ENOSYS;
+-	handle->err = -errno;
+-	return -1;
+-#endif
+ }
+ 
+ int
+@@ -1540,9 +1514,8 @@ fw_start_fcp_listen(fw_handle_t handle)
+ 	request.offset = CSR_REGISTER_BASE + CSR_FCP_COMMAND;
+ 	request.length = CSR_FCP_END - CSR_FCP_COMMAND;
+ 	request.closure = ptr_to_u64(closure);
+-#if IMPLEMENTED_CDEV_ABI_VERSION >= 4
+ 	request.region_end = CSR_REGISTER_BASE + CSR_FCP_END;
+-#endif
++
+ 	if (ioctl(handle->ioctl_fd, FW_CDEV_IOC_ALLOCATE, &request) < 0)
+ 		return -1;
+ 
+@@ -1598,8 +1571,6 @@ fw_get_config_rom(fw_handle_t handle, quadlet_t *buffer,
+ 	return 0;
+ }
+ 
+-#ifdef FW_CDEV_IOC_ALLOCATE_ISO_RESOURCE_ONCE /* added in kernel 2.6.30 */
+-
+ static int
+ iso_resource_modify(raw1394handle_t handle, unsigned int bandwidth,
+ 		    int channel, enum raw1394_modify_mode mode)
+@@ -1645,32 +1616,11 @@ iso_resource_modify(raw1394handle_t handle, unsigned int bandwidth,
+ 	return 0;
+ }
+ 
+-static inline int abi_has_iso_resource_management(raw1394handle_t handle)
+-{
+-	return handle->mode.fw->abi_version >= 2;
+-}
+-
+-#else
+-
+-static inline int
+-iso_resource_modify(raw1394handle_t handle, unsigned int bandwidth,
+-		    int channel, enum raw1394_modify_mode mode)
+-{
+-	return -1;
+-}
+-
+-static inline int abi_has_iso_resource_management(raw1394handle_t handle)
+-{
+-	return 0;
+-}
+-
+-#endif  /* defined(FW_CDEV_IOC_ALLOCATE_ISO_RESOURCE_ONCE) */
+-
+ int
+ fw_bandwidth_modify(raw1394handle_t handle, unsigned int bandwidth,
+ 		    enum raw1394_modify_mode mode)
+ {
+-	if (abi_has_iso_resource_management(handle))
++	if (handle->mode.fw->abi_version >= 2)
+ 		return iso_resource_modify(handle, bandwidth, -1, mode);
+ 	else
+ 		return ieee1394_bandwidth_modify(handle, bandwidth, mode);
+@@ -1680,7 +1630,7 @@ int
+ fw_channel_modify(raw1394handle_t handle, unsigned int channel,
+ 		  enum raw1394_modify_mode mode)
+ {
+-	if (abi_has_iso_resource_management(handle))
++	if (handle->mode.fw->abi_version >= 2)
+ 		return iso_resource_modify(handle, 0, channel, mode);
+ 	else
+ 		return ieee1394_channel_modify(handle, channel, mode);
+-- 
+1.7.10.2
 
-BTW: What is the output of "lsfirewire -v" for these devices?
 
 
-Regards,
-Clemens
-
-
---- a/sound/firewire/Kconfig
-+++ b/sound/firewire/Kconfig
-@@ -33,4 +33,17 @@ config SND_ISIGHT
- 	  To compile this driver as a module, choose M here: the module
- 	  will be called snd-isight.
-
-+config SND_SCS1X
-+	tristate "Stanton Control System 1 MIDI"
-+	select SND_PCM
-+	select SND_RAWMIDI
-+	select SND_FIREWIRE_LIB
-+	help
-+	  Say Y here to include support for the MIDI ports of the Stanton
-+	  SCS.1d/SCS.1m DJ controllers.  (SCS.1m audio is still handled
-+	  by FFADO.)
-+
-+	  To compile this driver as a module, choose M here: the module
-+	  will be called snd-scs1x.
-+
- endif # SND_FIREWIRE
---- a/sound/firewire/Makefile
-+++ b/sound/firewire/Makefile
-@@ -2,7 +2,9 @@ snd-firewire-lib-objs := lib.o iso-resources.o packets-buffer.o \
- 			 fcp.o cmp.o amdtp.o
- snd-firewire-speakers-objs := speakers.o
- snd-isight-objs := isight.o
-+snd-scs1x-objs := scs1x.o
-
- obj-$(CONFIG_SND_FIREWIRE_LIB) += snd-firewire-lib.o
- obj-$(CONFIG_SND_FIREWIRE_SPEAKERS) += snd-firewire-speakers.o
- obj-$(CONFIG_SND_ISIGHT) += snd-isight.o
-+obj-$(CONFIG_SND_SCS1X) += snd-scs1x.o
---- /dev/null
-+++ b/sound/firewire/scs1x.c
-@@ -0,0 +1,447 @@
-+/*
-+ * Stanton Control System 1 MIDI driver
-+ *
-+ * Copyright (c) Clemens Ladisch <clemens@ladisch.de>
-+ * Licensed under the terms of the GNU General Public License, version 2.
-+ */
-+
-+#include <linux/device.h>
-+#include <linux/firewire.h>
-+#include <linux/firewire-constants.h>
-+#include <linux/interrupt.h>
-+#include <linux/module.h>
-+#include <linux/mod_devicetable.h>
-+#include <linux/slab.h>
-+#include <linux/wait.h>
-+#include <sound/core.h>
-+#include <sound/initval.h>
-+#include <sound/rawmidi.h>
-+#include "lib.h"
-+
-+#define OUI_STANTON	0x001260
-+#define MODEL_SCS_1M	0x001000
-+
-+#define HSS1394_ADDRESS			0xc007dedadadaULL
-+#define HSS1394_MAX_PACKET_SIZE		64
-+
-+#define HSS1394_TAG_USER_DATA		0x00
-+#define HSS1394_TAG_CHANGE_ADDRESS	0xf1
-+#define HSS1394_TAG_PING_RESPONSE	0xf3
-+
-+struct scs {
-+	struct snd_card *card;
-+	struct fw_unit *unit;
-+	struct fw_address_handler hss_handler;
-+	struct fw_transaction transaction;
-+	bool transaction_running;
-+	bool output_idle;
-+	u8 midi_status;
-+	u8 midi_bytes;
-+	struct snd_rawmidi_substream *output;
-+	struct snd_rawmidi_substream *input;
-+	struct tasklet_struct tasklet;
-+	wait_queue_head_t idle_wait;
-+	u8 *buffer;
-+};
-+
-+static int scs_output_open(struct snd_rawmidi_substream *stream)
-+{
-+	struct scs *scs = stream->rmidi->private_data;
-+
-+	scs->midi_status = 0;
-+	scs->midi_bytes = 0;
-+
-+	return 0;
-+}
-+
-+static int scs_output_close(struct snd_rawmidi_substream *stream)
-+{
-+	return 0;
-+}
-+
-+static void scs_output_trigger(struct snd_rawmidi_substream *stream, int up)
-+{
-+	struct scs *scs = stream->rmidi->private_data;
-+
-+	ACCESS_ONCE(scs->output) = up ? stream : NULL;
-+	if (up) {
-+		scs->output_idle = false;
-+		tasklet_schedule(&scs->tasklet);
-+	}
-+}
-+
-+static void scs_write_callback(struct fw_card *card, int rcode,
-+			       void *data, size_t length, void *callback_data)
-+{
-+	struct scs *scs = callback_data;
-+
-+	if (rcode == RCODE_GENERATION) {
-+		/* TODO: retry this packet */
-+	}
-+
-+	scs->transaction_running = false;
-+	tasklet_schedule(&scs->tasklet);
-+}
-+
-+static bool is_valid_running_status(u8 status)
-+{
-+	return status >= 0x80 && status <= 0xef;
-+}
-+
-+static bool is_one_byte_cmd(u8 status)
-+{
-+	return status == 0xf6 ||
-+	       status >= 0xf8;
-+}
-+
-+static bool is_two_bytes_cmd(u8 status)
-+{
-+	return (status >= 0xc0 && status <= 0xdf) ||
-+	       status == 0xf1 ||
-+	       status == 0xf3;
-+}
-+
-+static bool is_three_bytes_cmd(u8 status)
-+{
-+	return (status >= 0x80 && status <= 0xbf) ||
-+	       (status >= 0xe0 && status <= 0xef) ||
-+	       status == 0xf2;
-+}
-+
-+static bool is_invalid_cmd(u8 status)
-+{
-+	return status == 0xf4 || status == 0xf5;
-+}
-+
-+static void scs_output_tasklet(unsigned long data)
-+{
-+	struct scs *scs = (void *)data;
-+	struct snd_rawmidi_substream *stream;
-+	unsigned int i;
-+	u8 byte;
-+	struct fw_device *dev;
-+	int generation;
-+
-+	if (scs->transaction_running)
-+		return;
-+
-+	stream = ACCESS_ONCE(scs->output);
-+	if (!stream) {
-+		scs->output_idle = true;
-+		wake_up(&scs->idle_wait);
-+		return;
-+	}
-+
-+	i = scs->midi_bytes;
-+	for (;;) {
-+		if (snd_rawmidi_transmit(stream, &byte, 1) != 1) {
-+			scs->midi_bytes = i;
-+			scs->output_idle = true;
-+			wake_up(&scs->idle_wait);
-+			return;
-+		}
-+		/*
-+		 * Convert from real MIDI to what the device expects (no
-+		 * running status, one command per packet).
-+		 */
-+		if (byte < 0x80) {
-+			if (i == 0) {
-+				if (!is_valid_running_status(scs->midi_status))
-+					continue;
-+				scs->buffer[++i] = scs->midi_status;
-+			}
-+			scs->buffer[++i] = byte;
-+			if ((i == 2 && is_two_bytes_cmd(scs->midi_status)) ||
-+			    (i == 3 && is_three_bytes_cmd(scs->midi_status)))
-+				break;
-+			if (i >= HSS1394_MAX_PACKET_SIZE - 1)
-+				i = 0;
-+		} else if (byte == 0xf7) {
-+			if (i > 0 && scs->midi_status == 0xf0) {
-+				scs->buffer[++i] = 0xf7;
-+				break;
-+			}
-+		} else if (!is_invalid_cmd(byte) &&
-+			   byte < 0xf8) {
-+			i = 0;
-+			scs->buffer[++i] = byte;
-+			scs->midi_status = byte;
-+			if (is_one_byte_cmd(byte))
-+				break;
-+		}
-+	}
-+	scs->midi_bytes = 0;
-+
-+	scs->transaction_running = true;
-+	dev = fw_parent_device(scs->unit);
-+	generation = dev->generation;
-+	smp_rmb(); /* node_id vs. generation */
-+	fw_send_request(dev->card, &scs->transaction, TCODE_WRITE_BLOCK_REQUEST,
-+			dev->node_id, generation, dev->max_speed,
-+			HSS1394_ADDRESS, scs->buffer, 1 + i,
-+			scs_write_callback, scs);
-+}
-+
-+static void scs_output_drain(struct snd_rawmidi_substream *stream)
-+{
-+	struct scs *scs = stream->rmidi->private_data;
-+
-+	wait_event(scs->idle_wait, scs->output_idle);
-+}
-+
-+static struct snd_rawmidi_ops output_ops = {
-+	.open    = scs_output_open,
-+	.close   = scs_output_close,
-+	.trigger = scs_output_trigger,
-+	.drain   = scs_output_drain,
-+};
-+
-+static int scs_input_open(struct snd_rawmidi_substream *stream)
-+{
-+	return 0;
-+}
-+
-+static int scs_input_close(struct snd_rawmidi_substream *stream)
-+{
-+	return 0;
-+}
-+
-+static void scs_input_trigger(struct snd_rawmidi_substream *stream, int up)
-+{
-+	struct scs *scs = stream->rmidi->private_data;
-+
-+	ACCESS_ONCE(scs->input) = up ? stream : NULL;
-+}
-+
-+static struct snd_rawmidi_ops input_ops = {
-+	.open    = scs_input_open,
-+	.close   = scs_input_close,
-+	.trigger = scs_input_trigger,
-+};
-+
-+static int scs_create_midi(struct scs *scs)
-+{
-+	struct snd_rawmidi *rmidi;
-+	int err;
-+
-+	err = snd_rawmidi_new(scs->card, "SCS.1x", 0, 1, 1, &rmidi);
-+	if (err < 0)
-+		return err;
-+	snprintf(rmidi->name, sizeof(rmidi->name),
-+		 "%s MIDI", scs->card->shortname);
-+	rmidi->info_flags = SNDRV_RAWMIDI_INFO_OUTPUT |
-+	                    SNDRV_RAWMIDI_INFO_INPUT |
-+	                    SNDRV_RAWMIDI_INFO_DUPLEX;
-+	rmidi->private_data = scs;
-+	snd_rawmidi_set_ops(rmidi, SNDRV_RAWMIDI_STREAM_OUTPUT, &output_ops);
-+	snd_rawmidi_set_ops(rmidi, SNDRV_RAWMIDI_STREAM_INPUT, &input_ops);
-+
-+	return 0;
-+}
-+
-+static void handle_hss(struct fw_card *card, struct fw_request *request,
-+		       int tcode, int destination, int source, int generation,
-+		       unsigned long long offset, void *data, size_t length,
-+		       void *callback_data)
-+{
-+	struct scs *scs = callback_data;
-+	struct snd_rawmidi_substream *stream;
-+
-+	if (offset != scs->hss_handler.offset) {
-+		fw_send_response(card, request, RCODE_ADDRESS_ERROR);
-+		return;
-+	}
-+	if (tcode != TCODE_WRITE_QUADLET_REQUEST &&
-+	    tcode != TCODE_WRITE_BLOCK_REQUEST) {
-+		fw_send_response(card, request, RCODE_TYPE_ERROR);
-+		return;
-+	}
-+
-+	if (length >= 1 && ((const u8 *)data)[0] == HSS1394_TAG_USER_DATA) {
-+		stream = ACCESS_ONCE(scs->input);
-+		if (stream)
-+			snd_rawmidi_receive(stream, data + 1, length - 1);
-+	}
-+
-+	fw_send_response(card, request, RCODE_COMPLETE);
-+}
-+
-+static int scs_check_version(struct scs *scs)
-+{
-+	u8 data[4];
-+	int err;
-+
-+	err = snd_fw_transaction(scs->unit, TCODE_READ_BLOCK_REQUEST,
-+				 HSS1394_ADDRESS, data, 4);
-+	if (err < 0)
-+		return err;
-+
-+	if (data[0] != HSS1394_TAG_PING_RESPONSE) {
-+		dev_err(&scs->unit->device,
-+			"wrong ping response: expected %#02x, got %#02x\n",
-+			HSS1394_TAG_PING_RESPONSE, data[0]);
-+		return -ENXIO;
-+	}
-+
-+	return 0;
-+}
-+
-+static int scs_init_hss_address(struct scs *scs)
-+{
-+	u8 data[8];
-+
-+	*(__be64 *)data = cpu_to_be64(scs->hss_handler.offset);
-+	data[0] = HSS1394_TAG_CHANGE_ADDRESS;
-+	return snd_fw_transaction(scs->unit, TCODE_WRITE_BLOCK_REQUEST,
-+				  HSS1394_ADDRESS, data, 8);
-+}
-+
-+static void scs_card_free(struct snd_card *card)
-+{
-+	struct scs *scs = card->private_data;
-+
-+	fw_core_remove_address_handler(&scs->hss_handler);
-+	kfree(scs->buffer);
-+}
-+
-+static int scs_probe(struct device *unit_dev)
-+{
-+	struct fw_unit *unit = fw_unit(unit_dev);
-+	struct fw_device *fw_dev = fw_parent_device(unit);
-+	struct snd_card *card;
-+	struct scs *scs;
-+	int err;
-+
-+	err = snd_card_create(-16, NULL, THIS_MODULE, sizeof(*scs), &card);
-+	if (err < 0)
-+		return err;
-+	snd_card_set_dev(card, unit_dev);
-+
-+	scs = card->private_data;
-+	scs->card = card;
-+	scs->unit = unit;
-+	tasklet_init(&scs->tasklet, scs_output_tasklet, (unsigned long)scs);
-+	init_waitqueue_head(&scs->idle_wait);
-+	scs->output_idle = true;
-+
-+	scs->buffer = kmalloc(HSS1394_MAX_PACKET_SIZE, GFP_KERNEL);
-+	if (!scs->buffer)
-+		goto err_card;
-+	scs->buffer[0] = HSS1394_TAG_USER_DATA;
-+
-+	err = scs_check_version(scs);
-+	if (err < 0)
-+		goto err_buffer;
-+
-+	scs->hss_handler.length = HSS1394_MAX_PACKET_SIZE;
-+	scs->hss_handler.address_callback = handle_hss;
-+	scs->hss_handler.callback_data = scs;
-+	err = fw_core_add_address_handler(&scs->hss_handler,
-+					  &fw_high_memory_region);
-+	if (err < 0)
-+		goto err_buffer;
-+
-+	card->private_free = scs_card_free;
-+
-+	strcpy(card->driver, "SCS.1x");
-+	strcpy(card->shortname, "SCS.1x");
-+	fw_csr_string(unit->directory, CSR_MODEL,
-+		      card->shortname, sizeof(card->shortname));
-+	snprintf(card->longname, sizeof(card->longname),
-+		 "Stanton %s (GUID %08x%08x) at %s, S%d",
-+		 card->shortname, fw_dev->config_rom[3], fw_dev->config_rom[4],
-+		 dev_name(&unit->device), 100 << fw_dev->max_speed);
-+	strcpy(card->mixername, card->shortname);
-+
-+	err = scs_init_hss_address(scs);
-+	if (err < 0)
-+		goto err_card;
-+
-+	err = scs_create_midi(scs);
-+	if (err < 0)
-+		goto err_card;
-+
-+	err = snd_card_register(card);
-+	if (err < 0)
-+		goto err_card;
-+
-+	dev_set_drvdata(unit_dev, scs);
-+
-+	return 0;
-+
-+err_buffer:
-+	kfree(scs->buffer);
-+err_card:
-+	snd_card_free(card);
-+	return err;
-+}
-+
-+static int scs_remove(struct device *dev)
-+{
-+	struct scs *scs = dev_get_drvdata(dev);
-+
-+	snd_card_disconnect(scs->card);
-+
-+	ACCESS_ONCE(scs->output) = NULL;
-+	ACCESS_ONCE(scs->input) = NULL;
-+
-+	wait_event(scs->idle_wait, scs->output_idle);
-+
-+	tasklet_kill(&scs->tasklet);
-+
-+	snd_card_free_when_closed(scs->card);
-+
-+	return 0;
-+}
-+
-+static void scs_update(struct fw_unit *unit)
-+{
-+	struct scs *scs = dev_get_drvdata(&unit->device);
-+	u8 data[8];
-+
-+	*(__be64 *)data = cpu_to_be64(scs->hss_handler.offset);
-+	data[0] = HSS1394_TAG_CHANGE_ADDRESS;
-+	snd_fw_transaction(scs->unit, TCODE_WRITE_BLOCK_REQUEST,
-+			   HSS1394_ADDRESS, data, 8);
-+}
-+
-+static const struct ieee1394_device_id scs_id_table[] = {
-+	{
-+		.match_flags = IEEE1394_MATCH_VENDOR_ID |
-+		               IEEE1394_MATCH_MODEL_ID,
-+		.vendor_id   = OUI_STANTON,
-+		.model_id    = MODEL_SCS_1M,
-+	},
-+	/* TODO: add ID for SCS.1d */
-+	{}
-+};
-+MODULE_DEVICE_TABLE(ieee1394, scs_id_table);
-+
-+MODULE_DESCRIPTION("SCS.1x MIDI driver");
-+MODULE_AUTHOR("Clemens Ladisch <clemens@ladisch.de>");
-+MODULE_LICENSE("GPL v2");
-+
-+static struct fw_driver scs_driver = {
-+	.driver = {
-+		.owner  = THIS_MODULE,
-+		.name   = KBUILD_MODNAME,
-+		.bus    = &fw_bus_type,
-+		.probe  = scs_probe,
-+		.remove = scs_remove,
-+	},
-+	.update   = scs_update,
-+	.id_table = scs_id_table,
-+};
-+
-+static int __init alsa_scs1x_init(void)
-+{
-+	return driver_register(&scs_driver.driver);
-+}
-+
-+static void __exit alsa_scs1x_exit(void)
-+{
-+	driver_unregister(&scs_driver.driver);
-+}
-+
-+module_init(alsa_scs1x_init);
-+module_exit(alsa_scs1x_exit);
+-- 
+Stefan Richter
+-=====-===-- -=-= ==-=-
+http://arcgraph.de/sr/
 
 
 
