@@ -1,87 +1,29 @@
-Message-ID: <4FBE6FEF.7020805@ladisch.de>
-Date: Thu, 24 May 2012 19:29:19 +0200
-From: Clemens Ladisch <clemens@ladisch.de>
-MIME-Version: 1.0
-Subject: [PATCH] firewire: ohci: lazy bus time initialization
-References: <4F7ACD74.8000206@free-h.org>	<20120406094945.3458772d@stein>	<CACVXFVPT1hq8OJVUNtzYwnTq-p-eefSs5_qMj4sfSSrxgAT=1w@mail.gmail.com>	<4F847673.6050709@free-h.org>	<20120410220811.083f5e34@stein>	<20120410222509.441742aa@stein>	<4F8D8AFC.2060904@free-h.org>	<20120417221519.3c80385d@stein>	<4F8DD20E.1060005@canonical.com>	<20120417235524.2ab17063@stein>	<4F8E8B7E.7010900@free-h.org>	<4F917B77.9000107@canonical.com>	<20120420213847.473d651c@stein>	<4F936E74.8040102@canonical.com>	<4F93E3CF.4050409@ladisch.de>	<4F978FF1.1060609@canonical.com>	<20120430105412.59db86aa@stein>	<4F9E9AF2.9080703@ladisch.de>	<4fa1ffcd.zjOmnJ/ux7HuTqoX%ayan.george@canonical.com>	<4FA3780D.9090305@ladisch.de>
-	<20120524083641.5b6e9506@stein>
-In-Reply-To: <20120524083641.5b6e9506@stein>
-Content-Type: text/plain; charset=ISO-8859-1
+Date: Sun, 27 May 2012 12:51:07 +0200
+From: Stefan Richter <stefanr@s5r6.in-berlin.de>
+Subject: Re: [PATCH 2/2] firewire: core: allocate the low memory region
+Message-ID: <20120527125107.08c50bb0@stein>
+In-Reply-To: <4FBE6FDA.4040308@ladisch.de>
+References: <4FBE6FB1.8000904@ladisch.de>
+	<4FBE6FDA.4040308@ladisch.de>
+Mime-Version: 1.0
+Content-Type: text/plain; charset=US-ASCII
 Content-Transfer-Encoding: 7bit
 List-Id: <linux1394-devel.lists.sf.net>
-To: Stefan Richter <stefanr@s5r6.in-berlin.de>
+To: Clemens Ladisch <clemens@ladisch.de>
 Cc: linux1394-devel@lists.sf.net
 
-The Bus_Time CSR is virtually never used, so we can avoid burning CPU in
-interrupt context for 1 or 3 IsochronousCycleTimer accesses every minute
-by not tracking the bus time until the CSR is actually accessed for the
-first time.
+On May 24 Clemens Ladisch wrote:
+> Prevent userspace applications from allocating low memory address
+> ranges.  Otherwise, if some application happens to allocate such
+> a range and intends for a remote node to access it, and if that node
+> also implements SBP-2 (which will become more likely with the upcoming
+> SBP-2 target support), these accesses would be routed by the physical
+> DMA unit to some wrong memory address.
 
-Signed-off-by: Clemens Ladisch <clemens@ladisch.de>
----
- drivers/firewire/ohci.c |   18 ++++++++++++------
- 1 files changed, 12 insertions(+), 6 deletions(-)
-
---- a/drivers/firewire/ohci.c
-+++ b/drivers/firewire/ohci.c
-@@ -191,6 +191,7 @@ struct fw_ohci {
- 	unsigned quirks;
- 	unsigned int pri_req_max;
- 	u32 bus_time;
-+	bool bus_time_running;
- 	bool is_root;
- 	bool csr_state_setclear_abdicate;
- 	int n_ir;
-@@ -1741,6 +1742,13 @@ static u32 update_bus_time(struct fw_ohci *ohci)
- {
- 	u32 cycle_time_seconds = get_cycle_time(ohci) >> 25;
-
-+	if (unlikely(!ohci->bus_time_running)) {
-+		reg_write(ohci, OHCI1394_IntMaskSet, OHCI1394_cycle64Seconds);
-+		ohci->bus_time = (lower_32_bits(get_seconds()) & ~0x7f) |
-+		                 (cycle_time_seconds & 0x40);
-+		ohci->bus_time_running = true;
-+	}
-+
- 	if ((ohci->bus_time & 0x40) != (cycle_time_seconds & 0x40))
- 		ohci->bus_time += 0x40;
-
-@@ -2261,7 +2269,7 @@ static int ohci_enable(struct fw_card *card,
- {
- 	struct fw_ohci *ohci = fw_ohci(card);
- 	struct pci_dev *dev = to_pci_dev(card->device);
--	u32 lps, seconds, version, irqs;
-+	u32 lps, version, irqs;
- 	int i, ret;
-
- 	if (software_reset(ohci)) {
-@@ -2320,9 +2328,7 @@ static int ohci_enable(struct fw_card *card,
- 		  (OHCI1394_MAX_PHYS_RESP_RETRIES << 8) |
- 		  (200 << 16));
-
--	seconds = lower_32_bits(get_seconds());
--	reg_write(ohci, OHCI1394_IsochronousCycleTimer, seconds << 25);
--	ohci->bus_time = seconds & ~0x3f;
-+	ohci->bus_time_running = false;
-
- 	version = reg_read(ohci, OHCI1394_Version) & 0x00ff00ff;
- 	if (version >= OHCI_VERSION_1_1) {
-@@ -2420,7 +2426,6 @@ static int ohci_enable(struct fw_card *card,
- 		OHCI1394_postedWriteErr |
- 		OHCI1394_selfIDComplete |
- 		OHCI1394_regAccessFail |
--		OHCI1394_cycle64Seconds |
- 		OHCI1394_cycleInconsistent |
- 		OHCI1394_unrecoverableError |
- 		OHCI1394_cycleTooLong |
-@@ -2709,7 +2714,8 @@ static void ohci_write_csr(struct fw_card *card, int csr_offset, u32 value)
-
- 	case CSR_BUS_TIME:
- 		spin_lock_irqsave(&ohci->lock, flags);
--		ohci->bus_time = (ohci->bus_time & 0x7f) | (value & ~0x7f);
-+		ohci->bus_time = (update_bus_time(ohci) & 0x40) |
-+		                 (value & ~0x7f);
- 		spin_unlock_irqrestore(&ohci->lock, flags);
- 		break;
-
+This and "[PATCH 1/2] firewire: core: make address handler length 64 bits"
+have been pushed to linux1394.git.
+-- 
+Stefan Richter
+-=====-===-- -=-= ==-==
+http://arcgraph.de/sr/
 
