@@ -1,45 +1,85 @@
-Message-ID: <4FC3E2AD.70802@mixxx.org>
-Date: Mon, 28 May 2012 22:40:13 +0200
+Message-ID: <4FC295AD.1030901@mixxx.org>
+Date: Sun, 27 May 2012 22:59:25 +0200
 From: "Sean M. Pappalardo - D.J. Pegasus" <spappalardo@mixxx.org>
 MIME-Version: 1.0
 Subject: Re: [alsa-devel] Help requested: new HSS1394 MIDI back-end
 References: <4FBFE0D5.8030501@mixxx.org> <4FC23123.8000702@ladisch.de>
-	<4FC295AD.1030901@mixxx.org> <4FC3929F.4050304@ladisch.de>
-In-Reply-To: <4FC3929F.4050304@ladisch.de>
+In-Reply-To: <4FC23123.8000702@ladisch.de>
 Content-Type: multipart/signed; protocol="application/pkcs7-signature";
-	micalg=sha1; boundary="------------ms000406030204040208020409"
+	micalg=sha1; boundary="------------ms070406050503000007020608"
 List-Id: <linux1394-devel.lists.sourceforge.net>
 To: Clemens Ladisch <clemens@ladisch.de>
 Cc: alsa-devel@alsa-project.org, linux1394-devel@lists.sourceforge.net
 
 This is a cryptographically signed message in MIME format.
 
---------------ms000406030204040208020409
+--------------ms070406050503000007020608
 Content-Type: text/plain; charset="ISO-8859-1"; format=flowed
 Content-Transfer-Encoding: quoted-printable
 
+Hello again.
+
+On 05/27/2012 03:50 PM, Clemens Ladisch wrote:
+> See the document "Writing an ALSA Driver", and look at the source code
+> of other MIDI drivers, such as, for example, sound/usb/midi.c or the
+> (untested) patch below.
+
+Holy crap!! Thank you so much for that patch, Clemens! I just updated my=20
+kernel and tried it with the SCS.1m but unfortunately it reports an error:
+
+firewire_ohci: isochronous cycle inconsistent
+firewire_core: created device fw1: GUID 0012600000000000, S400
+firewire_core: phy config: card 0, new root=3Dffc0, gap_count=3D5
+snd_scs1x fw1.0: transaction failed: type error
+snd_scs1x: probe of fw1.0 failed with error -5
+
+Turning on the SCS.1d then yields:
+firewire_core: phy config: card 0, new root=3Dffc2, gap_count=3D7
+firewire_core: phy config: card 0, new root=3Dffc2, gap_count=3D7
+firewire_core: created device fw2: GUID 0012600100000000, S400
 
 
-On 05/28/2012 04:58 PM, Clemens Ladisch wrote:
-> Please check if these commands work:
->
-> 	firewire-request /dev/fwX read c007dedadada 4
+I'm guessing the type error is around line 254 in scs1x.c, but where=20
+does tcode come from? (I'm totally green with systems and Firewire=20
+programming.) I glanced at the MIDI section of that "writing a driver"=20
+PDF before I wrote to this list. I guess I'll go actually read it now. :)
 
-type error (on both devices)
+FYI, I'm now on kernel 3.2.18-rt23 #2 SMP PREEMPT x86_64.
 
-> 	firewire-request /dev/fwX write c007dedadada f100123456789abc
+> BTW: What is the output of "lsfirewire -v" for these devices?
 
-no response (on both devices)
+device fw1:
+   vendor ID: 0x001260
+   model ID: 0x001000
+   vendor: Stanton DJ
+   model: SCS.1m
+   guid: 0x0012600000000000
+   units: 0x00a02d:0x010001
+   unit fw1.0:
+     model ID: 0x001000
+     model: SCS.1m
+     specifier ID: 0x00a02d
+     version: 0x010001
+device fw2:
+   vendor ID: 0x001260
+   model ID: 0x002000
+   vendor: Stanton DJ
+   model: SCS.1d
+   guid: 0x0012600100000000
+   units: 0x00a02d:0x010001
+   unit fw2.0:
+     model ID: 0x002000
+     model: SCS.1d
+     specifier ID: 0x00a02d
+     version: 0x010001
 
-> with 00, like this for a note-on:
-> 	firewire-request /dev/fwX write c007dedadada 00912345
 
-That worked just fine. I lit up a few LEDs in different colors on both=20
-devices, and was able to stop the platter and move the pitch slider on=20
-the SCS.1d (yes, its slider is motorized) using CC messages. (I need=20
-sysex for the LCD displays though.)
+bus 0, node 0: 080028:424296  Texas Instruments TSB41AB1/2
+bus 0, node 1: 080028:424296  Texas Instruments TSB41AB1/2
 
-So I feel like we're very close!
+I tried poking around with firewire-request read but didn't find=20
+anything interesting. (Then again, I don't really know what I'm looking=20
+at or for.)
 
 Sincerely,
 Sean M. Pappalardo
@@ -47,7 +87,7 @@ Sean M. Pappalardo
 Mixxx Developer - Controller Specialist
 
 
---------------ms000406030204040208020409
+--------------ms070406050503000007020608
 Content-Type: application/pkcs7-signature; name="smime.p7s"
 Content-Transfer-Encoding: base64
 Content-Disposition: attachment; filename="smime.p7s"
@@ -123,7 +163,7 @@ A80wggPJAgEBMIGTMIGMMQswCQYDVQQGEwJJTDEWMBQGA1UEChMNU3RhcnRDb20gTHRkLjEr
 MCkGA1UECxMiU2VjdXJlIERpZ2l0YWwgQ2VydGlmaWNhdGUgU2lnbmluZzE4MDYGA1UEAxMv
 U3RhcnRDb20gQ2xhc3MgMiBQcmltYXJ5IEludGVybWVkaWF0ZSBDbGllbnQgQ0ECAhc1MAkG
 BSsOAwIaBQCgggIOMBgGCSqGSIb3DQEJAzELBgkqhkiG9w0BBwEwHAYJKoZIhvcNAQkFMQ8X
-DTEyMDUyODIwNDAxM1owIwYJKoZIhvcNAQkEMRYEFPiR0WwawS0p4cNuzXuSeH6dojV2MF8G
+DTEyMDUyNzIwNTkyNVowIwYJKoZIhvcNAQkEMRYEFBQZMKgaHuiuhF6jjK//85oHTAp2MF8G
 CSqGSIb3DQEJDzFSMFAwCwYJYIZIAWUDBAECMAoGCCqGSIb3DQMHMA4GCCqGSIb3DQMCAgIA
 gDANBggqhkiG9w0DAgIBQDAHBgUrDgMCBzANBggqhkiG9w0DAgIBKDCBpAYJKwYBBAGCNxAE
 MYGWMIGTMIGMMQswCQYDVQQGEwJJTDEWMBQGA1UEChMNU3RhcnRDb20gTHRkLjErMCkGA1UE
@@ -132,13 +172,13 @@ b20gQ2xhc3MgMiBQcmltYXJ5IEludGVybWVkaWF0ZSBDbGllbnQgQ0ECAhc1MIGmBgsqhkiG
 9w0BCRACCzGBlqCBkzCBjDELMAkGA1UEBhMCSUwxFjAUBgNVBAoTDVN0YXJ0Q29tIEx0ZC4x
 KzApBgNVBAsTIlNlY3VyZSBEaWdpdGFsIENlcnRpZmljYXRlIFNpZ25pbmcxODA2BgNVBAMT
 L1N0YXJ0Q29tIENsYXNzIDIgUHJpbWFyeSBJbnRlcm1lZGlhdGUgQ2xpZW50IENBAgIXNTAN
-BgkqhkiG9w0BAQEFAASCAQBpSlb3Hv2xzhOPN7sJliIui1xnDilULYBzp5HCw2hP4f3IiToH
-BJwgYcf9cXjvxNRgKB/VAP1x28gPIKJbuVyj8IuClkKVqcsfePHsQ6sFF5XU6f0zlY+PBzOs
-YnSZkPx3Eb89wbFf2r5fodgosvx4wgIZGazTYYHa5I/HW55cqkjB3vGZtDIE9fjHVXOnClx5
-T5zMDSNvt6fjaxl8YHCqekjuUFZDX79uOlifSwvv3lDwhDK7QH7uzC2nUMf1NKlJoY4QeFf2
-LRk1dnkpQnol2mAySsf4wRYAt4YC/CH85AAG1YEmGqSCRz1wQpQfSnMHcE9euUWUuqR6GFqI
-94gdAAAAAAAA
---------------ms000406030204040208020409--
+BgkqhkiG9w0BAQEFAASCAQCA/fyexScCL9gJ8gIObHzAJAZDEk4BeP9WKEsSl58Pgsj91zXg
+ai0xKmcnWyb8pgiOIy6swSAEOjN6vY/MrOlSnxG9q1V7QH81EUlJXCwb3kbsqqT0K7X5pSGl
+kEq8hQvE1ykzRUiIAnKgneKEftgyD+YGxEN2KS4qnG7PmRtfLS+O6vHQ4mq3d9OWQYSjq0lp
+Qpk50R/I9QTScFdpzA9C9Nf2V+zMcF16sqw06Mm7saBUBqdwezLa7cPJ+MNVoGxFLQs6VuHP
+1P68NFsgw6DyVdQOahGTQICv2IrAgCseC3S0bFeNDP+RFra50EMCxPR0jHFg289IBzpR71r/
+nat5AAAAAAAA
+--------------ms070406050503000007020608--
 
 
 
