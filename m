@@ -1,8 +1,8 @@
-Date: Sun, 27 May 2012 17:18:19 +0200
+Date: Sun, 27 May 2012 17:17:17 +0200
 From: Stefan Richter <stefanr@s5r6.in-berlin.de>
-Subject: [PATCH 3/3 RFC] firewire: ohci: skip regAccessFail checks on Agere
-	and VIA controllers
-Message-ID: <20120527171819.1be65863@stein>
+Subject: [PATCH 2/3 RFC] firewire: ohci: skip regAccessFail checks on OHCI
+	1.0 controllers
+Message-ID: <20120527171717.15d9d648@stein>
 In-Reply-To: <20120527171402.4085250a@stein>
 References: <20120527171402.4085250a@stein>
 Mime-Version: 1.0
@@ -12,92 +12,141 @@ List-Id: <linux1394-devel.lists.sourceforge.net>
 To: linux1394-devel@lists.sourceforge.net
 Cc: Ayan George <ayan.george@canonical.com>, "Jennifer Li (TP)" <Jennifer.Li@o2micro.com>
 
-The datasheets of
-  - Agere FW323 rev 5
-  - VIA VT6306, VT6307, VT6308, VT6315, VT6320, VT6325, VT6330
-specify that intEvent.bit18 (regAccessFail according to OHCI 1.1) is
-always 0.
+SCLK domain register accesses are quite costly:
+  - Local IRQs are disabled and a spinlock taken,
+  - the real MMIO read or write happens,
+  - another MMIO read happens,
+  - and finally the spinlock is released and local IRQs conditionally
+    enabled again.
 
-I do not have datasheets of the other Agere 1394 link layer controllers
-but the product briefs of FW322, FW323, FW643, and FW643E state that
-they can be configured via PCI bus commands or EEPROM to operate in
-either OHCI 1.0 or OHCI 1.1 mode.  This implies that their PHY and their
-PHY--link interface cannot exhibit the kind of unreliability which
-brought the regAccessFail misfeature into OHCI 1.1.
+Luckily, none of those accesses happen in real fast paths.  Nonetheless
+they are a bit of a waste on controllers which are guaranteed to never
+raise intEvent.regAccessFail.  This includes all OHCI 1.0 controllers.
 
-So we can skip the regAccessFail test on these chips.  Now my
-test_cycle_time tool gets from 19 million samples per minute to
-36 million samples per minute with FW643E on an Unibrain "Fireboard800-e
-Pro Dual" card.
+Hence introduce a QUIRK_REG_ACCESS_FAIL flag, set it for all OHCI 1.1
+and later controllers, and reduce the above four steps to just the real
+MMIO read or write if the flag was not set.
+
+With this, my test_cycle_time tool gets from 8.1 million samples per
+minute to 10.6 million samples per minute with a VT6306 based OHCI 1.0
+noname CardBus card.  This is a card with nonatomic cycle timer, i.e.
+typically required 4 reg_read per cyle timer access before this patch
+and 3 reg_read after this patch.
 
 Signed-off-by: Stefan Richter <stefanr@s5r6.in-berlin.de>
 ---
- drivers/firewire/ohci.c |   19 +++++++++++++++----
- 1 file changed, 15 insertions(+), 4 deletions(-)
+ drivers/firewire/ohci.c |   50 +++++++++++++++++++++++++++++-----------
+ 1 file changed, 36 insertions(+), 14 deletions(-)
 
 --- a/drivers/firewire/ohci.c
 +++ b/drivers/firewire/ohci.c
-@@ -266,6 +266,7 @@ static inline struct fw_ohci *fw_ohci(st
+@@ -274,12 +274,13 @@ static char ohci_driver_name[] = KBUILD_
+ #define PCI_DEVICE_ID_TI_TSB82AA2	0x8025
+ #define PCI_VENDOR_ID_PINNACLE_SYSTEMS	0x11bd
  
- static char ohci_driver_name[] = KBUILD_MODNAME;
+-#define QUIRK_CYCLE_TIMER		1
+-#define QUIRK_RESET_PACKET		2
+-#define QUIRK_BE_HEADERS		4
+-#define QUIRK_NO_1394A			8
+-#define QUIRK_NO_MSI			16
+-#define QUIRK_TI_SLLZ059		32
++#define QUIRK_CYCLE_TIMER		0x01
++#define QUIRK_RESET_PACKET		0x02
++#define QUIRK_BE_HEADERS		0x04
++#define QUIRK_NO_1394A			0x08
++#define QUIRK_NO_MSI			0x10
++#define QUIRK_TI_SLLZ059		0x20
++#define QUIRK_REG_ACCESS_FAIL		0x40
  
-+#define PCI_DEVICE_ID_AGERE_FW323	0x5811
- #define PCI_DEVICE_ID_AGERE_FW643	0x5901
- #define PCI_DEVICE_ID_CREATIVE_SB1394	0x4001
- #define PCI_DEVICE_ID_JMICRON_JMB38X_FW	0x2380
-@@ -282,6 +283,9 @@ static char ohci_driver_name[] = KBUILD_
- #define QUIRK_TI_SLLZ059		0x20
- #define QUIRK_REG_ACCESS_FAIL		0x40
- 
-+/* OHCI 1.1 and 1.0 compatible link without intEvent.regAccessFail bit */
-+#define NO_REG_ACCESS_FAIL		(1 << 15)
-+
  /* In case of multiple matches in ohci_quirks[], only the first one is used. */
  static const struct {
- 	unsigned short vendor, device, revision, flags;
-@@ -292,8 +296,14 @@ static const struct {
- 	{PCI_VENDOR_ID_APPLE, PCI_DEVICE_ID_APPLE_UNI_N_FW, PCI_ANY_ID,
- 		QUIRK_BE_HEADERS},
+@@ -335,6 +336,7 @@ MODULE_PARM_DESC(quirks, "Chip quirks (d
+ 	", no 1394a enhancements = "	__stringify(QUIRK_NO_1394A)
+ 	", disable MSI = "		__stringify(QUIRK_NO_MSI)
+ 	", TI SLLZ059 erratum = "	__stringify(QUIRK_TI_SLLZ059)
++	", check regAccessFail = "	__stringify(QUIRK_REG_ACCESS_FAIL)
+ 	")");
  
-+	{PCI_VENDOR_ID_ATT, PCI_DEVICE_ID_AGERE_FW323, PCI_ANY_ID,
-+		NO_REG_ACCESS_FAIL},
+ #define OHCI_PARAM_DEBUG_AT_AR		1
+@@ -541,8 +543,12 @@ static inline void flush_writes(const st
+ /* caller must hold sclk_domain_reg_lock */
+ static int check_reg_access_fail(const struct fw_ohci *ohci)
+ {
+-	u32 reg = reg_read(ohci, OHCI1394_IntEventSet);
++	u32 reg;
 +
- 	{PCI_VENDOR_ID_ATT, PCI_DEVICE_ID_AGERE_FW643, 6,
--		QUIRK_NO_MSI},
-+		QUIRK_NO_MSI | NO_REG_ACCESS_FAIL},
++	if (!(ohci->quirks & QUIRK_REG_ACCESS_FAIL))
++		return 0;
+ 
++	reg = reg_read(ohci, OHCI1394_IntEventSet);
+ 	if (!~reg)
+ 		return -ENODEV; /* Card was ejected. */
+ 
+@@ -578,18 +584,30 @@ static int reg_rw_sclk(struct fw_ohci *o
+ 
+ static int reg_read_sclk(struct fw_ohci *ohci, int offset, u32 *data)
+ {
+-	return reg_rw_sclk(ohci, offset, data, true);
++	if (ohci->quirks & QUIRK_REG_ACCESS_FAIL)
++		return reg_rw_sclk(ohci, offset, data, true);
 +
-+	{PCI_VENDOR_ID_ATT, PCI_DEVICE_ID_AGERE_FW643, PCI_ANY_ID,
-+		NO_REG_ACCESS_FAIL},
++	*data = reg_read(ohci, offset);
++	return 0;
+ }
  
- 	{PCI_VENDOR_ID_CREATIVE, PCI_DEVICE_ID_CREATIVE_SB1394, PCI_ANY_ID,
- 		QUIRK_RESET_PACKET},
-@@ -323,7 +333,7 @@ static const struct {
- 		QUIRK_RESET_PACKET},
+ static int reg_write_sclk(struct fw_ohci *ohci, int offset, u32 data)
+ {
+-	return reg_rw_sclk(ohci, offset, &data, false);
++	if (ohci->quirks & QUIRK_REG_ACCESS_FAIL)
++		return reg_rw_sclk(ohci, offset, &data, false);
++
++	reg_write(ohci, offset, data);
++	return 0;
+ }
  
- 	{PCI_VENDOR_ID_VIA, PCI_ANY_ID, PCI_ANY_ID,
--		QUIRK_CYCLE_TIMER | QUIRK_NO_MSI},
-+		QUIRK_CYCLE_TIMER | QUIRK_NO_MSI | NO_REG_ACCESS_FAIL},
- };
+ static int reg_write_sclk_flush(struct fw_ohci *ohci, int offset, u32 data)
+ {
+-	/* Just for documentation. reg_rw_sclk() already flushes MMIO. */
+-	return reg_rw_sclk(ohci, offset, &data, false);
++	if (ohci->quirks & QUIRK_REG_ACCESS_FAIL)
++		return reg_rw_sclk(ohci, offset, &data, false);
++
++	reg_write(ohci, offset, data);
++	flush_writes(ohci);
++	return 0;
+ }
  
- /* This overrides anything that was found in ohci_quirks[]. */
-@@ -2386,7 +2396,8 @@ static int ohci_enable(struct fw_card *c
+ /*
+@@ -2366,7 +2384,12 @@ static int ohci_enable(struct fw_card *c
+ 		dev_err(card->device, "failed to set Link Power Status\n");
+ 		return -EIO;
  	}
+-	reg_write(ohci, OHCI1394_IntEventClear, OHCI1394_regAccessFail);
++
++	version = reg_read(ohci, OHCI1394_Version) & 0x00ff00ff;
++	if (version >= OHCI_VERSION_1_1) {
++		reg_write(ohci, OHCI1394_IntEventClear, OHCI1394_regAccessFail);
++		ohci->quirks |= QUIRK_REG_ACCESS_FAIL;
++	}
  
- 	version = reg_read(ohci, OHCI1394_Version) & 0x00ff00ff;
--	if (version >= OHCI_VERSION_1_1) {
-+	if (version >= OHCI_VERSION_1_1 &&
-+	    !(ohci->quirks & NO_REG_ACCESS_FAIL)) {
- 		reg_write(ohci, OHCI1394_IntEventClear, OHCI1394_regAccessFail);
- 		ohci->quirks |= QUIRK_REG_ACCESS_FAIL;
- 	}
-@@ -3838,7 +3849,7 @@ static int __devinit pci_probe(struct pc
- 		  "added OHCI v%x.%x device as card %d, "
- 		  "%d IR + %d IT contexts, quirks 0x%x\n",
- 		  version >> 16, version & 0xff, ohci->card.index,
--		  ohci->n_ir, ohci->n_it, ohci->quirks);
-+		  ohci->n_ir, ohci->n_it, ohci->quirks & ~NO_REG_ACCESS_FAIL);
+ 	if (ohci->quirks & QUIRK_TI_SLLZ059) {
+ 		ret = probe_tsb41ba3d(ohci);
+@@ -2396,7 +2419,6 @@ static int ohci_enable(struct fw_card *c
  
- 	return 0;
+ 	ohci->bus_time_running = false;
+ 
+-	version = reg_read(ohci, OHCI1394_Version) & 0x00ff00ff;
+ 	if (version >= OHCI_VERSION_1_1) {
+ 		reg_write(ohci, OHCI1394_InitialChannelsAvailableHi,
+ 			  0xfffffffe);
+@@ -3037,7 +3059,7 @@ static int set_multichannel_mask(struct
+ 	ret = check_reg_access_fail(ohci);
+ 	if (ret == 0)
+ 		ohci->mc_channels = channels;
+-	/* Required mmiowb() is provided by check_reg_access_fail(). */
++	mmiowb();
+ 
+ 	spin_unlock_irqrestore(&ohci->sclk_domain_reg_lock, flags);
  
 
 
