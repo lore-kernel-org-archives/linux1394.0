@@ -1,42 +1,72 @@
-Date: Mon, 28 May 2012 13:01:52 +0200
-From: Stefan Richter <stefanr@s5r6.in-berlin.de>
-Subject: Re: [PATCH 3/3 RFC] firewire: ohci: skip regAccessFail checks on
-	Agere and VIA controllers
-Message-ID: <20120528130152.04ed0ab8@stein>
-In-Reply-To: <4FC350AF.3090809@ladisch.de>
-References: <20120527171402.4085250a@stein> <20120527171819.1be65863@stein>
-	<4FC25F0B.9030205@ladisch.de> <20120528022358.2985abea@stein>
-	<4FC350AF.3090809@ladisch.de>
-Mime-Version: 1.0
-Content-Type: text/plain; charset=US-ASCII
+Message-ID: <4FC35227.5040002@ladisch.de>
+Date: Mon, 28 May 2012 12:23:35 +0200
+From: Clemens Ladisch <clemens@ladisch.de>
+MIME-Version: 1.0
+Subject: Re: [PATCH 1/3 v2 RFC] firewire: ohci: handle register access failure
+	in SClk domain
+References: <20120527171402.4085250a@stein>	<20120527171524.0592eb78@stein>	<4FC25F00.3040409@ladisch.de>	<20120528020632.48b4db20@stein>
+	<20120528093900.21d5cfc5@stein>
+In-Reply-To: <20120528093900.21d5cfc5@stein>
+Content-Type: text/plain; charset=ISO-8859-1
 Content-Transfer-Encoding: 7bit
 List-Id: <linux1394-devel.lists.sourceforge.net>
-To: Clemens Ladisch <clemens@ladisch.de>
+To: Stefan Richter <stefanr@s5r6.in-berlin.de>
 Cc: Ayan George <ayan.george@canonical.com>, linux1394-devel@lists.sourceforge.net, "Jennifer Li (TP)" <Jennifer.Li@o2micro.com>
 
-On May 28 Clemens Ladisch wrote:
-> Stefan Richter wrote:
-> > OHCI 1.1 on the other hand is pretty clear:  According to the 1.1
-> > spec, there is no way for software to know when SClk goes on (which is
-> > insane),
-> 
-> IEEE1394-2008 17.2.1:
-> | The PHY shall insure that no more than 10 ms elapse from the
-> | reassertion of LPS until the interface is reset.
+Stefan Richter wrote:
+> On May 28 Stefan Richter wrote:
+>> Well, deferred Bus_Time initialization changes the picture somewhat because
+>> the O2Micro controller used to report regAccessFail only after Cycle Timer
+>> access, not after any of the other SClk domain accesses.
 
-This was also already required by 1394a-2000.  Though the JMicron related
-comment in the source shows that we cannot rely on it.  Admittedly it is
-a three-tiered problem:  Software instructs the link to signal LPS to the
-PHY, link initiates PHY--link interface reset, PHY performs interface
-reset, link detects completion of interface reset... software sits there
-and waits until the PHY and the link are both done.
+There is no direct requirement for any register to actually be
+implemented in the SCLK domain; the only registers where this is
+logically implied are the cycle timer and the PHY access register.
 
-(Though as Ayan already established, just waiting is not enough in case of
-at least the sub-issue of getting regAccessFail after Cycle Timer access.)
--- 
-Stefan Richter
--=====-===-- -=-= ===--
-http://arcgraph.de/sr/
+>> So yes, we could check for regAccessFail just once sometime late in
+>> ohci_enable(), but we may need to add a dummy Cycle Timer access for this
+>> purpose.
+
+BTW, the LPS bit is documented as reporting the value set by the driver,
+not the actual SCLK status, so the loop in ohci_enable() is no guarantee
+that setting LPS got the desired effect.  It might be worthwhile to
+extend _this_ loop to check the cycle timer.
+
+>> By the way, given that the Dells with O2Micro chip pretend to never ever
+>> get the SClk signal on if it wasn't already on by lucky accident:  Maybe
+>> we should repeat writing 1 into HCControlSet.LPS.
+
+Setting LPS when it's already set has no effect; we'd need to repeat the
+software reset.  (Or maybe there should be a delay between the reset and
+enabling LPS?)
+
+> Or an even crazier idea:  In e.g. 5 or 10 seconds intervals, run
+> ohci_enable() and read IsochronousCycleTimer and IntEventSet.regAccessFail
+> in it.  If the latter is on, shut the link down again with something akin
+> to pci_remove(), and go back into the loop.  If regAccessFail is off,
+> proceed to let firewire-core use the link.
+>
+> The effect should be that the link is switched on and off again until the
+> user plugs another 1394 PHY in before an ohci_enable() happens.  Which so
+> far is the only known, reproducible way to get the PHY-link interface
+> operational.
+
+It appears that the PHY is still in some power management mode and does
+not resume properly when the link sets LPS.  Maybe it's possible to kick
+it by toggling some port enable bits.  (In theory, PHY accesses require
+SCLK to begin with, but who knows how this integrated PHY is implemented.)
+
+Now, if the problem is that
+1) the PHY doesn't come out of PM mode, and
+2) we cannot access the PHY over the link-PHY interface,
+then we cannot anything about this.
+
+Jennifer, does this chip has any PCI configuration registers that
+control PHY power management, or PHY reset/initialization ?
+
+
+Regards,
+Clemens
 
 
 
