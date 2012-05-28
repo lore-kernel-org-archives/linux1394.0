@@ -1,117 +1,144 @@
-Content-class: urn:content-classes:message
+Message-ID: <4FC3E2AD.70802@mixxx.org>
+Date: Mon, 28 May 2012 22:40:13 +0200
+From: "Sean M. Pappalardo - D.J. Pegasus" <spappalardo@mixxx.org>
 MIME-Version: 1.0
-Subject: RE: [PATCH 1/3 v2 RFC] firewire: ohci: handle register access failure
-	in SClk domain
-Date: Tue, 29 May 2012 16:47:10 +0800
-Message-ID: <FC57104DF444434A9D1D8A7B4EBB292312E400BC@HC-EXCHANGE.nt-fsrvr.o2micro.com>
-In-Reply-To: <4FC35227.5040002@ladisch.de>
-References: <20120527171402.4085250a@stein>	<20120527171524.0592eb78@stein>	<4FC25F00.3040409@ladisch.de>
-	<20120528020632.48b4db20@stein> <20120528093900.21d5cfc5@stein>
-	<4FC35227.5040002@ladisch.de>
-From: "Jennifer Li (TP)" <Jennifer.Li@o2micro.com>
-Content-Type: text/plain; charset="US-ASCII"
-Content-Transfer-Encoding: quoted-printable
+Subject: Re: [alsa-devel] Help requested: new HSS1394 MIDI back-end
+References: <4FBFE0D5.8030501@mixxx.org> <4FC23123.8000702@ladisch.de>
+	<4FC295AD.1030901@mixxx.org> <4FC3929F.4050304@ladisch.de>
+In-Reply-To: <4FC3929F.4050304@ladisch.de>
+Content-Type: multipart/signed; protocol="application/pkcs7-signature";
+	micalg=sha1; boundary="------------ms000406030204040208020409"
 List-Id: <linux1394-devel.lists.sourceforge.net>
-To: Clemens Ladisch <clemens@ladisch.de>, Stefan Richter <stefanr@s5r6.in-berlin.de>
-Cc: Ayan George <ayan.george@canonical.com>, linux1394-devel@lists.sourceforge.net, "Shirley Her (SC)" <shirley.her@o2micro.com>
+To: Clemens Ladisch <clemens@ladisch.de>
+Cc: alsa-devel@alsa-project.org, linux1394-devel@lists.sourceforge.net
 
-Hi Clemens,
+This is a cryptographically signed message in MIME format.
 
-We don't have any PCI configuration registers which control PHY power
-management, or PHY reset/initialization.
+--------------ms000406030204040208020409
+Content-Type: text/plain; charset="ISO-8859-1"; format=flowed
+Content-Transfer-Encoding: quoted-printable
 
-Best regards,
-Jennifer
------Original Message-----
-From: Clemens Ladisch [mailto:clemens@ladisch.de]
-Sent: Monday, May 28, 2012 6:24 PM
-To: Stefan Richter
-Cc: linux1394-devel@lists.sourceforge.net; Ayan George; Jennifer Li (TP)
-Subject: Re: [PATCH 1/3 v2 RFC] firewire: ohci: handle register access
-failure in SClk domain
 
-Stefan Richter wrote:
-> On May 28 Stefan Richter wrote:
->> Well, deferred Bus_Time initialization changes the picture somewhat
-because
->> the O2Micro controller used to report regAccessFail only after Cycle
-Timer
->> access, not after any of the other SClk domain accesses.
 
-There is no direct requirement for any register to actually be
-implemented in the SCLK domain; the only registers where this is
-logically implied are the cycle timer and the PHY access register.
-
->> So yes, we could check for regAccessFail just once sometime late in
->> ohci_enable(), but we may need to add a dummy Cycle Timer access for
-this
->> purpose.
-
-BTW, the LPS bit is documented as reporting the value set by the driver,
-not the actual SCLK status, so the loop in ohci_enable() is no guarantee
-that setting LPS got the desired effect.  It might be worthwhile to
-extend _this_ loop to check the cycle timer.
-
->> By the way, given that the Dells with O2Micro chip pretend to never
-ever
->> get the SClk signal on if it wasn't already on by lucky accident:
-Maybe
->> we should repeat writing 1 into HCControlSet.LPS.
-
-Setting LPS when it's already set has no effect; we'd need to repeat the
-software reset.  (Or maybe there should be a delay between the reset and
-enabling LPS?)
-
-> Or an even crazier idea:  In e.g. 5 or 10 seconds intervals, run
-> ohci_enable() and read IsochronousCycleTimer and
-IntEventSet.regAccessFail
-> in it.  If the latter is on, shut the link down again with something
-akin
-> to pci_remove(), and go back into the loop.  If regAccessFail is off,
-> proceed to let firewire-core use the link.
+On 05/28/2012 04:58 PM, Clemens Ladisch wrote:
+> Please check if these commands work:
 >
-> The effect should be that the link is switched on and off again until
-the
-> user plugs another 1394 PHY in before an ohci_enable() happens.  Which
-so
-> far is the only known, reproducible way to get the PHY-link interface
-> operational.
+> 	firewire-request /dev/fwX read c007dedadada 4
 
-It appears that the PHY is still in some power management mode and does
-not resume properly when the link sets LPS.  Maybe it's possible to kick
-it by toggling some port enable bits.  (In theory, PHY accesses require
-SCLK to begin with, but who knows how this integrated PHY is
-implemented.)
+type error (on both devices)
 
-Now, if the problem is that
-1) the PHY doesn't come out of PM mode, and
-2) we cannot access the PHY over the link-PHY interface,
-then we cannot anything about this.
+> 	firewire-request /dev/fwX write c007dedadada f100123456789abc
 
-Jennifer, does this chip has any PCI configuration registers that
-control PHY power management, or PHY reset/initialization ?
+no response (on both devices)
 
+> with 00, like this for a note-on:
+> 	firewire-request /dev/fwX write c007dedadada 00912345
 
-Regards,
-Clemens
+That worked just fine. I lit up a few LEDs in different colors on both=20
+devices, and was able to stop the platter and move the pitch slider on=20
+the SCS.1d (yes, its slider is motorized) using CC messages. (I need=20
+sysex for the LCD displays though.)
+
+So I feel like we're very close!
+
+Sincerely,
+Sean M. Pappalardo
+"D.J. Pegasus"
+Mixxx Developer - Controller Specialist
 
 
+--------------ms000406030204040208020409
+Content-Type: application/pkcs7-signature; name="smime.p7s"
+Content-Transfer-Encoding: base64
+Content-Disposition: attachment; filename="smime.p7s"
+Content-Description: S/MIME Cryptographic Signature
 
-Unless otherwise stated, this e-mail message does not constitute a solicita=
-tion to buy or sell any products or services, or to participate in any part=
-icular trading strategy. This e-mail message and any attachments are intend=
-ed solely for the use of the individual or entity to which it is addressed =
-and may contain information that is confidential or legally privileged. If =
-you are not the intended recipient, you are hereby notified that any dissem=
-ination, distribution, copying or other use of this message or its attachme=
-nts is strictly prohibited. If you have received this message in error, ple=
-ase notify the sender immediately and permanently delete this message and a=
-ny attachments. O2Micro International Ltd., and its subsidiaries and affili=
-ates, are neither liable for the proper and complete transmission of the in=
-formation contained in this communication, the accuracy of the information =
-contained therein, nor for any delay in its receipt.
-
-
+MIAGCSqGSIb3DQEHAqCAMIACAQExCzAJBgUrDgMCGgUAMIAGCSqGSIb3DQEHAQAAoIINtjCC
+BjQwggQcoAMCAQICASAwDQYJKoZIhvcNAQEFBQAwfTELMAkGA1UEBhMCSUwxFjAUBgNVBAoT
+DVN0YXJ0Q29tIEx0ZC4xKzApBgNVBAsTIlNlY3VyZSBEaWdpdGFsIENlcnRpZmljYXRlIFNp
+Z25pbmcxKTAnBgNVBAMTIFN0YXJ0Q29tIENlcnRpZmljYXRpb24gQXV0aG9yaXR5MB4XDTA3
+MTAyNDIxMDI1NVoXDTE3MTAyNDIxMDI1NVowgYwxCzAJBgNVBAYTAklMMRYwFAYDVQQKEw1T
+dGFydENvbSBMdGQuMSswKQYDVQQLEyJTZWN1cmUgRGlnaXRhbCBDZXJ0aWZpY2F0ZSBTaWdu
+aW5nMTgwNgYDVQQDEy9TdGFydENvbSBDbGFzcyAyIFByaW1hcnkgSW50ZXJtZWRpYXRlIENs
+aWVudCBDQTCCASIwDQYJKoZIhvcNAQEBBQADggEPADCCAQoCggEBAMsohUWcASz7GfKrpTOM
+KqANy9BV7V0igWdGxA8IU77L3aTxErQ+fcxtDYZ36Z6GH0YFn7fq5RADteP0AYzrCA+EQTfi
+8q1+kA3m0nwtwXG94M5sIqsvs7lRP1aycBke/s5g9hJHryZ2acScnzczjBCAo7X1v5G3yw8M
+DP2m2RCye0KfgZ4nODerZJVzhAlOD9YejvAXZqHksw56HzElVIoYSZ3q4+RJuPXXfIoyby+Y
+2m1E+YzX5iCZXBx05gk6MKAW1vaw4/v2OOLy6FZH3XHHtOkzUreG//CsFnB9+uaYSlR65cdG
+zTsmoIK8WH1ygoXhRBm98SD7Hf/r3FELNvUCAwEAAaOCAa0wggGpMA8GA1UdEwEB/wQFMAMB
+Af8wDgYDVR0PAQH/BAQDAgEGMB0GA1UdDgQWBBSuVYNv7DHKufcd+q9rMfPIHeOsuzAfBgNV
+HSMEGDAWgBROC+8apEBbpRdphzDKNGhD0EGu8jBmBggrBgEFBQcBAQRaMFgwJwYIKwYBBQUH
+MAGGG2h0dHA6Ly9vY3NwLnN0YXJ0c3NsLmNvbS9jYTAtBggrBgEFBQcwAoYhaHR0cDovL3d3
+dy5zdGFydHNzbC5jb20vc2ZzY2EuY3J0MFsGA1UdHwRUMFIwJ6AloCOGIWh0dHA6Ly93d3cu
+c3RhcnRzc2wuY29tL3Nmc2NhLmNybDAnoCWgI4YhaHR0cDovL2NybC5zdGFydHNzbC5jb20v
+c2ZzY2EuY3JsMIGABgNVHSAEeTB3MHUGCysGAQQBgbU3AQIBMGYwLgYIKwYBBQUHAgEWImh0
+dHA6Ly93d3cuc3RhcnRzc2wuY29tL3BvbGljeS5wZGYwNAYIKwYBBQUHAgEWKGh0dHA6Ly93
+d3cuc3RhcnRzc2wuY29tL2ludGVybWVkaWF0ZS5wZGYwDQYJKoZIhvcNAQEFBQADggIBADqp
+Jw3I07QWke9plNBpxUxcffc7nUrIQpJHDci91DFG7fVhHRkMZ1J+BKg5UNUxIFJ2Z9B90Mic
+c/NXcs7kPBRdn6XGO/vPc87Y6R+cWS9Nc9+fp3Enmsm94OxOwI9wn8qnr/6o3mD4noP9Jphw
+UPTXwHovjavRnhUQHLfo/i2NG0XXgTHXS2Xm0kVUozXqpYpAdumMiB/vezj1QHQJDmUdPYMc
+p+reg9901zkyT3fDW/ivJVv6pWtkh6Pw2ytZT7mvg7YhX3V50Nv860cV11mocUVcqBLv0gcT
++HBDYtbuvexNftwNQKD5193A7zN4vG7CTYkXxytSjKuXrpEatEiFPxWgb84nVj25SU5q/r1X
+hwby6mLhkbaXslkVtwEWT3Van49rKjlK4XrUKYYWtnfzq6aSak5u0Vpxd1rY79tWhD3EdCvO
+hNz/QplNa+VkIsrcp7+8ZhP1l1b2U6MaxIVteuVMD3X0vziIwr7jxYae9FZjbxlpUemqXjcC
+0QaFfN7qI0JsQMALL7iGRBg7K0CoOBzECdD3fuZil5kU/LP9cr1BK31U0Uy651bFnAMMMkqh
+AChIbn0ei72VnbpSsrrSdF0BAGYQ8vyHae5aCg+H75dVCV33K6FuxZrf09yTz+Vx/PkdRUYk
+XmZz/OTfyJXsUOUXrym6KvI2rYpccSk5MIIHejCCBmKgAwIBAgICFzUwDQYJKoZIhvcNAQEF
+BQAwgYwxCzAJBgNVBAYTAklMMRYwFAYDVQQKEw1TdGFydENvbSBMdGQuMSswKQYDVQQLEyJT
+ZWN1cmUgRGlnaXRhbCBDZXJ0aWZpY2F0ZSBTaWduaW5nMTgwNgYDVQQDEy9TdGFydENvbSBD
+bGFzcyAyIFByaW1hcnkgSW50ZXJtZWRpYXRlIENsaWVudCBDQTAeFw0xMTEwMDUwOTU4MjBa
+Fw0xMzEwMDUwODI2MThaMIG+MSAwHgYDVQQNExc1Mjg2MjUtMkxtSDcwOVRWS3FBR1N4QjEL
+MAkGA1UEBhMCVVMxETAPBgNVBAgTCE5ldyBZb3JrMRYwFAYDVQQHEw1TdGF0ZW4gSXNsYW5k
+MSIwIAYDVQQKExlSZW5lZ2FkZSBUZWNobm9sb2dpZXMgREJBMRgwFgYDVQQDEw9TZWFuIFBh
+cHBhbGFyZG8xJDAiBgkqhkiG9w0BCQEWFXNwYXBwYWxhcmRvQG1peHh4Lm9yZzCCASIwDQYJ
+KoZIhvcNAQEBBQADggEPADCCAQoCggEBAK1NNpr6hUJ8LOZMez9xHLjyZRYqeJz4Lp5+2dxd
+slcNSxT7n/4wKzLdQiadXLeLKxBGy6OrGNZN2a2cO3+g/0vE3VvcgJJZVW8R7QX1qIaL8oSM
+KcMj76LE/CHtzpYkyPDQipQXhgn6sRe0qvc4IfvOpkwtgpZ2p6kDFO+sl2a97N1Ep/wrS7h1
+MMbaRqpi01jpls8FrysT8vcXzofqaj3S36vr8jdcmCTW4hDz2Si/YZ/jgvF1w7nv6n16Y9fl
+avbhPqSQK4FHKDmRRwyBzVErGzb0MuaNlVlaGWj8a9qtVZa5OoDN+Sx0vnMbP5PJ8JuW/be0
+SxzOyH1RTZu0z+ECAwEAAaOCA7AwggOsMAkGA1UdEwQCMAAwCwYDVR0PBAQDAgSwMB0GA1Ud
+JQQWMBQGCCsGAQUFBwMCBggrBgEFBQcDBDAdBgNVHQ4EFgQUUvDFTXcNxsN+0UNFTI/K3ZoX
+m6swHwYDVR0jBBgwFoAUrlWDb+wxyrn3HfqvazHzyB3jrLswIAYDVR0RBBkwF4EVc3BhcHBh
+bGFyZG9AbWl4eHgub3JnMIICIQYDVR0gBIICGDCCAhQwggIQBgsrBgEEAYG1NwECAjCCAf8w
+LgYIKwYBBQUHAgEWImh0dHA6Ly93d3cuc3RhcnRzc2wuY29tL3BvbGljeS5wZGYwNAYIKwYB
+BQUHAgEWKGh0dHA6Ly93d3cuc3RhcnRzc2wuY29tL2ludGVybWVkaWF0ZS5wZGYwgfcGCCsG
+AQUFBwICMIHqMCcWIFN0YXJ0Q29tIENlcnRpZmljYXRpb24gQXV0aG9yaXR5MAMCAQEagb5U
+aGlzIGNlcnRpZmljYXRlIHdhcyBpc3N1ZWQgYWNjb3JkaW5nIHRvIHRoZSBDbGFzcyAyIFZh
+bGlkYXRpb24gcmVxdWlyZW1lbnRzIG9mIHRoZSBTdGFydENvbSBDQSBwb2xpY3ksIHJlbGlh
+bmNlIG9ubHkgZm9yIHRoZSBpbnRlbmRlZCBwdXJwb3NlIGluIGNvbXBsaWFuY2Ugb2YgdGhl
+IHJlbHlpbmcgcGFydHkgb2JsaWdhdGlvbnMuMIGcBggrBgEFBQcCAjCBjzAnFiBTdGFydENv
+bSBDZXJ0aWZpY2F0aW9uIEF1dGhvcml0eTADAgECGmRMaWFiaWxpdHkgYW5kIHdhcnJhbnRp
+ZXMgYXJlIGxpbWl0ZWQhIFNlZSBzZWN0aW9uICJMZWdhbCBhbmQgTGltaXRhdGlvbnMiIG9m
+IHRoZSBTdGFydENvbSBDQSBwb2xpY3kuMDYGA1UdHwQvMC0wK6ApoCeGJWh0dHA6Ly9jcmwu
+c3RhcnRzc2wuY29tL2NydHUyLWNybC5jcmwwgY4GCCsGAQUFBwEBBIGBMH8wOQYIKwYBBQUH
+MAGGLWh0dHA6Ly9vY3NwLnN0YXJ0c3NsLmNvbS9zdWIvY2xhc3MyL2NsaWVudC9jYTBCBggr
+BgEFBQcwAoY2aHR0cDovL2FpYS5zdGFydHNzbC5jb20vY2VydHMvc3ViLmNsYXNzMi5jbGll
+bnQuY2EuY3J0MCMGA1UdEgQcMBqGGGh0dHA6Ly93d3cuc3RhcnRzc2wuY29tLzANBgkqhkiG
+9w0BAQUFAAOCAQEALuOsKhJbsLicRnSPl4PMV5ZqM4mTi+qh5YZapOppBJLUuAvR0RsUN7n1
+cOgAbSjnU0/9m7wA/Rm5rt4OWP1L+K6NMIem2Dh7ghP2qXmDia439ACksTxQU+IUhVQCg3ZT
+Ama2VQSOCSM0IinfRk/h7f4bLqQ67OPN4ZeaPOHZs49V6xbIxn1GbfQkZ5hVC77zQsbN2Hx9
+rKZfg0OlEos8fd3HnuB9IS1RthS7Cbz/BgyA/GX2ViEZjQEcgsXh70tEDQ/LA6OaTE7+4a5S
+eDNRhvB5L0r3LQRgkWGQBGDwsL+M0isFmt4VSqIV62Ixx/zZhcknODotr585NfQ2NuFUvjGC
+A80wggPJAgEBMIGTMIGMMQswCQYDVQQGEwJJTDEWMBQGA1UEChMNU3RhcnRDb20gTHRkLjEr
+MCkGA1UECxMiU2VjdXJlIERpZ2l0YWwgQ2VydGlmaWNhdGUgU2lnbmluZzE4MDYGA1UEAxMv
+U3RhcnRDb20gQ2xhc3MgMiBQcmltYXJ5IEludGVybWVkaWF0ZSBDbGllbnQgQ0ECAhc1MAkG
+BSsOAwIaBQCgggIOMBgGCSqGSIb3DQEJAzELBgkqhkiG9w0BBwEwHAYJKoZIhvcNAQkFMQ8X
+DTEyMDUyODIwNDAxM1owIwYJKoZIhvcNAQkEMRYEFPiR0WwawS0p4cNuzXuSeH6dojV2MF8G
+CSqGSIb3DQEJDzFSMFAwCwYJYIZIAWUDBAECMAoGCCqGSIb3DQMHMA4GCCqGSIb3DQMCAgIA
+gDANBggqhkiG9w0DAgIBQDAHBgUrDgMCBzANBggqhkiG9w0DAgIBKDCBpAYJKwYBBAGCNxAE
+MYGWMIGTMIGMMQswCQYDVQQGEwJJTDEWMBQGA1UEChMNU3RhcnRDb20gTHRkLjErMCkGA1UE
+CxMiU2VjdXJlIERpZ2l0YWwgQ2VydGlmaWNhdGUgU2lnbmluZzE4MDYGA1UEAxMvU3RhcnRD
+b20gQ2xhc3MgMiBQcmltYXJ5IEludGVybWVkaWF0ZSBDbGllbnQgQ0ECAhc1MIGmBgsqhkiG
+9w0BCRACCzGBlqCBkzCBjDELMAkGA1UEBhMCSUwxFjAUBgNVBAoTDVN0YXJ0Q29tIEx0ZC4x
+KzApBgNVBAsTIlNlY3VyZSBEaWdpdGFsIENlcnRpZmljYXRlIFNpZ25pbmcxODA2BgNVBAMT
+L1N0YXJ0Q29tIENsYXNzIDIgUHJpbWFyeSBJbnRlcm1lZGlhdGUgQ2xpZW50IENBAgIXNTAN
+BgkqhkiG9w0BAQEFAASCAQBpSlb3Hv2xzhOPN7sJliIui1xnDilULYBzp5HCw2hP4f3IiToH
+BJwgYcf9cXjvxNRgKB/VAP1x28gPIKJbuVyj8IuClkKVqcsfePHsQ6sFF5XU6f0zlY+PBzOs
+YnSZkPx3Eb89wbFf2r5fodgosvx4wgIZGazTYYHa5I/HW55cqkjB3vGZtDIE9fjHVXOnClx5
+T5zMDSNvt6fjaxl8YHCqekjuUFZDX79uOlifSwvv3lDwhDK7QH7uzC2nUMf1NKlJoY4QeFf2
+LRk1dnkpQnol2mAySsf4wRYAt4YC/CH85AAG1YEmGqSCRz1wQpQfSnMHcE9euUWUuqR6GFqI
+94gdAAAAAAAA
+--------------ms000406030204040208020409--
 
 
 
