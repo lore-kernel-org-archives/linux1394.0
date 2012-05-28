@@ -1,43 +1,68 @@
-Message-ID: <4FC3929F.4050304@ladisch.de>
-Date: Mon, 28 May 2012 16:58:39 +0200
-From: Clemens Ladisch <clemens@ladisch.de>
-MIME-Version: 1.0
-Subject: Re: [alsa-devel] Help requested: new HSS1394 MIDI back-end
-References: <4FBFE0D5.8030501@mixxx.org> <4FC23123.8000702@ladisch.de>
-	<4FC295AD.1030901@mixxx.org>
-In-Reply-To: <4FC295AD.1030901@mixxx.org>
-Content-Type: text/plain; charset=ISO-8859-1
+Date: Mon, 28 May 2012 14:38:31 +0200
+From: Stefan Richter <stefanr@s5r6.in-berlin.de>
+Subject: [PATCH RFC] firewire: ohci: write BIBimageValid before linkEnable
+Message-ID: <20120528143831.57376ca1@stein>
+In-Reply-To: <4FC35227.5040002@ladisch.de>
+References: <20120527171402.4085250a@stein> <20120527171524.0592eb78@stein>
+	<4FC25F00.3040409@ladisch.de> <20120528020632.48b4db20@stein>
+	<20120528093900.21d5cfc5@stein> <4FC35227.5040002@ladisch.de>
+Mime-Version: 1.0
+Content-Type: text/plain; charset=US-ASCII
 Content-Transfer-Encoding: 7bit
 List-Id: <linux1394-devel.lists.sourceforge.net>
-To: "Sean M. Pappalardo - D.J. Pegasus" <spappalardo@mixxx.org>
-Cc: alsa-devel@alsa-project.org, linux1394-devel@lists.sourceforge.net
+To: Clemens Ladisch <clemens@ladisch.de>
+Cc: Ayan George <ayan.george@canonical.com>, linux1394-devel@lists.sourceforge.net, "Jennifer Li (TP)" <Jennifer.Li@o2micro.com>
 
-Sean M. Pappalardo - D.J. Pegasus wrote:
-> I just updated my kernel and tried it with the SCS.1m but unfortunately it reports an error:
->
-> firewire_core: created device fw1: GUID 0012600000000000, S400
-> snd_scs1x fw1.0: transaction failed: type error
+OHCI 1.1 says:  "Software may only set [HCControl.BIBimageValid] when
+HCControl.linkEnable is zero."  This let's me wonder whether setting
+these two bits simultaneously could confuse some controllers.  To be
+safe, maybe set them in separate MMIOs?  Should we even read HCControl
+back to check that BIBimageValid has become 1 before we set linkEnable?
 
-This is from a snd_fw_transaction call, either the ping or the address
-setting.
+Observations:
 
-Please check if these commands work:
+  - The reported cases of "device not detected if plugged into O2Micro
+    controller after controller was enabled" are about SBP-2 devices,
+    and the devices are actually detected but the SBP-2 login procedure
+    is not completed.  One of the login steps that could have gone wrong
+    is when the target tries to read the initiator's EUI-64 in its bus
+    info block.  On the other hand, SBP-2 and -3 require this to be done
+    in two quadlet read requests; per OHCI spec these are served by the
+    OHCI physical response unit based on the GlobalUniqueID register
+    rather than the BIB image.
 
-	firewire-request /dev/fwX read c007dedadada 4
-	firewire-request /dev/fwX write c007dedadada f100123456789abc
+  - BIBimageValid was added in OHCI 1.1; the bit is reserved in
+    OHCI 1.0.  The old ohci1394 driver in kernel 2.6.36 and older never
+    set this bit but also did not use the atomic config ROM image update
+    protocol of OHCI 1.1.
+---
+The patch should be applicable to any recent kernel without regAccessFail
+patches.
 
-In theory, you should be able to write MIDI commands by prefixing them
-with 00, like this for a note-on:
-	firewire-request /dev/fwX write c007dedadada 00912345
+ drivers/firewire/ohci.c |    6 ++----
+ 1 file changed, 2 insertions(+), 4 deletions(-)
 
-> Turning on the SCS.1d then yields:
-> firewire_core: created device fw2: GUID 0012600100000000, S400
+--- a/drivers/firewire/ohci.c
++++ b/drivers/firewire/ohci.c
+@@ -2384,10 +2384,8 @@ static int ohci_enable(struct fw_card *c
+ 		irqs |= OHCI1394_busReset;
+ 	reg_write(ohci, OHCI1394_IntMaskSet, irqs);
+ 
+-	reg_write(ohci, OHCI1394_HCControlSet,
+-		  OHCI1394_HCControl_linkEnable |
+-		  OHCI1394_HCControl_BIBimageValid);
+-
++	reg_write(ohci, OHCI1394_HCControlSet, OHCI1394_HCControl_BIBimageValid);
++	reg_write(ohci, OHCI1394_HCControlSet, OHCI1394_HCControl_linkEnable);
+ 	reg_write(ohci, OHCI1394_LinkControlSet,
+ 		  OHCI1394_LinkControl_rcvSelfID |
+ 		  OHCI1394_LinkControl_rcvPhyPkt);
 
-FFADO had only the 1m's ID, so the driver does not yet know about the 1d.
 
-
-Regards,
-Clemens
+-- 
+Stefan Richter
+-=====-===-- -=-= ===--
+http://arcgraph.de/sr/
 
 
 
