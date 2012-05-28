@@ -1,11 +1,12 @@
-Date: Mon, 28 May 2012 14:38:31 +0200
+Date: Mon, 28 May 2012 13:01:52 +0200
 From: Stefan Richter <stefanr@s5r6.in-berlin.de>
-Subject: [PATCH RFC] firewire: ohci: write BIBimageValid before linkEnable
-Message-ID: <20120528143831.57376ca1@stein>
-In-Reply-To: <4FC35227.5040002@ladisch.de>
-References: <20120527171402.4085250a@stein> <20120527171524.0592eb78@stein>
-	<4FC25F00.3040409@ladisch.de> <20120528020632.48b4db20@stein>
-	<20120528093900.21d5cfc5@stein> <4FC35227.5040002@ladisch.de>
+Subject: Re: [PATCH 3/3 RFC] firewire: ohci: skip regAccessFail checks on
+	Agere and VIA controllers
+Message-ID: <20120528130152.04ed0ab8@stein>
+In-Reply-To: <4FC350AF.3090809@ladisch.de>
+References: <20120527171402.4085250a@stein> <20120527171819.1be65863@stein>
+	<4FC25F0B.9030205@ladisch.de> <20120528022358.2985abea@stein>
+	<4FC350AF.3090809@ladisch.de>
 Mime-Version: 1.0
 Content-Type: text/plain; charset=US-ASCII
 Content-Transfer-Encoding: 7bit
@@ -13,52 +14,25 @@ List-Id: <linux1394-devel.lists.sourceforge.net>
 To: Clemens Ladisch <clemens@ladisch.de>
 Cc: Ayan George <ayan.george@canonical.com>, linux1394-devel@lists.sourceforge.net, "Jennifer Li (TP)" <Jennifer.Li@o2micro.com>
 
-OHCI 1.1 says:  "Software may only set [HCControl.BIBimageValid] when
-HCControl.linkEnable is zero."  This let's me wonder whether setting
-these two bits simultaneously could confuse some controllers.  To be
-safe, maybe set them in separate MMIOs?  Should we even read HCControl
-back to check that BIBimageValid has become 1 before we set linkEnable?
+On May 28 Clemens Ladisch wrote:
+> Stefan Richter wrote:
+> > OHCI 1.1 on the other hand is pretty clear:  According to the 1.1
+> > spec, there is no way for software to know when SClk goes on (which is
+> > insane),
+> 
+> IEEE1394-2008 17.2.1:
+> | The PHY shall insure that no more than 10 ms elapse from the
+> | reassertion of LPS until the interface is reset.
 
-Observations:
+This was also already required by 1394a-2000.  Though the JMicron related
+comment in the source shows that we cannot rely on it.  Admittedly it is
+a three-tiered problem:  Software instructs the link to signal LPS to the
+PHY, link initiates PHY--link interface reset, PHY performs interface
+reset, link detects completion of interface reset... software sits there
+and waits until the PHY and the link are both done.
 
-  - The reported cases of "device not detected if plugged into O2Micro
-    controller after controller was enabled" are about SBP-2 devices,
-    and the devices are actually detected but the SBP-2 login procedure
-    is not completed.  One of the login steps that could have gone wrong
-    is when the target tries to read the initiator's EUI-64 in its bus
-    info block.  On the other hand, SBP-2 and -3 require this to be done
-    in two quadlet read requests; per OHCI spec these are served by the
-    OHCI physical response unit based on the GlobalUniqueID register
-    rather than the BIB image.
-
-  - BIBimageValid was added in OHCI 1.1; the bit is reserved in
-    OHCI 1.0.  The old ohci1394 driver in kernel 2.6.36 and older never
-    set this bit but also did not use the atomic config ROM image update
-    protocol of OHCI 1.1.
----
-The patch should be applicable to any recent kernel without regAccessFail
-patches.
-
- drivers/firewire/ohci.c |    6 ++----
- 1 file changed, 2 insertions(+), 4 deletions(-)
-
---- a/drivers/firewire/ohci.c
-+++ b/drivers/firewire/ohci.c
-@@ -2384,10 +2384,8 @@ static int ohci_enable(struct fw_card *c
- 		irqs |= OHCI1394_busReset;
- 	reg_write(ohci, OHCI1394_IntMaskSet, irqs);
- 
--	reg_write(ohci, OHCI1394_HCControlSet,
--		  OHCI1394_HCControl_linkEnable |
--		  OHCI1394_HCControl_BIBimageValid);
--
-+	reg_write(ohci, OHCI1394_HCControlSet, OHCI1394_HCControl_BIBimageValid);
-+	reg_write(ohci, OHCI1394_HCControlSet, OHCI1394_HCControl_linkEnable);
- 	reg_write(ohci, OHCI1394_LinkControlSet,
- 		  OHCI1394_LinkControl_rcvSelfID |
- 		  OHCI1394_LinkControl_rcvPhyPkt);
-
-
+(Though as Ayan already established, just waiting is not enough in case of
+at least the sub-issue of getting regAccessFail after Cycle Timer access.)
 -- 
 Stefan Richter
 -=====-===-- -=-= ===--
