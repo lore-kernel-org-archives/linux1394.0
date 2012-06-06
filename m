@@ -1,54 +1,31 @@
-From: Bram Bouwens <bram@bouwens.org>
-Subject: Firewire cameras "disappear" on log out?
-Date: Fri, 8 Jun 2012 14:17:23 +0000 (UTC)
-Message-ID: <loom.20120608T160333-743@post.gmane.org>
+Date: Wed, 6 Jun 2012 14:53:56 +0200
+From: Stefan Richter <stefanr@s5r6.in-berlin.de>
+Subject: Re: help with IEC61883 and IEEE1394 / IEEE1722
+Message-ID: <20120606145356.25c931c2@stein>
+In-Reply-To: <20120606144803.1481c537@stein>
+References: <4FCE4EE0.9030804@web.de> <4FCF070E.50700@ladisch.de>
+	<20120606144803.1481c537@stein>
 Mime-Version: 1.0
-Content-Type: text/plain; charset=us-ascii
-Content-Transfer-Encoding: 7bit
+Content-Type: text/plain; charset="UTF-8"
+Content-Transfer-Encoding: quoted-printable
 List-Id: <linux1394-devel.lists.sourceforge.net>
-To: linux1394-devel@lists.sourceforge.net
+To: Christoph Kuhr <christoph.kuhr@web.de>
+Cc: linux1394-devel@lists.sourceforge.net
 
-We have set up an experimental situation with 2 firewire cameras on a Linux box.
-They do work, both with coriander and our measurement program. But when the
-user is logged out from the (X) console, they disappear, i.e. the /dev/fw1 and 2
-are no longer there. Also firecontrol only sees 1 node on the bus.
-When the user logs in again, they don't reappear until the cable is unplugged
-and plugged in again.
+On Jun 06 Stefan Richter wrote:
+> The very existence of the libiec61883--libraw1394--raw1394 stack is
+> actually a historical mistake.  FireWire A/V access on Linux should have
+> been implemented to the native A/V I/O interfaces of Linux,
+[...]
+> =C2=B2) https://ieee1394.wiki.kernel.org/index.php/Juju_Migration
 
-Does this make sense? IMHO it makes perfect sense to run our measurements
-from a background process or remotely, no need to have a user on the console.
-
-Details: 
-- Scientific Linux CERN SLC release 6.2, kernel 2.6.32-220.4.1.el6.x86_64
-- AVT Pike F100B cameras
-
-On logout there are errors: 
-
-Jun  8 15:29:30 pcxx abrt[13551]: saved core dump of pid 2652 (/usr/bin/Xorg) to
-/var/spool/abrt/ccpp-2012-06-08-15:29:29-2652.new/coredump (37335040 bytes)
-Jun  8 15:29:30 pcxx abrtd: Directory 'ccpp-2012-06-08-15:29:29-2652' creation
-detected
-Jun  8 15:29:30 pcxx NetworkManager[1778]: <error> [1339162170.813070]
-[nm-manager.c:1360] user_proxy_init(): could not init user settings proxy: (3)
-Could not get owner of name 'org.freedesktop.NetworkManagerUserSettings': no
-such name
-
-When plugging in the cameras again:
-
-Jun  8 15:52:41 pcxx kernel: firewire_core: created device fw1: GUID
-000a47011008106c, S400
-Jun  8 15:52:41 pcxx kernel: firewire_core: created device fw2: GUID
-000a470110073069, S400
-Jun  8 15:52:41 pcxx kernel: firewire_core: phy config: card 0, new root=ffc1,
-gap_count=63
-
-Any other info needed?
-
-Regards,
-
-Bram Bouwens
-
-
+(Oops, link was left from a more verbose version of my mail before
+sending; last sentence on that page reiterates the 'historical mistake'
+thing.)
+--=20
+Stefan Richter
+-=3D=3D=3D=3D=3D-=3D=3D=3D-- -=3D=3D- --=3D=3D-
+http://arcgraph.de/sr/
 
 
 
