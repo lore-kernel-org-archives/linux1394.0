@@ -1,148 +1,101 @@
-Message-ID: <4FD2F324.7070402@mixxx.org>
-Date: Sat, 09 Jun 2012 08:54:28 +0200
-From: "Sean M. Pappalardo - D.J. Pegasus" <spappalardo@mixxx.org>
-MIME-Version: 1.0
-Subject: Re: [alsa-devel] Help requested: new HSS1394 MIDI back-end
-References: <94aa86f3-5257-402a-a094-f58fccdeb846@email.android.com>	<38538c62-f01e-4743-be92-aea79d61085e@email.android.com>	<4FC5AC47.4060606@mixxx.org>
-	<4FC5C9C8.1000604@ladisch.de> <4FC7CDC1.8020606@ladisch.de>
-In-Reply-To: <4FC7CDC1.8020606@ladisch.de>
-Content-Type: multipart/signed; protocol="application/pkcs7-signature";
-	micalg=sha1; boundary="------------ms060500080407040901030309"
+Date: Fri, 8 Jun 2012 20:37:57 +0200
+From: Stefan Richter <stefanr@s5r6.in-berlin.de>
+Subject: Re: Firewire cameras "disappear" on log out?
+Message-ID: <20120608203757.1caff693@stein>
+In-Reply-To: <loom.20120608T160333-743@post.gmane.org>
+References: <loom.20120608T160333-743@post.gmane.org>
+Mime-Version: 1.0
+Content-Type: text/plain; charset=US-ASCII
+Content-Transfer-Encoding: 7bit
 List-Id: <linux1394-devel.lists.sourceforge.net>
-To: Clemens Ladisch <clemens@ladisch.de>
-Cc: alsa-devel@alsa-project.org, linux1394-devel@lists.sourceforge.net
+To: Bram Bouwens <bram@bouwens.org>
+Cc: linux1394-devel@lists.sourceforge.net
 
-This is a cryptographically signed message in MIME format.
+On Jun 08 Bram Bouwens wrote:
+> We have set up an experimental situation with 2 firewire cameras on a Linux box.
+> They do work, both with coriander and our measurement program. But when the
+> user is logged out from the (X) console, they disappear, i.e. the /dev/fw1 and 2
+> are no longer there. Also firecontrol only sees 1 node on the bus.
+> When the user logs in again, they don't reappear until the cable is unplugged
+> and plugged in again.
+> 
+> Does this make sense?
 
---------------ms060500080407040901030309
-Content-Type: text/plain; charset="ISO-8859-1"; format=flowed
-Content-Transfer-Encoding: quoted-printable
+That's of course not supposed to happen.
 
-Hello again.
+> IMHO it makes perfect sense to run our measurements
+> from a background process or remotely, no need to have a user on the console.
+> 
+> Details: 
+> - Scientific Linux CERN SLC release 6.2, kernel 2.6.32-220.4.1.el6.x86_64
+> - AVT Pike F100B cameras
 
-Sorry for the delay. I've been quite busy in the last week.
+The firewire-core and -ohci in kernel 2.6.32 are somewhat old, lacking
+some features, and featuring some bugs.  For applications like yours
+(IIDC cameras, especially more than one per bus), kernel 2.6.36 or newer
+is recommendable.  Or you use the old legacy drivers ieee1394 + ohci1394 +
+raw1394 + video1394 which may or may not still be distributed with this
+kernel.
 
-On 05/31/2012 10:00 PM, Clemens Ladisch wrote:
-> I wrote:
->> 00 F9 xx yy zz ->  F0 00 01 60 48 53 53 00 00 0F 09 0x 0x 0y 0y 0z 0z F7
+However, the firewire-core/ -ohci deficiencies in this old kernel should
+not lead to a kind of behavior that you are seeing, AFAICT.
 
-This appears to work fine. But where did you get the leading 00 from?=20
-libhss1394 just sends F9 xx yy zz.
+> On logout there are errors: 
+> 
+> Jun  8 15:29:30 pcxx abrt[13551]: saved core dump of pid 2652 (/usr/bin/Xorg) to
+> /var/spool/abrt/ccpp-2012-06-08-15:29:29-2652.new/coredump (37335040 bytes)
+> Jun  8 15:29:30 pcxx abrtd: Directory 'ccpp-2012-06-08-15:29:29-2652' creation
+> detected
 
->> 13 xx yy zz<- F0 00 01 60 48 53 53 01 03 0x 0x 0y 0y 0z 0z F7
->> 14 xx yy zz<- F0 00 01 60 48 53 53 01 04 0x 0x 0y 0y 0z 0z F7
- >> (0x13 =3D 0x10 + 3 =3D kUserTagBase + uUserTag)
+That's not supposed to happen either.
 
-I'm not clear on how you arrived at that formula. HSS1394.h shows:
+> Jun  8 15:29:30 pcxx NetworkManager[1778]: <error> [1339162170.813070]
+> [nm-manager.c:1360] user_proxy_init(): could not init user settings proxy: (3)
+> Could not get owner of name 'org.freedesktop.NetworkManagerUserSettings': no
+> such name
+> 
+> When plugging in the cameras again:
+> 
+> Jun  8 15:52:41 pcxx kernel: firewire_core: created device fw1: GUID 000a47011008106c, S400
+> Jun  8 15:52:41 pcxx kernel: firewire_core: created device fw2: GUID 000a470110073069, S400
+> Jun  8 15:52:41 pcxx kernel: firewire_core: phy config: card 0, new root=ffc1, gap_count=63
+> 
+> Any other info needed?
 
-//! Send a user control message via the channel to the target
-//! node. Returns the number of bytes sent on success, zero on
-//! failure. uUserTag is valid in the range 0x00 - 0xDF. All other
-//! tag values will be rejected (0 return).
-virtual uint SendUserControl(uint8 uUserTag, const uint8 *pUserData,
-                              uint uDataBytes) =3D 0;
+What controller card is this?  (Make and model of the card; designation of
+the link layer chip according to "lspci -nn | grep 1394".)
 
-It appears to work with arbitrary-length user data strings, though the=20
-Stanton docs only specify 3-byte ones at this time.
+AVT PIKE F-100 are 1394b-S800 cameras, but they are reported as connected
+at S400 by the kernel.  Is this expected, i.e. are you using them on an
+S400 card or behind an S400 repeater?
 
-Sincerely,
-Sean M. Pappalardo
-"D.J. Pegasus"
-Mixxx Developer - Controller Specialist
+How do you supply power to the cameras --- via their HIROSE connector or
+via FireWire bus?  If via FireWire, and if the controller is a PCI or PCIe
+expansion board, then be aware that the card needs to be connected
+directly to the PSU via an extra power supply cable.  Some PCI or PCIe
+cards don't have a power cable connector, or the whoever assembled the PC
+might not have connected the card.  In either case, the card will not be
+able to supply FireWire bus power to the extent that the 1394
+specification requires (up to 1.5 A per port, sustained, with certain
+limits to voltage ripple).
 
+Also check that all other PC components, especially CPU and GPU, are
+properly powered and not driven outside their specs.
 
---------------ms060500080407040901030309
-Content-Type: application/pkcs7-signature; name="smime.p7s"
-Content-Transfer-Encoding: base64
-Content-Disposition: attachment; filename="smime.p7s"
-Content-Description: S/MIME Cryptographic Signature
+Do you use 3rd party kernel drivers?
 
-MIAGCSqGSIb3DQEHAqCAMIACAQExCzAJBgUrDgMCGgUAMIAGCSqGSIb3DQEHAQAAoIINtjCC
-BjQwggQcoAMCAQICASAwDQYJKoZIhvcNAQEFBQAwfTELMAkGA1UEBhMCSUwxFjAUBgNVBAoT
-DVN0YXJ0Q29tIEx0ZC4xKzApBgNVBAsTIlNlY3VyZSBEaWdpdGFsIENlcnRpZmljYXRlIFNp
-Z25pbmcxKTAnBgNVBAMTIFN0YXJ0Q29tIENlcnRpZmljYXRpb24gQXV0aG9yaXR5MB4XDTA3
-MTAyNDIxMDI1NVoXDTE3MTAyNDIxMDI1NVowgYwxCzAJBgNVBAYTAklMMRYwFAYDVQQKEw1T
-dGFydENvbSBMdGQuMSswKQYDVQQLEyJTZWN1cmUgRGlnaXRhbCBDZXJ0aWZpY2F0ZSBTaWdu
-aW5nMTgwNgYDVQQDEy9TdGFydENvbSBDbGFzcyAyIFByaW1hcnkgSW50ZXJtZWRpYXRlIENs
-aWVudCBDQTCCASIwDQYJKoZIhvcNAQEBBQADggEPADCCAQoCggEBAMsohUWcASz7GfKrpTOM
-KqANy9BV7V0igWdGxA8IU77L3aTxErQ+fcxtDYZ36Z6GH0YFn7fq5RADteP0AYzrCA+EQTfi
-8q1+kA3m0nwtwXG94M5sIqsvs7lRP1aycBke/s5g9hJHryZ2acScnzczjBCAo7X1v5G3yw8M
-DP2m2RCye0KfgZ4nODerZJVzhAlOD9YejvAXZqHksw56HzElVIoYSZ3q4+RJuPXXfIoyby+Y
-2m1E+YzX5iCZXBx05gk6MKAW1vaw4/v2OOLy6FZH3XHHtOkzUreG//CsFnB9+uaYSlR65cdG
-zTsmoIK8WH1ygoXhRBm98SD7Hf/r3FELNvUCAwEAAaOCAa0wggGpMA8GA1UdEwEB/wQFMAMB
-Af8wDgYDVR0PAQH/BAQDAgEGMB0GA1UdDgQWBBSuVYNv7DHKufcd+q9rMfPIHeOsuzAfBgNV
-HSMEGDAWgBROC+8apEBbpRdphzDKNGhD0EGu8jBmBggrBgEFBQcBAQRaMFgwJwYIKwYBBQUH
-MAGGG2h0dHA6Ly9vY3NwLnN0YXJ0c3NsLmNvbS9jYTAtBggrBgEFBQcwAoYhaHR0cDovL3d3
-dy5zdGFydHNzbC5jb20vc2ZzY2EuY3J0MFsGA1UdHwRUMFIwJ6AloCOGIWh0dHA6Ly93d3cu
-c3RhcnRzc2wuY29tL3Nmc2NhLmNybDAnoCWgI4YhaHR0cDovL2NybC5zdGFydHNzbC5jb20v
-c2ZzY2EuY3JsMIGABgNVHSAEeTB3MHUGCysGAQQBgbU3AQIBMGYwLgYIKwYBBQUHAgEWImh0
-dHA6Ly93d3cuc3RhcnRzc2wuY29tL3BvbGljeS5wZGYwNAYIKwYBBQUHAgEWKGh0dHA6Ly93
-d3cuc3RhcnRzc2wuY29tL2ludGVybWVkaWF0ZS5wZGYwDQYJKoZIhvcNAQEFBQADggIBADqp
-Jw3I07QWke9plNBpxUxcffc7nUrIQpJHDci91DFG7fVhHRkMZ1J+BKg5UNUxIFJ2Z9B90Mic
-c/NXcs7kPBRdn6XGO/vPc87Y6R+cWS9Nc9+fp3Enmsm94OxOwI9wn8qnr/6o3mD4noP9Jphw
-UPTXwHovjavRnhUQHLfo/i2NG0XXgTHXS2Xm0kVUozXqpYpAdumMiB/vezj1QHQJDmUdPYMc
-p+reg9901zkyT3fDW/ivJVv6pWtkh6Pw2ytZT7mvg7YhX3V50Nv860cV11mocUVcqBLv0gcT
-+HBDYtbuvexNftwNQKD5193A7zN4vG7CTYkXxytSjKuXrpEatEiFPxWgb84nVj25SU5q/r1X
-hwby6mLhkbaXslkVtwEWT3Van49rKjlK4XrUKYYWtnfzq6aSak5u0Vpxd1rY79tWhD3EdCvO
-hNz/QplNa+VkIsrcp7+8ZhP1l1b2U6MaxIVteuVMD3X0vziIwr7jxYae9FZjbxlpUemqXjcC
-0QaFfN7qI0JsQMALL7iGRBg7K0CoOBzECdD3fuZil5kU/LP9cr1BK31U0Uy651bFnAMMMkqh
-AChIbn0ei72VnbpSsrrSdF0BAGYQ8vyHae5aCg+H75dVCV33K6FuxZrf09yTz+Vx/PkdRUYk
-XmZz/OTfyJXsUOUXrym6KvI2rYpccSk5MIIHejCCBmKgAwIBAgICFzUwDQYJKoZIhvcNAQEF
-BQAwgYwxCzAJBgNVBAYTAklMMRYwFAYDVQQKEw1TdGFydENvbSBMdGQuMSswKQYDVQQLEyJT
-ZWN1cmUgRGlnaXRhbCBDZXJ0aWZpY2F0ZSBTaWduaW5nMTgwNgYDVQQDEy9TdGFydENvbSBD
-bGFzcyAyIFByaW1hcnkgSW50ZXJtZWRpYXRlIENsaWVudCBDQTAeFw0xMTEwMDUwOTU4MjBa
-Fw0xMzEwMDUwODI2MThaMIG+MSAwHgYDVQQNExc1Mjg2MjUtMkxtSDcwOVRWS3FBR1N4QjEL
-MAkGA1UEBhMCVVMxETAPBgNVBAgTCE5ldyBZb3JrMRYwFAYDVQQHEw1TdGF0ZW4gSXNsYW5k
-MSIwIAYDVQQKExlSZW5lZ2FkZSBUZWNobm9sb2dpZXMgREJBMRgwFgYDVQQDEw9TZWFuIFBh
-cHBhbGFyZG8xJDAiBgkqhkiG9w0BCQEWFXNwYXBwYWxhcmRvQG1peHh4Lm9yZzCCASIwDQYJ
-KoZIhvcNAQEBBQADggEPADCCAQoCggEBAK1NNpr6hUJ8LOZMez9xHLjyZRYqeJz4Lp5+2dxd
-slcNSxT7n/4wKzLdQiadXLeLKxBGy6OrGNZN2a2cO3+g/0vE3VvcgJJZVW8R7QX1qIaL8oSM
-KcMj76LE/CHtzpYkyPDQipQXhgn6sRe0qvc4IfvOpkwtgpZ2p6kDFO+sl2a97N1Ep/wrS7h1
-MMbaRqpi01jpls8FrysT8vcXzofqaj3S36vr8jdcmCTW4hDz2Si/YZ/jgvF1w7nv6n16Y9fl
-avbhPqSQK4FHKDmRRwyBzVErGzb0MuaNlVlaGWj8a9qtVZa5OoDN+Sx0vnMbP5PJ8JuW/be0
-SxzOyH1RTZu0z+ECAwEAAaOCA7AwggOsMAkGA1UdEwQCMAAwCwYDVR0PBAQDAgSwMB0GA1Ud
-JQQWMBQGCCsGAQUFBwMCBggrBgEFBQcDBDAdBgNVHQ4EFgQUUvDFTXcNxsN+0UNFTI/K3ZoX
-m6swHwYDVR0jBBgwFoAUrlWDb+wxyrn3HfqvazHzyB3jrLswIAYDVR0RBBkwF4EVc3BhcHBh
-bGFyZG9AbWl4eHgub3JnMIICIQYDVR0gBIICGDCCAhQwggIQBgsrBgEEAYG1NwECAjCCAf8w
-LgYIKwYBBQUHAgEWImh0dHA6Ly93d3cuc3RhcnRzc2wuY29tL3BvbGljeS5wZGYwNAYIKwYB
-BQUHAgEWKGh0dHA6Ly93d3cuc3RhcnRzc2wuY29tL2ludGVybWVkaWF0ZS5wZGYwgfcGCCsG
-AQUFBwICMIHqMCcWIFN0YXJ0Q29tIENlcnRpZmljYXRpb24gQXV0aG9yaXR5MAMCAQEagb5U
-aGlzIGNlcnRpZmljYXRlIHdhcyBpc3N1ZWQgYWNjb3JkaW5nIHRvIHRoZSBDbGFzcyAyIFZh
-bGlkYXRpb24gcmVxdWlyZW1lbnRzIG9mIHRoZSBTdGFydENvbSBDQSBwb2xpY3ksIHJlbGlh
-bmNlIG9ubHkgZm9yIHRoZSBpbnRlbmRlZCBwdXJwb3NlIGluIGNvbXBsaWFuY2Ugb2YgdGhl
-IHJlbHlpbmcgcGFydHkgb2JsaWdhdGlvbnMuMIGcBggrBgEFBQcCAjCBjzAnFiBTdGFydENv
-bSBDZXJ0aWZpY2F0aW9uIEF1dGhvcml0eTADAgECGmRMaWFiaWxpdHkgYW5kIHdhcnJhbnRp
-ZXMgYXJlIGxpbWl0ZWQhIFNlZSBzZWN0aW9uICJMZWdhbCBhbmQgTGltaXRhdGlvbnMiIG9m
-IHRoZSBTdGFydENvbSBDQSBwb2xpY3kuMDYGA1UdHwQvMC0wK6ApoCeGJWh0dHA6Ly9jcmwu
-c3RhcnRzc2wuY29tL2NydHUyLWNybC5jcmwwgY4GCCsGAQUFBwEBBIGBMH8wOQYIKwYBBQUH
-MAGGLWh0dHA6Ly9vY3NwLnN0YXJ0c3NsLmNvbS9zdWIvY2xhc3MyL2NsaWVudC9jYTBCBggr
-BgEFBQcwAoY2aHR0cDovL2FpYS5zdGFydHNzbC5jb20vY2VydHMvc3ViLmNsYXNzMi5jbGll
-bnQuY2EuY3J0MCMGA1UdEgQcMBqGGGh0dHA6Ly93d3cuc3RhcnRzc2wuY29tLzANBgkqhkiG
-9w0BAQUFAAOCAQEALuOsKhJbsLicRnSPl4PMV5ZqM4mTi+qh5YZapOppBJLUuAvR0RsUN7n1
-cOgAbSjnU0/9m7wA/Rm5rt4OWP1L+K6NMIem2Dh7ghP2qXmDia439ACksTxQU+IUhVQCg3ZT
-Ama2VQSOCSM0IinfRk/h7f4bLqQ67OPN4ZeaPOHZs49V6xbIxn1GbfQkZ5hVC77zQsbN2Hx9
-rKZfg0OlEos8fd3HnuB9IS1RthS7Cbz/BgyA/GX2ViEZjQEcgsXh70tEDQ/LA6OaTE7+4a5S
-eDNRhvB5L0r3LQRgkWGQBGDwsL+M0isFmt4VSqIV62Ixx/zZhcknODotr585NfQ2NuFUvjGC
-A9owggPWAgEBMIGTMIGMMQswCQYDVQQGEwJJTDEWMBQGA1UEChMNU3RhcnRDb20gTHRkLjEr
-MCkGA1UECxMiU2VjdXJlIERpZ2l0YWwgQ2VydGlmaWNhdGUgU2lnbmluZzE4MDYGA1UEAxMv
-U3RhcnRDb20gQ2xhc3MgMiBQcmltYXJ5IEludGVybWVkaWF0ZSBDbGllbnQgQ0ECAhc1MAkG
-BSsOAwIaBQCgggIbMBgGCSqGSIb3DQEJAzELBgkqhkiG9w0BBwEwHAYJKoZIhvcNAQkFMQ8X
-DTEyMDYwOTA2NTQyOFowIwYJKoZIhvcNAQkEMRYEFHVgtF/pfqR6n0ayqQAcrQOJijUxMGwG
-CSqGSIb3DQEJDzFfMF0wCwYJYIZIAWUDBAEqMAsGCWCGSAFlAwQBAjAKBggqhkiG9w0DBzAO
-BggqhkiG9w0DAgICAIAwDQYIKoZIhvcNAwICAUAwBwYFKw4DAgcwDQYIKoZIhvcNAwICASgw
-gaQGCSsGAQQBgjcQBDGBljCBkzCBjDELMAkGA1UEBhMCSUwxFjAUBgNVBAoTDVN0YXJ0Q29t
-IEx0ZC4xKzApBgNVBAsTIlNlY3VyZSBEaWdpdGFsIENlcnRpZmljYXRlIFNpZ25pbmcxODA2
-BgNVBAMTL1N0YXJ0Q29tIENsYXNzIDIgUHJpbWFyeSBJbnRlcm1lZGlhdGUgQ2xpZW50IENB
-AgIXNTCBpgYLKoZIhvcNAQkQAgsxgZaggZMwgYwxCzAJBgNVBAYTAklMMRYwFAYDVQQKEw1T
-dGFydENvbSBMdGQuMSswKQYDVQQLEyJTZWN1cmUgRGlnaXRhbCBDZXJ0aWZpY2F0ZSBTaWdu
-aW5nMTgwNgYDVQQDEy9TdGFydENvbSBDbGFzcyAyIFByaW1hcnkgSW50ZXJtZWRpYXRlIENs
-aWVudCBDQQICFzUwDQYJKoZIhvcNAQEBBQAEggEAXqcgKjk2ThxIgZJ6ujj039C59fyqDEJT
-+3W8acBhxxnAetBdMlAa6X7FhRrU3vhMfUm+aHCXJyL5kn1Hxmz+DB7SiOcVYe+9Gv4lLEEn
-eL11qs1ajqEB1s6Q2REZZto9xxisRUyglke7huJIcNN0BN7I+7sqLzHZ9uFssbs3saJXD0KH
-N6CyZwqXLWrVtphwu87p1mtJidPMs1m7Zu2uJ4rUlFrg1NDKEUZaxTnBMxZyV+aZe8vSfbKb
-zllnyV2I3IQfZY7iy+B8flo7VlHoMqFpGwXXUzuJZjmWCmkKuAE4q7nzQ6CEtBsaXPoN/Jtc
-2pO6cMGb548BfUyuOx85uQAAAAAAAA==
---------------ms060500080407040901030309--
+What does the kernel log show if you
+  - log in,
+  - plug the cameras in,
+  - run "echo -1 > /sys/module/firewire_ohci/parameters/debug" as root
+  - log out, i.e. reproduce the magical disappearance of the cameras
+  - check what was added to the kernel log?
+(After this, run "echo 0 > /sys/module/firewire_ohci/parameters/debug" to
+get rid of firewire events logging again.)
+-- 
+Stefan Richter
+-=====-===-- -==- -=---
+http://arcgraph.de/sr/
 
 
 
