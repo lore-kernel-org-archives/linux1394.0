@@ -1,56 +1,35 @@
-Message-ID: <4FD34461.7090405@mixxx.org>
-Date: Sat, 09 Jun 2012 14:41:05 +0200
+Message-ID: <4FD32191.2080207@mixxx.org>
+Date: Sat, 09 Jun 2012 12:12:33 +0200
 From: "Sean M. Pappalardo - D.J. Pegasus" <spappalardo@mixxx.org>
 MIME-Version: 1.0
 Subject: Re: [alsa-devel] Help requested: new HSS1394 MIDI back-end
 References: <94aa86f3-5257-402a-a094-f58fccdeb846@email.android.com>	<38538c62-f01e-4743-be92-aea79d61085e@email.android.com>	<4FC5AC47.4060606@mixxx.org>
 	<4FC5C9C8.1000604@ladisch.de> <4FC7CDC1.8020606@ladisch.de>
-	<4FD2F324.7070402@mixxx.org> <4FD32E76.3090304@ladisch.de>
-In-Reply-To: <4FD32E76.3090304@ladisch.de>
+In-Reply-To: <4FC7CDC1.8020606@ladisch.de>
 Content-Type: multipart/signed; protocol="application/pkcs7-signature";
-	micalg=sha1; boundary="------------ms000208040300040505090605"
+	micalg=sha1; boundary="------------ms070703040904080508000607"
 List-Id: <linux1394-devel.lists.sourceforge.net>
 To: Clemens Ladisch <clemens@ladisch.de>
-Cc: alsa-devel@alsa-project.org, linux1394-devel@lists.sourceforge.net, ffado-devel@lists.sourceforge.net
+Cc: alsa-devel@alsa-project.org, linux1394-devel@lists.sourceforge.net
 
 This is a cryptographically signed message in MIME format.
 
---------------ms000208040300040505090605
+--------------ms070703040904080508000607
 Content-Type: text/plain; charset="ISO-8859-1"; format=flowed
 Content-Transfer-Encoding: quoted-printable
 
+Oh one more thing, sorry for the multiple messages.
 
+As soon as I start the JACK server to handle the audio interface on the=20
+SCS.1m, the ALSA driver stops sending MIDI for that device unless I stop=20
+JACK and power-cycle the device. Its last words are:
+F0 00 01 60 48 53 53 0F 03 00 03 00 00 0B 01 F7
+It does, however, continue to respond to MIDI messages send to it.
 
-On 06/09/2012 01:07 PM, Clemens Ladisch wrote:
->> I just modified Mixxx's SCS.1d script to work with your custom sysex
->> messages and tested with your latest patch. The .1d doesn't actually
->> work 100% with this since Mixxx never receives some of the standard
->> MIDI messages amid all of the sysex ones, and it's much worse when the
->> platter is spinning and sending the tons of messages it does. This
->> could be due to PortMIDI's lack of a callback mechanism, forcing Mixxx
->> to poll it every 1ms because it's much more difficult to reproduce the
->> problem using amidi -d.
->
-> That's possible.  However, at 4 KB, ALSA's buffer should be big enough
-> for those messages.
+The SCS.1d (connected through the SCS.1m) continues as before.
 
-Yes, I subsequently found out that it was a bug in Mixxx's PortMIDI=20
-code. I've corrected that and it works much better now. (Nothing like a=20
-demanding device to ferret out bugs, eh?)
-
->> As soon as I start the JACK server to handle the audio interface on
->> the SCS.1m, the ALSA driver stops sending MIDI for that device unless
->> I stop JACK and power-cycle the device. Its last words are:
->> F0 00 01 60 48 53 53 0F 03 00 03 00 00 0B 01 F7
->
-> This is a ping response (tag F3).  Apparently, Jack's FFADO driver
-> reinitializes the device and registers its own address for received
-> packets.  Since it does _not_ handle MIDI messages, it really should
-> not do this.
-
-I think the test-scs program uses JACK-MIDI, so that might be why. But=20
-test-scs is obsoleted by your driver. I'm CC'ing the FFADO-devel list so=20
-they can take a look.
+(On Windows via libhss1394, it's possible to use the audio interface and=20
+HSS1394 control on both devices simultaneously.)
 
 Sincerely,
 Sean M. Pappalardo
@@ -58,7 +37,7 @@ Sean M. Pappalardo
 Mixxx Developer - Controller Specialist
 
 
---------------ms000208040300040505090605
+--------------ms070703040904080508000607
 Content-Type: application/pkcs7-signature; name="smime.p7s"
 Content-Transfer-Encoding: base64
 Content-Disposition: attachment; filename="smime.p7s"
@@ -134,7 +113,7 @@ A9owggPWAgEBMIGTMIGMMQswCQYDVQQGEwJJTDEWMBQGA1UEChMNU3RhcnRDb20gTHRkLjEr
 MCkGA1UECxMiU2VjdXJlIERpZ2l0YWwgQ2VydGlmaWNhdGUgU2lnbmluZzE4MDYGA1UEAxMv
 U3RhcnRDb20gQ2xhc3MgMiBQcmltYXJ5IEludGVybWVkaWF0ZSBDbGllbnQgQ0ECAhc1MAkG
 BSsOAwIaBQCgggIbMBgGCSqGSIb3DQEJAzELBgkqhkiG9w0BBwEwHAYJKoZIhvcNAQkFMQ8X
-DTEyMDYwOTEyNDEwNVowIwYJKoZIhvcNAQkEMRYEFHx6pDlk2GouwN7daMaB9rVIQ7JtMGwG
+DTEyMDYwOTEwMTIzM1owIwYJKoZIhvcNAQkEMRYEFLMXm3KlRuCZEWQnws9wdCBHfKjFMGwG
 CSqGSIb3DQEJDzFfMF0wCwYJYIZIAWUDBAEqMAsGCWCGSAFlAwQBAjAKBggqhkiG9w0DBzAO
 BggqhkiG9w0DAgICAIAwDQYIKoZIhvcNAwICAUAwBwYFKw4DAgcwDQYIKoZIhvcNAwICASgw
 gaQGCSsGAQQBgjcQBDGBljCBkzCBjDELMAkGA1UEBhMCSUwxFjAUBgNVBAoTDVN0YXJ0Q29t
@@ -143,13 +122,13 @@ BgNVBAMTL1N0YXJ0Q29tIENsYXNzIDIgUHJpbWFyeSBJbnRlcm1lZGlhdGUgQ2xpZW50IENB
 AgIXNTCBpgYLKoZIhvcNAQkQAgsxgZaggZMwgYwxCzAJBgNVBAYTAklMMRYwFAYDVQQKEw1T
 dGFydENvbSBMdGQuMSswKQYDVQQLEyJTZWN1cmUgRGlnaXRhbCBDZXJ0aWZpY2F0ZSBTaWdu
 aW5nMTgwNgYDVQQDEy9TdGFydENvbSBDbGFzcyAyIFByaW1hcnkgSW50ZXJtZWRpYXRlIENs
-aWVudCBDQQICFzUwDQYJKoZIhvcNAQEBBQAEggEAXD69LuYrDNyYkUmWZk0hbSgEHxtCvMpD
-k/68M8rBgFmBfPipBEQw6ON+nzEiuTDSqMfLuvXRMoBR6cM00zGq8T8zXZ7B4AS0xX6+Pavo
-Es52VJZCz6QuV1Kd7SqYYQ1eroLHrVlfffAYedQkZcN46toi/zSPZdtuPRJdB4SFJ4dmDtbU
-OVWDcuPV6bYGH3INU4N8b2390atGU36rRj2z4R/2dSPwy8lTuhwZgwLjw1bf+GAjsvSpFyV9
-8kQoxjFlWqBliH0oRfBOpioc7qa2N42XFMaAS0LBWqVxuwe9UFenJUyRpJXgbMW3SfbvIKaz
-huotSP+VRQWhXW0Qu6k3vAAAAAAAAA==
---------------ms000208040300040505090605--
+aWVudCBDQQICFzUwDQYJKoZIhvcNAQEBBQAEggEAKE4FCjZyyQmvowGTLN/y01nmhLHi9ZqM
+d4OB+W313cav44xMHJFMjap3tLELDXuKDpIRGne899llphty5G7RblVyn8kkBjrDzq+EeI8K
+p4/fDFYw4gqj00sFtn+63H4RpJUAINjxeTJlYMYaGPwrHpl1gSdr2c3Va9Cswa3ulDs0ClBk
+Y01nA8CuzVOc1ky9E11JAD/vvakOKhyO519BahIXeqkeZZ3kgJ/Q31hD9tAIkgA81D51PiOr
+sM6qS+WoWbNAHZN5ZWjK/BrdCB1fGJ1lHCaHyZ5i2HtXQy+p5IIwFapFI2A6DEbliQsT0iJ4
+TpMxllUG2Xmg+c0BdZWuewAAAAAAAA==
+--------------ms070703040904080508000607--
 
 
 
