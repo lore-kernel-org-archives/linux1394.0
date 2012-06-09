@@ -1,5 +1,5 @@
-Message-ID: <4FD30C8B.1040409@mixxx.org>
-Date: Sat, 09 Jun 2012 10:42:51 +0200
+Message-ID: <4FD2F324.7070402@mixxx.org>
+Date: Sat, 09 Jun 2012 08:54:28 +0200
 From: "Sean M. Pappalardo - D.J. Pegasus" <spappalardo@mixxx.org>
 MIME-Version: 1.0
 Subject: Re: [alsa-devel] Help requested: new HSS1394 MIDI back-end
@@ -7,45 +7,43 @@ References: <94aa86f3-5257-402a-a094-f58fccdeb846@email.android.com>	<38538c62-f
 	<4FC5C9C8.1000604@ladisch.de> <4FC7CDC1.8020606@ladisch.de>
 In-Reply-To: <4FC7CDC1.8020606@ladisch.de>
 Content-Type: multipart/signed; protocol="application/pkcs7-signature";
-	micalg=sha1; boundary="------------ms060602010201060209030006"
+	micalg=sha1; boundary="------------ms060500080407040901030309"
 List-Id: <linux1394-devel.lists.sourceforge.net>
 To: Clemens Ladisch <clemens@ladisch.de>
 Cc: alsa-devel@alsa-project.org, linux1394-devel@lists.sourceforge.net
 
 This is a cryptographically signed message in MIME format.
 
---------------ms060602010201060209030006
+--------------ms060500080407040901030309
 Content-Type: text/plain; charset="ISO-8859-1"; format=flowed
 Content-Transfer-Encoding: quoted-printable
 
 Hello again.
 
-I just modified Mixxx's SCS.1d script to work with your custom sysex=20
-messages and tested with your latest patch. The .1d doesn't actually=20
-work 100% with this since Mixxx never receives some of the standard MIDI=20
-messages amid all of the sysex ones, and it's much worse when the=20
-platter is spinning and sending the tons of messages it does. This could=20
-be due to PortMIDI's lack of a callback mechanism, forcing Mixxx to poll=20
-it every 1ms because it's much more difficult to reproduce the problem=20
-using amidi -d. (Of course, amidi isn't sending data to the controller=20
-at the same time like Mixxx does.)
+Sorry for the delay. I've been quite busy in the last week.
 
-That said, the scratching works better in Linux that it does on Windows=20
-via libhss1394! (Not really a surprise since Windows has issues anyway.)
+On 05/31/2012 10:00 PM, Clemens Ladisch wrote:
+> I wrote:
+>> 00 F9 xx yy zz ->  F0 00 01 60 48 53 53 00 00 0F 09 0x 0x 0y 0y 0z 0z F7
 
-I also see an F9 message slip through once in awhile according to amidi -d:
-F9
-    55
-91
-C4
+This appears to work fine. But where did you get the leading 00 from?=20
+libhss1394 just sends F9 xx yy zz.
 
-That's most likely to happen if the unit is sending alot of standard=20
-MIDI messages (such as when I quickly move a slider that sends a CC)=20
-since the device is always sending F9 messages as timestamps. More F9=20
-messages slip through when the platter is spinning because then they=20
-come more frequently.
+>> 13 xx yy zz<- F0 00 01 60 48 53 53 01 03 0x 0x 0y 0y 0z 0z F7
+>> 14 xx yy zz<- F0 00 01 60 48 53 53 01 04 0x 0x 0y 0y 0z 0z F7
+ >> (0x13 =3D 0x10 + 3 =3D kUserTagBase + uUserTag)
 
-Thank you again very much for your time and work!
+I'm not clear on how you arrived at that formula. HSS1394.h shows:
+
+//! Send a user control message via the channel to the target
+//! node. Returns the number of bytes sent on success, zero on
+//! failure. uUserTag is valid in the range 0x00 - 0xDF. All other
+//! tag values will be rejected (0 return).
+virtual uint SendUserControl(uint8 uUserTag, const uint8 *pUserData,
+                              uint uDataBytes) =3D 0;
+
+It appears to work with arbitrary-length user data strings, though the=20
+Stanton docs only specify 3-byte ones at this time.
 
 Sincerely,
 Sean M. Pappalardo
@@ -53,7 +51,7 @@ Sean M. Pappalardo
 Mixxx Developer - Controller Specialist
 
 
---------------ms060602010201060209030006
+--------------ms060500080407040901030309
 Content-Type: application/pkcs7-signature; name="smime.p7s"
 Content-Transfer-Encoding: base64
 Content-Disposition: attachment; filename="smime.p7s"
@@ -129,7 +127,7 @@ A9owggPWAgEBMIGTMIGMMQswCQYDVQQGEwJJTDEWMBQGA1UEChMNU3RhcnRDb20gTHRkLjEr
 MCkGA1UECxMiU2VjdXJlIERpZ2l0YWwgQ2VydGlmaWNhdGUgU2lnbmluZzE4MDYGA1UEAxMv
 U3RhcnRDb20gQ2xhc3MgMiBQcmltYXJ5IEludGVybWVkaWF0ZSBDbGllbnQgQ0ECAhc1MAkG
 BSsOAwIaBQCgggIbMBgGCSqGSIb3DQEJAzELBgkqhkiG9w0BBwEwHAYJKoZIhvcNAQkFMQ8X
-DTEyMDYwOTA4NDI1MVowIwYJKoZIhvcNAQkEMRYEFKcw2u9AGVMu9MV6B3NFyhWTGxjDMGwG
+DTEyMDYwOTA2NTQyOFowIwYJKoZIhvcNAQkEMRYEFHVgtF/pfqR6n0ayqQAcrQOJijUxMGwG
 CSqGSIb3DQEJDzFfMF0wCwYJYIZIAWUDBAEqMAsGCWCGSAFlAwQBAjAKBggqhkiG9w0DBzAO
 BggqhkiG9w0DAgICAIAwDQYIKoZIhvcNAwICAUAwBwYFKw4DAgcwDQYIKoZIhvcNAwICASgw
 gaQGCSsGAQQBgjcQBDGBljCBkzCBjDELMAkGA1UEBhMCSUwxFjAUBgNVBAoTDVN0YXJ0Q29t
@@ -138,13 +136,13 @@ BgNVBAMTL1N0YXJ0Q29tIENsYXNzIDIgUHJpbWFyeSBJbnRlcm1lZGlhdGUgQ2xpZW50IENB
 AgIXNTCBpgYLKoZIhvcNAQkQAgsxgZaggZMwgYwxCzAJBgNVBAYTAklMMRYwFAYDVQQKEw1T
 dGFydENvbSBMdGQuMSswKQYDVQQLEyJTZWN1cmUgRGlnaXRhbCBDZXJ0aWZpY2F0ZSBTaWdu
 aW5nMTgwNgYDVQQDEy9TdGFydENvbSBDbGFzcyAyIFByaW1hcnkgSW50ZXJtZWRpYXRlIENs
-aWVudCBDQQICFzUwDQYJKoZIhvcNAQEBBQAEggEAjjX2EohN3znyQE7zUz5L2SJ25KivJIa0
-EV8Ab7py6bJfmDEf9rmR+rN0O2YB3Flfxzg628XoNWZwG/jyDBjrHYap1kNH/p6rnWXYaDwV
-x1XpjRxbvpfC6Fa8Tn0Vf4IiRpwhbZhMwtoFLlcYIghaIZL/J6NiH/ap6UolJIbqS2+M3LQt
-5bfLJfW5ui6Wwl+qiP3hotEVCUm8zEI7F3HH/5TkYqETSL7em1JX8FZrh3sKTL+eiqckbBd2
-lyoG0thNqvpGhBZM8jBz6zJ/k6elUvBX7X/mxrDgKEgwqetA8IwcYOkDlezXx/YOVqkM0Abd
-TmHlLX4DguRYEP8zew+0uwAAAAAAAA==
---------------ms060602010201060209030006--
+aWVudCBDQQICFzUwDQYJKoZIhvcNAQEBBQAEggEAXqcgKjk2ThxIgZJ6ujj039C59fyqDEJT
++3W8acBhxxnAetBdMlAa6X7FhRrU3vhMfUm+aHCXJyL5kn1Hxmz+DB7SiOcVYe+9Gv4lLEEn
+eL11qs1ajqEB1s6Q2REZZto9xxisRUyglke7huJIcNN0BN7I+7sqLzHZ9uFssbs3saJXD0KH
+N6CyZwqXLWrVtphwu87p1mtJidPMs1m7Zu2uJ4rUlFrg1NDKEUZaxTnBMxZyV+aZe8vSfbKb
+zllnyV2I3IQfZY7iy+B8flo7VlHoMqFpGwXXUzuJZjmWCmkKuAE4q7nzQ6CEtBsaXPoN/Jtc
+2pO6cMGb548BfUyuOx85uQAAAAAAAA==
+--------------ms060500080407040901030309--
 
 
 
