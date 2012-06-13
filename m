@@ -1,37 +1,72 @@
-Date: Sun, 27 May 2012 12:51:22 +0200
-From: Stefan Richter <stefanr@s5r6.in-berlin.de>
-Subject: Re: [PATCH] firewire: ohci: lazy bus time initialization
-Message-ID: <20120527125122.2cc1d548@stein>
-In-Reply-To: <4FBE6FEF.7020805@ladisch.de>
-References: <4F7ACD74.8000206@free-h.org> <20120406094945.3458772d@stein>
-	<CACVXFVPT1hq8OJVUNtzYwnTq-p-eefSs5_qMj4sfSSrxgAT=1w@mail.gmail.com>
-	<4F847673.6050709@free-h.org> <20120410220811.083f5e34@stein>
-	<20120410222509.441742aa@stein> <4F8D8AFC.2060904@free-h.org>
-	<20120417221519.3c80385d@stein> <4F8DD20E.1060005@canonical.com>
-	<20120417235524.2ab17063@stein> <4F8E8B7E.7010900@free-h.org>
-	<4F917B77.9000107@canonical.com> <20120420213847.473d651c@stein>
-	<4F936E74.8040102@canonical.com> <4F93E3CF.4050409@ladisch.de>
-	<4F978FF1.1060609@canonical.com> <20120430105412.59db86aa@stein>
-	<4F9E9AF2.9080703@ladisch.de>
-	<4fa1ffcd.zjOmnJ/ux7HuTqoX%ayan.george@canonical.com>
-	<4FA3780D.9090305@ladisch.de> <20120524083641.5b6e9506@stein>
-	<4FBE6FEF.7020805@ladisch.de>
-Mime-Version: 1.0
-Content-Type: text/plain; charset=US-ASCII
-Content-Transfer-Encoding: 7bit
+Message-ID: <4FD8F9AE.6090602@gmail.com>
+Date: Wed, 13 Jun 2012 22:35:58 +0200
+From: cyril <cyril42e@gmail.com>
+MIME-Version: 1.0
+Subject: Yet another firewire_ohci: Register access failure
+Content-Type: text/plain; charset="UTF-8"
+Content-Transfer-Encoding: quoted-printable
 List-Id: <linux1394-devel.lists.sf.net>
-To: Clemens Ladisch <clemens@ladisch.de>
-Cc: linux1394-devel@lists.sf.net
+To: linux1394-devel@lists.sf.net
 
-On May 24 Clemens Ladisch wrote:
-> The Bus_Time CSR is virtually never used, so we can avoid burning CPU in
-> interrupt context for 1 or 3 IsochronousCycleTimer accesses every minute
-> by not tracking the bus time until the CSR is actually accessed for the
-> first time.
+Hi,
 
-Committed to linux1394.git.
--- 
-Stefan Richter
--=====-===-- -=-= ==-==
-http://arcgraph.de/sr/
+I saw several threads on this mailing list about this error, but
+apparently the problems were not exactly the same, and I haven't
+understood if it has been solved or not.
+
+I have this problem when trying to use a firewire camera, on a Dell
+Precision M4600 with O2 Micro firewire card. My current kernel is
+3.3.5-gentoo x86-64, but I also tried with 3.4.1-vanilla and
+3.0.6-gentoo and there was the same problem. Funny thing is that it was
+working with 3.0.6-gentoo before, but I had to recompile it to be able
+to start the X server so maybe it changed something else.
+
+Here is exactly what happens in dmesg when I'm trying to use the camera :
+
+[    7.293867] firewire_ohci: Added fw-ohci device 0000:0b:00.0, OHCI
+v1.10, 8 IR + 8 IT contexts, quirks 0x10
+[    7.794274] firewire_core: created device fw0: GUID 00d31701344fc000,
+S400
+
+plugging the cable
+
+[  403.490494] firewire_ohci: Register access failure - please notify
+linux1394-devel@lists.sf.net
+
+modprobe -r firewire_ohci; modprobe -r firewire_core; modprobe -r crc_itu_t;
+
+[  449.748465] firewire_ohci: Removed fw-ohci device.
+
+modprobe firewire_ohci
+
+[  461.176585] firewire_ohci: Register access failure - please notify
+linux1394-devel@lists.sf.net
+[  461.176608] firewire_ohci: Added fw-ohci device 0000:0b:00.0, OHCI
+v1.10, 8 IR + 8 IT contexts, quirks 0x10
+[  461.677032] firewire_core: created device fw0: GUID 00d31701344fc000,
+S400
+
+And the lspci entry for the firewire card:
+
+0b:00.0 FireWire (IEEE 1394) [0c00]: O2 Micro, Inc. OZ600 1394a-2000
+Controller [1217:11f7] (rev 05) (prog-if 10 [OHCI])
+        Subsystem: Dell Device [1028:04a3]
+        Flags: bus master, fast devsel, latency 0, IRQ 19
+        Memory at dd130000 (32-bit, non-prefetchable) [size=3D4K]
+        Capabilities: [a0] Power Management version 3
+        Capabilities: [48] MSI: Enable- Count=3D1/1 Maskable+ 64bit+
+        Capabilities: [80] Express Endpoint, MSI 00
+        Capabilities: [100] Virtual Channel
+        Capabilities: [200] Advanced Error Reporting
+        Kernel driver in use: firewire_ohci
+        Kernel modules: firewire-ohci
+
+
+Is there a patch that I could try?
+Do you know why it wouldn't work with the same kernel version it was
+working before?
+
+Thank you for your help
+Cyril
+
 
