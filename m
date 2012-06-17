@@ -1,29 +1,60 @@
-Date: Sun, 17 Jun 2012 19:41:00 +0200
-From: Stefan Richter <stefanr@s5r6.in-berlin.de>
-Subject: Re: [PATCH 2/2] firewire: ohci: initialize multiChanMode bits after
-	reset
-Message-ID: <20120617194100.67eb38d4@stein>
-In-Reply-To: <4FD8F820.1050605@ladisch.de>
-References: <4FD8F7E8.2050902@ladisch.de>
-	<4FD8F820.1050605@ladisch.de>
-Mime-Version: 1.0
-Content-Type: text/plain; charset=US-ASCII
+Message-ID: <4FDDEC64.5080004@ladisch.de>
+Date: Sun, 17 Jun 2012 16:40:36 +0200
+From: Clemens Ladisch <clemens@ladisch.de>
+MIME-Version: 1.0
+Subject: [PATCH] firewire: core: add is_local sysfs device attribute
+Content-Type: text/plain; charset=ISO-8859-1
 Content-Transfer-Encoding: 7bit
 List-Id: <linux1394-devel.lists.sourceforge.net>
-To: Clemens Ladisch <clemens@ladisch.de>
+To: Stefan Richter <stefanr@s5r6.in-berlin.de>
 Cc: linux1394-devel@lists.sourceforge.net
 
-On Jun 13 Clemens Ladisch wrote:
-> OHCI 1.1 says:
-> | Since the value of this bit is undefined after reset in all IR
-> | contexts, software shall initialize this bit to zero in all contexts
-> | whether or not active to maintain the exclusive nature of this bit.
+Making this information available in sysfs allows to differentiate
+between controllers in the local and remote Linux PCs, and thus is
+useful for servers that are started with udev rules.
 
-This and patch 1/2 have been committed to linux1394.git.
--- 
-Stefan Richter
--=====-===-- -==- =---=
-http://arcgraph.de/sr/
+Signed-off-by: Clemens Ladisch <clemens@ladisch.de>
+---
+ drivers/firewire/core-device.c |    9 +++++++++
+ include/linux/firewire.h       |    2 +-
+ 2 files changed, 10 insertions(+), 1 deletions(-)
+
+--- a/drivers/firewire/core-device.c
++++ b/drivers/firewire/core-device.c
+@@ -398,6 +398,14 @@ static ssize_t guid_show(struct device *dev,
+ 	return ret;
+ }
+
++static ssize_t is_local_show(struct device *dev,
++			     struct device_attribute *attr, char *buf)
++{
++	struct fw_device *device = fw_device(dev);
++
++	return sprintf(buf, "%u\n", device->is_local);
++}
++
+ static int units_sprintf(char *buf, const u32 *directory)
+ {
+ 	struct fw_csr_iterator ci;
+@@ -447,6 +455,7 @@ static ssize_t units_show(struct device *dev,
+ static struct device_attribute fw_device_attributes[] = {
+ 	__ATTR_RO(config_rom),
+ 	__ATTR_RO(guid),
++	__ATTR_RO(is_local),
+ 	__ATTR_RO(units),
+ 	__ATTR_NULL,
+ };
+--- a/include/linux/firewire.h
++++ b/include/linux/firewire.h
+@@ -152,7 +152,7 @@ static inline void fw_card_put(struct fw_card *card)
+ struct fw_attribute_group {
+ 	struct attribute_group *groups[2];
+ 	struct attribute_group group;
+-	struct attribute *attrs[12];
++	struct attribute *attrs[13];
+ };
+
+ enum fw_device_state {
 
 
 
