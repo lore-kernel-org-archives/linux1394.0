@@ -1,7 +1,8 @@
-Date: Mon, 18 Jun 2012 02:31:38 +0200
+Date: Mon, 18 Jun 2012 02:30:30 +0200
 From: Stefan Richter <stefanr@s5r6.in-berlin.de>
-Subject: [PATCH 3/4 libraw1394] Add raw1394_read_cycle_timer_and_clock() API
-Message-ID: <20120618023138.6024c0fe@stein>
+Subject: [PATCH 2/4 libraw1394] Tweak raw1394_add_config_rom_descriptor()
+	API, add documentation and test case
+Message-ID: <20120618023030.56745caf@stein>
 In-Reply-To: <20120618022713.78d98e88@stein>
 References: <20120618022713.78d98e88@stein>
 Mime-Version: 1.0
@@ -11,206 +12,312 @@ List-Id: <linux1394-devel.lists.sourceforge.net>
 To: linux1394-devel@lists.sourceforge.net
 Cc: Jonathan Woithe <jwoithe@just42.net>
 
-This is an extension relative to raw1394_read_cycle_timer().
-It lets the client choose a system clock other than CLOCK_REALTIME.
+To conform with 'size' arguments of other libraw1394 calls, change the one in
+raw1394_add_config_rom_descriptor() from quadlets to bytes.  This breaks runtime
+compatibility with potential clients that were written against B.J.'s original
+patch, hence reorder arguments just to break compatibility also at compile time.
 
-Use case: http://subversion.ffado.org/ticket/242
+Change errno to ENOSYS (function not implemented) when called while running on
+top of raw1394.
 
-The underlying ioctl supports reading the system clock with nanoseconds
-resolution.  The new libraw1394 call sticks with microseconds resolution
-though.  This makes transition from (or parallel use with)
-raw1394_read_cycle_timer() easier.  Besides, the call itself takes longer
-than a  microsecond, primarily due to a costly MMIO read (on many
-controllers even three or more MMIO reads).
+Allow &token to be NULL for convenience of clients which don't require
+raw1394_remove_config_rom_descriptor().
 
-Unit tests with CLOCK_MONOTONIC and CLOCK_MONOTONIC_RAW are added to
-testlibraw as well.
+Add exhaustive documentation.  Much of it is copied from the documentation of
+the underlying ioctl.
+
+Add example code which doubles as unit test in testlibraw.
 
 Signed-off-by: Stefan Richter <stefanr@s5r6.in-berlin.de>
 ---
- src/dispatch.c     |   16 ++++++++++++++++
- src/fw-iso.c       |   19 +++++++++++++++++--
- src/fw.h           |    6 ++++--
- src/raw1394.h      |   32 +++++++++++++++++++++++++++++---
- tools/testlibraw.c |   25 +++++++++++++++++++++++--
- 5 files changed, 89 insertions(+), 9 deletions(-)
+ src/dispatch.c     |   19 +++++++---------
+ src/fw.c           |   31 +++++++++++++-------------
+ src/fw.h           |   11 ++++-----
+ src/raw1394.h      |   63 +++++++++++++++++++++++++++++++++++++++++++++++-----
+ tools/testlibraw.c |   45 ++++++++++++++++++++++++++++++++++++-
+ 5 files changed, 128 insertions(+), 41 deletions(-)
 
 diff --git a/src/dispatch.c b/src/dispatch.c
-index 601ee78..55d8327 100644
+index 1cc8e6a..601ee78 100644
 --- a/src/dispatch.c
 +++ b/src/dispatch.c
-@@ -791,3 +791,19 @@ int raw1394_read_cycle_timer(raw1394handle_t handle,
- 		return ieee1394_read_cycle_timer(handle->mode.ieee1394,
- 			cycle_timer, local_time);
- }
-+
-+int raw1394_read_cycle_timer_and_clock(raw1394handle_t handle,
-+	u_int32_t *cycle_timer, u_int64_t *local_time, clockid_t clk_id)
-+{
-+	if (!handle) {
-+		errno = EINVAL;
-+		return -1;
-+	}
-+	if (handle->is_fw)
-+		return fw_read_cycle_timer_and_clock(handle->mode.fw,
-+			cycle_timer, local_time, clk_id);
-+	else {
-+		errno = ENOSYS;
-+		return -1;
-+	}
-+}
-diff --git a/src/fw-iso.c b/src/fw-iso.c
-index 15fa233..9599299 100644
---- a/src/fw-iso.c
-+++ b/src/fw-iso.c
-@@ -648,8 +648,8 @@ void fw_iso_shutdown(fw_handle_t handle)
- 	handle->iso.fd = -1;
+@@ -519,27 +519,24 @@ int raw1394_update_config_rom(raw1394handle_t handle, const quadlet_t
+ 			new_rom, size, rom_version);
  }
  
--int fw_read_cycle_timer(fw_handle_t handle,
--			u_int32_t *cycle_timer, u_int64_t *local_time)
-+int fw_read_cycle_timer(fw_handle_t handle, u_int32_t *cycle_timer,
-+			  u_int64_t *local_time)
+-int raw1394_add_config_rom_descriptor(raw1394handle_t handle,
+-		const quadlet_t	immediate_key,
+-		const quadlet_t	key,
+-		const quadlet_t *new_rom_directory,
+-		size_t size,
+-		__u32 *out_token)
++int raw1394_add_config_rom_descriptor(raw1394handle_t handle, u_int32_t *token,
++		quadlet_t immediate_key, quadlet_t key,
++		const quadlet_t *data, size_t size)
  {
- 	int err;
- 	struct fw_cdev_get_cycle_timer ctr = { 0 };
-@@ -661,3 +661,18 @@ int fw_read_cycle_timer(fw_handle_t handle,
+ 	if (!handle) {
+ 		errno = EINVAL;
+ 		return -1;
  	}
- 	return err;
+ 	if (handle->is_fw)
+-		return fw_add_config_rom_descriptor(handle->mode.fw,
+-			immediate_key, key, new_rom_directory, size, out_token);
++		return fw_add_config_rom_descriptor(handle->mode.fw, token,
++			immediate_key, key, data, size);
+ 	else {
+-		errno = EINVAL;
++		errno = ENOSYS;
+ 		return -1;
+ 	}
  }
-+
-+int fw_read_cycle_timer_and_clock(fw_handle_t handle, u_int32_t *cycle_timer,
-+			  u_int64_t *local_time, clockid_t clk_id)
-+{
+ 
+-int raw1394_remove_config_rom_descriptor(raw1394handle_t handle, __u32 token)
++int raw1394_remove_config_rom_descriptor(raw1394handle_t handle, u_int32_t token)
+ {
+ 	if (!handle) {
+ 		errno = EINVAL;
+@@ -548,7 +545,7 @@ int raw1394_remove_config_rom_descriptor(raw1394handle_t handle, __u32 token)
+ 	if (handle->is_fw)
+ 		return fw_remove_config_rom_descriptor(handle->mode.fw, token);
+ 	else {
+-		errno = EINVAL;
++		errno = ENOSYS;
+ 		return -1;
+ 	}
+ }
+diff --git a/src/fw.c b/src/fw.c
+index da275c5..877a6ad 100644
+--- a/src/fw.c
++++ b/src/fw.c
+@@ -1543,35 +1543,34 @@ fw_update_config_rom(fw_handle_t handle, const quadlet_t *new_rom,
+ }
+ 
+ int
+-fw_add_config_rom_descriptor(fw_handle_t handle,
+-	const quadlet_t	immediate_key,
+-	const quadlet_t	key,
+-	const quadlet_t *new_rom_directory,
+-	size_t size,
+-	__u32 *out_token)
++fw_add_config_rom_descriptor(fw_handle_t handle, u_int32_t *token,
++		quadlet_t immediate_key, quadlet_t key,
++		const quadlet_t *data, size_t size)
+ {
+ 	struct fw_cdev_add_descriptor request;
+-	int retval;
 +	int err;
-+	struct fw_cdev_get_cycle_timer2 ctr = {.clk_id = clk_id};
+ 
+ 	request.immediate	= immediate_key;
+ 	request.key		= key;
+-	request.data		= ptr_to_u64(new_rom_directory);
+-	request.length		= size;
++	request.data		= ptr_to_u64(data);
++	request.length		= size / 4;
+ 	request.handle		= 0;
+ 
+-	retval = ioctl(handle->local_device->fd, FW_CDEV_IOC_ADD_DESCRIPTOR,
+-		       &request);
+-	if (retval < 0)
+-		return -1;
++	err = ioctl(handle->local_device->fd, FW_CDEV_IOC_ADD_DESCRIPTOR,
++		    &request);
++	if (err)
++		return err;
 +
-+	err = ioctl(handle->ioctl_fd, FW_CDEV_IOC_GET_CYCLE_TIMER2, &ctr);
-+	if (!err) {
-+		*cycle_timer = ctr.cycle_timer;
-+		*local_time  = ctr.tv_sec * 1000000ULL +
-+			       ctr.tv_nsec / 1000;
-+	}
-+	return err;
-+}
++	if (token)
++		*token = request.handle;
+ 
+-	*out_token = request.handle;
+ 	return 0;
+ }
+ 
+ int
+-fw_remove_config_rom_descriptor(fw_handle_t handle, __u32 token)
++fw_remove_config_rom_descriptor(fw_handle_t handle, u_int32_t token)
+ {
+-	struct fw_cdev_remove_descriptor request = {token};
++	struct fw_cdev_remove_descriptor request = {.handle = token};
+ 
+ 	return ioctl(handle->local_device->fd, FW_CDEV_IOC_REMOVE_DESCRIPTOR,
+ 		     &request);
 diff --git a/src/fw.h b/src/fw.h
-index cb1df01..4fd660f 100644
+index e64b2f3..cb1df01 100644
 --- a/src/fw.h
 +++ b/src/fw.h
-@@ -251,7 +251,9 @@ int fw_iso_recv_unlisten_channel(fw_handle_t handle,
- int fw_iso_recv_set_channel_mask(fw_handle_t handle, u_int64_t mask);
- void fw_iso_stop(fw_handle_t handle);
- void fw_iso_shutdown(fw_handle_t handle);
--int fw_read_cycle_timer(fw_handle_t handle,
--			u_int32_t *cycle_timer, u_int64_t *local_time);
-+int fw_read_cycle_timer(fw_handle_t handle, u_int32_t *cycle_timer,
-+			  u_int64_t *local_time);
-+int fw_read_cycle_timer_and_clock(fw_handle_t handle, u_int32_t *cycle_timer,
-+			  u_int64_t *local_time, clockid_t clk_id);
- 
- #endif
+@@ -202,13 +202,10 @@ int fw_start_fcp_listen(fw_handle_t handle);
+ int fw_stop_fcp_listen(fw_handle_t handle);
+ int fw_update_config_rom(fw_handle_t handle, const quadlet_t *new_rom,
+ 		   size_t size, unsigned char rom_version);
+-int fw_add_config_rom_descriptor(fw_handle_t handle,
+-	const quadlet_t	immediate_key,
+-	const quadlet_t	key,
+-	const quadlet_t *new_rom_directory,
+-	size_t size,
+-	__u32 *out_token);
+-int fw_remove_config_rom_descriptor(fw_handle_t handle, __u32 token);
++int fw_add_config_rom_descriptor(fw_handle_t handle, u_int32_t *token,
++		   quadlet_t immediate_key, quadlet_t key,
++		   const quadlet_t *data, size_t size);
++int fw_remove_config_rom_descriptor(fw_handle_t handle, u_int32_t token);
+ int fw_get_config_rom(fw_handle_t handle, quadlet_t *buffer,
+ 		   size_t buffersize, size_t *rom_size,
+ 		   unsigned char *rom_version);
 diff --git a/src/raw1394.h b/src/raw1394.h
-index 312c3b3..a7a0df4 100644
+index 7239de3..312c3b3 100644
 --- a/src/raw1394.h
 +++ b/src/raw1394.h
-@@ -14,6 +14,7 @@
- #define _LIBRAW1394_RAW1394_H
- 
- #include <sys/types.h>
-+#include <time.h> /* for clockid_t */
- 
- #define RAW1394_ARM_READ  1
- #define RAW1394_ARM_WRITE 2
-@@ -334,7 +335,22 @@ void raw1394_iso_shutdown(raw1394handle_t handle);
-  * @cycle_timer: buffer for Isochronous Cycle Timer
-  * @local_time: buffer for local system time in microseconds since Epoch
-  *
-- * Simultaneously reads the cycle timer register together with the system clock.
-+ * Same as raw1394_read_cycle_timer_and_clock() with clk_id = CLOCK_REALTIME,
-+ * i.e. the non-monotonic system-wide clock.
+@@ -1160,18 +1160,69 @@ const char *raw1394_get_libversion(void);
+  * Returns: -1 (failure) if the version is incorrect, 
+  * -2 (failure) if the new rom version is too big, or
+  * 0 for success
 + *
-+ * History: New function in libraw1394 v1.3.0.
-+ **/
-+int raw1394_read_cycle_timer(raw1394handle_t handle,
-+			     u_int32_t *cycle_timer, u_int64_t *local_time);
-+
++ * This function always fails on current kernels.
+  **/
+ 
+ int raw1394_update_config_rom(raw1394handle_t handle, const quadlet_t
+         *new_rom, size_t size, unsigned char rom_version);
+ 
+-int raw1394_add_config_rom_descriptor(raw1394handle_t handle,
+-	const quadlet_t	immediate_key,
+-	const quadlet_t	key,
+-	const quadlet_t *new_rom_directory,
+-	size_t size,
+-	u_int32_t *out_token);
 +/**
-+ * raw1394_read_cycle_timer_and_clock - get the current value of the cycle timer
++ * raw1394_add_config_rom_descriptor - add contents to local Configuration ROM
 + * @handle: libraw1394 handle
-+ * @cycle_timer: buffer for Isochronous Cycle Timer
-+ * @local_time: buffer for local system time in microseconds
-+ * @clk_id: clock from which to get the system time
++ * @token: handle of the Configuration ROM contents, written by libraw1394
++ * @immediate_key: if non-zero, immediate key to insert before pointer
++ * @key: upper 8 bits of root directory pointer
++ * @data: pointer to contents of descriptor block
++ * @size: size of descriptor block data, in bytes
 + *
-+ * Simultaneously reads the cycle timer register together with a system clock.
-  *
-  * Format of @cycle_timer, from MSB to LSB: 7 bits cycleSeconds (seconds, or
-  * number of cycleCount rollovers), 13 bits cycleCount (isochronous cycles, or
-@@ -342,10 +358,20 @@ void raw1394_iso_shutdown(raw1394handle_t handle);
-  * provided on some hardware). The union of cycleSeconds and cycleCount is the
-  * current cycle number. The nominal duration of a cycle is 125 microseconds.
-  *
-+ * @clk_id chooses the system clock as in the clock_gettime() function.
-+ * At least the clocks CLOCK_REALTIME, CLOCK_MONOTONIC, and CLOCK_MONOTONIC_RAW
-+ * are supported by the underlying kernel call.
++ * Add a directory, descriptor, or leaf block and optionally a preceding
++ * immediate key to the local node's Configuration ROM.  If successful, the
++ * kernel adds the descriptor and generates a bus reset to signal the change of
++ * the Configuration ROM to other nodes.  Note, on a system with multiple cards
++ * (multiple libraw1394 ports), the Configuration ROM of all local nodes is
++ * changed, not just the one which corresponds to the @handle.
 + *
-+ * In case of CLOCK_REALTIME, @local_time are microseconds since the Epoch.
-+ * CLOCK_REALTIME is subject to resets; CLOCK_MONOTONIC is subject to gradual
-+ * adjustments; CLOCK_MONOTONIC_RAW is the bare hardware clock.
++ * The changes to the Configuration ROM will be reverted when the client exits,
++ * or by raw1394_destroy_handle(), or by raw1394_remove_config_rom_descriptor().
++ * In order to be able to call the latter, the client needs to provide @token as
++ * pointer to an u_int32_t variable; otherwise @token may be NULL.
 + *
-  * Returns: the error code of the ioctl, or 0 if successful.
++ * @key specifies the upper 8 bits of the descriptor root directory pointer and
++ * @data and @size specify the contents.  The @key should be of the form
++ * 0xXX000000.  The offset part of the root directory entry will be filled in by
++ * the kernel.
++ *
++ * If not 0, @immediate_key specifies an immediate key which will be inserted
++ * before the root directory pointer.
++ *
++ * A directory can be added together with further subdirectories or descriptors
++ * or other leaves; just provide all data concatenated in @data and set the
++ * respective offsets in your directory entries.
++ *
++ * The CRC in the first quadlet of any directory, subdirectory, leaf or
++ * descriptor may be left blank.  The kernel will compute and fill in these
++ * CRCs.
++ *
++ * @immediate_key, @key, and @data array elements are host-endian quadlets.
++ *
++ * Returns: 0 on success or -1 on failure (sets errno)
 + *
 + * History: New function in libraw1394 v2.1.0.
-  **/
--int raw1394_read_cycle_timer(raw1394handle_t handle,
--                             u_int32_t *cycle_timer, u_int64_t *local_time);
-+int raw1394_read_cycle_timer_and_clock(raw1394handle_t handle,
-+	u_int32_t *cycle_timer, u_int64_t *local_time, clockid_t clk_id);
++ **/
++int raw1394_add_config_rom_descriptor(raw1394handle_t handle, u_int32_t *token,
++	quadlet_t immediate_key, quadlet_t key,
++	const quadlet_t *data, size_t size);
  
- typedef int raw1394_errcode_t;
- #define raw1394_make_errcode(ack, rcode) (((ack) << 16) | rcode)
++/**
++ * raw1394_remove_config_rom_descriptor - remove contents from Configuration ROM
++ * @handle: libraw1394 handle
++ * @token: handle of the Configuration ROM contents
++ *
++ * Returns: 0 on success or -1 on failure (sets errno)
++ *
++ * History: New function in libraw1394 v2.1.0.
++ **/
+ int raw1394_remove_config_rom_descriptor(raw1394handle_t handle,
+ 	u_int32_t token);
+ 
 diff --git a/tools/testlibraw.c b/tools/testlibraw.c
-index 8fe8b26..b322a5d 100644
+index 6547c00..8fe8b26 100644
 --- a/tools/testlibraw.c
 +++ b/tools/testlibraw.c
-@@ -194,12 +194,33 @@ read_cycle_timer(raw1394handle_t handle)
- 		perror("\n  - raw1394_read_cycle_timer failed with error");
- 		return;
- 	}
--
- 	printf("\n  - cycle timer: %d seconds, %d cycles, %d sub-cycles\n",
- 	       ct >> 25, (ct >> 12) & 0x1fff, ct & 0xfff);
- 	seconds = local_time / 1000000;
--	printf("    local time: %lld us = %s",
-+	printf("    local time from CLOCK_REALTIME: %lld us = %s",
- 	       (unsigned long long)local_time, ctime(&seconds));
-+
-+	retval = raw1394_read_cycle_timer_and_clock(handle, &ct, &local_time,
-+						    CLOCK_MONOTONIC);
-+	if (retval < 0) {
-+		perror("\n    raw1394_read_cycle_timer_and_clock failed with error");
-+		return;
-+	}
-+	printf("    cycle timer: %d seconds, %d cycles, %d sub-cycles\n",
-+	       ct >> 25, (ct >> 12) & 0x1fff, ct & 0xfff);
-+	printf("    local time from CLOCK_MONOTONIC: %lld us\n",
-+	       (unsigned long long)local_time);
-+
-+	retval = raw1394_read_cycle_timer_and_clock(handle, &ct, &local_time,
-+						    CLOCK_MONOTONIC_RAW);
-+	if (retval < 0) {
-+		perror("\n    raw1394_read_cycle_timer_and_clock failed with error");
-+		return;
-+	}
-+	printf("    cycle timer: %d seconds, %d cycles, %d sub-cycles\n",
-+	       ct >> 25, (ct >> 12) & 0x1fff, ct & 0xfff);
-+	printf("    local time from CLOCK_MONOTONIC_RAW: %lld us\n",
-+	       (unsigned long long)local_time);
+@@ -15,6 +15,7 @@
+ #include <sys/poll.h>
+ #include <stdlib.h>
+ #include <time.h>
++#include <unistd.h>
+ #include <arpa/inet.h>
+ 
+ #include "../src/raw1394.h"
+@@ -117,10 +118,36 @@ read_topology_map(raw1394handle_t handle)
+ 		printf("    0x%08x\n", ntohl(map[3 + i]));
  }
  
- int test_card(int card)
++static const quadlet_t unit_directory_data[] = {
++	0x00060000,	/* directory_length (CRC left blank)	*/
++	0x1258595a,	/* a bogus unit_specifier_id: XYZ	*/
++	0x13616263,	/* unit_sw_version: abc			*/
++	0x036c7277,	/* a bogus vendor OUI: lrw		*/
++	0x81000003,	/* textual descriptor offset		*/
++	0x17000001,	/* model: 1				*/
++	0x81000007,	/* textual descriptor offset		*/
++
++	0x00050000,	/* descriptor_length (CRC left blank)	*/
++	0x00000000,	/* descriptor_type: text		*/
++	0x00000000,	/* minimal ASCII, English		*/
++	0x6c696272,	/* "libr"				*/
++	0x61773133,	/* "aw13"				*/
++	0x39340000,	/* "94"					*/
++
++	0x00050000,	/* descriptor_length (CRC left blank)	*/
++	0x00000000,	/* descriptor_type: text		*/
++	0x00000000,	/* minimal ASCII, English		*/
++	0x74657374,	/* "test"				*/
++	0x6c696272,	/* "libr"				*/
++	0x61770000,	/* "aw"					*/
++};
++#define IEEE1212_KEY_UNIT_DIRECTORY 0xd1000000
++
+ static void
+ test_config_rom(raw1394handle_t handle)
+ {
+ 	quadlet_t rom[0x100] = { 0, };
++	u_int32_t token;
+ 	size_t rom_size;
+ 	unsigned char rom_version;
+ 	int i, retval;
+@@ -135,7 +162,23 @@ test_config_rom(raw1394handle_t handle)
+ 		printf("    0x%08x\n", rom[i]);
+ 
+ 	retval = raw1394_update_config_rom(handle, rom, rom_size, rom_version);
+-	printf("    update_config_rom returned %d\n", retval);
++	perror("    raw1394_update_config_rom failed with error");
++
++	retval = raw1394_add_config_rom_descriptor(handle, &token,
++			0, IEEE1212_KEY_UNIT_DIRECTORY,
++			unit_directory_data, sizeof(unit_directory_data));
++	if (retval) {
++		printf("    raw1394_add_config_rom_descriptor failed with error");
++		return;
++	}
++
++	printf("    added unit '0x58595a:0x616263', reverting in 5 seconds\n");
++	sleep(5);
++	retval = raw1394_remove_config_rom_descriptor(handle, token);
++	if (retval)
++		printf("    raw1394_remove_config_rom_descriptor failed with error");
++	else
++		printf("    unit '0x58595a:0x616263' removed\n");
+ }
+ 
+ static void
 -- 
 1.7.10.2
-
 
 
 
