@@ -1,41 +1,60 @@
-Date: Tue, 19 Jun 2012 21:54:55 +0930
-From: Jonathan Woithe <jwoithe@just42.net>
-Subject: Re: [PATCH 3/4 libraw1394] Add raw1394_read_cycle_timer_and_clock()
-	API
-Message-ID: <20120619122455.GA29102@marvin.atrad.com.au>
+Date: Mon, 18 Jun 2012 02:33:39 +0200
+From: Stefan Richter <stefanr@s5r6.in-berlin.de>
+Subject: [PATCH 4/4 libraw1394] Increase libtool version to 2.1.0
+Message-ID: <20120618023339.3a232386@stein>
+In-Reply-To: <20120618022713.78d98e88@stein>
 References: <20120618022713.78d98e88@stein>
- <20120618023138.6024c0fe@stein>
-MIME-Version: 1.0
-In-Reply-To: <20120618023138.6024c0fe@stein>
-Content-Type: text/plain; charset=us-ascii
-Content-Transfer-Encoding: 8bit
-Content-Disposition: inline
+Mime-Version: 1.0
+Content-Type: text/plain; charset=US-ASCII
+Content-Transfer-Encoding: 7bit
 List-Id: <linux1394-devel.lists.sourceforge.net>
-To: Stefan Richter <stefanr@s5r6.in-berlin.de>
-Cc: jwoithe@just42.net, linux1394-devel@lists.sourceforge.net
+To: linux1394-devel@lists.sourceforge.net
+Cc: Jonathan Woithe <jwoithe@just42.net>
 
-Hi Stefan
+due to the API additions since 2.0.9:
+    raw1394_add_config_rom_descriptor()
+    raw1394_remove_config_rom_descriptor()
+    raw1394_read_cycle_timer_and_clock()
 
-On Mon, Jun 18, 2012 at 02:31:38AM +0200, Stefan Richter wrote:
-> This is an extension relative to raw1394_read_cycle_timer().
-> It lets the client choose a system clock other than CLOCK_REALTIME.
-> 
-> Use case: http://subversion.ffado.org/ticket/242
+Signed-off-by: Stefan Richter <stefanr@s5r6.in-berlin.de>
+---
+ configure.ac |    8 ++++----
+ 1 file changed, 4 insertions(+), 4 deletions(-)
 
-Great, thanks for this.  FYI, initial support for this new API has been
-added to FFADO r2167.  The use of weak linkage should permit a transparent
-upgrade path - from r2167 on, FFADO will make use of the new API whenever
-its detected at run time regardless of what version was present at compile
-time.
+diff --git a/configure.ac b/configure.ac
+index 88e4908..8da190a 100644
+--- a/configure.ac
++++ b/configure.ac
+@@ -1,6 +1,6 @@
+ # process this file with autoconf to get a configure script
+ 
+-AC_INIT(libraw1394, 2.0.9)
++AC_INIT(libraw1394, 2.1.0)
+ AC_CONFIG_SRCDIR(src/raw1394.h)
+ AM_CONFIG_HEADER(config.h)
+ 
+@@ -16,9 +16,9 @@ AC_C_CONST
+ AC_C_BIGENDIAN
+ 
+ # set the libtool so version numbers
+-lt_major=11
+-lt_revision=1
+-lt_age=0
++lt_major=12
++lt_revision=0
++lt_age=1
+ 
+ AC_SUBST(lt_major)
+ AC_SUBST(lt_revision)
+-- 
+1.7.10.2
 
-I've successfully tested r2167 against an old libraw1394.  I am yet to patch
-my libraw1394 with this patch set to verify operation against that.  I'm
-also not sure how I can verify that this resolves the NTP interference
-issues in FFADO ticket 242 since the clocks in all my PCs are pretty good -
-we may have to rely on Stefan's time-challenged PC for that. :-)
 
-Regards
-  jonathan
+
+-- 
+Stefan Richter
+-=====-===-- -==- =--=-
+http://arcgraph.de/sr/
 
 
 
