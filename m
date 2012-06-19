@@ -1,58 +1,50 @@
-Date: Fri, 22 Jun 2012 14:48:01 +0400
-From: Igor Kuzmin <parafin@ximea.com>
-Subject: suggestion to change 2 things in libraw1394's isochronous buffer
-	handling
-Message-ID: <20120622144801.47c9866a@darkhorse>
+Message-ID: <BLU0-SMTP4409FB70A51AD516797B0B1B7FF0@phx.gbl>
+Date: Tue, 19 Jun 2012 22:11:40 +0100
+From: Rob Allen <ra-kernel@hotmail.co.uk>
 MIME-Version: 1.0
-Content-Type: multipart/mixed; boundary="MP_/VxyTbXYreM+52HYtgRv_Ql1"
+Subject: Re: [Bug 43244] New: firewire_ohci prevents boot
+References: <20120513221357.7574ae79@stein> <4FB0A6F6.9050504@ladisch.de>
+	<CAE9FiQXA4C8hACXChokL4CZVBDhdh17Qs7tngn5q-pS0U5=bPQ@mail.gmail.com>
+	<BLU0-SMTP12B809D527F768CCC42B18B7180@phx.gbl>
+	<4FB3B159.2090401@ladisch.de>
+	<BLU0-SMTP47479D78AA811CB0B224ADFB71D0@phx.gbl>
+	<4FBAA3A5.4070200@ladisch.de> <20120524202610.5c561d99@stein>
+	<4FBE8146.1030803@hotmail.co.uk>
+	<BLU0-SMTP435F81F04D60963F0755BA9B70F0@phx.gbl>
+	<20120605025422.GB6637@ram-ThinkPad-T61>
+In-Reply-To: <20120605025422.GB6637@ram-ThinkPad-T61>
+Content-Type: text/plain; charset="ISO-8859-1"; format=flowed
+Content-Transfer-Encoding: 7bit
 List-Id: <linux1394-devel.lists.sourceforge.net>
-To: linux1394-devel@lists.sourceforge.net
+To: Ram Pai <linuxram@us.ibm.com>
+Cc: Yinghai Lu <yinghai@kernel.org>, linux1394-devel@lists.sourceforge.net, Stefan Richter <stefanr@s5r6.in-berlin.de>, linux-pci@vger.kernel.org
 
---MP_/VxyTbXYreM+52HYtgRv_Ql1
-Content-Type: text/plain; charset="US-ASCII"
-Content-Transfer-Encoding: 7bit
-Content-Disposition: inline
+On 05/06/12 03:54, Ram Pai wrote:
+> We need to determine whether the ohci device behaves abnormally if it gets
+> assigned a address other than what is assigned by the BIOS.
+>
+> To do that; as Yinghai suggested, lets see the contents of the
+> register with and without the patch.
+>
+> output of the following command on a working kernel and a non-working
+> kernel will shed some light.
+>
+> lspci -vvxxx -s 0a:09.4
 
-Hello!
+Working kernel:
+https://bugzilla.kernel.org/attachment.cgi?id=73871
 
-I'm software engineer at XIMEA (www.ximea.com) responsible for Linux
-support of our products. We're using libraw1394 to handle our Firewire
-cameras, but we had to patch it to match our needs (see attachment).
-Only 2 lines are changed: first one enables write access to receive
-buffer, second - disables packet alignment (which is implemented
-somewhat strange) in it. Of course it would be easier for us if these
-changes will be accepted to main code base of libraw1394, so I was
-wondering if this is possible. First change shouldn't harm anyone,
-second one actually can save some memory (and library user can always
-round max packet size himself if it's needed for some reason).
---MP_/VxyTbXYreM+52HYtgRv_Ql1
-Content-Type: text/x-patch
-Content-Transfer-Encoding: 7bit
-Content-Disposition: attachment; filename="libraw1394-buffer.patch"
+Non-working kernel:
+https://bugzilla.kernel.org/attachment.cgi?id=73881
 
-diff -ur libraw1394-2.0.7/src/fw-iso.c libraw1394-2.0.7-patched/src/fw-iso.c
---- libraw1394-2.0.7/src/fw-iso.c	2011-02-25 21:44:26.000000000 +0300
-+++ libraw1394-2.0.7-patched/src/fw-iso.c	2011-10-18 16:02:13.826861271 +0400
-@@ -472,7 +472,7 @@
- 		prot = PROT_READ | PROT_WRITE;
- 		break;
- 	case FW_CDEV_ISO_CONTEXT_RECEIVE:
--		prot = PROT_READ;
-+		prot = PROT_READ | PROT_WRITE;
- 		break;
- 	default:
- 		errno = EINVAL;
-@@ -490,7 +490,7 @@
- 	handle->iso.xmit_handler = xmit_handler;
- 	handle->iso.recv_handler = recv_handler;
- 	handle->iso.buf_packets = buf_packets;
--	handle->iso.max_packet_size = round_to_power_of_two(max_packet_size);
-+	handle->iso.max_packet_size = max_packet_size;
- 	handle->iso.packet_phase = 0;
- 	handle->iso.packet_count = 0;
- 	handle->iso.packets =
+> also boot messages on a working kernel will also be helpful.
 
---MP_/VxyTbXYreM+52HYtgRv_Ql1--
+https://bugzilla.kernel.org/attachment.cgi?id=73861
+
+(Sorry for the delay in getting these.)
+
+Thanks,
+Rob
 
 
 
