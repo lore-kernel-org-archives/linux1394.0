@@ -1,50 +1,44 @@
-Message-ID: <BLU0-SMTP4409FB70A51AD516797B0B1B7FF0@phx.gbl>
-Date: Tue, 19 Jun 2012 22:11:40 +0100
-From: Rob Allen <ra-kernel@hotmail.co.uk>
-MIME-Version: 1.0
-Subject: Re: [Bug 43244] New: firewire_ohci prevents boot
-References: <20120513221357.7574ae79@stein> <4FB0A6F6.9050504@ladisch.de>
-	<CAE9FiQXA4C8hACXChokL4CZVBDhdh17Qs7tngn5q-pS0U5=bPQ@mail.gmail.com>
-	<BLU0-SMTP12B809D527F768CCC42B18B7180@phx.gbl>
-	<4FB3B159.2090401@ladisch.de>
-	<BLU0-SMTP47479D78AA811CB0B224ADFB71D0@phx.gbl>
-	<4FBAA3A5.4070200@ladisch.de> <20120524202610.5c561d99@stein>
-	<4FBE8146.1030803@hotmail.co.uk>
-	<BLU0-SMTP435F81F04D60963F0755BA9B70F0@phx.gbl>
-	<20120605025422.GB6637@ram-ThinkPad-T61>
-In-Reply-To: <20120605025422.GB6637@ram-ThinkPad-T61>
-Content-Type: text/plain; charset="ISO-8859-1"; format=flowed
+Date: Tue, 19 Jun 2012 21:53:29 +0200
+From: Stefan Richter <stefanr@s5r6.in-berlin.de>
+Subject: Re: [PATCH 3/4 libraw1394] Add raw1394_read_cycle_timer_and_clock()
+	API
+Message-ID: <20120619215329.3216ae0a@stein>
+In-Reply-To: <20120619122455.GA29102@marvin.atrad.com.au>
+References: <20120618022713.78d98e88@stein> <20120618023138.6024c0fe@stein>
+	<20120619122455.GA29102@marvin.atrad.com.au>
+Mime-Version: 1.0
+Content-Type: text/plain; charset=US-ASCII
 Content-Transfer-Encoding: 7bit
 List-Id: <linux1394-devel.lists.sourceforge.net>
-To: Ram Pai <linuxram@us.ibm.com>
-Cc: Yinghai Lu <yinghai@kernel.org>, linux1394-devel@lists.sourceforge.net, Stefan Richter <stefanr@s5r6.in-berlin.de>, linux-pci@vger.kernel.org
+To: Jonathan Woithe <jwoithe@just42.net>
+Cc: linux1394-devel@lists.sourceforge.net
 
-On 05/06/12 03:54, Ram Pai wrote:
-> We need to determine whether the ohci device behaves abnormally if it gets
-> assigned a address other than what is assigned by the BIOS.
->
-> To do that; as Yinghai suggested, lets see the contents of the
-> register with and without the patch.
->
-> output of the following command on a working kernel and a non-working
-> kernel will shed some light.
->
-> lspci -vvxxx -s 0a:09.4
+On Jun 19 Jonathan Woithe wrote:
+> On Mon, Jun 18, 2012 at 02:31:38AM +0200, Stefan Richter wrote:
+> > This is an extension relative to raw1394_read_cycle_timer().
+> > It lets the client choose a system clock other than CLOCK_REALTIME.
+> > 
+> > Use case: http://subversion.ffado.org/ticket/242
+> 
+> Great, thanks for this.  FYI, initial support for this new API has been
+> added to FFADO r2167.  The use of weak linkage should permit a transparent
+> upgrade path - from r2167 on, FFADO will make use of the new API whenever
+> its detected at run time regardless of what version was present at compile
+> time.
+> 
+> I've successfully tested r2167 against an old libraw1394.  I am yet to patch
+> my libraw1394 with this patch set to verify operation against that.  I'm
+> also not sure how I can verify that this resolves the NTP interference
+> issues in FFADO ticket 242 since the clocks in all my PCs are pretty good -
+> we may have to rely on Stefan's time-challenged PC for that. :-)
 
-Working kernel:
-https://bugzilla.kernel.org/attachment.cgi?id=73871
-
-Non-working kernel:
-https://bugzilla.kernel.org/attachment.cgi?id=73881
-
-> also boot messages on a working kernel will also be helpful.
-
-https://bugzilla.kernel.org/attachment.cgi?id=73861
-
-(Sorry for the delay in getting these.)
-
-Thanks,
-Rob
+Thanks, I'll test at the next opportunity and report at the ffado tracker.
+To my understanding the issue should be fully reproducible everywhere though,
+simply by "date -s ..." or any clock adjusting system preferences UI.
+-- 
+Stefan Richter
+-=====-===-- -==- =--==
+http://arcgraph.de/sr/
 
 
 
