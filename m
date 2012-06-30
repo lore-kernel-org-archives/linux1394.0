@@ -1,39 +1,87 @@
-From: bugzilla-daemon@bugzilla.kernel.org
-Subject: Kernel Bug Tracker: confirm account creation
-MIME-Version: 1.0
-Message-Id: <20120701092830.DCBA511FA5E@bugzilla.kernel.org>
-Date: Sun,  1 Jul 2012 09:28:30 +0000 (UTC)
-Content-Type: text/plain; charset="UTF-8"
-Content-Transfer-Encoding: 8bit
+Date: Sat, 30 Jun 2012 19:36:38 +0200
+From: Stefan Richter <stefanr@s5r6.in-berlin.de>
+Subject: [PATCH libraw1394 5/5] testlibraw: Fix printing of card name
+Message-ID: <20120630193638.7bf0fe0d@stein>
+In-Reply-To: <20120630192925.2cb40fb3@stein>
+References: <20120630192925.2cb40fb3@stein>
+Mime-Version: 1.0
+Content-Type: text/plain; charset=US-ASCII
+Content-Transfer-Encoding: 7bit
 List-Id: <linux1394-devel.lists.sourceforge.net>
 To: linux1394-devel@lists.sourceforge.net
 
-Kernel Bug Tracker has received a request to create a user account
-using your email address (linux1394-devel@lists.sourceforge.net).
+Testlibraw always showed the name of the first card rather than the
+name of the current card.
 
-To continue creating an account using this email address, visit the 
-following link by July  4th, 2012 at 09:28 GMT:
+Signed-off-by: Stefan Richter <stefanr@s5r6.in-berlin.de>
+---
+ tools/testlibraw.c |   12 +++++++++---
+ 1 file changed, 9 insertions(+), 3 deletions(-)
 
-https://bugzilla.kernel.org/token.cgi?t=8i5EmOuHka&a=request_new_account
+diff --git a/tools/testlibraw.c b/tools/testlibraw.c
+index fbeb273..d8a0702 100644
+--- a/tools/testlibraw.c
++++ b/tools/testlibraw.c
+@@ -226,11 +226,15 @@ read_cycle_timer(raw1394handle_t handle)
+ int test_card(int card)
+ {
+ 	raw1394handle_t handle;
+-	struct raw1394_portinfo pinf;
++	struct raw1394_portinfo *portinfo;
+ 	tag_handler_t std_handler;
+ 	struct pollfd pfd;
+ 	int i, l, n, numcards, retval, s;
+ 
++	portinfo = malloc(sizeof(*portinfo) * (card + 1));
++	if (!portinfo)
++		return -1;
++
+ 	handle = raw1394_new_handle();
+ 
+ 	if (!handle) {
+@@ -240,6 +244,7 @@ int test_card(int card)
+ 			perror("couldn't get handle");
+ 			printf(not_loaded);
+ 		}
++		free(portinfo);
+ 		return -1;
+ 	}
+ 
+@@ -249,7 +254,7 @@ int test_card(int card)
+ 		       raw1394_get_generation(handle));
+ 	}
+ 
+-	numcards = raw1394_get_port_info(handle, &pinf, 1);
++	numcards = raw1394_get_port_info(handle, portinfo, card + 1);
+ 	if (numcards < card)
+ 		perror("couldn't get card info");
+ 	else if (card == 0)
+@@ -259,7 +264,7 @@ int test_card(int card)
+ 	if (numcards <= card)
+ 		goto out;
+ 
+-	printf("\ncard %d, name: %s\n", card, pinf.name);
++	printf("\ncard %d, name: %s\n", card, portinfo[card].name);
+ 
+ 	if (raw1394_set_port(handle, card) < 0) {
+ 		perror("couldn't set port");
+@@ -344,6 +349,7 @@ int test_card(int card)
+ 		perror("poll failed");
+ out:
+ 	raw1394_destroy_handle(handle);
++	free(portinfo);
+ 	return numcards;
+ }
+ 
+-- 
+1.7.10.2
 
-If you did not receive this email before July  4th, 2012 at 09:28 GMT or
-you wish to create an account using a different email address you can begin
-again by going to:
 
-https://bugzilla.kernel.org/createaccount.cgi
 
-PRIVACY NOTICE: Kernel Bug Tracker is an open bug tracking system. Activity on most
-bugs, including email addresses, will be visible to the public. We recommend
-using a secondary account or free web email service (such as Gmail, Yahoo,
-Hotmail, or similar) to avoid receiving spam at your primary email address.
-
-If you do not wish to create an account, or if this request was made in
-error you can do nothing or visit the following link:
-
-https://bugzilla.kernel.org/token.cgi?t=8i5EmOuHka&a=cancel_new_account
-
-If the above links do not work, or you have any other issues regarding
-your account, please contact administration at bugme-admin@bugzilla.kernel.org
+-- 
+Stefan Richter
+-=====-===-- -==- ====-
+http://arcgraph.de/sr/
 
 
 
