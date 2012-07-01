@@ -1,121 +1,86 @@
-Message-ID: <BAY153-W382DF41517C8EA770817E4B7EB0@phx.gbl>
-Content-Type: multipart/alternative;
-	boundary="_ac991466-bc89-4077-bc62-08705fdef456_"
-From: Rob Allen <ra-kernel@hotmail.co.uk>
-Subject: RE: [Bug 43244] New: firewire_ohci prevents boot
-Date: Sun, 1 Jul 2012 12:55:06 +0100
-In-Reply-To: <BLU0-SMTP4409FB70A51AD516797B0B1B7FF0@phx.gbl>
-References: <20120513221357.7574ae79@stein> <4FB0A6F6.9050504@ladisch.de>
-	<CAE9FiQXA4C8hACXChokL4CZVBDhdh17Qs7tngn5q-pS0U5=bPQ@mail.gmail.com>
-	<BLU0-SMTP12B809D527F768CCC42B18B7180@phx.gbl>
-	<4FB3B159.2090401@ladisch.de>
-	<BLU0-SMTP47479D78AA811CB0B224ADFB71D0@phx.gbl>
-	<4FBAA3A5.4070200@ladisch.de> <20120524202610.5c561d99@stein>
-	<4FBE8146.1030803@hotmail.co.uk>
-	<BLU0-SMTP435F81F04D60963F0755BA9B70F0@phx.gbl>
-	<20120605025422.GB6637@ram-ThinkPad-T61>,
-	<BLU0-SMTP4409FB70A51AD516797B0B1B7FF0@phx.gbl>
+From: bugzilla-daemon@bugzilla.kernel.org
+Subject: [Bug 43247] O2 micro SD/MMC+1394 controller: 1394 device can't work
+	(Register access failure)
+In-Reply-To: <bug-43247-52301@https.bugzilla.kernel.org/>
+References: <bug-43247-52301@https.bugzilla.kernel.org/>
 MIME-Version: 1.0
+Message-Id: <20120701110155.F3B3E11FA5D@bugzilla.kernel.org>
+Date: Sun,  1 Jul 2012 11:01:55 +0000 (UTC)
+Content-Type: text/plain; charset="UTF-8"
+Content-Transfer-Encoding: 8bit
 List-Id: <linux1394-devel.lists.sourceforge.net>
-To: linuxram@us.ibm.com
-Cc: yinghai@kernel.org, linux1394-devel@lists.sourceforge.net, stefanr@s5r6.in-berlin.de, linux-pci@vger.kernel.org
+To: linux1394-devel@lists.sourceforge.net
 
---_ac991466-bc89-4077-bc62-08705fdef456_
-Content-Type: text/plain; charset="iso-8859-1"
-Content-Transfer-Encoding: quoted-printable
+https://bugzilla.kernel.org/show_bug.cgi?id=43247
 
-Ram Pai,
 
-I've attached the logs you requested to the bugzilla entry, but I'm happy t=
-o help in any other ways I can. Please let me know if I can help any furthe=
-r.
 
-For now, I'm awaiting your response on the next step.
 
-Thanks,
-Rob
 
-> Date: Tue, 19 Jun 2012 22:11:40 +0100
-> From: ra-kernel@hotmail.co.uk
-> To: linuxram@us.ibm.com
-> CC: stefanr@s5r6.in-berlin.de; clemens@ladisch.de; yinghai@kernel.org; linux1394=
--devel@lists.sourceforge.net; linux-pci@vger.kernel.org
-> Subject: Re: [Bug 43244] New: firewire_ohci prevents boot
->=20
-> On 05/06/12 03:54, Ram Pai wrote:
-> > We need to determine whether the ohci device behaves abnormally if it g=
-ets
-> > assigned a address other than what is assigned by the BIOS.
-> >
-> > To do that; as Yinghai suggested, lets see the contents of the
-> > register with and without the patch.
-> >
-> > output of the following command on a working kernel and a non-working
-> > kernel will shed some light.
-> >
-> > lspci -vvxxx -s 0a:09.4
->=20
-> Working kernel:
-> https://bugzilla.kernel.org/attachment.cgi?id=3D73871
->=20
-> Non-working kernel:
-> https://bugzilla.kernel.org/attachment.cgi?id=3D73881
->=20
-> > also boot messages on a working kernel will also be helpful.
->=20
-> https://bugzilla.kernel.org/attachment.cgi?id=3D73861
->=20
-> (Sorry for the delay in getting these.)
->=20
-> Thanks,
-> Rob
-=20=09=09=20=09=20=20=20=09=09=20=20=
+--- Comment #16 from Stefan Richter <stefanr@s5r6.in-berlin.de>  2012-07-01 11:01:55 ---
+On Jun 27 bugzilla-daemon@bugzilla.kernel.org wrote:
+> https://bugzilla.kernel.org/show_bug.cgi?id=43247
+> 
+> --- Comment #15 from jennifer <jennifer.li@o2micro.com>  2012-06-27 06:31:50 ---
+> (In reply to comment #14)
+> Thanks for your reply!
+> > Sorry for the delay.  The next step would be to test the suggestion from
+> > Clemens, May 28, of a limited loop over
+> >   - soft reset
+> 
+> Jennifer: I have added the soft reset before and it looks unworkable.
+> 
+> >   - perhaps an added wait
+> >   - request LPS on
+> >   - wait
+> >   - check LPS
+> >   - read cycle timer, check regAccessFail
+> > in ohci_enable.  I shall write a patch for testing when I get some
+> > spare time.
 
---_ac991466-bc89-4077-bc62-08705fdef456_
-Content-Transfer-Encoding: quoted-printable
-MIME-Version: 1.0
-Content-Type: text/plain; charset="iso-8859-1"
+I guess we should nevertheless still try the loop, but I don't have much
+hope for that.
 
-<html>
-<head>
-<style><!--
-.hmmessage P
-{
-margin:0px;
-padding:0px
-}
-body.hmmessage
-{
-font-size: 10pt;
-font-family:Tahoma
-}
---></style></head>
-<body class=3D'hmmessage'><div dir=3D'ltr'>Ram Pai,<br><br>I&#39;ve attache=
-d the logs you requested to the bugzilla entry, but I&#39;m happy to help i=
-n any other ways I can. Please let me know if I can help any further.<br><b=
-r>For now, I&#39;m awaiting your response on the next step.<br><br>Thanks,<=
-br>Rob<br><br>> Date&#58; Tue, 19 Jun 2012 22&#58;11&#58;40 &#43;0100<br>> =
-From&#58; ra-kernel&#64;hotmail.co.uk<br>> To&#58; linuxram&#64;us.ibm.com<=
-br>> CC&#58; stefanr&#64;s5r6.in-berlin.de&#59; clemens&#64;ladisch.de&#59;=
- yinghai&#64;kernel.org&#59; linux1394-devel&#64;lists.sourceforge.net&#59;=
- linux-pci&#64;vger.kernel.org<br>> Subject&#58; Re&#58; &#91;Bug 43244&#93=
-; New&#58; firewire_ohci prevents boot<br>> <br>> On 05/06/12 03&#58;54, Ra=
-m Pai wrote&#58;<br>> &#62; We need to determine whether the ohci device be=
-haves abnormally if it gets<br>> &#62; assigned a address other than what i=
-s assigned by the BIOS.<br>> &#62;<br>> &#62; To do that&#59; as Yinghai su=
-ggested, lets see the contents of the<br>> &#62; register with and without =
-the patch.<br>> &#62;<br>> &#62; output of the following command on a worki=
-ng kernel and a non-working<br>> &#62; kernel will shed some light.<br>> &#=
-62;<br>> &#62; lspci -vvxxx -s 0a&#58;09.4<br>> <br>> Working kernel&#58;<b=
-r>> https&#58;//bugzilla.kernel.org/attachment.cgi&#63;id&#61;73871<br>> <b=
-r>> Non-working kernel&#58;<br>> https&#58;//bugzilla.kernel.org/attachment=
-.cgi&#63;id&#61;73881<br>> <br>> &#62; also boot messages on a working kern=
-el will also be helpful.<br>> <br>> https&#58;//bugzilla.kernel.org/attachm=
-ent.cgi&#63;id&#61;73861<br>> <br>> &#40;Sorry for the delay in getting the=
-se.&#41;<br>> <br>> Thanks,<br>> Rob<br> 		 	   		  </div></body>
-</html>=
+> > However
+> >   1. the prior reports about failure to access SBP-2 storage devices
+> >   (everything up until SBP-2 login exclusive did actually work, only one
+> >   of the steps during login did not proceed) still let me suspect that the
+> >   issue is not entirely localized to the phy--link interface state;
 
---_ac991466-bc89-4077-bc62-08705fdef456_--
+On the other hand, Cyril's new report shows the symptoms of a completely
+disabled phy--link interface.
+http://marc.info/?l=linux1394-devel&m=134074880424956
+
+> >   2. what if the mentioned loop never gets past reading the cycle timer
+> >   without regAccessFail?
+> 
+> Jennifer: I don't understand this question. If we didn't have the
+> "regAccessFail" message and we didn't have the 1394 problem. 
+
+It was a hypothetical question regrading what might happen with the above
+mentioned loop.
+
+> > Could there be an interaction between initialization of the two or three
+> > functions of the combination controller?  (FireWire OHCI 1217:13f7 rev 05
+> > and SDHCI 1217:8321 rev 05; or FireWire OHCI 1217:11f7 rev 05 and SDHCI
+> > 1217:8320 rev 5 and Mass storage controller 1217:8330 rev 05)
+> 
+> This problems happened in the default Linux driver + combination controller
+> only. If we have initialed the combo device separately (manually), we didn't
+> see the problems. If OS have initialed the combo device, we will see the
+> problems.
+> Linux have the default 1394 and SD driver only. So, we didn't meet the problems
+> in (Mass storage controller 1217:8330 rev 05+FireWire OHCI 1217:13f7 rev 05)
+
+Was your manual initialization done in hardware or by software?  If the
+latter,
+  - where there steps done in a different oder than the Linux driver does,
+  - did you omit steps which the Linux driver performs?
+
+-- 
+Configure bugmail: https://bugzilla.kernel.org/userprefs.cgi?tab=email
+------- You are receiving this mail because: -------
+You are on the CC list for the bug.
 
 
 
