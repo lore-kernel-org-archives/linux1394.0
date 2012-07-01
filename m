@@ -1,23 +1,18 @@
-From: bugzilla-daemon@bugzilla.kernel.org
-Subject: [Bug 43247] O2 micro SD/MMC+1394 controller: 1394 device can't work
-	(Register access failure)
-In-Reply-To: <bug-43247-52301@https.bugzilla.kernel.org/>
-References: <bug-43247-52301@https.bugzilla.kernel.org/>
-MIME-Version: 1.0
-Message-Id: <20120701110155.F3B3E11FA5D@bugzilla.kernel.org>
-Date: Sun,  1 Jul 2012 11:01:55 +0000 (UTC)
-Content-Type: text/plain; charset="UTF-8"
-Content-Transfer-Encoding: 8bit
+Date: Sun, 1 Jul 2012 13:01:50 +0200
+From: Stefan Richter <stefanr@s5r6.in-berlin.de>
+Subject: Re: [Bug 43247] O2 micro SD/MMC+1394 controller: 1394 device can't
+	work (Register access failure)
+Message-ID: <20120701130150.04a008dd@stein>
+In-Reply-To: <20120627063150.D0FAC11F7F0@bugzilla.kernel.org>
+References: <bug-43247-4803@https.bugzilla.kernel.org/>
+	<20120627063150.D0FAC11F7F0@bugzilla.kernel.org>
+Mime-Version: 1.0
+Content-Type: text/plain; charset=US-ASCII
+Content-Transfer-Encoding: 7bit
 List-Id: <linux1394-devel.lists.sourceforge.net>
 To: linux1394-devel@lists.sourceforge.net
+Cc: bugzilla-daemon@bugzilla.kernel.org
 
-https://bugzilla.kernel.org/show_bug.cgi?id=43247
-
-
-
-
-
---- Comment #16 from Stefan Richter <stefanr@s5r6.in-berlin.de>  2012-07-01 11:01:55 ---
 On Jun 27 bugzilla-daemon@bugzilla.kernel.org wrote:
 > https://bugzilla.kernel.org/show_bug.cgi?id=43247
 > 
@@ -76,11 +71,10 @@ Was your manual initialization done in hardware or by software?  If the
 latter,
   - where there steps done in a different oder than the Linux driver does,
   - did you omit steps which the Linux driver performs?
-
 -- 
-Configure bugmail: https://bugzilla.kernel.org/userprefs.cgi?tab=email
-------- You are receiving this mail because: -------
-You are on the CC list for the bug.
+Stefan Richter
+-=====-===-- -=== ----=
+http://arcgraph.de/sr/
 
 
 
