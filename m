@@ -1,48 +1,41 @@
-Message-ID: <BLU0-SMTP4072281F8943F14DE4E72B1B7EF0@phx.gbl>
-Date: Thu, 5 Jul 2012 20:53:00 +0100
-From: Rob Allen <ra-kernel@hotmail.co.uk>
+Message-ID: <4FF49DF4.4080208@ladisch.de>
+Date: Wed, 04 Jul 2012 21:48:04 +0200
+From: Clemens Ladisch <clemens@ladisch.de>
 MIME-Version: 1.0
-Subject: Re: [Bug 43244] New: firewire_ohci prevents boot
-References: <20120513221357.7574ae79@stein> <4FB0A6F6.9050504@ladisch.de>
-	<CAE9FiQXA4C8hACXChokL4CZVBDhdh17Qs7tngn5q-pS0U5=bPQ@mail.gmail.com>
-	<BLU0-SMTP12B809D527F768CCC42B18B7180@phx.gbl>
-	<4FB3B159.2090401@ladisch.de>
-	<BLU0-SMTP47479D78AA811CB0B224ADFB71D0@phx.gbl>
-	<4FBAA3A5.4070200@ladisch.de> <20120524202610.5c561d99@stein>
-	<4FBE8146.1030803@hotmail.co.uk>
-	<BLU0-SMTP435F81F04D60963F0755BA9B70F0@phx.gbl>
-	<20120605025422.GB6637@ram-ThinkPad-T61>
-	<BLU0-SMTP4409FB70A51AD516797B0B1B7FF0@phx.gbl>
-	<BAY153-W382DF41517C8EA770817E4B7EB0@phx.gbl>
-	<CAE9FiQXbo984cn-oXOZHZ6pbH4TsxZyKCwT3Fu5g_OJxGw4UZg@mail.gmail.com>
-In-Reply-To: <CAE9FiQXbo984cn-oXOZHZ6pbH4TsxZyKCwT3Fu5g_OJxGw4UZg@mail.gmail.com>
-Content-Type: text/plain; charset="ISO-8859-1"; format=flowed
+Subject: Re: [PATCH] udev: persistent FireWire device names
+References: <4FF47870.3020509@ladisch.de>
+	<CAPXgP12EniM+jpMZQ74S=o+74SdugUOUbEfH5Sv1_w+dNvMTCw@mail.gmail.com>
+In-Reply-To: <CAPXgP12EniM+jpMZQ74S=o+74SdugUOUbEfH5Sv1_w+dNvMTCw@mail.gmail.com>
+Content-Type: text/plain; charset=UTF-8
 Content-Transfer-Encoding: 7bit
 List-Id: <linux1394-devel.lists.sourceforge.net>
-To: Yinghai Lu <yinghai@kernel.org>
-Cc: linux1394-devel@lists.sourceforge.net, stefanr@s5r6.in-berlin.de, linuxram@us.ibm.com, linux-pci@vger.kernel.org
+To: Kay Sievers <kay@vrfy.org>
+Cc: linux1394-devel@lists.sourceforge.net, linux-hotplug@vger.kernel.org
 
-On 01/07/12 21:56, Yinghai Lu wrote:
-> working one:
-> 	Region 0: Memory at d0402000 (32-bit, non-prefetchable) [size=4K]
-> 	Region 1: Memory at d0403000 (32-bit, non-prefetchable) [size=2K]
-> not working one:
-> 	Region 0: Memory at d0401000 (32-bit, non-prefetchable) [disabled] [size=4K]
-> 	Region 1: Memory at d0403000 (32-bit, non-prefetchable) [disabled] [size=2K]
+Kay Sievers wrote:
+> On Wed, Jul 4, 2012 at 7:08 PM, Clemens Ladisch <clemens@ladisch.de> wrote:
+>>  Makefile.am                        |    1 +
+>>  rules/60-persistent-firewire.rules |   26 ++++++++++++++++++++++++++
+>>  2 files changed, 27 insertions(+), 0 deletions(-)
 >
-> can not understand why could make a difference.
->
-> please try boot with pci=resource_alignment=13@a0:09.4
+> What is this useful for? Firewire is by definiton a hotplug bus, and
+> application dealing with raw firewire nodes, need to manage that
+> anyway.
 
-I tried it with both the working and non-working kernels. No change in 
-overall behaviour: working still works, non-working still hangs. I 
-checked the memory layouts with lspci, and in each case they were 
-identical to those quoted above.
+Most normal applications indeed do this.
 
-Do you need any log output from those? Is there anything else I can do?
+> what kind of problem would that solve, that isn't better solved at
+> the application level?
 
-Thanks,
-Rob
+There are several testing and debugging tools where devices are
+selected not by their capabilities but by their identity.
+It would certainly be possible to add code to lookup devices by
+their GUID or name, but having udev create a bunch of symlinks
+is much simpler.
+
+
+Regards,
+Clemens
 
 
 
