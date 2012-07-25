@@ -1,58 +1,53 @@
-Date: Fri, 27 Jul 2012 21:00:04 +0200
-From: Stefan Richter <stefanr@s5r6.in-berlin.de>
-Subject: Re: [PATCH 1/3 v2 RFC] firewire: ohci: handle register access
-	failure in SClk domain [Bug 43247]
-Message-ID: <20120727210004.6113012a@stein>
-In-Reply-To: <5012C0A9.7000506@canonical.com>
-References: <20120527171402.4085250a@stein> <20120527171524.0592eb78@stein>
-	<4FC25F00.3040409@ladisch.de> <20120528020632.48b4db20@stein>
-	<20120528093900.21d5cfc5@stein> <20120528122131.0d7a6edc@stein>
-	<5012C0A9.7000506@canonical.com>
-Mime-Version: 1.0
-Content-Type: text/plain; charset=US-ASCII
-Content-Transfer-Encoding: 7bit
+From: Peter Hurley <peter@hurleysoftware.com>
+Date: Wed, 25 Jul 2012 12:14:04 -0400
+Subject: Re: finding guids of local fw devices
+Message-ID: <1343232844.2377.26.camel@thor>
+References: <500DA367.2050303@redhat.com> <20120724020400.5f026290@stein>
+	<500DEE4A.7020804@redhat.com> <500E48CF.70809@bootc.net>
+	<500ED9F7.5060109@redhat.com> <500EE095.2020400@bootc.net>
+	<500EECD0.6020300@redhat.com> <500F0BFC.3030103@bootc.net>
+	<500F38C5.7020104@redhat.com> <20120725082030.4bdb038c@stein>
+In-Reply-To: <20120725082030.4bdb038c@stein>
+Content-Language: en-US
+MIME-Version: 1.0
+Content-Type: text/plain; charset="iso-8859-1"
+Content-Transfer-Encoding: quoted-printable
 List-Id: <linux1394-devel.lists.sourceforge.net>
-To: Ayan George <ayan.george@canonical.com>
-Cc: linux1394-devel@lists.sourceforge.net, bugzilla-daemon@bugzilla.kernel.org, jennifer.li@o2micro.com
+To: Stefan Richter <stefanr@s5r6.in-berlin.de>
+Cc: Andy Grover <agrover@redhat.com>, "linux1394-devel@lists.sourceforge.net" <linux1394-devel@lists.sourceforge.net>, target-devel <target-devel@vger.kernel.org>
 
-On Jul 27 Ayan George wrote:
-> Hey Stefan,
-> 
-> I'm sorry I haven't been responsive when it comes to this bug.  I just
-> wanted to let you know that the workaround one of the OEM team members
-> came up with is to reload the driver after a drive is connected.
+On Wed, 2012-07-25 at 02:20 -0400, Stefan Richter wrote:
+> d) Adding units on Linux nodes:
+>=20
+> Yes, firewire-core is implemented such that a driver's (userspace or
+> kernel driver's) request to add a logical unit directory to the
+> Configuration ROM affects the Configuration ROMs of /all/ logical nodes at
+> once.
+>=20
+> It is merely an implementation limitation which was chosen to keep things
+> simple.  The present drivers/firewire/ stack exists in the mainline today
+> instead of former Linux's drivers/ieee1394/ stack because it provided a
+> fresh start with a much slimmer code base, bringing design fixes as well
+> as new features while coming in much less and more modern source code for
+> better maintainability.
+>=20
+> So in short, not offering the ability to add a unit directory only to a
+> single local node's Configuration ROM was merely a decision for the
+> benefit of slimmer code.
+>=20
+> If anybody is interested in this missing feature, propose a patch.
 
-The workaround could be implemented in the kernel at the cost of
-respectively many lines of code:  Wrap all of the controller initialization
-into a self-rearming worqueue job.  The job attempts to initialize the
-controller, checks for regAccessFail, if yes, shuts down the controller
-and requeues itself for e.g. 5 seconds later.  Additional care must be
-taken about .suspend(), .resume(), and module_exit().
+This brings up an interesting point: does the present stack provide any
+guarantee that the local unit device is probed/created before the
+corresponding remote unit device is probed/created?
 
-However, this would be such a gross hack --- there must be something
-simpler than that.  Perhaps serialization against initialization of the
-SDHCI part would be the key, but so far it is unclear how that could be
-systematically tested and (if successful) be properly implemented.
+Take the case where a unit driver on the local node adds a Config ROM
+unit directory. Then, at some subsequent bus reset, the remote node
+builds the topo tree and creates a unit device for (from its POV) the
+remote unit. Is it possible that the local node has not yet built the
+topo tree and created the local unit device?
 
-> I hope that information helps determine the root cause of the problem.
-
-This finding would be consistent with the earlier finding that it also
-works if a FireWire device is already connected when the laptop is powered
-up IIRC.  On the other hand, Jennifer wrote in
-https://bugzilla.kernel.org/show_bug.cgi?id=43247#c24:
-
-| >  You might be able to try loading/unloading the modules in a loop to
-| > reproduce the issue in a single boot.
-| 
-| We have tried to load/inload the firewire driver but it is unworkable.
-| This is the test process: boot into Linux -> rmmod firewire -> insmod
-| firewire -> firewire device still unworkable
-
-So I guess this was tested without anything connected. 
--- 
-Stefan Richter
--=====-===-- -=== ==-==
-http://arcgraph.de/sr/
+Peter Hurley
 
 
 
