@@ -1,53 +1,55 @@
-Date: Sun, 29 Jul 2012 12:36:49 +0200
+Date: Sun, 29 Jul 2012 11:13:03 +0200
 From: Stefan Richter <stefanr@s5r6.in-berlin.de>
-Subject: Changes to the FireWire kernel drivers in Linux 3.5
-Message-ID: <20120729123649.5844943c@stein>
+Subject: [git pull] FireWire updates post v3.5
+Message-ID: <20120729111303.1e4af44e@stein>
 Mime-Version: 1.0
-Content-Type: text/plain; charset="UTF-8"
-Content-Transfer-Encoding: quoted-printable
+Content-Type: text/plain; charset=US-ASCII
+Content-Transfer-Encoding: 7bit
 List-Id: <linux1394-devel.lists.sourceforge.net>
-To: linux1394-user@lists.sourceforge.net
-Cc: linux1394-devel@lists.sourceforge.net
+To: Linus Torvalds <torvalds@linux-foundation.org>, Andrew Morton <akpm@linux-foundation.org>
+Cc: linux1394-devel@lists.sourceforge.net, linux-kernel@vger.kernel.org
 
-Hi everybody,
+Linus,
 
-as you certainly noticed, Linux kernel 3.5 has been released 8 days ago.
-It brings the following IEEE 1394 related changes:
+please pull from the tag "firewire-updates" at
 
-firewire-core:
-  - Fix mismatch between DMA mapping direction and DMA synchronization
-    direction of isochronous reception buffers of userspace drivers if
-    vma-mapped for R/W access. Depending on IOMMU properties of the
-    hardware, this bug could have caused e.g. failures to capture video
-    through libdc1394.
-  - more consistent retry stategy in device discovery/ rediscovery, and
-    improved failure diagnostics
+    git://git.kernel.org/pub/scm/linux/kernel/git/ieee1394/linux1394.git firewire-updates
 
-sbp-target:
-  - New driver written by Chris Boot: Adds SCSI target functionality over
-    FireWire.  This enables a Linux node to act as SBP-2/ SCSI device to
-    other nodes on the FireWire bus, for example as hard disk =E2=80=94 sim=
-ilar to
-    FireWire Target Disk mode of the firmware of many Apple computers.
+to receive the following IEEE 1394 (FireWire) subsystem changes:
 
-    Any SCSI command set supported by the Linux target core, multiple
-    logical units on the target node, and concurrent login by initiators
-    are supported by sbp-target.  In the kernel configuration menu, the
-    sbp-target option resides under "Device Drivers/ Generic Target Core
-    Mod (TCM) and ConfigFS Infrastructure/ FireWire SBP-2 fabric module".=20
+ - Small fixes and optimizations.
 
-    sbp-target thus takes the place of the older SBP-2 target
-    implementation, "Endpoint" from Oracle.  Endpoint is a userspace
-    implementation and requires libraw1394 plus the old raw1394 kernel
-    driver (but could be ported to libraw1394 v2.1.0 and the current
-    firewire-core driver).  Furthermore, Endpoint so far only supports the
-    RBC command set.
+ - A new sysfs attribute to tell local and remote nodes apart.
+   Useful to set special permissions/ ownership of local nodes'
+   /dev/fw*, to start daemons on them (for diagnostics, management,
+   AV targets, VersaPHY initiator or targets...), to pick up their
+   GUID to use it as GUID of an SBP2 target instance, and of course
+   for informational purposes.
 
-Some brief getting-started instructions have been collected at
-https://ieee1394.wiki.kernel.org/index.php/Sbp-target .
---=20
+Clemens Ladisch (7):
+      firewire: core: make address handler length 64 bits
+      firewire: core: allocate the low memory region
+      firewire: ohci: lazy bus time initialization
+      firewire: ohci: sanity-check MMIO resource
+      firewire: core: fix multichannel IR with buffers larger than 2 GB
+      firewire: ohci: initialize multiChanMode bits after reset
+      firewire: core: add is_local sysfs device attribute
+
+Stefan Richter (1):
+      firewire: core: document is_local sysfs attribute
+
+ Documentation/ABI/stable/sysfs-bus-firewire |   11 +++++++++++
+ drivers/firewire/core-device.c              |    9 +++++++++
+ drivers/firewire/core-iso.c                 |    2 +-
+ drivers/firewire/core-transaction.c         |   23 +++++++++++++++++++++--
+ drivers/firewire/ohci.c                     |   30 ++++++++++++++++++++++++------
+ include/linux/firewire.h                    |    4 ++--
+ 6 files changed, 68 insertions(+), 11 deletions(-)
+
+Thanks,
+-- 
 Stefan Richter
--=3D=3D=3D=3D=3D-=3D=3D=3D-- -=3D=3D=3D =3D=3D=3D-=3D
+-=====-===-- -=== ===-=
 http://arcgraph.de/sr/
 
 
