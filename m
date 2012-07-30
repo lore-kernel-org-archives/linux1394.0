@@ -1,41 +1,35 @@
-Date: Tue, 31 Jul 2012 20:33:00 +0200
-From: Stefan Richter <stefanr@s5r6.in-berlin.de>
-Subject: [PATCH libraw1394] Documentation improvement: return code of
-	raw1394_read_cycle_timer{,_and_clock}
-Message-ID: <20120731203300.10cd3de4@stein>
+Subject: Re: sbp_parse_wwn
+From: "Nicholas A. Bellinger" <nab@linux-iscsi.org>
+In-Reply-To: <50170E3D.6070700@redhat.com>
+References: <50170E3D.6070700@redhat.com>
+Date: Mon, 30 Jul 2012 15:46:03 -0700
+Message-ID: <1343688363.22538.570.camel@haakon2.linux-iscsi.org>
 Mime-Version: 1.0
-Content-Type: text/plain; charset=US-ASCII
+Content-Type: text/plain; charset="UTF-8"
 Content-Transfer-Encoding: 7bit
 List-Id: <linux1394-devel.lists.sourceforge.net>
-To: linux1394-devel@lists.sourceforge.net
-Cc: Jonathan Woithe <jwoithe@just42.net>
+To: Andy Grover <agrover@redhat.com>
+Cc: linux1394-devel@lists.sourceforge.net, target-devel <target-devel@vger.kernel.org>
 
-"the error code of the ioctl" is always -1.  And ioctl() sets errno for us.
-So let's say this in a way which is less likely to be misunderstood.
+On Mon, 2012-07-30 at 15:44 -0700, Andy Grover wrote:
+> Hi Chris,
+> 
+> I'm looking at sbp_parse_wwn and wondering if it can't be simpler. What
+> format is is converting from? Does this function need to handle \0 and
+> \n or can it just fail unless 16 ascii chars in (0-9 or a-f) are given?
+> 
+> Why is SBP_NAMELEN 32 instead of 16?
+> 
+> Should we let the name format start with "0x" so it lines up with guids
+> in sysfs?
+> 
+> Thanks -- Regards -- Andy
+> 
+> p.s. accessed a sbp target lun on Win7 without issue! very cool.
 
-Signed-off-by: Stefan Richter <stefanr@s5r6.in-berlin.de>
----
- src/raw1394.h |    2 +-
- 1 file changed, 1 insertion(+), 1 deletion(-)
+Screenshot for the wiki..?  ;)
 
-diff --git a/src/raw1394.h b/src/raw1394.h
-index 8787313..7339311 100644
---- a/src/raw1394.h
-+++ b/src/raw1394.h
-@@ -369,7 +369,7 @@ int raw1394_read_cycle_timer(raw1394handle_t handle,
-  * CLOCK_REALTIME is subject to resets; CLOCK_MONOTONIC is subject to gradual
-  * adjustments; CLOCK_MONOTONIC_RAW is the bare hardware clock.
-  *
-- * Returns: the error code of the ioctl, or 0 if successful.
-+ * Returns: 0 on success or -1 on failure (sets errno)
-  *
-  * History: New function in libraw1394 v2.1.0.
-  **/
 
--- 
-Stefan Richter
--=====-===-- -=== =====
-http://arcgraph.de/sr/
 
 
 
