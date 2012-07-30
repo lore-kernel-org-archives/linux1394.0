@@ -1,29 +1,40 @@
-Message-ID: <5016F62B.8020004@redhat.com>
-Date: Mon, 30 Jul 2012 14:01:31 -0700
-From: Andy Grover <agrover@redhat.com>
+From: bugzilla-daemon@bugzilla.kernel.org
+Subject: [Bug 43247] O2 micro SD/MMC+1394 controller: 1394 device can't work
+	(Register access failure)
+In-Reply-To: <bug-43247-52301@https.bugzilla.kernel.org/>
+References: <bug-43247-52301@https.bugzilla.kernel.org/>
 MIME-Version: 1.0
-Subject: enabling a target with no luns
-Content-Type: text/plain; charset=ISO-8859-1
-Content-Transfer-Encoding: 7bit
+Message-Id: <20120730075251.6F03B11FA06@bugzilla.kernel.org>
+Date: Mon, 30 Jul 2012 07:52:51 +0000 (UTC)
+Content-Type: text/plain; charset="UTF-8"
+Content-Transfer-Encoding: 8bit
 List-Id: <linux1394-devel.lists.sourceforge.net>
-To: Chris Boot <bootc@bootc.net>
-Cc: target-devel <target-devel@vger.kernel.org>, linux1394-devel@lists.sourceforge.net
+To: linux1394-devel@lists.sourceforge.net
 
-Hi Chris,
+https://bugzilla.kernel.org/show_bug.cgi?id=43247
 
->>>From drivers/target/sbp/sbp_target.c sbp_tpg_store_enable() (line 2361):
 
-if (val) {
-        if (sbp_count_se_tpg_luns(&tpg->se_tpg) == 0) {
-                pr_err("Cannot enable a target with no LUNs!\n");
-                return -EINVAL;
-        }
-}...
 
-rtslib enables TPGs when they are created (before luns have been added),
-and thus triggers this -EINVAL. Is this check strictly necessary for sbp?
 
-Thanks -- Regards -- Andy
+
+--- Comment #28 from jennifer <jennifer.li@o2micro.com>  2012-07-30 07:52:51 ---
+(In reply to comment #27)
+> | >  You might be able to try loading/unloading the modules in a loop to
+> | > reproduce the issue in a single boot.
+> | 
+> | We have tried to load/inload the firewire driver but it is unworkable.
+> | This is the test process: boot into Linux -> rmmod firewire -> insmod
+> | firewire -> firewire device still unworkable
+> 
+> So I guess this was tested without anything connected.
+
+Yes, this was tested without anything connected.
+
+-- 
+Configure bugmail: https://bugzilla.kernel.org/userprefs.cgi?tab=email
+------- You are receiving this mail because: -------
+You are on the CC list for the bug.
+You are watching the assignee of the bug.
 
 
 
