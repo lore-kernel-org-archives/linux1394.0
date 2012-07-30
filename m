@@ -1,8 +1,8 @@
-Message-ID: <50170E3D.6070700@redhat.com>
-Date: Mon, 30 Jul 2012 15:44:13 -0700
+Message-ID: <5016F62B.8020004@redhat.com>
+Date: Mon, 30 Jul 2012 14:01:31 -0700
 From: Andy Grover <agrover@redhat.com>
 MIME-Version: 1.0
-Subject: sbp_parse_wwn
+Subject: enabling a target with no luns
 Content-Type: text/plain; charset=ISO-8859-1
 Content-Transfer-Encoding: 7bit
 List-Id: <linux1394-devel.lists.sourceforge.net>
@@ -11,18 +11,19 @@ Cc: target-devel <target-devel@vger.kernel.org>, linux1394-devel@lists.sourcefor
 
 Hi Chris,
 
-I'm looking at sbp_parse_wwn and wondering if it can't be simpler. What
-format is is converting from? Does this function need to handle \0 and
-\n or can it just fail unless 16 ascii chars in (0-9 or a-f) are given?
+>>>From drivers/target/sbp/sbp_target.c sbp_tpg_store_enable() (line 2361):
 
-Why is SBP_NAMELEN 32 instead of 16?
+if (val) {
+        if (sbp_count_se_tpg_luns(&tpg->se_tpg) == 0) {
+                pr_err("Cannot enable a target with no LUNs!\n");
+                return -EINVAL;
+        }
+}...
 
-Should we let the name format start with "0x" so it lines up with guids
-in sysfs?
+rtslib enables TPGs when they are created (before luns have been added),
+and thus triggers this -EINVAL. Is this check strictly necessary for sbp?
 
 Thanks -- Regards -- Andy
-
-p.s. accessed a sbp target lun on Win7 without issue! very cool.
 
 
 
