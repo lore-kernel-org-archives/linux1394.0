@@ -1,72 +1,40 @@
-From: Stephan Gatzka <stephan.gatzka@gmail.com>
-Subject: [PATCH] firewire: ohci: get IR bit from TSB41BA3D phy
-Date: Mon,  3 Sep 2012 21:17:50 +0200
-Message-Id: <1346699870-6477-1-git-send-email-stephan.gatzka@gmail.com>
-Content-Type: text/plain; charset="utf-8"
-Content-Transfer-Encoding: 8bit
+Message-ID: <504D9C70.5000102@ladisch.de>
+Date: Mon, 10 Sep 2012 09:53:20 +0200
+From: Clemens Ladisch <clemens@ladisch.de>
+MIME-Version: 1.0
+Subject: Re: [RFC] DMA mapping error check analysis
+References: <1346595257.4377.5.camel@lorien2>
+	<1347033200.2603.19.camel@lorien2>
+In-Reply-To: <1347033200.2603.19.camel@lorien2>
+Content-Type: text/plain; charset=us-ascii
+Content-Transfer-Encoding: 7bit
 List-Id: <linux1394-devel.lists.sf.net>
-To: linux1394-devel@lists.sf.net
-Cc: Stephan Gatzka <stephan.gatzka@gmail.com>, stefanr@s5r6.in-berlin.de
+To: shuah.khan@hp.com
+Cc: linux1394-devel@lists.sf.net, LKML <linux-kernel@vger.kernel.org>, shuahkhan@gmail.com
 
-In case of a self constructed selfID packet this patch correctly
-determines the information if the TSB41BA3D phy initiated a bus reset.
+Shuah Khan wrote:
+> I analyzed all calls to dma_map_single() and dma_map_page() in the
+> kernel, to see if callers check for mapping errors, before using the
+> returned address.
+>
+> The goal of this analysis is to find drivers that currently do not
+> check dma mapping errors, and fix them.
+>
+> I documented the results of this analysis:
+>
+> http://linuxdriverproject.org/mediawiki/index.php/DMA_Mapping_Error_Analysis
 
-Signed-off-by: Stephan Gatzka <stephan.gatzka@gmail.com>
----
- drivers/firewire/ohci.c |   28 +++++++++++++++++++++++++++-
- 1 file changed, 27 insertions(+), 1 deletion(-)
+> File Name                  # of calls  Status 	
+> drivers/firewire/core-iso.c   1        Unmap Broken
+> drivers/firewire/ohci.c       1        Unmap Broken
 
-diff --git a/drivers/firewire/ohci.c b/drivers/firewire/ohci.c
-index c788dbd..834e71d 100644
---- a/drivers/firewire/ohci.c
-+++ b/drivers/firewire/ohci.c
-@@ -1777,11 +1777,35 @@ static int get_self_id_pos(struct fw_ohci *ohci, u32 self_id,
- 	return i;
- }
- 
-+static int initiated_reset(struct fw_ohci *ohci)
-+{
-+	int reg;
-+	int ret = 0;
-+
-+	mutex_lock(&ohci->phy_reg_mutex);
-+	reg = write_phy_reg(ohci, 7, 0xe0); /* Select page 7 */
-+	if (reg >= 0) {
-+		reg = read_phy_reg(ohci, 8);
-+		reg |= 0x40;
-+		reg = write_phy_reg(ohci, 8, reg); /* set PMODE bit */
-+		if (reg >= 0) {
-+			reg = read_phy_reg(ohci, 12); /* read register 12 */
-+			if (reg >= 0) {
-+				if ((reg & 0x08) == 0x08) {
-+					/* bit 3 indicates "initiated reset" */
-+					ret = 0x2;
-+				}
-+			}
-+		}
-+	}
-+	mutex_unlock(&ohci->phy_reg_mutex);
-+	return ret;
-+}
-+
- /*
-  * TI TSB82AA2B and TSB12LV26 do not receive the selfID of a locally
-  * attached TSB41BA3D phy; see http://www.ti.com/litv/pdf/sllz059.
-  * Construct the selfID from phy register contents.
-- * FIXME:  How to determine the selfID.i flag?
-  */
- static int find_and_insert_self_id(struct fw_ohci *ohci, int self_id_count)
- {
-@@ -1814,6 +1838,8 @@ static int find_and_insert_self_id(struct fw_ohci *ohci, int self_id_count)
- 		self_id |= ((status & 0x3) << (6 - (i * 2)));
- 	}
- 
-+	self_id |= initiated_reset(ohci);
-+
- 	pos = get_self_id_pos(ohci, self_id, self_id_count);
- 	if (pos >= 0) {
- 		memmove(&(ohci->self_id_buffer[pos+1]),
--- 
-1.7.9.5
+In ohci.c, ar_context_release() takes care of cleanup.
 
+In core-iso.c, on failure, the callers are responsible to call
+fw_iso_buffer_destroy() eventually.  (ioctl_create_iso_context()
+doesn't do this correctly if it's called multiple times.)
+
+
+Regards,
+Clemens
 
