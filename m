@@ -1,32 +1,68 @@
-Date: Mon, 10 Sep 2012 21:28:04 +0200
-From: Stefan Richter <stefanr@s5r6.in-berlin.de>
-Subject: Re: [RFC] DMA mapping error check analysis
-Message-ID: <20120910212804.30342e41@stein>
-In-Reply-To: <504E267A.8060307@ladisch.de>
-References: <1346595257.4377.5.camel@lorien2>
-	<1347033200.2603.19.camel@lorien2> <504D9C70.5000102@ladisch.de>
-	<1347290775.3071.1.camel@lorien2> <20120910191739.77d59f65@stein>
-	<504E267A.8060307@ladisch.de>
-Mime-Version: 1.0
-Content-Type: text/plain; charset=US-ASCII
-Content-Transfer-Encoding: 7bit
+Message-ID: <505769C2.9050706@gmail.com>
+Date: Mon, 17 Sep 2012 20:19:46 +0200
+From: cyril <cyril42e@gmail.com>
+MIME-Version: 1.0
+Subject: Re: Yet another firewire_ohci: Register access failure
+References: <4FD8F9AE.6090602@gmail.com> <20120626215215.35977fec@stein>
+	<4FEA32E9.9070700@gmail.com> <503832E4.9090908@gmail.com>
+	<20120825094638.1eea120c@stein> <50388914.5040008@gmail.com>
+In-Reply-To: <50388914.5040008@gmail.com>
+Content-Type: multipart/signed; micalg=pgp-sha1;
+	protocol="application/pgp-signature";
+	boundary="------------enig95580A80CA40D5B2CDBCD520"
 List-Id: <linux1394-devel.lists.sf.net>
-To: Clemens Ladisch <clemens@ladisch.de>
-Cc: shuahkhan@gmail.com, shuah.khan@hp.com, LKML <linux-kernel@vger.kernel.org>, linux1394-devel@lists.sf.net
+To: Stefan Richter <stefanr@s5r6.in-berlin.de>
+Cc: linux1394-devel@lists.sf.net
 
-On Sep 10 Clemens Ladisch wrote:
-> fw_iso_buffer_map_dma() maps as many pages as it can, and saves in
-> ->page_count_mapped how many pages need unmapping.
-> 
-> When fw_iso_buffer_map_dma() fails, ioctl_create_iso_context() does _not_
-> call fw_iso_buffer_destroy() but takes care to not change the cdev's
-> state in any other way.  So ioctl_create_iso_context() can be called
-> again and will then call fw_iso_buffer_map_dma(), which will happily
-> map the pages a second time, overwriting the previous mapped addresses.
+This is an OpenPGP/MIME signed message (RFC 2440 and 3156)
+--------------enig95580A80CA40D5B2CDBCD520
+Content-Type: text/plain; charset="ISO-8859-1"
+Content-Transfer-Encoding: quoted-printable
 
-Indeed; thank you.  I make a note to fix this when I get some time.
--- 
-Stefan Richter
--=====-===-- =--= -=-=-
-http://arcgraph.de/sr/
+
+On 2012/08/25 10:13, cyril wrote:
+> On 2012/08/25 09:46, Stefan Richter wrote:
+>> On Aug 25 cyril wrote:
+>>> Hi,
+>>> Just want to let you know that if I compile the firewire stack
+>>> (firewire_core, firewire_ohci and crc_itu...) in "hard" in the kernel
+>>> (not as loadable modules), then it works just fine... (still with kernel
+>>> 3.3.5)
+>> What about the sdhci-pci driver for the device "0b:00.1 SD Host
+>> controller"?  Did you leave this as a module, or did you link this
+>> statically too, or did you perhaps disable it?
+> I left it as a module=20
+Hi, I feel stupid but apparently the problem wasn't due to the computer
+or the software, but to the firewire hub I'm using, which seems to be
+broken.
+There is no difference between compiling the firewire stack as a module
+or not, it has everything to do with which hub I plug in.
+
+I just made the two changes simultaneously. I know it is bad, but it was
+not on purpose, it just happened that I had a different hub available to
+test the changes in the kernel, and I never suspected the hub as it was
+working before and I did nothing special with it...
+
+Sorry for the wrong leads, but still if I plug the broken hub that
+provokes the "register access failure" then I can't get the good hub to
+work until I reboot (or probably reload the module).
+
+Cyril
+
+
+
+--------------enig95580A80CA40D5B2CDBCD520
+Content-Type: application/pgp-signature; name="signature.asc"
+Content-Description: OpenPGP digital signature
+Content-Disposition: attachment; filename="signature.asc"
+
+-----BEGIN PGP SIGNATURE-----
+Version: GnuPG v2.0.19 (GNU/Linux)
+
+iEYEARECAAYFAlBXacwACgkQwTEPIBStxrOwvQCdGGzfMlD6pdVsnkWTuABFP7Lj
+7SUAn020rdbQIVHLR69PeTpqWm+SaZ+B
+=d9Gc
+-----END PGP SIGNATURE-----
+
+--------------enig95580A80CA40D5B2CDBCD520--
 
