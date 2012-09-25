@@ -1,68 +1,86 @@
-Message-ID: <505769C2.9050706@gmail.com>
-Date: Mon, 17 Sep 2012 20:19:46 +0200
-From: cyril <cyril42e@gmail.com>
-MIME-Version: 1.0
-Subject: Re: Yet another firewire_ohci: Register access failure
-References: <4FD8F9AE.6090602@gmail.com> <20120626215215.35977fec@stein>
-	<4FEA32E9.9070700@gmail.com> <503832E4.9090908@gmail.com>
-	<20120825094638.1eea120c@stein> <50388914.5040008@gmail.com>
-In-Reply-To: <50388914.5040008@gmail.com>
-Content-Type: multipart/signed; micalg=pgp-sha1;
-	protocol="application/pgp-signature";
-	boundary="------------enig95580A80CA40D5B2CDBCD520"
+Date: Tue, 25 Sep 2012 16:31:18 +0200
+From: Stefan Richter <stefanr@s5r6.in-berlin.de>
+Subject: Re: [PATCH] firewire: ohci: get IR bit from TSB41BA3D phy
+Message-ID: <20120925163118.4036b693@stein>
+In-Reply-To: <1346699870-6477-1-git-send-email-stephan.gatzka@gmail.com>
+References: <1346699870-6477-1-git-send-email-stephan.gatzka@gmail.com>
+Mime-Version: 1.0
+Content-Type: text/plain; charset=US-ASCII
+Content-Transfer-Encoding: 7bit
 List-Id: <linux1394-devel.lists.sf.net>
-To: Stefan Richter <stefanr@s5r6.in-berlin.de>
+To: Stephan Gatzka <stephan.gatzka@gmail.com>
 Cc: linux1394-devel@lists.sf.net
 
-This is an OpenPGP/MIME signed message (RFC 2440 and 3156)
---------------enig95580A80CA40D5B2CDBCD520
-Content-Type: text/plain; charset="ISO-8859-1"
-Content-Transfer-Encoding: quoted-printable
+On Sep 03 Stephan Gatzka wrote:
+> In case of a self constructed selfID packet this patch correctly
+> determines the information if the TSB41BA3D phy initiated a bus reset.
+> 
+> Signed-off-by: Stephan Gatzka <stephan.gatzka@gmail.com>
+
+Committed to linux1394.git master.
+
+Is the initiated-reset bit set in the selfID packet which TSB41BA3D sends
+to remote nodes (when the TSB41BA3D based node initiated the reset)?
+
+> ---
+>  drivers/firewire/ohci.c |   28 +++++++++++++++++++++++++++-
+>  1 file changed, 27 insertions(+), 1 deletion(-)
+> 
+> diff --git a/drivers/firewire/ohci.c b/drivers/firewire/ohci.c
+> index c788dbd..834e71d 100644
+> --- a/drivers/firewire/ohci.c
+> +++ b/drivers/firewire/ohci.c
+> @@ -1777,11 +1777,35 @@ static int get_self_id_pos(struct fw_ohci *ohci, u32 self_id,
+>  	return i;
+>  }
+>  
+> +static int initiated_reset(struct fw_ohci *ohci)
+> +{
+> +	int reg;
+> +	int ret = 0;
+> +
+> +	mutex_lock(&ohci->phy_reg_mutex);
+> +	reg = write_phy_reg(ohci, 7, 0xe0); /* Select page 7 */
+> +	if (reg >= 0) {
+> +		reg = read_phy_reg(ohci, 8);
+> +		reg |= 0x40;
+> +		reg = write_phy_reg(ohci, 8, reg); /* set PMODE bit */
+> +		if (reg >= 0) {
+> +			reg = read_phy_reg(ohci, 12); /* read register 12 */
+> +			if (reg >= 0) {
+> +				if ((reg & 0x08) == 0x08) {
+> +					/* bit 3 indicates "initiated reset" */
+> +					ret = 0x2;
+> +				}
+> +			}
+> +		}
+> +	}
+> +	mutex_unlock(&ohci->phy_reg_mutex);
+> +	return ret;
+> +}
+> +
+>  /*
+>   * TI TSB82AA2B and TSB12LV26 do not receive the selfID of a locally
+>   * attached TSB41BA3D phy; see http://www.ti.com/litv/pdf/sllz059.
+>   * Construct the selfID from phy register contents.
+> - * FIXME:  How to determine the selfID.i flag?
+>   */
+>  static int find_and_insert_self_id(struct fw_ohci *ohci, int self_id_count)
+>  {
+> @@ -1814,6 +1838,8 @@ static int find_and_insert_self_id(struct fw_ohci *ohci, int self_id_count)
+>  		self_id |= ((status & 0x3) << (6 - (i * 2)));
+>  	}
+>  
+> +	self_id |= initiated_reset(ohci);
+> +
+>  	pos = get_self_id_pos(ohci, self_id, self_id_count);
+>  	if (pos >= 0) {
+>  		memmove(&(ohci->self_id_buffer[pos+1]),
 
 
-On 2012/08/25 10:13, cyril wrote:
-> On 2012/08/25 09:46, Stefan Richter wrote:
->> On Aug 25 cyril wrote:
->>> Hi,
->>> Just want to let you know that if I compile the firewire stack
->>> (firewire_core, firewire_ohci and crc_itu...) in "hard" in the kernel
->>> (not as loadable modules), then it works just fine... (still with kernel
->>> 3.3.5)
->> What about the sdhci-pci driver for the device "0b:00.1 SD Host
->> controller"?  Did you leave this as a module, or did you link this
->> statically too, or did you perhaps disable it?
-> I left it as a module=20
-Hi, I feel stupid but apparently the problem wasn't due to the computer
-or the software, but to the firewire hub I'm using, which seems to be
-broken.
-There is no difference between compiling the firewire stack as a module
-or not, it has everything to do with which hub I plug in.
 
-I just made the two changes simultaneously. I know it is bad, but it was
-not on purpose, it just happened that I had a different hub available to
-test the changes in the kernel, and I never suspected the hub as it was
-working before and I did nothing special with it...
-
-Sorry for the wrong leads, but still if I plug the broken hub that
-provokes the "register access failure" then I can't get the good hub to
-work until I reboot (or probably reload the module).
-
-Cyril
-
-
-
---------------enig95580A80CA40D5B2CDBCD520
-Content-Type: application/pgp-signature; name="signature.asc"
-Content-Description: OpenPGP digital signature
-Content-Disposition: attachment; filename="signature.asc"
-
------BEGIN PGP SIGNATURE-----
-Version: GnuPG v2.0.19 (GNU/Linux)
-
-iEYEARECAAYFAlBXacwACgkQwTEPIBStxrOwvQCdGGzfMlD6pdVsnkWTuABFP7Lj
-7SUAn020rdbQIVHLR69PeTpqWm+SaZ+B
-=d9Gc
------END PGP SIGNATURE-----
-
---------------enig95580A80CA40D5B2CDBCD520--
+-- 
+Stefan Richter
+-=====-===-- =--= ==--=
+http://arcgraph.de/sr/
 
