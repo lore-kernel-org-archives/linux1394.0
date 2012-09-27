@@ -1,45 +1,125 @@
-Date: Fri, 28 Sep 2012 11:17:47 +0300
-From: Dan Carpenter <dan.carpenter@oracle.com>
-Subject: re: firewire: fw-ohci: Bug fixes for packet-per-buffer support
-Message-ID: <20120928081747.GA31507@elgon.mountain>
-MIME-Version: 1.0
-Content-Type: text/plain; charset=us-ascii
-Content-Transfer-Encoding: 8bit
-Content-Disposition: inline
+Date: Thu, 27 Sep 2012 21:46:09 +0200
+From: Stefan Richter <stefanr@s5r6.in-berlin.de>
+Subject: [PATCH] firewire: addendum to address handler RCU conversion
+Message-ID: <20120927214609.4ab01f35@stein>
+In-Reply-To: <20120927214436.1da8b8ef@stein>
+References: <1345359002.6089.3.camel@thor> <20120819122759.30f9981f@stein>
+	<1345403610.7706.72.camel@thor> <20120820030450.7f5bfa37@stein>
+	<20120927214436.1da8b8ef@stein>
+Mime-Version: 1.0
+Content-Type: text/plain; charset=US-ASCII
+Content-Transfer-Encoding: 7bit
 List-Id: <linux1394-devel.lists.sourceforge.net>
-To: dcm@MIT.EDU
-Cc: Stefan Richter <stefanr@s5r6.in-berlin.de>, linux1394-devel@lists.sourceforge.net
+To: linux1394-devel@lists.sourceforge.net
+Cc: linux-kernel@vger.kernel.org
 
-[ This is very old code ].
+Follow up on commit "firewire: remove global lock around address handlers,
+convert to RCU":
 
-Hello David Moore,
+  - address_handler_lock no longer serializes the address handler, only
+    its function to serialize updates to the list of handlers remains.
+    Rename the lock to address_handler_list_lock.
 
-The patch bcee893c6cba: "firewire: fw-ohci: Bug fixes for
-packet-per-buffer support" from Dec 19, 2007, leads to the following
-Smatch warning:
-drivers/firewire/ohci.c:3308 queue_iso_packet_per_buffer()
-	 warn: potential divide by zero bug.
+  - Callers of fw_core_remove_address_handler() must be able to sleep.
+    Comment on this in the API documentation.
 
-drivers/firewire/ohci.c
-  3297          /*
-  3298           * The OHCI controller puts the isochronous header and trailer in the
-  3299           * buffer, so we need at least 8 bytes.
-  3300           */
-  3301          packet_count = packet->header_length / ctx->base.header_size;
-  3302          header_size  = max(ctx->base.header_size, (size_t)8);
-  3303  
-  3304          /* Get header size in number of descriptors. */
-  3305          header_z = DIV_ROUND_UP(header_size, sizeof(*d));
-  3306          page     = payload >> PAGE_SHIFT;
-  3307          offset   = payload & ~PAGE_MASK;
-  3308          payload_per_buffer = packet->payload_length / packet_count;
-                                                              ^^^^^^^^^^^^
-Smatch thinks this comes from the user and can be zero.  (It requires
-that the database is set up to see this warning).
+  - The counterpart fw_core_add_address_handler() is by nature something
+    which is used in process context.  Replace spin_lock_bh() by
+    spin_lock() in fw_core_add_address_handler() and in
+    fw_core_remove_address_handler(), and document that process context
+    is now required for fw_core_add_address_handler().
 
-regards,
-dan carpenter
+  - Extend the documentation of fw_address_callback_t.
 
+Signed-off-by: Stefan Richter <stefanr@s5r6.in-berlin.de>
+---
+ drivers/firewire/core-transaction.c |   13 ++++++++-----
+ include/linux/firewire.h            |   12 ++++++++++--
+ 2 files changed, 18 insertions(+), 7 deletions(-)
+
+--- a/drivers/firewire/core-transaction.c
++++ b/drivers/firewire/core-transaction.c
+@@ -518,7 +518,7 @@ static struct fw_address_handler *lookup
+ 	return NULL;
+ }
+ 
+-static DEFINE_SPINLOCK(address_handler_lock);
++static DEFINE_SPINLOCK(address_handler_list_lock);
+ static LIST_HEAD(address_handler_list);
+ 
+ const struct fw_address_region fw_high_memory_region =
+@@ -555,6 +555,7 @@ static bool is_in_fcp_region(u64 offset,
+  * the specified callback is invoked.  The parameters passed to the callback
+  * give the details of the particular request.
+  *
++ * To be called in process context.
+  * Return value:  0 on success, non-zero otherwise.
+  *
+  * The start offset of the handler's address region is determined by
+@@ -575,7 +576,7 @@ int fw_core_add_address_handler(struct f
+ 	    handler->length == 0)
+ 		return -EINVAL;
+ 
+-	spin_lock_bh(&address_handler_lock);
++	spin_lock(&address_handler_list_lock);
+ 
+ 	handler->offset = region->start;
+ 	while (handler->offset + handler->length <= region->end) {
+@@ -594,7 +595,7 @@ int fw_core_add_address_handler(struct f
+ 		}
+ 	}
+ 
+-	spin_unlock_bh(&address_handler_lock);
++	spin_unlock(&address_handler_list_lock);
+ 
+ 	return ret;
+ }
+@@ -603,14 +604,16 @@ EXPORT_SYMBOL(fw_core_add_address_handle
+ /**
+  * fw_core_remove_address_handler() - unregister an address handler
+  *
++ * To be called in process context.
++ *
+  * When fw_core_remove_address_handler() returns, @handler->callback() is
+  * guaranteed to not run on any CPU anymore.
+  */
+ void fw_core_remove_address_handler(struct fw_address_handler *handler)
+ {
+-	spin_lock_bh(&address_handler_lock);
++	spin_lock(&address_handler_list_lock);
+ 	list_del_rcu(&handler->link);
+-	spin_unlock_bh(&address_handler_lock);
++	spin_unlock(&address_handler_list_lock);
+ 	synchronize_rcu();
+ }
+ EXPORT_SYMBOL(fw_core_remove_address_handler);
+--- a/include/linux/firewire.h
++++ b/include/linux/firewire.h
+@@ -265,8 +265,16 @@ typedef void (*fw_transaction_callback_t
+ 					  void *data, size_t length,
+ 					  void *callback_data);
+ /*
+- * Important note:  Except for the FCP registers, the callback must guarantee
+- * that either fw_send_response() or kfree() is called on the @request.
++ * This callback handles an inbound request subaction.  It is called in
++ * RCU read-side context, therefore must not sleep.
++ *
++ * The callback should not initiate outbound request subactions directly.
++ * Otherwise there is a danger of recursion of inbound and outbound
++ * transactions from and to the local node.
++ *
++ * The callback is responsible that either fw_send_response() or kfree()
++ * is called on the @request, except for FCP registers for which the core
++ * takes care of that.
+  */
+ typedef void (*fw_address_callback_t)(struct fw_card *card,
+ 				      struct fw_request *request,
+
+
+-- 
+Stefan Richter
+-=====-===-- =--= ==-==
+http://arcgraph.de/sr/
 
 
 
