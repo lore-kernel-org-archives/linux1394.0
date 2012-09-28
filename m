@@ -1,34 +1,49 @@
-Date: Fri, 28 Sep 2012 11:38:37 +0200
+Date: Fri, 28 Sep 2012 11:21:48 +0200
 From: Stefan Richter <stefanr@s5r6.in-berlin.de>
-Subject: Re: [PATCH] firewire: remove global lock around address handlers,
-	convert to RCU
-Message-ID: <20120928113837.4f5de6ef@stein>
-In-Reply-To: <20120927214436.1da8b8ef@stein>
-References: <1345359002.6089.3.camel@thor> <20120819122759.30f9981f@stein>
-	<1345403610.7706.72.camel@thor> <20120820030450.7f5bfa37@stein>
-	<20120927214436.1da8b8ef@stein>
+Subject: Re: firewire: fw-ohci: Bug fixes for packet-per-buffer support
+Message-ID: <20120928112148.4c52fc91@stein>
+In-Reply-To: <20120928081747.GA31507@elgon.mountain>
+References: <20120928081747.GA31507@elgon.mountain>
 Mime-Version: 1.0
 Content-Type: text/plain; charset=US-ASCII
 Content-Transfer-Encoding: 7bit
 List-Id: <linux1394-devel.lists.sourceforge.net>
-To: linux1394-devel@lists.sourceforge.net
-Cc: linux-kernel@vger.kernel.org
+To: Dan Carpenter <dan.carpenter@oracle.com>
+Cc: dcm@MIT.EDU, linux1394-devel@lists.sourceforge.net
 
-On Sep 27 Stefan Richter wrote:
-> --- a/drivers/firewire/core-transaction.c
-> +++ b/drivers/firewire/core-transaction.c
-> @@ -489,7 +489,7 @@ static struct fw_address_handler *lookup
->  {
->  	struct fw_address_handler *handler;
->  
-> -	list_for_each_entry(handler, list, link) {
-> +	list_for_each_entry_rcu(handler, list, link) {
->  		if (handler->offset < offset + length &&
->  		    offset < handler->offset + handler->length)
->  			return handler;
-[...]
+On Sep 28 Dan Carpenter wrote:
+> [ This is very old code ].
+> 
+> Hello David Moore,
+> 
+> The patch bcee893c6cba: "firewire: fw-ohci: Bug fixes for
+> packet-per-buffer support" from Dec 19, 2007, leads to the following
+> Smatch warning:
+> drivers/firewire/ohci.c:3308 queue_iso_packet_per_buffer()
+> 	 warn: potential divide by zero bug.
+> 
+> drivers/firewire/ohci.c
+>   3297          /*
+>   3298           * The OHCI controller puts the isochronous header and trailer in the
+>   3299           * buffer, so we need at least 8 bytes.
+>   3300           */
+>   3301          packet_count = packet->header_length / ctx->base.header_size;
+>   3302          header_size  = max(ctx->base.header_size, (size_t)8);
+>   3303  
+>   3304          /* Get header size in number of descriptors. */
+>   3305          header_z = DIV_ROUND_UP(header_size, sizeof(*d));
+>   3306          page     = payload >> PAGE_SHIFT;
+>   3307          offset   = payload & ~PAGE_MASK;
+>   3308          payload_per_buffer = packet->payload_length / packet_count;
+>                                                               ^^^^^^^^^^^^
+> Smatch thinks this comes from the user and can be zero.  (It requires
+> that the database is set up to see this warning).
 
-I will add an #include <linux/rculist.h> to core-transaction.c.
+This is used via firewire-core's fw_iso_context_queue() API by kernel
+drivers and by userspace drivers.  In case of the former, we rely on them
+to actually queue >= 1 packets this way.  In case of the latter,
+drivers/firewire/core-cdev.c::ioctl_queue_iso() safely calls this for
+packet_count == 1.
 -- 
 Stefan Richter
 -=====-===-- =--= ===--
