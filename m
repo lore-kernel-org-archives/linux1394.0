@@ -1,34 +1,39 @@
-Date: Wed, 3 Oct 2012 19:15:54 +0200
-From: Stefan Richter <stefanr@s5r6.in-berlin.de>
-Subject: Changes to the FireWire kernel drivers in Linux 3.6
-Message-ID: <20121003191554.5a9c5ea8@stein>
-Mime-Version: 1.0
-Content-Type: text/plain; charset=US-ASCII
-Content-Transfer-Encoding: 7bit
+From: Peter Hurley <peter@hurleysoftware.com>
+Date: Fri, 28 Sep 2012 13:05:28 -0400
+Subject: Re: [PATCH] firewire: remove global lock around address handlers,
+	convert to RCU
+Message-ID: <1348851928.2229.3.camel@thor>
+References: <1345359002.6089.3.camel@thor>	<20120819122759.30f9981f@stein>
+	<1345403610.7706.72.camel@thor>	<20120820030450.7f5bfa37@stein>
+	<20120927214436.1da8b8ef@stein>
+In-Reply-To: <20120927214436.1da8b8ef@stein>
+Content-Language: en-US
+MIME-Version: 1.0
+Content-Type: text/plain; charset="iso-8859-1"
+Content-Transfer-Encoding: quoted-printable
 List-Id: <linux1394-devel.lists.sourceforge.net>
-To: linux1394-user@lists.sourceforge.net
-Cc: linux1394-devel@lists.sourceforge.net
+To: Stefan Richter <stefanr@s5r6.in-berlin.de>
+Cc: "linux1394-devel@lists.sourceforge.net" <linux1394-devel@lists.sourceforge.net>, "linux-kernel@vger.kernel.org" <linux-kernel@vger.kernel.org>
 
-Dear all,
+On Thu, 2012-09-27 at 15:44 -0400, Stefan Richter wrote:
+> Date: Sun, 19 Aug 2012 02:50:02 -0400
+> From: Peter Hurley <peter@hurleysoftware.com>
+>=20
+> Upper-layer handlers for inbound requests were called with a spinlock
+> held by firewire-core.  Calling into upper layers with a lower layer
+> lock held is generally a bad idea.
+[... snip ...]
+>=20
+> (Changelog rewritten by Stefan R.)
+>=20
+> Signed-off-by: Peter Hurley <peter@hurleysoftware.com>
+> Signed-off-by: Stefan Richter <stefanr@s5r6.in-berlin.de>
+> ---
+> Peter, are you OK with the new changelog?
 
-Linux kernel 3.6 has been released last Sunday.  It brings a few small
-fixes and optimizations to the firewire drivers
-[http://marc.info/?l=linux1394-devel&m=134355348001969] and a new sysfs
-attribute "/sys/bus/firewire/devices/fw[0-9]*/is_local" which can for
-example be used to set special ownership of local nodes' /dev/fw* files
-when they are created and launch target-like usermode drivers.
+Yes, that's ok with me.
 
-While there aren't many news to report about the firewire kernel drivers,
-there is a big release of the FFADO project to celebrate:  v2.1.0 of the
-Free FireWire Audio Drivers has been released on September 18th, with
-largely expanded hardware support and many improvements.
-[http://www.ffado.org/?q=release/2.1.0]
-
-Enjoy,
--- 
-Stefan Richter
--=====-===-- =-=- ---==
-http://arcgraph.de/sr/
+Peter Hurley
 
 
 
