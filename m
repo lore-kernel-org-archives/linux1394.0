@@ -1,49 +1,40 @@
-Date: Fri, 28 Sep 2012 11:21:48 +0200
+Date: Fri, 28 Sep 2012 11:03:05 +0200
 From: Stefan Richter <stefanr@s5r6.in-berlin.de>
-Subject: Re: firewire: fw-ohci: Bug fixes for packet-per-buffer support
-Message-ID: <20120928112148.4c52fc91@stein>
-In-Reply-To: <20120928081747.GA31507@elgon.mountain>
-References: <20120928081747.GA31507@elgon.mountain>
+Subject: Re: enabling a target with no luns
+Message-ID: <20120928110305.73c21ab0@stein>
+In-Reply-To: <5016F62B.8020004@redhat.com>
+References: <5016F62B.8020004@redhat.com>
 Mime-Version: 1.0
 Content-Type: text/plain; charset=US-ASCII
 Content-Transfer-Encoding: 7bit
 List-Id: <linux1394-devel.lists.sourceforge.net>
-To: Dan Carpenter <dan.carpenter@oracle.com>
-Cc: dcm@MIT.EDU, linux1394-devel@lists.sourceforge.net
+To: Andy Grover <agrover@redhat.com>
+Cc: linux1394-devel@lists.sourceforge.net, target-devel@vger.kernel.org
 
-On Sep 28 Dan Carpenter wrote:
-> [ This is very old code ].
+On Jul 30 Andy Grover wrote:
+> Hi Chris,
 > 
-> Hello David Moore,
+> >From drivers/target/sbp/sbp_target.c sbp_tpg_store_enable() (line 2361):
 > 
-> The patch bcee893c6cba: "firewire: fw-ohci: Bug fixes for
-> packet-per-buffer support" from Dec 19, 2007, leads to the following
-> Smatch warning:
-> drivers/firewire/ohci.c:3308 queue_iso_packet_per_buffer()
-> 	 warn: potential divide by zero bug.
+> if (val) {
+>         if (sbp_count_se_tpg_luns(&tpg->se_tpg) == 0) {
+>                 pr_err("Cannot enable a target with no LUNs!\n");
+>                 return -EINVAL;
+>         }
+> }...
 > 
-> drivers/firewire/ohci.c
->   3297          /*
->   3298           * The OHCI controller puts the isochronous header and trailer in the
->   3299           * buffer, so we need at least 8 bytes.
->   3300           */
->   3301          packet_count = packet->header_length / ctx->base.header_size;
->   3302          header_size  = max(ctx->base.header_size, (size_t)8);
->   3303  
->   3304          /* Get header size in number of descriptors. */
->   3305          header_z = DIV_ROUND_UP(header_size, sizeof(*d));
->   3306          page     = payload >> PAGE_SHIFT;
->   3307          offset   = payload & ~PAGE_MASK;
->   3308          payload_per_buffer = packet->payload_length / packet_count;
->                                                               ^^^^^^^^^^^^
-> Smatch thinks this comes from the user and can be zero.  (It requires
-> that the database is set up to see this warning).
+> rtslib enables TPGs when they are created (before luns have been added),
+> and thus triggers this -EINVAL. Is this check strictly necessary for sbp?
 
-This is used via firewire-core's fw_iso_context_queue() API by kernel
-drivers and by userspace drivers.  In case of the former, we rely on them
-to actually queue >= 1 packets this way.  In case of the latter,
-drivers/firewire/core-cdev.c::ioctl_queue_iso() safely calls this for
-packet_count == 1.
+Has this been resolved in the meantime?
+
+According to the SBP-2 and SBP-3 specs, there has to be at least one
+logical unit.  So, if it is desirable to establish target instances
+without having a logical unit during the entire lifetime, then the
+implementation would have to keep this target invisible to the external
+bus for as long as there is no logical unit.  There should be no SBP-2/
+SBP-3 unit directory in the 1394 Configuration ROM without at least one
+logical unit entry.
 -- 
 Stefan Richter
 -=====-===-- =--= ===--
