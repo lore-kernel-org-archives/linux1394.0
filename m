@@ -1,43 +1,30 @@
-Date: Wed, 3 Oct 2012 19:47:31 +0200
+Date: Wed, 3 Oct 2012 19:15:54 +0200
 From: Stefan Richter <stefanr@s5r6.in-berlin.de>
-Subject: [git pull] FireWire updates post v3.6
-Message-ID: <20121003194731.226dd535@stein>
+Subject: Changes to the FireWire kernel drivers in Linux 3.6
+Message-ID: <20121003191554.5a9c5ea8@stein>
 Mime-Version: 1.0
 Content-Type: text/plain; charset=US-ASCII
 Content-Transfer-Encoding: 7bit
 List-Id: <linux1394-devel.lists.sourceforge.net>
-To: Linus Torvalds <torvalds@linux-foundation.org>, Andrew Morton <akpm@linux-foundation.org>
-Cc: linux1394-devel@lists.sourceforge.net, linux-kernel@vger.kernel.org
+To: linux1394-user@lists.sourceforge.net
+Cc: linux1394-devel@lists.sourceforge.net
 
-Linus,
+Dear all,
 
-please pull from the tag "firewire-updates" at
+Linux kernel 3.6 has been released last Sunday.  It brings a few small
+fixes and optimizations to the firewire drivers
+[http://marc.info/?l=linux1394-devel&m=134355348001969] and a new sysfs
+attribute "/sys/bus/firewire/devices/fw[0-9]*/is_local" which can for
+example be used to set special ownership of local nodes' /dev/fw* files
+when they are created and launch target-like usermode drivers.
 
-    git://git.kernel.org/pub/scm/linux/kernel/git/ieee1394/linux1394.git firewire-updates
+While there aren't many news to report about the firewire kernel drivers,
+there is a big release of the FFADO project to celebrate:  v2.1.0 of the
+Free FireWire Audio Drivers has been released on September 18th, with
+largely expanded hardware support and many improvements.
+[http://www.ffado.org/?q=release/2.1.0]
 
-to receive the following IEEE 1394 (FireWire) subsystem changes:
-  - Feed GUIDs of FireWire nodes to the random pool,
-  - more complete quirk handling of a TI S400B phy,
-  - avoid holding a core lock while calling into highlevel drivers.
-Thanks.
-
-Clemens Ladisch (1):
-      firewire: core: feed /dev/random with devices' GUIDs
-
-Peter Hurley (1):
-      firewire: remove global lock around address handlers, convert to RCU
-
-Stefan Richter (1):
-      firewire: addendum to address handler RCU conversion
-
-Stephan Gatzka (1):
-      firewire: ohci: get IR bit from TSB41BA3D phy
-
- drivers/firewire/core-device.c      |  3 +++
- drivers/firewire/core-transaction.c | 33 +++++++++++++++++++--------------
- drivers/firewire/ohci.c             | 28 +++++++++++++++++++++++++++-
- include/linux/firewire.h            | 12 ++++++++++--
- 4 files changed, 59 insertions(+), 17 deletions(-)
+Enjoy,
 -- 
 Stefan Richter
 -=====-===-- =-=- ---==
