@@ -1,49 +1,55 @@
-Message-ID: <50806F9F.2040300@redhat.com>
-Date: Thu, 18 Oct 2012 14:07:43 -0700
-From: Andy Grover <agrover@redhat.com>
-MIME-Version: 1.0
-Subject: testing sbp target with win 7
-Content-Type: text/plain; charset=ISO-8859-1
+Message-ID: <1350565015.23730.4.camel@thor>
+Subject: [PATCH 0/1] staging: Add firewire-serial driver
+From: Peter Hurley <peter@hurleysoftware.com>
+Date: Thu, 18 Oct 2012 08:56:55 -0400
+Mime-Version: 1.0
+Content-Type: text/plain; charset="ISO-8859-1"
 Content-Transfer-Encoding: 7bit
 List-Id: <linux1394-devel.lists.sourceforge.net>
-To: linux1394-devel@lists.sourceforge.net, target-devel <target-devel@vger.kernel.org>
+To: Greg Kroah-Hartman <gregkh@linuxfoundation.org>, Stefan Richter <stefanr@s5r6.in-berlin.de>
+Cc: devel@driverdev.osuosl.org, linux1394-devel@lists.sourceforge.net, linux-kernel@vger.kernel.org
 
-Hi all,
+Please consider this serial driver for review for submission to staging.
+The firewire-serial driver implements TTY over IEEE 1394. In its default
+configuration, it creates 4 TTY devices and one loopback device per
+firewire card (respectively, named fwtty<n>~fwtty<n+3> and fwloop<n>).
 
-Now that there's a kernel that supports it for Fedora 17 (kernel 3.6.1
-needed for is_local), I've been trying out the kernel target's 1394
-target support against Windows 7.
+Currently, the TTY devices auto-connect to every cabled peer (the TODO
+list includes plans for providing a sysfs interface to control virtual
+cabling with whitelist/blacklist support per GUID).
 
-- Windows device manager lists the device as "Linux Firewire UNKNOWN
-MODEL IEEE 1394 SBP2 device", I'm not sure if that's what we want or
-something more descriptive, or where it's getting this from, but that's
-what it's showing right now.
+Efforts are still ongoing for a companion console driver, with plans to
+eventually add early_printk & kgdb support (via additional drivers).
 
-- Behavior is strange when more than one LUN is exported. Drives may
-show up as cdrom when they're not, or as unwritable "RAW" partitions, or
-not all exported luns may appear. All further testing was with one lun.
+Some issues did arise with both the TTY and Firewire subsystems which
+are noted in the TODO file. Please review these workarounds.
 
-- Tried ramdisk, fileio, and tried the pscsi backstore with a cdrom, no
-issues.
+Peter Hurley (1):
+  staging: fwserial: Add TTY-over-Firewire serial driver
 
-- Reading and writing performance seemed not-so-hot, and the file copy
-progress bar would stall for long periods, and then jump forward.
+ drivers/staging/Kconfig             |    2 +
+ drivers/staging/Makefile            |    1 +
+ drivers/staging/fwserial/Kconfig    |    9 +
+ drivers/staging/fwserial/Makefile   |    2 +
+ drivers/staging/fwserial/TODO       |   89 ++
+ drivers/staging/fwserial/dma_fifo.c |  310 ++++
+ drivers/staging/fwserial/dma_fifo.h |  130 ++
+ drivers/staging/fwserial/fwserial.c | 2885 +++++++++++++++++++++++++++++++++++
+ drivers/staging/fwserial/fwserial.h |  355 +++++
+ 9 files changed, 3783 insertions(+)
+ create mode 100644 drivers/staging/fwserial/Kconfig
+ create mode 100644 drivers/staging/fwserial/Makefile
+ create mode 100644 drivers/staging/fwserial/TODO
+ create mode 100644 drivers/staging/fwserial/dma_fifo.c
+ create mode 100644 drivers/staging/fwserial/dma_fifo.h
+ create mode 100644 drivers/staging/fwserial/fwserial.c
+ create mode 100644 drivers/staging/fwserial/fwserial.h
 
-- Windows didn't see the lun after I enabled the tpg on the target until
-after a reboot. (I didn't do any cable plugging/unplugging.) I seem to
-recall it showing up immediately when I tested this a few months ago,
-but maybe not.
+-- 
+1.7.12.3
 
-- When rebooting for the previous issue, Windows boot would get stuck at
-the logo screen - resetting a second time would let it boot all the way
-and see the exported lun. Maybe Windows is trying to optimize reboot or
-something and then having issues with the new device?
 
-Anyways, not like we can be responsible for Windows 1394 issues, but
-wanted to report this stuff in case there's stuff we need to fix on our
-side, or just document so users don't get tripped up.
 
-Thanks -- Regards -- Andy
 
 
 
