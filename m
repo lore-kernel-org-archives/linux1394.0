@@ -1,69 +1,42 @@
-Message-ID: <1350959679.2621.55.camel@thor>
+Date: Mon, 22 Oct 2012 15:45:05 -0700
+From: Greg Kroah-Hartman <gregkh@linuxfoundation.org>
 Subject: Re: [PATCH 0/1] staging: Add firewire-serial driver
-From: Peter Hurley <peter@hurleysoftware.com>
-Date: Mon, 22 Oct 2012 22:34:39 -0400
-In-Reply-To: <20121022224505.GD24489@kroah.com>
-References: <1350565015.23730.4.camel@thor> <20121022224505.GD24489@kroah.com>
-Mime-Version: 1.0
-Content-Type: text/plain; charset="ISO-8859-1"
-Content-Transfer-Encoding: 7bit
+Message-ID: <20121022224505.GD24489@kroah.com>
+References: <1350565015.23730.4.camel@thor>
+MIME-Version: 1.0
+In-Reply-To: <1350565015.23730.4.camel@thor>
+Content-Type: text/plain; charset=us-ascii
+Content-Transfer-Encoding: 8bit
+Content-Disposition: inline
 List-Id: <linux1394-devel.lists.sourceforge.net>
-To: Greg Kroah-Hartman <gregkh@linuxfoundation.org>
+To: Peter Hurley <peter@hurleysoftware.com>
 Cc: devel@driverdev.osuosl.org, Stefan Richter <stefanr@s5r6.in-berlin.de>, linux1394-devel@lists.sourceforge.net, linux-kernel@vger.kernel.org
 
-On Mon, 2012-10-22 at 15:45 -0700, Greg Kroah-Hartman wrote:
-> On Thu, Oct 18, 2012 at 08:56:55AM -0400, Peter Hurley wrote:
-> > Please consider this serial driver for review for submission to staging.
-> > The firewire-serial driver implements TTY over IEEE 1394. In its default
-> > configuration, it creates 4 TTY devices and one loopback device per
-> > firewire card (respectively, named fwtty<n>~fwtty<n+3> and fwloop<n>).
-> > 
-> > Currently, the TTY devices auto-connect to every cabled peer (the TODO
-> > list includes plans for providing a sysfs interface to control virtual
-> > cabling with whitelist/blacklist support per GUID).
-> > 
-> > Efforts are still ongoing for a companion console driver, with plans to
-> > eventually add early_printk & kgdb support (via additional drivers).
-> > 
-> > Some issues did arise with both the TTY and Firewire subsystems which
-> > are noted in the TODO file. Please review these workarounds.
-> > 
-> > Peter Hurley (1):
-> >   staging: fwserial: Add TTY-over-Firewire serial driver
+On Thu, Oct 18, 2012 at 08:56:55AM -0400, Peter Hurley wrote:
+> Please consider this serial driver for review for submission to staging.
+> The firewire-serial driver implements TTY over IEEE 1394. In its default
+> configuration, it creates 4 TTY devices and one loopback device per
+> firewire card (respectively, named fwtty<n>~fwtty<n+3> and fwloop<n>).
 > 
-> I'd like to get an Ack from Stefan here, before I'll add this to the
-> staging tree.
+> Currently, the TTY devices auto-connect to every cabled peer (the TODO
+> list includes plans for providing a sysfs interface to control virtual
+> cabling with whitelist/blacklist support per GUID).
+> 
+> Efforts are still ongoing for a companion console driver, with plans to
+> eventually add early_printk & kgdb support (via additional drivers).
+> 
+> Some issues did arise with both the TTY and Firewire subsystems which
+> are noted in the TODO file. Please review these workarounds.
+> 
+> Peter Hurley (1):
+>   staging: fwserial: Add TTY-over-Firewire serial driver
 
-Of course.
+I'd like to get an Ack from Stefan here, before I'll add this to the
+staging tree.
 
-Jiri's newest series ("TTY buffer in tty_port and other stuff") does
-break this driver, so I'll need to resubmit to address those changes.
-Two of the workarounds mentioned in the TODO are related to the
-tty_buffer interface; specifically,
+thanks,
 
-1. The ldisc drops the contents of tty_buffer on hangup (rather than
-waiting for completion). Maybe for other devices this isn't so
-noticeable because the ldisc can mostly keep up with the device, but on
-firewire the ldisc lags well behind. Right now, this driver works around
-this by holding off the hangup until the ldisc empties the tty_buffer.
-The driver determines how much data is still left in the tty_buffer by
-walking the flip buffers.
-
-2. Because this driver can fill the entire tty_buffer (64K +) before the
-ldisc even runs once, this driver has to self-throttle when feeding the
-tty_buffer. So as not to drop data, the driver has to know when a
-watermark is reached in the tty_buffer, to ensure that in-flight +
-already-accepted data can safely be moved to what remains avail in the
-tty_buffer. (The tty_buffer maxs at 64K). Currently, the avail level in
-the tty_buffer is computed by this driver (in the same manner as
-tty_buffer_alloc()).
-
-Eventually, I'd like to move these changes into tty_buffer but I wanted
-to present the use case first.
-
-Regards,
-Peter Hurley
-
+greg k-h
 
 
 
