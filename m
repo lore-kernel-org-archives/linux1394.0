@@ -1,130 +1,164 @@
-Message-ID: <509CA59C.40401@mixxx.org>
-Date: Fri, 09 Nov 2012 07:41:32 +0100
-From: "Sean M. Pappalardo - D.J. Pegasus" <spappalardo@mixxx.org>
-MIME-Version: 1.0
-Subject: Re: [alsa-devel] Help requested: new HSS1394 MIDI back-end
-References: <94aa86f3-5257-402a-a094-f58fccdeb846@email.android.com>	<38538c62-f01e-4743-be92-aea79d61085e@email.android.com>	<4FC5AC47.4060606@mixxx.org>	<4FC5C9C8.1000604@ladisch.de>
-	<4FC7CDC1.8020606@ladisch.de>	<4FD2F324.7070402@mixxx.org>
-	<4FD32E76.3090304@ladisch.de> <4FD49A51.3050809@ladisch.de>
-	<5087D5D2.6020208@mixxx.org> <508991BD.5090101@ladisch.de>
-In-Reply-To: <508991BD.5090101@ladisch.de>
-Content-Type: multipart/signed; protocol="application/pkcs7-signature";
-	micalg=sha1; boundary="------------ms070706060608000905010500"
+Date: Sat, 3 Nov 2012 10:25:20 +0100
+From: Stefan Richter <stefanr@s5r6.in-berlin.de>
+Subject: [PATCH] firedtv: add MAINTAINERS entry
+Message-ID: <20121103102520.2babeb29@stein>
+In-Reply-To: <20121102111310.755e38aa@gaivota.chehab>
+References: <201210221035.56897.hverkuil@xs4all.nl>
+	<20121025152701.0f4145c8@redhat.com>
+	<201211011644.50882.hverkuil@xs4all.nl>
+	<20121101141244.6c72242c@redhat.com>
+	<20121102111310.755e38aa@gaivota.chehab>
+Mime-Version: 1.0
+Content-Type: text/plain; charset=US-ASCII
+Content-Transfer-Encoding: 7bit
 List-Id: <linux1394-devel.lists.sourceforge.net>
-To: Clemens Ladisch <clemens@ladisch.de>
-Cc: alsa-devel@alsa-project.org, linux1394-devel@lists.sourceforge.net
+To: Mauro Carvalho Chehab <mchehab@redhat.com>
+Cc: Hans Verkuil <hverkuil@xs4all.nl>, linux1394-devel@lists.sourceforge.net, linux-media@vger.kernel.org
 
-This is a cryptographically signed message in MIME format.
+There is currently discussion to add MAINTAINERS records for media
+drivers that don't have one yet, possibly with 'orphan' or 'odd fixes'
+status.  Here is a proper entry for the firedtv driver (for 1394
+attached DVB STBs and 1394 attached DVB cards from Digital Everywhere).
 
---------------ms070706060608000905010500
-Content-Type: text/plain; charset="ISO-8859-1"; format=flowed
-Content-Transfer-Encoding: quoted-printable
+The L: linux-media and T: linux-media.git lines in this entry are
+redundant to what scripts/get_maintainer.pl would show automatically but
+I added them for folks who read MAINTAINERS directly.  The "(firedtv)"
+string is for those folks as well if they look for driver name rather
+than file path.
 
-Hello again.
+The F: drivers/media/firewire/ pattern and the "FireWire media drivers"
+title are currently synonymous with firedtv.  If more drivers get added
+there, this can be revisited.
 
-Since your patch works fine, I just wanted to know in which ALSA and=20
-kernel version it will appear, so I can tell end users what they need.
+I don't have documentation or DVB-S2 devices to test, but I have DVB-C
+and DVB-T devices for testing.
 
-Thank you very much for your time.
+Signed-off-by: Stefan Richter <stefanr@s5r6.in-berlin.de>
+---
+ MAINTAINERS |    8 ++++++++
+ 1 file changed, 8 insertions(+)
 
-Sincerely,
-Sean M. Pappalardo
-"D.J. Pegasus"
-Mixxx Developer - Controller Specialist
+--- a/MAINTAINERS
++++ b/MAINTAINERS
+@@ -3041,6 +3041,14 @@ T:	git git://git.alsa-project.org/alsa-k
+ S:	Maintained
+ F:	sound/firewire/
+ 
++FIREWIRE MEDIA DRIVERS (firedtv)
++M:	Stefan Richter <stefanr@s5r6.in-berlin.de>
++L:	linux-media@vger.kernel.org
++L:	linux1394-devel@lists.sourceforge.net
++T:	git git://git.kernel.org/pub/scm/linux/kernel/git/mchehab/linux-media.git
++S:	Maintained
++F:	drivers/media/firewire/
++
+ FIREWIRE SBP-2 TARGET
+ M:	Chris Boot <bootc@bootc.net>
+ L:	linux-scsi@vger.kernel.org
 
 
---------------ms070706060608000905010500
-Content-Type: application/pkcs7-signature; name="smime.p7s"
-Content-Transfer-Encoding: base64
-Content-Disposition: attachment; filename="smime.p7s"
-Content-Description: S/MIME Cryptographic Signature
 
-MIAGCSqGSIb3DQEHAqCAMIACAQExCzAJBgUrDgMCGgUAMIAGCSqGSIb3DQEHAQAAoIINtjCC
-BjQwggQcoAMCAQICASAwDQYJKoZIhvcNAQEFBQAwfTELMAkGA1UEBhMCSUwxFjAUBgNVBAoT
-DVN0YXJ0Q29tIEx0ZC4xKzApBgNVBAsTIlNlY3VyZSBEaWdpdGFsIENlcnRpZmljYXRlIFNp
-Z25pbmcxKTAnBgNVBAMTIFN0YXJ0Q29tIENlcnRpZmljYXRpb24gQXV0aG9yaXR5MB4XDTA3
-MTAyNDIxMDI1NVoXDTE3MTAyNDIxMDI1NVowgYwxCzAJBgNVBAYTAklMMRYwFAYDVQQKEw1T
-dGFydENvbSBMdGQuMSswKQYDVQQLEyJTZWN1cmUgRGlnaXRhbCBDZXJ0aWZpY2F0ZSBTaWdu
-aW5nMTgwNgYDVQQDEy9TdGFydENvbSBDbGFzcyAyIFByaW1hcnkgSW50ZXJtZWRpYXRlIENs
-aWVudCBDQTCCASIwDQYJKoZIhvcNAQEBBQADggEPADCCAQoCggEBAMsohUWcASz7GfKrpTOM
-KqANy9BV7V0igWdGxA8IU77L3aTxErQ+fcxtDYZ36Z6GH0YFn7fq5RADteP0AYzrCA+EQTfi
-8q1+kA3m0nwtwXG94M5sIqsvs7lRP1aycBke/s5g9hJHryZ2acScnzczjBCAo7X1v5G3yw8M
-DP2m2RCye0KfgZ4nODerZJVzhAlOD9YejvAXZqHksw56HzElVIoYSZ3q4+RJuPXXfIoyby+Y
-2m1E+YzX5iCZXBx05gk6MKAW1vaw4/v2OOLy6FZH3XHHtOkzUreG//CsFnB9+uaYSlR65cdG
-zTsmoIK8WH1ygoXhRBm98SD7Hf/r3FELNvUCAwEAAaOCAa0wggGpMA8GA1UdEwEB/wQFMAMB
-Af8wDgYDVR0PAQH/BAQDAgEGMB0GA1UdDgQWBBSuVYNv7DHKufcd+q9rMfPIHeOsuzAfBgNV
-HSMEGDAWgBROC+8apEBbpRdphzDKNGhD0EGu8jBmBggrBgEFBQcBAQRaMFgwJwYIKwYBBQUH
-MAGGG2h0dHA6Ly9vY3NwLnN0YXJ0c3NsLmNvbS9jYTAtBggrBgEFBQcwAoYhaHR0cDovL3d3
-dy5zdGFydHNzbC5jb20vc2ZzY2EuY3J0MFsGA1UdHwRUMFIwJ6AloCOGIWh0dHA6Ly93d3cu
-c3RhcnRzc2wuY29tL3Nmc2NhLmNybDAnoCWgI4YhaHR0cDovL2NybC5zdGFydHNzbC5jb20v
-c2ZzY2EuY3JsMIGABgNVHSAEeTB3MHUGCysGAQQBgbU3AQIBMGYwLgYIKwYBBQUHAgEWImh0
-dHA6Ly93d3cuc3RhcnRzc2wuY29tL3BvbGljeS5wZGYwNAYIKwYBBQUHAgEWKGh0dHA6Ly93
-d3cuc3RhcnRzc2wuY29tL2ludGVybWVkaWF0ZS5wZGYwDQYJKoZIhvcNAQEFBQADggIBADqp
-Jw3I07QWke9plNBpxUxcffc7nUrIQpJHDci91DFG7fVhHRkMZ1J+BKg5UNUxIFJ2Z9B90Mic
-c/NXcs7kPBRdn6XGO/vPc87Y6R+cWS9Nc9+fp3Enmsm94OxOwI9wn8qnr/6o3mD4noP9Jphw
-UPTXwHovjavRnhUQHLfo/i2NG0XXgTHXS2Xm0kVUozXqpYpAdumMiB/vezj1QHQJDmUdPYMc
-p+reg9901zkyT3fDW/ivJVv6pWtkh6Pw2ytZT7mvg7YhX3V50Nv860cV11mocUVcqBLv0gcT
-+HBDYtbuvexNftwNQKD5193A7zN4vG7CTYkXxytSjKuXrpEatEiFPxWgb84nVj25SU5q/r1X
-hwby6mLhkbaXslkVtwEWT3Van49rKjlK4XrUKYYWtnfzq6aSak5u0Vpxd1rY79tWhD3EdCvO
-hNz/QplNa+VkIsrcp7+8ZhP1l1b2U6MaxIVteuVMD3X0vziIwr7jxYae9FZjbxlpUemqXjcC
-0QaFfN7qI0JsQMALL7iGRBg7K0CoOBzECdD3fuZil5kU/LP9cr1BK31U0Uy651bFnAMMMkqh
-AChIbn0ei72VnbpSsrrSdF0BAGYQ8vyHae5aCg+H75dVCV33K6FuxZrf09yTz+Vx/PkdRUYk
-XmZz/OTfyJXsUOUXrym6KvI2rYpccSk5MIIHejCCBmKgAwIBAgICFzUwDQYJKoZIhvcNAQEF
-BQAwgYwxCzAJBgNVBAYTAklMMRYwFAYDVQQKEw1TdGFydENvbSBMdGQuMSswKQYDVQQLEyJT
-ZWN1cmUgRGlnaXRhbCBDZXJ0aWZpY2F0ZSBTaWduaW5nMTgwNgYDVQQDEy9TdGFydENvbSBD
-bGFzcyAyIFByaW1hcnkgSW50ZXJtZWRpYXRlIENsaWVudCBDQTAeFw0xMTEwMDUwOTU4MjBa
-Fw0xMzEwMDUwODI2MThaMIG+MSAwHgYDVQQNExc1Mjg2MjUtMkxtSDcwOVRWS3FBR1N4QjEL
-MAkGA1UEBhMCVVMxETAPBgNVBAgTCE5ldyBZb3JrMRYwFAYDVQQHEw1TdGF0ZW4gSXNsYW5k
-MSIwIAYDVQQKExlSZW5lZ2FkZSBUZWNobm9sb2dpZXMgREJBMRgwFgYDVQQDEw9TZWFuIFBh
-cHBhbGFyZG8xJDAiBgkqhkiG9w0BCQEWFXNwYXBwYWxhcmRvQG1peHh4Lm9yZzCCASIwDQYJ
-KoZIhvcNAQEBBQADggEPADCCAQoCggEBAK1NNpr6hUJ8LOZMez9xHLjyZRYqeJz4Lp5+2dxd
-slcNSxT7n/4wKzLdQiadXLeLKxBGy6OrGNZN2a2cO3+g/0vE3VvcgJJZVW8R7QX1qIaL8oSM
-KcMj76LE/CHtzpYkyPDQipQXhgn6sRe0qvc4IfvOpkwtgpZ2p6kDFO+sl2a97N1Ep/wrS7h1
-MMbaRqpi01jpls8FrysT8vcXzofqaj3S36vr8jdcmCTW4hDz2Si/YZ/jgvF1w7nv6n16Y9fl
-avbhPqSQK4FHKDmRRwyBzVErGzb0MuaNlVlaGWj8a9qtVZa5OoDN+Sx0vnMbP5PJ8JuW/be0
-SxzOyH1RTZu0z+ECAwEAAaOCA7AwggOsMAkGA1UdEwQCMAAwCwYDVR0PBAQDAgSwMB0GA1Ud
-JQQWMBQGCCsGAQUFBwMCBggrBgEFBQcDBDAdBgNVHQ4EFgQUUvDFTXcNxsN+0UNFTI/K3ZoX
-m6swHwYDVR0jBBgwFoAUrlWDb+wxyrn3HfqvazHzyB3jrLswIAYDVR0RBBkwF4EVc3BhcHBh
-bGFyZG9AbWl4eHgub3JnMIICIQYDVR0gBIICGDCCAhQwggIQBgsrBgEEAYG1NwECAjCCAf8w
-LgYIKwYBBQUHAgEWImh0dHA6Ly93d3cuc3RhcnRzc2wuY29tL3BvbGljeS5wZGYwNAYIKwYB
-BQUHAgEWKGh0dHA6Ly93d3cuc3RhcnRzc2wuY29tL2ludGVybWVkaWF0ZS5wZGYwgfcGCCsG
-AQUFBwICMIHqMCcWIFN0YXJ0Q29tIENlcnRpZmljYXRpb24gQXV0aG9yaXR5MAMCAQEagb5U
-aGlzIGNlcnRpZmljYXRlIHdhcyBpc3N1ZWQgYWNjb3JkaW5nIHRvIHRoZSBDbGFzcyAyIFZh
-bGlkYXRpb24gcmVxdWlyZW1lbnRzIG9mIHRoZSBTdGFydENvbSBDQSBwb2xpY3ksIHJlbGlh
-bmNlIG9ubHkgZm9yIHRoZSBpbnRlbmRlZCBwdXJwb3NlIGluIGNvbXBsaWFuY2Ugb2YgdGhl
-IHJlbHlpbmcgcGFydHkgb2JsaWdhdGlvbnMuMIGcBggrBgEFBQcCAjCBjzAnFiBTdGFydENv
-bSBDZXJ0aWZpY2F0aW9uIEF1dGhvcml0eTADAgECGmRMaWFiaWxpdHkgYW5kIHdhcnJhbnRp
-ZXMgYXJlIGxpbWl0ZWQhIFNlZSBzZWN0aW9uICJMZWdhbCBhbmQgTGltaXRhdGlvbnMiIG9m
-IHRoZSBTdGFydENvbSBDQSBwb2xpY3kuMDYGA1UdHwQvMC0wK6ApoCeGJWh0dHA6Ly9jcmwu
-c3RhcnRzc2wuY29tL2NydHUyLWNybC5jcmwwgY4GCCsGAQUFBwEBBIGBMH8wOQYIKwYBBQUH
-MAGGLWh0dHA6Ly9vY3NwLnN0YXJ0c3NsLmNvbS9zdWIvY2xhc3MyL2NsaWVudC9jYTBCBggr
-BgEFBQcwAoY2aHR0cDovL2FpYS5zdGFydHNzbC5jb20vY2VydHMvc3ViLmNsYXNzMi5jbGll
-bnQuY2EuY3J0MCMGA1UdEgQcMBqGGGh0dHA6Ly93d3cuc3RhcnRzc2wuY29tLzANBgkqhkiG
-9w0BAQUFAAOCAQEALuOsKhJbsLicRnSPl4PMV5ZqM4mTi+qh5YZapOppBJLUuAvR0RsUN7n1
-cOgAbSjnU0/9m7wA/Rm5rt4OWP1L+K6NMIem2Dh7ghP2qXmDia439ACksTxQU+IUhVQCg3ZT
-Ama2VQSOCSM0IinfRk/h7f4bLqQ67OPN4ZeaPOHZs49V6xbIxn1GbfQkZ5hVC77zQsbN2Hx9
-rKZfg0OlEos8fd3HnuB9IS1RthS7Cbz/BgyA/GX2ViEZjQEcgsXh70tEDQ/LA6OaTE7+4a5S
-eDNRhvB5L0r3LQRgkWGQBGDwsL+M0isFmt4VSqIV62Ixx/zZhcknODotr585NfQ2NuFUvjGC
-A9owggPWAgEBMIGTMIGMMQswCQYDVQQGEwJJTDEWMBQGA1UEChMNU3RhcnRDb20gTHRkLjEr
-MCkGA1UECxMiU2VjdXJlIERpZ2l0YWwgQ2VydGlmaWNhdGUgU2lnbmluZzE4MDYGA1UEAxMv
-U3RhcnRDb20gQ2xhc3MgMiBQcmltYXJ5IEludGVybWVkaWF0ZSBDbGllbnQgQ0ECAhc1MAkG
-BSsOAwIaBQCgggIbMBgGCSqGSIb3DQEJAzELBgkqhkiG9w0BBwEwHAYJKoZIhvcNAQkFMQ8X
-DTEyMTEwOTA2NDEzOFowIwYJKoZIhvcNAQkEMRYEFHheOrWRUGC4I9Bu+xcqFNztEWfLMGwG
-CSqGSIb3DQEJDzFfMF0wCwYJYIZIAWUDBAEqMAsGCWCGSAFlAwQBAjAKBggqhkiG9w0DBzAO
-BggqhkiG9w0DAgICAIAwDQYIKoZIhvcNAwICAUAwBwYFKw4DAgcwDQYIKoZIhvcNAwICASgw
-gaQGCSsGAQQBgjcQBDGBljCBkzCBjDELMAkGA1UEBhMCSUwxFjAUBgNVBAoTDVN0YXJ0Q29t
-IEx0ZC4xKzApBgNVBAsTIlNlY3VyZSBEaWdpdGFsIENlcnRpZmljYXRlIFNpZ25pbmcxODA2
-BgNVBAMTL1N0YXJ0Q29tIENsYXNzIDIgUHJpbWFyeSBJbnRlcm1lZGlhdGUgQ2xpZW50IENB
-AgIXNTCBpgYLKoZIhvcNAQkQAgsxgZaggZMwgYwxCzAJBgNVBAYTAklMMRYwFAYDVQQKEw1T
-dGFydENvbSBMdGQuMSswKQYDVQQLEyJTZWN1cmUgRGlnaXRhbCBDZXJ0aWZpY2F0ZSBTaWdu
-aW5nMTgwNgYDVQQDEy9TdGFydENvbSBDbGFzcyAyIFByaW1hcnkgSW50ZXJtZWRpYXRlIENs
-aWVudCBDQQICFzUwDQYJKoZIhvcNAQEBBQAEggEAJbkeucfytFu9c0ifyf7abFGMoLz6wdBS
-7KSPWbG8QjMLQCm6W3yeyq5pwhCOxmjGLHd7oRv/UbKhEn0DPfAXUHJqwwStSR5UDZ/Cfak6
-aPrmrFGnJmJG73gvP707o5FrTqRDW3Nnaq1mwq0ebE50WvWRdOVlvmcW4uDhXw0CfI7AbZgL
-SQnARExM3tpm/DqidV2KIW9vcvTXLwemQwzlXVL3xasmLqKK9q+FARaVDOAH0w6S7M7CqWFp
-Pv5aukXzTBGHiEGVe8ECs6CAifPzsEYVW8Oy6NJlH2LyGzlQww/YggHZf3LktXZfdr4qp/Ox
-f8GbMlDOxuSIdypxXWwyMQAAAAAAAA==
---------------ms070706060608000905010500--
+On Nov 02 Mauro Carvalho Chehab wrote:
+> Em Thu, 1 Nov 2012 14:12:44 -0200
+> Mauro Carvalho Chehab <mchehab@redhat.com> escreveu:
+> 
+> > Em Thu, 1 Nov 2012 16:44:50 +0100
+> > Hans Verkuil <hverkuil@xs4all.nl> escreveu:
+> > 
+
+(thread [media-workshop] Tentative Agenda for the November workshop)
+> > > On Thu October 25 2012 19:27:01 Mauro Carvalho Chehab wrote:
+> > > > I have an extra theme for discussions there: what should we do with the drivers
+> > > > that don't have any MAINTAINERS entry.
+[...]
+> > > > It probably makes sense to mark them as "Orphan" (or, at least, have some
+> > > > criteria to mark them as such). Perhaps before doing that, we could try
+> > > > to see if are there any developer at the community with time and patience
+> > > > to handle them.
+> > > > 
+> > > > This could of course be handled as part of the discussions about how to improve
+> > > > the merge process, but I suspect that this could generate enough discussions
+> > > > to be handled as a separate theme.
+> > > 
+> > > Do we have a 'Maintainer-Light' category? I have a lot of hardware that I can
+> > > test. So while I wouldn't like to be marked as 'The Maintainer of driver X'
+> > > (since I simply don't have the time for that), I wouldn't mind being marked as
+> > > someone who can at least test patches if needed.
+> > 
+> > There are several "maintainance" status there: 
+> > 
+> > 	S: Status, one of the following:
+> > 	   Supported:	Someone is actually paid to look after this.
+> > 	   Maintained:	Someone actually looks after it.
+> > 	   Odd Fixes:	It has a maintainer but they don't have time to do
+> > 			much other than throw the odd patch in. See below..
+> > 	   Orphan:	No current maintainer [but maybe you could take the
+> > 			role as you write your new code].
+> > 	   Obsolete:	Old code. Something tagged obsolete generally means
+> > 			it has been replaced by a better system and you
+> > 			should be using that.
+> > 
+> > (btw, I just realized that I should be changing the EDAC drivers I maintain
+> >  to Supported; the media drivers I maintain should be kept as Maintained).
+> > 
+> > I suspect that the "maintainer-light" category for those radio and similar
+> > old stuff is likely "Odd Fixes".
+> > 
+> > > > There are some issues by not having a MAINTAINERS entry:
+> > > > 	- patches may not flow into the driver maintainer;
+> > > > 	- patches will likely be applied without tests/reviews or may
+> > > > 	  stay for a long time queued;
+> > > > 	- ./scripts/get_maintainer.pl at --no-git-fallback won't return
+> > > > 	  any maintainer[1].
+> > > > 
+> > > > [1] Letting get_maintainer.pl is very time/CPU consuming. Letting it would 
+> > > > delay a lot the patch review process, if applied for every patch, with
+> > > > unreliable and doubtful results. I don't do it, due to the large volume
+> > > > of patches, and because the 'other' results aren't typically the driver
+> > > > maintainer.
+> > > > 
+> > > > An example of this is the results for a patch I just applied
+> > > > (changeset 2866aed103b915ca8ba0ff76d5790caea4e62ced):
+> > > > 
+> > > > 	$ git show --pretty=email|./scripts/get_maintainer.pl
+[...]
+> > > > The driver author (Hongjun Chen <hong-jun.chen@freescale.com>) was not even
+> > > > shown there, and the co-author got only 15% hit, while I got 100% and Hans
+> > > > got 57%.
+> > > > 
+> > > > This happens not only to this driver. In a matter of fact, on most cases where
+> > > > no MAINTAINERS entry exist, the driver's author gets a very small hit chance,
+> > > > as, on several of those drivers, the author doesn't post anything else but
+> > > > the initial patch series.
+> > > 
+> > > We probably need to have an entry for all the media drivers, even if it just
+> > > points to the linux-media mailinglist as being the 'collective default maintainer'.
+> > 
+> > Yes, I think that all media drivers should be there. I prefer to tag the ones
+> > that nobody sends us a MAINTAINERS entry with "Orphan", as this tag indicates
+> > that help is wanted. 
+> 
+> I wrote a small shell script to see what's missing, using the analyze_build.pl script
+> at media-build devel_scripts dir:
+> 
+> 	DIR=$(dirname $0)
+> 
+> 	$DIR/analyze_build.pl --path drivers/media/ --show_files_per_module >/tmp/all_drivers
+> 	grep drivers/media/ MAINTAINERS | perl -ne 's/F:\s+//;s,drivers/media/,,; print $_ if (!/^\n/)' >maintained
+> 	grep -v -f maintained /tmp/all_drivers |grep -v -e keymaps -e v4l2-core/ -e dvb-core/ -e media.ko -e rc-core.ko -e ^#| sort >without_maint
+> 
+> I excluded the core files from the list, as they don't need any specific entry. RC
+> keymaps is also a special case, as I don't think any maintainer is needed for them.
+> 
+> Basically, analyze_build.pl says that there are 613 drivers under drivers/media.
+> The above script shows 348 drivers without an explicit maintainer. So, only 43%
+> of the drivers have a formal maintainer.
+[...]
+
+-- 
+Stefan Richter
+-=====-===-- =-== ---==
+http://arcgraph.de/sr/
 
 
 
