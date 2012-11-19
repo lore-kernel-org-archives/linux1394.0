@@ -1,73 +1,55 @@
-From: bugzilla-daemon@bugzilla.kernel.org
-Subject: [Bug 50851] New: Unable to connect Linux computer to Windows Vista
-	over firewire - "old or out-of-date firmware"
-Message-ID: <bug-50851-52301@https.bugzilla.kernel.org/>
-MIME-Version: 1.0
-Date: Wed, 21 Nov 2012 10:59:49 +0000 (UTC)
-Content-Type: text/plain; charset="UTF-8"
+From: Bill Pemberton <wfp5p@viridian.itc.virginia.edu>
+Subject: [PATCH 228/493] firewire: remove use of __devinit
+Date: Mon, 19 Nov 2012 13:22:57 -0500
+Message-Id: <1353349642-3677-228-git-send-email-wfp5p@viridian.itc.virginia.edu>
+In-Reply-To: <1353349642-3677-1-git-send-email-wfp5p@viridian.itc.virginia.edu>
+References: <1353349642-3677-1-git-send-email-wfp5p@viridian.itc.virginia.edu>
+Content-Type: text/plain; charset="utf-8"
 Content-Transfer-Encoding: 8bit
 List-Id: <linux1394-devel.lists.sourceforge.net>
-To: linux1394-devel@lists.sourceforge.net
+To: gregkh@linuxfoundation.org
+Cc: Stefan Richter <stefanr@s5r6.in-berlin.de>, linux1394-devel@lists.sourceforge.net
 
-https://bugzilla.kernel.org/show_bug.cgi?id=50851
+CONFIG_HOTPLUG is going away as an option so __devinit is no longer
+needed.
 
-           Summary: Unable to connect Linux computer to Windows Vista over
-                    firewire - "old or out-of-date firmware"
-           Product: Drivers
-           Version: 2.5
-    Kernel Version: 3.2.6
-          Platform: All
-        OS/Version: Linux
-              Tree: Mainline
-            Status: NEW
-          Severity: normal
-          Priority: P1
-         Component: IEEE1394
-        AssignedTo: drivers_ieee1394@kernel-bugs.osdl.org
-        ReportedBy: konrads@smelkovs.com
-        Regression: No
+Signed-off-by: Bill Pemberton <wfp5p@viridian.itc.virginia.edu>
+Cc: Stefan Richter <stefanr@s5r6.in-berlin.de> 
+Cc: linux1394-devel@lists.sourceforge.net 
+---
+ drivers/firewire/nosy.c | 2 +-
+ drivers/firewire/ohci.c | 2 +-
+ 2 files changed, 2 insertions(+), 2 deletions(-)
 
-
-On Windows Vista (some builds), the system refuses to use the Linux firewire
-device. Here are the error logs from Vista:
-Log Name:      System
-Source:        sbp2port
-Date:          22/05/2012 17:59:17
-Event ID:      25
-Task Category: None
-Level:         Error
-Keywords:      Classic
-User:          N/A
-Computer:      OBFUSCATED
-Description:
-The driver has detected a device with old or out-of-date firmware.  The device
-will not be used.
-Event Xml:
-<Event xmlns="http://schemas.microsoft.com/win/2004/08/events/event">
-  <System>
-    <Provider Name="sbp2port" />
-    <EventID Qualifiers="49156">25</EventID>
-    <Level>2</Level>
-    <Task>0</Task>
-    <Keywords>0x80000000000000</Keywords>
-    <TimeCreated SystemTime="2012-05-22T16:59:17.279Z" />
-    <EventRecordID>61706</EventRecordID>
-    <Channel>System</Channel>
-    <Computer>OBFUSCATED</Computer>
-    <Security />
-  </System>
-  <EventData>
-    <Data>\Device\Sbp2\Linux
-Firewire&amp;UNKNOWN_MODEL&amp;0&amp;354fc000_0d4e3890_Instance00</Data>
-   
-<Binary>0F0000000100000000000000190004C0960300009C0000C000000000000000000000000000000000</Binary>
-  </EventData>
-</Event>
-
+diff --git a/drivers/firewire/nosy.c b/drivers/firewire/nosy.c
+index 4ebfb22..7a712b9 100644
+--- a/drivers/firewire/nosy.c
++++ b/drivers/firewire/nosy.c
+@@ -529,7 +529,7 @@ remove_card(struct pci_dev *dev)
+ 
+ #define RCV_BUFFER_SIZE (16 * 1024)
+ 
+-static int __devinit
++static int
+ add_card(struct pci_dev *dev, const struct pci_device_id *unused)
+ {
+ 	struct pcilynx *lynx;
+diff --git a/drivers/firewire/ohci.c b/drivers/firewire/ohci.c
+index 834e71d..f25610b 100644
+--- a/drivers/firewire/ohci.c
++++ b/drivers/firewire/ohci.c
+@@ -3537,7 +3537,7 @@ static inline void pmac_ohci_on(struct pci_dev *dev) {}
+ static inline void pmac_ohci_off(struct pci_dev *dev) {}
+ #endif /* CONFIG_PPC_PMAC */
+ 
+-static int __devinit pci_probe(struct pci_dev *dev,
++static int pci_probe(struct pci_dev *dev,
+ 			       const struct pci_device_id *ent)
+ {
+ 	struct fw_ohci *ohci;
 -- 
-Configure bugmail: https://bugzilla.kernel.org/userprefs.cgi?tab=email
-------- You are receiving this mail because: -------
-You are watching the assignee of the bug.
+1.8.0
+
 
 
 
