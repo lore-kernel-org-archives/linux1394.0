@@ -1,80 +1,64 @@
+From: bugzilla-daemon@bugzilla.kernel.org
+Subject: [Bug 50851] Unable to connect Linux computer to Windows Vista over
+	firewire - "old or out-of-date firmware"
+In-Reply-To: <bug-50851-52301@https.bugzilla.kernel.org/>
+References: <bug-50851-52301@https.bugzilla.kernel.org/>
 MIME-Version: 1.0
-Sender: ddennedy@gmail.com
-In-Reply-To: <50ACC7CA.5090201@gmx.de>
-References: <20121120060650.24247.31206.reportbug@data.intern.smurf.noris.de>
-	<50ACC7CA.5090201@gmx.de>
-Date: Wed, 21 Nov 2012 09:34:56 -0800
-Message-ID: <CABBVo1moaSHtE6k962pXRm9q2+BSYWTgyJRa9LhyF0xvyOHJ3w@mail.gmail.com>
-Subject: Fwd: Bug#693770: dvgrab: Does no longer work
-From: Dan Dennedy <dan@dennedy.org>
-Content-Type: text/plain; charset="ISO-8859-1"
-Content-Transfer-Encoding: quoted-printable
+Message-Id: <20121121135626.87FC411F886@bugzilla.kernel.org>
+Date: Wed, 21 Nov 2012 13:56:26 +0000 (UTC)
+Content-Type: text/plain; charset="UTF-8"
+Content-Transfer-Encoding: 8bit
 List-Id: <linux1394-devel.lists.sourceforge.net>
 To: linux1394-devel@lists.sourceforge.net
 
-WTF? It's been working for about 4 years now! I already replied to the
-bug that it does work.
-
----------- Forwarded message ----------
-From: Erik Schanze (Debian) <schanzi_@gmx.de>
-Date: Wed, Nov 21, 2012 at 4:23 AM
-Subject: Re: Bug#693770: dvgrab: Does no longer work
-To: ddennedy@users.sourceforge.net
-Cc: 693770-submitter@bugs.debian.org, 693770@bugs.debian.org,
-693770-forwarded@bugs.debian.org
+https://bugzilla.kernel.org/show_bug.cgi?id=50851
 
 
-Hi Dan,
+Stefan Richter <stefanr@s5r6.in-berlin.de> changed:
 
-[Please keep at least 693770-forwarded@bugs.debian.org in CC.]
-
-I'm the Debian Maintainer for dvgrab.
-I have received a bugreport for it.
-Since ieee1394 driver was removed from Linux 2.6.37 it
-is not possible to use dvgrab any more.
-
-Unfortunately there is no new version since 2010.
-
-Are there plans to port dvgrab to new FireWire stack?
-
-Thank you in advance,
-
-Erik
+           What    |Removed                     |Added
+----------------------------------------------------------------------------
+             Status|NEW                         |RESOLVED
+                 CC|                            |stefanr@s5r6.in-berlin.de
+         Resolution|                            |INVALID
 
 
 
-Am 20.11.2012 07:06, schrieb Matthias Urlichs:
-> Package: dvgrab
-> Severity: grave
-> Justification: renders package unusable
->
-> Linux 2.6.37 removed the ieee1394 driver.
-> dvgrab does not work with the new firewire subsystem.
-> It's therefore 100% useless and should be removed.
->
-> -- System Information:
-> Debian Release: wheezy/sid
->   APT prefers testing
->   APT policy: (700, 'testing'), (650, 'unstable'), (600, 'stable'), (550,=
- 'experimental')
-> Architecture: amd64 (x86_64)
->
-> Kernel: Linux 3.6-trunk-amd64 (SMP w/2 CPU cores)
-> Locale: LANG=3Den_US.UTF-8, LC_CTYPE=3Dde_DE.UTF-8 (charmap=3DUTF-8) (ign=
-ored: LC_ALL set to en_US.UTF-8)
-> Shell: /bin/sh linked to /bin/dash
->
 
+--- Comment #2 from Stefan Richter <stefanr@s5r6.in-berlin.de>  2012-11-21 13:56:26 ---
+The conclusion of the github discussion is wrong.
 
+If Windows complains about outdated SBP-2 target firmware, then this means
+that either the SBP-2 unit directory in the Configuration ROM or whatever
+expected SBP-2 transaction responses are not like Windows expects.
 
-Freundlich gr=FC=DFend,
+The contents of the unit directory and the SBP-2 transaction responses (if
+needed) are both solely in the responsibility of the inception +
+libforensic1394 userland software.
 
-Erik
+The kernel facilities that are required for these two aspects to work, i.e.
+  - adding a custom unit directory (possibly together with additional
+    descriptors) and exposing it to external nodes,
+  - performing outbound asynchronous transactions to external nodes
+    (for SBP-2 transaction status writes, if needed),
+are known to work with userspace drivers and with kernelspace drivers.
 
+So, you need to find out what the respective Windows versions want from an
+SBP-2 target and need to implement that in inception.
 
+Alternatively, you could set up a real SBP-2 target on the Linux node using the
+"sbp-target" kernel driver which is available since kernel 3.5 and see if this
+real SBP-2 target works better than the faked partial SBP-2 target which
+inception implements.
 
---=20
-+-DRD-+
+If you need information about the SBP-2 protocol, there are links to the SBP-2
+and SBP-3 specifications at
+https://ieee1394.wiki.kernel.org/index.php/Specifications .
+
+-- 
+Configure bugmail: https://bugzilla.kernel.org/userprefs.cgi?tab=email
+------- You are receiving this mail because: -------
+You are watching the assignee of the bug.
 
 
 
