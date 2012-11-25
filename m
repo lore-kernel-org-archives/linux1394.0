@@ -1,60 +1,71 @@
-From: Stephan Gatzka <stephan.gatzka@gmail.com>
-Subject: [PATCH] firewire: net: Fix handling of fragmented multicast/broadcast
-	packets.
-Date: Mon, 26 Nov 2012 20:15:08 +0100
-Message-Id: <1353957308-10947-1-git-send-email-stephan.gatzka@gmail.com>
-Content-Type: text/plain; charset="utf-8"
-Content-Transfer-Encoding: 8bit
+Date: Sun, 25 Nov 2012 18:45:25 +0100
+From: Stefan Richter <stefanr@s5r6.in-berlin.de>
+Subject: [PATCH] firewire: sbp2: allow WRITE SAME and REPORT SUPPORTED
+	OPERATION CODES
+Message-ID: <20121125184525.0b7967c4@stein>
+Mime-Version: 1.0
+Content-Type: text/plain; charset=US-ASCII
+Content-Transfer-Encoding: 7bit
 List-Id: <linux1394-devel.lists.sourceforge.net>
 To: linux1394-devel@lists.sourceforge.net
-Cc: stefanr@s5r6.in-berlin.de
+Cc: "Martin K. Petersen" <martin.petersen@oracle.com>, linux-scsi@vger.kernel.org
 
-Signed-off-by: Stephan Gatzka <stephan.gatzka@gmail.com>
+The commits
+    3c6bdaeab4fd "[SCSI] Add a report opcode helper"
+    5db44863b6eb "[SCSI] sd: Implement support for WRITE SAME"
+introduced in-kernel uses of the mentioned commands but cautiously
+blacklisted for any IEEE 1394 (SBP-2/3) targets and some other
+transports.
+
+I looked through a range of SBP devices and found that the blacklist
+flags can be removed:
+
+The kernel never attempts these commands if the device's INQUIRY
+data claim a SCSI revision of less than 0x05.  This is the case with
+all SBP devices that I checked, except for two devices (both based on
+the OXUF936QSE chip but having different firmwares) which claimed
+a revision of 0x05 i.e. conformance with SPC-3.
+
+I tried "sg_opcodes" from sg3_utils on these two devices and several
+of the other ones and did not encounter any apparent firmware bug
+with it.  (All of them returned Illegal Request/ Invalid command
+operation code and carried on.)
+
+I did not try "sg_write_same" on any of the devices; but since the
+two SPC-3 devices are correctly identified as "fully provisioned",
+won't issue WRITE SAME to them either.
+
+Hence let's remove the no_report_opcodes and no_write_same blacklist
+flags so that these commands can be used on respectively capable
+targets.  I guess the Linux sbp-target could be such a target.
+
+Signed-off-by: Stefan Richter <stefanr@s5r6.in-berlin.de>
 ---
- drivers/firewire/net.c |   13 +++++++++----
- 1 file changed, 9 insertions(+), 4 deletions(-)
+ drivers/firewire/sbp2.c | 2 --
+ 1 file changed, 2 deletions(-)
 
-diff --git a/drivers/firewire/net.c b/drivers/firewire/net.c
-index 08c6749..638e1f7 100644
---- a/drivers/firewire/net.c
-+++ b/drivers/firewire/net.c
-@@ -861,8 +861,8 @@ static void fwnet_receive_broadcast(struct fw_iso_context *context,
- 	if (specifier_id == IANA_SPECIFIER_ID && ver == RFC2734_SW_VERSION) {
- 		buf_ptr += 2;
- 		length -= IEEE1394_GASP_HDR_SIZE;
--		fwnet_incoming_packet(dev, buf_ptr, length,
--				      source_node_id, -1, true);
-+		fwnet_incoming_packet(dev, buf_ptr, length, source_node_id,
-+				      context->card->generation, true);
- 	}
+diff --git a/drivers/firewire/sbp2.c b/drivers/firewire/sbp2.c
+index bb1b392..1162d6b 100644
+--- a/drivers/firewire/sbp2.c
++++ b/drivers/firewire/sbp2.c
+@@ -1546,8 +1546,6 @@ static int sbp2_scsi_slave_configure(struct scsi_device *sdev)
+ 	struct sbp2_logical_unit *lu = sdev->hostdata;
  
- 	packet.payload_length = dev->rcv_buffer_size;
-@@ -958,7 +958,12 @@ static void fwnet_transmit_packet_done(struct fwnet_packet_task *ptask)
- 			break;
- 		}
+ 	sdev->use_10_for_rw = 1;
+-	sdev->no_report_opcodes = 1;
+-	sdev->no_write_same = 1;
  
--		skb_pull(skb, ptask->max_payload);
-+		if (ptask->dest_node == IEEE1394_ALL_NODES) {
-+			skb_pull(skb,
-+				 ptask->max_payload + IEEE1394_GASP_HDR_SIZE);
-+		} else {
-+			skb_pull(skb, ptask->max_payload);
-+		}
- 		if (ptask->outstanding_pkts > 1) {
- 			fwnet_make_sf_hdr(&ptask->hdr, RFC2374_HDR_INTFRAG,
- 					  dg_size, fg_off, datagram_label);
-@@ -1062,7 +1067,7 @@ static int fwnet_send_packet(struct fwnet_packet_task *ptask)
- 		smp_rmb();
- 		node_id = dev->card->node_id;
- 
--		p = skb_push(ptask->skb, 8);
-+		p = skb_push(ptask->skb, IEEE1394_GASP_HDR_SIZE);
- 		put_unaligned_be32(node_id << 16 | IANA_SPECIFIER_ID >> 8, p);
- 		put_unaligned_be32((IANA_SPECIFIER_ID & 0xff) << 24
- 						| RFC2734_SW_VERSION, &p[4]);
+ 	if (sbp2_param_exclusive_login)
+ 		sdev->manage_start_stop = 1;
 -- 
-1.7.9.5
+1.7.12
 
+
+
+-- 
+Stefan Richter
+-=====-===-- =-== ==--=
+http://arcgraph.de/sr/
 
 
 
