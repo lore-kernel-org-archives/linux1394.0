@@ -1,38 +1,57 @@
-Subject: Re: [PATCH] firewire: sbp2: allow WRITE SAME and REPORT SUPPORTED
-	OPERATION CODES
-From: "Martin K. Petersen" <martin.petersen@oracle.com>
-References: <20121125184525.0b7967c4@stein>
-Date: Mon, 26 Nov 2012 18:50:33 -0500
-In-Reply-To: <20121125184525.0b7967c4@stein> (Stefan Richter's message of
-	"Sun, 25 Nov 2012 18:45:25 +0100")
-Message-ID: <yq18v9nsz3q.fsf@sermon.lab.mkp.net>
-MIME-Version: 1.0
-Content-Type: text/plain; charset="utf-8"
-Content-Transfer-Encoding: 8bit
+Date: Tue, 27 Nov 2012 00:06:13 +0100
+From: Stefan Richter <stefanr@s5r6.in-berlin.de>
+Subject: Re: [PATCH] firewire: net: Fix handling of fragmented
+	multicast/broadcast packets.
+Message-ID: <20121127000613.233a8f7a@stein>
+In-Reply-To: <50B3CDA0.6070708@gmail.com>
+References: <1353957308-10947-1-git-send-email-stephan.gatzka@gmail.com>
+	<20121126204612.10a30401@stein> <50B3CDA0.6070708@gmail.com>
+Mime-Version: 1.0
+Content-Type: text/plain; charset=US-ASCII
+Content-Transfer-Encoding: 7bit
 List-Id: <linux1394-devel.lists.sourceforge.net>
-To: Stefan Richter <stefanr@s5r6.in-berlin.de>
-Cc: linux1394-devel@lists.sourceforge.net, "Martin K. Petersen" <martin.petersen@oracle.com>, linux-scsi@vger.kernel.org
+To: stephan.gatzka@gmail.com
+Cc: linux1394-devel@lists.sourceforge.net
 
->>>>> "Stefan" == Stefan Richter <stefanr@s5r6.in-berlin.de> writes:
+On Nov 26 Stephan Gatzka wrote:
+[I wrote]
+> > Could you describe the impact of the bugs in the changelog?
+> 
+> Yes, of course. I'll resend the patch.
+> 
+> The transmit section is broken because the offset for the INTFRAG and 
+> LASTFRAG packets is just miscalculated by IEEE1394_GASP_HDR_SIZE (which 
+> was reserved with skb_push() in fwnet_send_packet).
+> 
+> The receive section is broken because in fwnet_incoming_packet is a call 
+> to fwnet_peer_find_by_node_id(). With generation == -1 it will not find 
+> a peer and the partial datagrams are associated to a peer.
+> 
+> So I think fragmented multicast/broadcast never worked...
+> 
+> > This is not really an improvement.  There is nothing which ensures that
+> > source_node_id and generation belong together (or that generation is not
+> > newer than source_node_id, which is often a sufficient alternative).
+>  >
+>  > At the moment I can't think of a good way to determine the generation
+>  > within which a packet was received by an isochronous reception DMA.
+> 
+> Agree. But multicast/broadcast is always subject to lost packets.
 
-Stefan,
+Hmm, then maybe contrary to what I said on first impulse, it /is/ an
+improvement.  Would you add a comment right above where you read the card
+generation that this is prone to race condition, but there isn't really
+much of a better alternative?
 
-Stefan> I did not try "sg_write_same" on any of the devices; but since
-Stefan> the two SPC-3 devices are correctly identified as "fully
-Stefan> provisioned", won't issue WRITE SAME to them either.
+> I think it's worth to implement the FIXME comment in fwnet_update. Maybe 
+> that's sufficient.
 
-What if you have an SSD behind one of them?
-
-
-Stefan> Hence let's remove the no_report_opcodes and no_write_same
-Stefan> blacklist flags so that these commands can be used on
-Stefan> respectively capable targets.
-
-I just erred on the side of caution. If you are happy without belt and
-suspenders that's perfectly ok with me :)
-
+This wouldn't make it safe against races but could be another
+improvement.  The spec says we shall do so.
 -- 
-Martin K. Petersen	Oracle Linux Engineering
+Stefan Richter
+-=====-===-- =-== ==-==
+http://arcgraph.de/sr/
 
 
 
