@@ -1,38 +1,34 @@
-Message-ID: <1354412654.2531.123.camel@thor>
-Subject: Re: [PATCH 2/3] staging/fwserial: Limit tx/rx to 1394-2008 spec
-	maximum
-From: Peter Hurley <peter@hurleysoftware.com>
-Date: Sat, 01 Dec 2012 20:44:14 -0500
-In-Reply-To: <1354378232.2531.65.camel@thor>
-References: <1354132284-3268-1-git-send-email-peter@hurleysoftware.com>
-	<1354132284-3268-3-git-send-email-peter@hurleysoftware.com>
-	<20121201152742.5a75dc71@stein> <1354378232.2531.65.camel@thor>
+Date: Sat, 1 Dec 2012 20:37:59 +0100
+From: Stefan Richter <stefanr@s5r6.in-berlin.de>
+Subject: Re: [PATCH v2 1/1] staging: fwserial: Add TTY-over-Firewire serial
+	driver
+Message-ID: <20121201203759.262758e3@stein>
+In-Reply-To: <1354064401.2703.13.camel@thor>
+References: <1350565015.23730.4.camel@thor>
+	<cover.1351817601.git.peter@hurleysoftware.com>
+	<55547e779e65e6865f18d537ef1a42191a4b7e46.1351817601.git.peter@hurleysoftware.com>
+	<20121113003338.6aafd7c8@stein> <1352834072.16401.100.camel@thor>
+	<20121114022522.633a44d4@stein> <1354041196.3284.121.camel@thor>
+	<20121128005846.0f1d4d5e@stein> <1354064401.2703.13.camel@thor>
 Mime-Version: 1.0
-Content-Type: text/plain; charset="ISO-8859-1"
+Content-Type: text/plain; charset=US-ASCII
 Content-Transfer-Encoding: 7bit
 List-Id: <linux1394-devel.lists.sourceforge.net>
-To: Stefan Richter <stefanr@s5r6.in-berlin.de>, Greg Kroah-Hartman <gregkh@linuxfoundation.org>
+To: Peter Hurley <peter@hurleysoftware.com>
 Cc: linux1394-devel@lists.sourceforge.net
 
-On Sat, 2012-12-01 at 11:10 -0500, Peter Hurley wrote:
-> ....
-> Fair enough (although there is a 1:1 correspondence, if not
-> equivalence).
-....
-> Ok, I'll take out the lower clamp.
-....
-> I didn't know that. I'll add that comment to the function.
-...
-> Ok. I'll rip out the bandwidth limit logic.
+On Nov 27 Peter Hurley wrote:
+> Plus I should just renew my IEEE membership so I can get the 1394-2008
+> spec without having to saw my arm off.
 
-Stefan or Greg,
-
-Should I fold these additional changes into this patch with a
-longer-than-normal commit message or send these specific changes as they
-are on my tree (as 2 additional commits)?
-
-Peter
-
+If you haven't yet, try to get Don Anderson, FireWire System Architecture,
+2nd edition.  It's old as it was written shortly before the finalization of
+1394a-2000, but it is still a very good guide to IEEE 1394a.  You may be
+able to get it for cheap as a used book.
+-- 
+Stefan Richter
+-=====-===-- ==-- ----=
+http://arcgraph.de/sr/
 
 
 
