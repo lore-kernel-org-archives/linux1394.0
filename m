@@ -1,44 +1,38 @@
-Date: Sun, 2 Dec 2012 09:01:49 -0800
-From: Greg Kroah-Hartman <gregkh@linuxfoundation.org>
+Date: Sun, 2 Dec 2012 16:40:57 +0100
+From: Stefan Richter <stefanr@s5r6.in-berlin.de>
 Subject: Re: [PATCH 2/3] staging/fwserial: Limit tx/rx to 1394-2008 spec
 	maximum
-Message-ID: <20121202170149.GE7858@kroah.com>
+Message-ID: <20121202164057.180d539c@stein>
+In-Reply-To: <1354458065.2531.146.camel@thor>
 References: <1354132284-3268-1-git-send-email-peter@hurleysoftware.com>
 	<1354132284-3268-3-git-send-email-peter@hurleysoftware.com>
 	<20121201152742.5a75dc71@stein> <1354378232.2531.65.camel@thor>
-	<1354412654.2531.123.camel@thor>
-MIME-Version: 1.0
-In-Reply-To: <1354412654.2531.123.camel@thor>
-Content-Type: text/plain; charset=us-ascii
-Content-Transfer-Encoding: 8bit
-Content-Disposition: inline
+	<20121202135355.63ca7192@stein> <1354458065.2531.146.camel@thor>
+Mime-Version: 1.0
+Content-Type: text/plain; charset=US-ASCII
+Content-Transfer-Encoding: 7bit
 List-Id: <linux1394-devel.lists.sourceforge.net>
 To: Peter Hurley <peter@hurleysoftware.com>
-Cc: Stefan Richter <stefanr@s5r6.in-berlin.de>, linux1394-devel@lists.sourceforge.net
+Cc: linux1394-devel@lists.sourceforge.net
 
-On Sat, Dec 01, 2012 at 08:44:14PM -0500, Peter Hurley wrote:
-> On Sat, 2012-12-01 at 11:10 -0500, Peter Hurley wrote:
-> > ....
-> > Fair enough (although there is a 1:1 correspondence, if not
-> > equivalence).
-> ....
-> > Ok, I'll take out the lower clamp.
-> ....
-> > I didn't know that. I'll add that comment to the function.
-> ...
-> > Ok. I'll rip out the bandwidth limit logic.
+On Dec 02 Peter Hurley wrote:
+> On Sun, 2012-12-02 at 13:53 +0100, Stefan Richter wrote:
+> > static int fwserial_add_peer(struct fw_serial *serial, struct fw_unit *unit)
+> > [...]
+> > 	peer->max_payload = 2 << min3(/* IEEE 1394-2008 table 8-8 */
+> > 				      parent->max_rec,
+> > 				      /* IEEE 1394-2008 tables 6-4, 16-18 */
+> > 				      parent->max_speed + 8, 11U);
 > 
-> Stefan or Greg,
-> 
-> Should I fold these additional changes into this patch with a
-> longer-than-normal commit message or send these specific changes as they
-> are on my tree (as 2 additional commits)?
+> Although this is functionally equivalent, I personally find this style
+> more obtuse (no offense intended). If it's ok with you, I'd like to
+> leave this one as is.
 
-Whatever you feel is best to do, I'll defer to you here.
-
-thanks,
-
-greg k-h
+Sure, it's OK with me.
+-- 
+Stefan Richter
+-=====-===-- ==-- ---=-
+http://arcgraph.de/sr/
 
 
 
