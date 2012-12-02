@@ -1,63 +1,44 @@
-Date: Sun, 2 Dec 2012 19:16:54 +0100
-From: Stefan Richter <stefanr@s5r6.in-berlin.de>
-Subject: Re: [PATCH] firewire: sbp2: allow WRITE SAME and REPORT SUPPORTED
-	OPERATION CODES
-Message-ID: <20121202191654.59117ac2@stein>
-In-Reply-To: <yq18v9nsz3q.fsf@sermon.lab.mkp.net>
-References: <20121125184525.0b7967c4@stein>
-	<yq18v9nsz3q.fsf@sermon.lab.mkp.net>
-Mime-Version: 1.0
-Content-Type: text/plain; charset=US-ASCII
-Content-Transfer-Encoding: 7bit
+Date: Sun, 2 Dec 2012 09:01:49 -0800
+From: Greg Kroah-Hartman <gregkh@linuxfoundation.org>
+Subject: Re: [PATCH 2/3] staging/fwserial: Limit tx/rx to 1394-2008 spec
+	maximum
+Message-ID: <20121202170149.GE7858@kroah.com>
+References: <1354132284-3268-1-git-send-email-peter@hurleysoftware.com>
+	<1354132284-3268-3-git-send-email-peter@hurleysoftware.com>
+	<20121201152742.5a75dc71@stein> <1354378232.2531.65.camel@thor>
+	<1354412654.2531.123.camel@thor>
+MIME-Version: 1.0
+In-Reply-To: <1354412654.2531.123.camel@thor>
+Content-Type: text/plain; charset=us-ascii
+Content-Transfer-Encoding: 8bit
+Content-Disposition: inline
 List-Id: <linux1394-devel.lists.sourceforge.net>
-To: "Martin K. Petersen" <martin.petersen@oracle.com>
-Cc: linux1394-devel@lists.sourceforge.net, linux-scsi@vger.kernel.org
+To: Peter Hurley <peter@hurleysoftware.com>
+Cc: Stefan Richter <stefanr@s5r6.in-berlin.de>, linux1394-devel@lists.sourceforge.net
 
-On Nov 26 Martin K. Petersen wrote:
-> >>>>> "Stefan" == Stefan Richter <stefanr@s5r6.in-berlin.de> writes:
-> Stefan> I did not try "sg_write_same" on any of the devices; but since
-> Stefan> the two SPC-3 devices are correctly identified as "fully
-> Stefan> provisioned", won't issue WRITE SAME to them either.
-                       ^[the kernel]
+On Sat, Dec 01, 2012 at 08:44:14PM -0500, Peter Hurley wrote:
+> On Sat, 2012-12-01 at 11:10 -0500, Peter Hurley wrote:
+> > ....
+> > Fair enough (although there is a 1:1 correspondence, if not
+> > equivalence).
+> ....
+> > Ok, I'll take out the lower clamp.
+> ....
+> > I didn't know that. I'll add that comment to the function.
+> ...
+> > Ok. I'll rip out the bandwidth limit logic.
 > 
-> What if you have an SSD behind one of them?
-
-At the moment I only have a single old SSD available which does not
-implement ATA TRIM as far as I recall.
-
-And the two mentioned OXUF936QSE based SPC-3 devices are four-bay SATA disk
-enclosures whose firmwares only support various RAID modes and require at
-least two bays to be populated.  I.e. I can't test them with the SSD for
-now.  But I suspect that they don't implement thin provisioning anyway,
-particularly translation of WRITE SAME with UNMAP to ATA TRIM.
-
-But now I found another SPC-3 compliant device in my stash; a dual SATA
-bridge based on OXUF934DSB which supports JBOD with 1...2 disks
-alternatively to striping/ spanning/ mirroring over 2 disks.  I attached
-the old SSD to it, and its thin_provisioning sysfs attribute was shown as
-0 as well.  "sg_write_same -U ..." on this device in the 10 and 16 byte
-variants ended with Illegal Request/ Invalid command operation code, but
-otherwise without discernible malfunction.
-
-> Stefan> Hence let's remove the no_report_opcodes and no_write_same
-> Stefan> blacklist flags so that these commands can be used on
-> Stefan> respectively capable targets.  
+> Stefan or Greg,
 > 
-> I just erred on the side of caution. If you are happy without belt and
-> suspenders that's perfectly ok with me :)
+> Should I fold these additional changes into this patch with a
+> longer-than-normal commit message or send these specific changes as they
+> are on my tree (as 2 additional commits)?
 
-Blacklisting at first was definitely the right approach.  But now that I
-looked at a variety of older and newer devices, I am confident that the
-general Inquiry_Data.Version >= SPC-3 test keeps the wackier among the
-SBP-2 devices safe enough.
+Whatever you feel is best to do, I'll defer to you here.
 
-Of course it remains to be seen what happens with ATA TRIM enabled SSDs
-behind the newer SPC-3 compliant bridges, but at this time the risk with
-those seems low.
--- 
-Stefan Richter
--=====-===-- =-== ==-==
-http://arcgraph.de/sr/
+thanks,
+
+greg k-h
 
 
 
