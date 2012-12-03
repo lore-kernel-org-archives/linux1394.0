@@ -1,46 +1,35 @@
-MIME-Version: 1.0
-Date: Mon, 3 Dec 2012 08:11:17 -0500
-Message-ID: <CAPgLHd87JfwfhHVyBSSsqCCay8=U5Szv1My-Dvtf93M+AtKAkQ@mail.gmail.com>
-Subject: [PATCH -next] firewire: net: remove unused variable in
-	fwnet_receive_broadcast()
-From: Wei Yongjun <weiyj.lk@gmail.com>
-Content-Type: text/plain; charset=ISO-8859-1
-Content-Transfer-Encoding: 8bit
+Date: Mon, 3 Dec 2012 10:24:25 +0100
+From: Stefan Richter <stefanr@s5r6.in-berlin.de>
+Subject: Re: IPv6 over firewire
+Message-ID: <20121203102425.4e1c4ac6@stein>
+In-Reply-To: <50BC4154.1070506@gmail.com>
+References: <50BC4154.1070506@gmail.com>
+Mime-Version: 1.0
+Content-Type: text/plain; charset=US-ASCII
+Content-Transfer-Encoding: 7bit
 List-Id: <linux1394-devel.lists.sourceforge.net>
-To: stefanr@s5r6.in-berlin.de
-Cc: yongjun_wei@trendmicro.com.cn, linux1394-devel@lists.sourceforge.net, linux-kernel@vger.kernel.org
+To: stephan.gatzka@gmail.com
+Cc: linux1394-devel@lists.sourceforge.net
 
-From: Wei Yongjun <yongjun_wei@trendmicro.com.cn>
+On Dec 03 Stephan Gatzka wrote:
+> I'm just working on implementing IPv6 int firewire/net.c
+> 
+> Some basic stuff is already running and now I'm interested in if there 
+> are other devices that a capable to run IPv6 over firewwire to test against?
 
-The variable card is initialized but never used
-otherwise, so remove the unused variable.
+OS X has got it implemented.  I have got OS X 10.4 as secondary OS on an
+x86 Mac mini here which I could use for testing.  I am a complete newbie
+WRT IPv6 though.
 
-Signed-off-by: Wei Yongjun <yongjun_wei@trendmicro.com.cn>
----
- drivers/firewire/net.c | 2 --
- 1 file changed, 2 deletions(-)
-
-diff --git a/drivers/firewire/net.c b/drivers/firewire/net.c
-index 638e1f7..e7a711f5 100644
---- a/drivers/firewire/net.c
-+++ b/drivers/firewire/net.c
-@@ -828,7 +828,6 @@ static void fwnet_receive_broadcast(struct fw_iso_context *context,
- {
- 	struct fwnet_device *dev;
- 	struct fw_iso_packet packet;
--	struct fw_card *card;
- 	__be16 *hdr_ptr;
- 	__be32 *buf_ptr;
- 	int retval;
-@@ -840,7 +839,6 @@ static void fwnet_receive_broadcast(struct fw_iso_context *context,
- 	unsigned long flags;
- 
- 	dev = data;
--	card = dev->card;
- 	hdr_ptr = header;
- 	length = be16_to_cpup(hdr_ptr);
- 
-
+Not sure about IPv6 over 1394 in other OSs.  Stock drivers of Windows XP
+support IP over 1394, but IPv6 is generally only an optional install on
+Windows XP and I don't know whether RFC 3146 support is included.  (I
+suspect not.)  Also not sure about the few 3rd party 1394 driver stacks for
+Windows, or about the BSDs for that matter.
+-- 
+Stefan Richter
+-=====-===-- ==-- ---==
+http://arcgraph.de/sr/
 
 
 
