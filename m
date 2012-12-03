@@ -1,40 +1,25 @@
-Date: Mon, 3 Dec 2012 23:58:34 +0100
+Date: Mon, 3 Dec 2012 15:06:45 +0100
 From: Stefan Richter <stefanr@s5r6.in-berlin.de>
-Subject: Changes to the FireWire kernel drivers in Linux 3.7
-Message-ID: <20121203235834.7a11da53@stein>
+Subject: Re: [PATCH -next] firewire: net: remove unused variable in
+	fwnet_receive_broadcast()
+Message-ID: <20121203150645.23054225@stein>
+In-Reply-To: <CAPgLHd87JfwfhHVyBSSsqCCay8=U5Szv1My-Dvtf93M+AtKAkQ@mail.gmail.com>
+References: <CAPgLHd87JfwfhHVyBSSsqCCay8=U5Szv1My-Dvtf93M+AtKAkQ@mail.gmail.com>
 Mime-Version: 1.0
-Content-Type: text/plain; charset="UTF-8"
-Content-Transfer-Encoding: quoted-printable
+Content-Type: text/plain; charset=US-ASCII
+Content-Transfer-Encoding: 7bit
 List-Id: <linux1394-devel.lists.sourceforge.net>
-To: linux1394-user@lists.sourceforge.net
-Cc: linux1394-devel@lists.sourceforge.net
+To: Wei Yongjun <weiyj.lk@gmail.com>
+Cc: yongjun_wei@trendmicro.com.cn, linux1394-devel@lists.sourceforge.net, linux-kernel@vger.kernel.org
 
-Hi all,
+On Dec 03 Wei Yongjun wrote:
+> The variable card is initialized but never used
+> otherwise, so remove the unused variable.
 
-linux 3.7, currently available as -rc8 and soon to be finally released,
-contains the following changes to the IEEE 1394 subsystem:
-
-firewire-core:
-  - cdev ioctl ABI:  On 64-bit architectures, the kernel wrote 4 bytes too
-    many to non-zero fw_cdev_get_info.bus_reset.  This could corrupt user
-    memory in case of x86-32 userland on x86-64 kernel.  This was fixed
-    also in kernel 3.6.3, 3.5.7.1, 3.4.15, 3.2.32, 3.0.47.
-  - Seed the random number generator with GUIDs of FireWire nodes.  The
-    purpose is not to add entropy but to achieve different seeds on
-    different machines.
-  - internal optimization concerning address handlers
-
-firewire-ohci:
-  - More complete TI TSB41BA3D support.  (Properly read the local
-    selfID0.i bit.  TSB41BA3D is a rarely used 1394b S400=CE=B2 phy.)
-
-sbp-target:
-  - minor fixes=20
-
-Enjoy.
---=20
+Committed to linux1394.git.
+-- 
 Stefan Richter
--=3D=3D=3D=3D=3D-=3D=3D=3D-- =3D=3D-- ---=3D=3D
+-=====-===-- ==-- ---==
 http://arcgraph.de/sr/
 
 
