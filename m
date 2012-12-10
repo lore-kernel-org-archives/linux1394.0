@@ -1,46 +1,35 @@
-Message-ID: <50C5982C.1060900@asianux.com>
-Date: Mon, 10 Dec 2012 16:07:08 +0800
-From: Chen Gang <gang.chen@asianux.com>
+Message-ID: <50C59704.60303@bootc.net>
+Date: Mon, 10 Dec 2012 08:02:12 +0000
+From: Chris Boot <bootc@bootc.net>
 MIME-Version: 1.0
 Subject: Re: [Suggestion] drivers/target/sbp/ : set tport->tpg to NULL when
 	clean up for failure.
 References: <50C01E16.5080303@asianux.com> <50C058A4.7030403@bootc.net>
 	<50C05A02.6080401@asianux.com> <50C54B49.6020000@asianux.com>
-	<50C59704.60303@bootc.net>
-In-Reply-To: <50C59704.60303@bootc.net>
-Content-Type: text/plain; charset="GB2312"
-Content-Transfer-Encoding: quoted-printable
+In-Reply-To: <50C54B49.6020000@asianux.com>
+Content-Type: text/plain; charset=GB2312
+Content-Transfer-Encoding: 7bit
 List-Id: <linux1394-devel.lists.sourceforge.net>
-To: Chris Boot <bootc@bootc.net>
+To: Chen Gang <gang.chen@asianux.com>
 Cc: target-devel@vger.kernel.org, linux1394-devel@lists.sourceforge.net, linux-scsi@vger.kernel.org, nab@linux-iscsi.org
 
-=D3=DA 2012=C4=EA12=D4=C210=C8=D5 16:02, Chris Boot =D0=B4=B5=C0:
-> On 10/12/12 02:39, Chen Gang wrote:
->> Hello Chris Boot:
->>
->>   need I send the relative patch ?
->=20
-> Hi Chen,
->=20
-> Sorry, life got in the way this weekend. I'll try to get the patch sent
-> out today.
->=20
-> Cheers,
-> Chris
->=20
+On 10/12/12 02:39, Chen Gang wrote:
+> Hello Chris Boot:
+>
+>   need I send the relative patch ?
 
-  ok, thank you.
+Hi Chen,
 
-  mark me as Reported-by is ok, not need cc to me (I am not reviewer)
+Sorry, life got in the way this weekend. I'll try to get the patch sent
+out today.
 
-  :-)
+Cheers,
+Chris
 
-  Regards
+-- 
+Chris Boot
+bootc@bootc.net
 
---=20
-Chen Gang
-
-Asianux Corporation
 
 
 
