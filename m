@@ -1,75 +1,69 @@
-Subject: Re: [PATCH 2/2] sbp-target: fix error path in sbp_make_tpg()
+Subject: Re: [PATCH 1/2] sbp-target: use simple assignment in
+	tgt_agent_rw_agent_state()
 From: "Nicholas A. Bellinger" <nab@linux-iscsi.org>
-In-Reply-To: <1355263128-117485-3-git-send-email-bootc@bootc.net>
+In-Reply-To: <1355263128-117485-2-git-send-email-bootc@bootc.net>
 References: <1355263128-117485-1-git-send-email-bootc@bootc.net>
-	<1355263128-117485-3-git-send-email-bootc@bootc.net>
-Date: Tue, 11 Dec 2012 15:16:05 -0800
-Message-ID: <1355267765.7728.9.camel@haakon2.linux-iscsi.org>
+	<1355263128-117485-2-git-send-email-bootc@bootc.net>
+Date: Tue, 11 Dec 2012 15:11:03 -0800
+Message-ID: <1355267463.7728.4.camel@haakon2.linux-iscsi.org>
 Mime-Version: 1.0
 Content-Type: text/plain; charset="UTF-8"
 Content-Transfer-Encoding: 7bit
 List-Id: <linux1394-devel.lists.sourceforge.net>
 To: Chris Boot <bootc@bootc.net>
-Cc: Andy Grover <agrover@redhat.com>, target-devel <target-devel@vger.kernel.org>, linux1394-devel <linux1394-devel@lists.sourceforge.net>
+Cc: linux1394-devel <linux1394-devel@lists.sourceforge.net>, target-devel <target-devel@vger.kernel.org>, Clemens, Andy Grover <agrover@redhat.com>, Stefan Richter <stefanr@s5r6.in-berlin.de>
 
 Hi Chris,
 
 On Tue, 2012-12-11 at 21:58 +0000, Chris Boot wrote:
-> If the TPG memory is allocated successfully, but we fail further along
-> in the function, a dangling pointer to freed memory is left in the TPort
-> structure. This is mostly harmless, but does prevent re-trying the
-> operation without first removing the TPort altogether.
+> There is no need to memcpy() a 32-bit integer. The data pointer is
+> guaranteed to be quadlet aligned by the FireWire stack so we can replace
+> the memcpy() with an assignment.
 > 
-> Reported-by: Chen Gang <gang.chen@asianux.com>
-> Signed-off-by: Chris Boot <bootc@bootc.net>
-> Cc: Andy Grover <agrover@redhat.com>
-> Cc: Nicholas A. Bellinger <nab@linux-iscsi.org>
-> ---
+> Thanks to Stefan Richter.
+> 
 
-Looks fine to me.  Applying to for-next w/ a CC' to stable.
+Looks good to me.  Applying to for-next now to be included in the v3.8
+PULL request.
 
-Thanks Chris & Chen!
+Thanks!
 
 --nab
 
->  drivers/target/sbp/sbp_target.c |   17 ++++++++++-------
->  1 file changed, 10 insertions(+), 7 deletions(-)
+> Signed-off-by: Chris Boot <bootc@bootc.net>
+> Cc: Stefan Richter <stefanr@s5r6.in-berlin.de>
+> Cc: Andy Grover <agrover@redhat.com>
+> Cc: Clemens Ladisch <clemens@ladisch.de>
+> Cc: Nicholas A. Bellinger <nab@linux-iscsi.org>
+> ---
+>  drivers/target/sbp/sbp_target.c |    7 ++++---
+>  1 file changed, 4 insertions(+), 3 deletions(-)
 > 
 > diff --git a/drivers/target/sbp/sbp_target.c b/drivers/target/sbp/sbp_target.c
-> index f0a2a1d..2e8d06f 100644
+> index 0d6d7c1..f0a2a1d 100644
 > --- a/drivers/target/sbp/sbp_target.c
 > +++ b/drivers/target/sbp/sbp_target.c
-> @@ -2208,20 +2208,23 @@ static struct se_portal_group *sbp_make_tpg(
->  	tport->mgt_agt = sbp_management_agent_register(tport);
->  	if (IS_ERR(tport->mgt_agt)) {
->  		ret = PTR_ERR(tport->mgt_agt);
-> -		kfree(tpg);
-> -		return ERR_PTR(ret);
-> +		goto out_free_tpg;
->  	}
+> @@ -704,16 +704,17 @@ static void session_maintenance_work(struct work_struct *work)
+>  static int tgt_agent_rw_agent_state(struct fw_card *card, int tcode, void *data,
+>  		struct sbp_target_agent *agent)
+>  {
+> -	__be32 state;
+> +	int state;
 >  
->  	ret = core_tpg_register(&sbp_fabric_configfs->tf_ops, wwn,
->  			&tpg->se_tpg, (void *)tpg,
->  			TRANSPORT_TPG_TYPE_NORMAL);
-> -	if (ret < 0) {
-> -		sbp_management_agent_unregister(tport->mgt_agt);
-> -		kfree(tpg);
-> -		return ERR_PTR(ret);
-> -	}
-> +	if (ret < 0)
-> +		goto out_unreg_mgt_agt;
+>  	switch (tcode) {
+>  	case TCODE_READ_QUADLET_REQUEST:
+>  		pr_debug("tgt_agent AGENT_STATE READ\n");
 >  
->  	return &tpg->se_tpg;
+>  		spin_lock_bh(&agent->lock);
+> -		state = cpu_to_be32(agent->state);
+> +		state = agent->state;
+>  		spin_unlock_bh(&agent->lock);
+> -		memcpy(data, &state, sizeof(state));
 > +
-> +out_unreg_mgt_agt:
-> +	sbp_management_agent_unregister(tport->mgt_agt);
-> +out_free_tpg:
-> +	tport->tpg = NULL;
-> +	kfree(tpg);
-> +	return ERR_PTR(ret);
->  }
+> +		*(__be32 *)data = cpu_to_be32(state);
 >  
->  static void sbp_drop_tpg(struct se_portal_group *se_tpg)
+>  		return RCODE_COMPLETE;
+>  
 
 
 
