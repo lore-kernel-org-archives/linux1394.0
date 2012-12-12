@@ -1,49 +1,44 @@
-Message-ID: <50CA962E.9070501@asianux.com>
-Date: Fri, 14 Dec 2012 10:59:58 +0800
-From: Chen Gang <gang.chen@asianux.com>
-MIME-Version: 1.0
-Subject: Re: [Suggestion] drivers/target/sbp/ : set tport->tpg to NULL when
-	clean up for failure.
-References: <50C01E16.5080303@asianux.com> <50C058A4.7030403@bootc.net>
-	<50C05A02.6080401@asianux.com> <50C54B49.6020000@asianux.com>
-	<50C59704.60303@bootc.net>
-In-Reply-To: <50C59704.60303@bootc.net>
-Content-Type: text/plain; charset="GB2312"
-Content-Transfer-Encoding: quoted-printable
+Date: Wed, 12 Dec 2012 22:26:18 +0100
+From: Stefan Richter <stefanr@s5r6.in-berlin.de>
+Subject: [git pull] FireWire updates post v3.7
+Message-ID: <20121212222618.4344c2f8@stein>
+Mime-Version: 1.0
+Content-Type: text/plain; charset=US-ASCII
+Content-Transfer-Encoding: 7bit
 List-Id: <linux1394-devel.lists.sourceforge.net>
-To: Chris Boot <bootc@bootc.net>
-Cc: target-devel@vger.kernel.org, linux1394-devel@lists.sourceforge.net, linux-scsi@vger.kernel.org, nab@linux-iscsi.org
+To: Linus Torvalds <torvalds@linux-foundation.org>, Andrew Morton <akpm@linux-foundation.org>
+Cc: linux1394-devel@lists.sourceforge.net, linux-kernel@vger.kernel.org
 
-=D3=DA 2012=C4=EA12=D4=C210=C8=D5 16:02, Chris Boot =D0=B4=B5=C0:
-> On 10/12/12 02:39, Chen Gang wrote:
->> Hello Chris Boot:
->>
->>   need I send the relative patch ?
->=20
-> Hi Chen,
->=20
-> Sorry, life got in the way this weekend. I'll try to get the patch sent
-> out today.
->=20
+Linus,
 
-  Have you sent ?
+please pull from the tag "firewire-updates" at
 
-  I am already in linux-scsi@vger.kernel.org mailing list, but it seems
-not find your patch.
+    git://git.kernel.org/pub/scm/linux/kernel/git/ieee1394/linux1394.git firewire-updates
 
-  Regards
+to receive the following IEEE 1394 (FireWire) subsystem changes:
+  - IPv4-over-1394: fixes for broadcast and multicast
+  - SBP-2: allow thin-provisioning related commands
+  - trivia
+Thanks.
 
-gchen.
+Stefan Richter (2):
+      tools/firewire: nosy-dump: check for allocation failure
+      firewire: sbp2: allow WRITE SAME and REPORT SUPPORTED OPERATION CODES
 
-> Cheers,
-> Chris
->=20
+Stephan Gatzka (1):
+      firewire: net: Fix handling of fragmented multicast/broadcast packets.
 
+Wei Yongjun (1):
+      firewire: net: remove unused variable in fwnet_receive_broadcast()
 
---=20
-Chen Gang
-
-Asianux Corporation
+ drivers/firewire/net.c     | 15 +++++++++------
+ drivers/firewire/sbp2.c    |  2 --
+ tools/firewire/nosy-dump.c |  4 ++++
+ 3 files changed, 13 insertions(+), 8 deletions(-)
+-- 
+Stefan Richter
+-=====-===-- ==-- -==--
+http://arcgraph.de/sr/
 
 
 
