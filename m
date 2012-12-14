@@ -1,59 +1,33 @@
-Subject: Re: [Suggestion] drivers/target/sbp/ : set tport->tpg to NULL when
-	clean up for failure.
-From: "Nicholas A. Bellinger" <nab@linux-iscsi.org>
-In-Reply-To: <50CAD3A7.8060308@asianux.com>
-References: <50C01E16.5080303@asianux.com> <50C058A4.7030403@bootc.net>
-	<50C05A02.6080401@asianux.com> <50C54B49.6020000@asianux.com>
-	<50C59704.60303@bootc.net> <50CA962E.9070501@asianux.com>
-	<20121214075728.43b6fb41@stein>  <50CAD3A7.8060308@asianux.com>
-Date: Fri, 14 Dec 2012 16:33:26 -0800
-Message-ID: <1355531606.5909.1.camel@haakon2.linux-iscsi.org>
+Date: Fri, 14 Dec 2012 20:18:09 +0100
+From: Stefan Richter <stefanr@s5r6.in-berlin.de>
+Subject: Re: function call fw_iso_resource_mange(..) (core-iso.c) does not
+	return
+Message-ID: <20121214201809.20f1aba5@stein>
+In-Reply-To: <e89e21ae537c4999a5d668045aaf994b@kabelmail.de>
+References: <e89e21ae537c4999a5d668045aaf994b@kabelmail.de>
 Mime-Version: 1.0
-Content-Type: text/plain; charset="UTF-8"
-Content-Transfer-Encoding: quoted-printable
+Content-Type: text/plain; charset=US-ASCII
+Content-Transfer-Encoding: 7bit
 List-Id: <linux1394-devel.lists.sourceforge.net>
-To: Chen Gang <gang.chen@asianux.com>
-Cc: linux1394-devel@lists.sourceforge.net, Stefan Richter <stefanr@s5r6.in-berlin.de>, linux-scsi@vger.kernel.org, target-devel@vger.kernel.org
+To: Ralf Moder <muadib1968@kabelmail.de>
+Cc: linux1394-devel@lists.sourceforge.net
 
-On Fri, 2012-12-14 at 15:22 +0800, Chen Gang wrote:
-> =E4=BA=8E 2012=E5=B9=B412=E6=9C=8814=E6=97=A5 14:57, Stefan Richter =E5=
-=86=99=E9=81=93:
-> > On Dec 14 Chen Gang wrote:
-> >> =E4=BA=8E 2012=E5=B9=B412=E6=9C=8810=E6=97=A5 16:02, Chris Boot =E5=86=
-=99=E9=81=93:
-> >>> On 10/12/12 02:39, Chen Gang wrote:
-> >>>> Hello Chris Boot:
-> >>>>
-> >>>>   need I send the relative patch ?
-> >>>
-> >>> Hi Chen,
-> >>>
-> >>> Sorry, life got in the way this weekend. I'll try to get the patch se=
-nt
-> >>> out today.
-> >>>
-> >>
-> >>   Have you sent ?
-> >>
-> >>   I am already in linux-scsi@vger.kernel.org mailing list, but it seems
-> >> not find your patch.
-> >=20
-> > It was posted at target-devel:
-> > http://thread.gmane.org/gmane.linux.scsi.target.devel/3019/focus=3D3020
-> >=20
->=20
->   oh, thank you very much.
->=20
->   I need join target-devel@vger.kernel.org, I will do.
->=20
+On Dec 14 Ralf Moder wrote:
+> Actual kernel version: 3.4.10 
+[...]
+> wait_for_completion [...] never returns in case of failure. A bus reset
+> at a bad moment was my first suspicion but a firespy trace from all lock
+> requests looks good. For every lock request there is also a lock response. 
 
-FYI folks, this fix from Chris was included in the [GIT PULL] request
-for v3.8-rc1 sent out today.
-
-Thanks!
-
---nab
-
+But are there also AT-req and AR-resp interrupts issued by the local link
+layer controller?  IIRC the drivers rely on receiving those.  OTOH certain
+buggy LLCs (the JMicron ones) occasionally drop into the state in which
+they don't send DMA related interrupts anymore, and thereby block our
+kernel threads indefinitely.
+-- 
+Stefan Richter
+-=====-===-- ==-- -===-
+http://arcgraph.de/sr/
 
 
 
