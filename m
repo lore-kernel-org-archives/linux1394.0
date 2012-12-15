@@ -1,48 +1,47 @@
-Date: Sat, 15 Dec 2012 13:34:10 +0100
-From: Stefan Richter <stefanr@s5r6.in-berlin.de>
-Subject: Re: [PATCH v2 6/6] staging/fwserial: Drop suggestion for helper fn
-	integration
-Message-ID: <20121215133410.0b6add5c@stein>
-In-Reply-To: <1355551400-8204-7-git-send-email-peter@hurleysoftware.com>
-References: <1355551400-8204-1-git-send-email-peter@hurleysoftware.com>
-	<1355551400-8204-7-git-send-email-peter@hurleysoftware.com>
-Mime-Version: 1.0
-Content-Type: text/plain; charset=US-ASCII
-Content-Transfer-Encoding: 7bit
+Message-ID: <50CC182C.8000104@asianux.com>
+Date: Sat, 15 Dec 2012 14:26:52 +0800
+From: Chen Gang <gang.chen@asianux.com>
+MIME-Version: 1.0
+Subject: Re: [Suggestion] drivers/target/sbp/ : set tport->tpg to NULL when
+	clean up for failure.
+References: <50C01E16.5080303@asianux.com> <50C058A4.7030403@bootc.net>
+	<50C05A02.6080401@asianux.com> <50C54B49.6020000@asianux.com>
+	<50C59704.60303@bootc.net> <50CA962E.9070501@asianux.com>
+	<20121214075728.43b6fb41@stein> <50CAD3A7.8060308@asianux.com>
+	<1355531606.5909.1.camel@haakon2.linux-iscsi.org>
+In-Reply-To: <1355531606.5909.1.camel@haakon2.linux-iscsi.org>
+Content-Type: text/plain; charset="UTF-8"
+Content-Transfer-Encoding: quoted-printable
 List-Id: <linux1394-devel.lists.sourceforge.net>
-To: Peter Hurley <peter@hurleysoftware.com>
-Cc: Greg Kroah-Hartman <gregkh@linuxfoundation.org>, linux1394-devel@lists.sourceforge.net, linux-kernel@vger.kernel.org
+To: "Nicholas A. Bellinger" <nab@linux-iscsi.org>
+Cc: linux1394-devel@lists.sourceforge.net, Stefan Richter <stefanr@s5r6.in-berlin.de>, linux-scsi@vger.kernel.org, target-devel@vger.kernel.org
 
-On Dec 15 Peter Hurley wrote:
-> The firewire core does not require or want the suggested helper fns;
-> drop suggestion from TODO file.
+=E4=BA=8E 2012=E5=B9=B412=E6=9C=8815=E6=97=A5 08:33, Nicholas A. Bellinger =
+=E5=86=99=E9=81=93:
+>=20
+> FYI folks, this fix from Chris was included in the [GIT PULL] request
+> for v3.8-rc1 sent out today.
+>=20
 
-It's not about the core, but about what the highlevel drivers need.
-(I.e. protocol drivers and some higherlevel parts of the core, e.g.
-the userspace driver interface.)
+  thanks
 
-If it is something which two or more drivers use, it goes into the core.
-(Or into a library, as Clemens did with snd-firewire-lib.)  If it is
-something which needs assistance by the lowlevel driver, it goes into the
-core or passes through the core, regardless whether one or more protocol
-drivers need it.  (Example:  Physical DMA filtering for the SBP-2
-initiator driver.)  If it is something very complicated and 1394
-architecture specific, but still only needed by one highlevel driver, I
-for one am more comfortable with leaving this in the respective driver
-rather than moving this into the core.
+  and now I am in target-devel@vger.kernel.org, too.
 
-The packet payload calculation is a 1394 architecture arcanum and is needed
-in on form or another in more than one driver (firewire-net, -sbp2, and
-now fwserial).  But as discussed, what they precisely need in the end
-differs to a degree that leaves nothing substantial to share.
+  :-)
 
-[That's too many words about a two- or three-line piece of code; but on the
-on the other hand it is a generally relevant consideration whenever new
-functionality is to be added somewhere in the driver stack.]
--- 
-Stefan Richter
--=====-===-- ==-- -====
-http://arcgraph.de/sr/
+
+> Thanks!
+>=20
+> --nab
+>=20
+>=20
+>=20
+
+
+--=20
+Chen Gang
+
+Asianux Corporation
 
 
 
