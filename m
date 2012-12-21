@@ -1,38 +1,36 @@
-Message-ID: <50D4BD2F.7060006@linux-ipv6.org>
-Date: Sat, 22 Dec 2012 04:49:03 +0900
+Message-ID: <50D4A219.7080807@linux-ipv6.org>
+Date: Sat, 22 Dec 2012 02:53:29 +0900
 From: YOSHIFUJI Hideaki <yoshfuji@linux-ipv6.org>
 MIME-Version: 1.0
 Subject: Re: IPv6 over Firewire
-References: <50D49659.1000101@gmail.com> <50D4A219.7080807@linux-ipv6.org>
-	<50D4ACFA.6040901@gmail.com>
-In-Reply-To: <50D4ACFA.6040901@gmail.com>
-Content-Type: text/plain; charset=UTF-8
-Content-Transfer-Encoding: 7bit
+References: <50D49659.1000101@gmail.com>
+In-Reply-To: <50D49659.1000101@gmail.com>
+Content-Type: text/plain; charset="UTF-8"
+Content-Transfer-Encoding: quoted-printable
 List-Id: <linux1394-devel.lists.sourceforge.net>
 To: stephan.gatzka@gmail.com
 Cc: YOSHIFUJI Hideaki <yoshfuji@linux-ipv6.org>, netdev@vger.kernel.org, linux1394-devel@lists.sourceforge.net
 
-Stephan Gatzka wrote:
-> 
->> If you are talking about how to build NS/NA/RS/Redirect messages, you
->> can just use ndisc_opt_addr_space() and ndisc_fill_addr_option() here.
-> 
-> Thanks, these functions are certainly helpful. But ndisc_opt_addr_space() calculates the required space from dev->addr_len and ndisc_addr_option_pad(dev->type). The latter is 0 for IEEE1394 (firewire). So the required option space just comes from dev->addr_len, which is 8 for firewire, resulting in an option address space of 16 (2 octets).
-> 
-> But rfc3146 requires an option address space of 3 octets. So my main question is if in such a situation the best is to reserve additional skb tail room using needed_tailroom in struct netdevice. This directly affects the memory allocated in ndisc_build_skb().
+(2012=E5=B9=B412=E6=9C=8822=E6=97=A5 02:03), Stephan Gatzka wrote:
 
-Something like this:
+> To make the address mapping to the firewire link layer RFC3146 mandates t=
+o use neighbor discovery with a certain format of the source/target link-la=
+yer address option.
+>=20
+> While it is not too complicated to build that up, I'm wondering how I can=
+ reserve enough memory in the corresponding skb.
+>=20
+> One possibility is to introduce some option padding in ndisc_addr_option_=
+pad() but I think that's somehow weird.
+>=20
+> The second option I see is to set needed_tailroom in struct netdevice for=
+ firewire net devices. That's the way I would go for.
+>=20
+> Because I'm not really familiar with the whole network infrastructure in =
+Linux, a confirmation for the way to go would be nice.
 
- static inline int ndisc_opt_addr_space(struct net_device *dev)
- {
--       return NDISC_OPT_SPACE(dev->addr_len + ndisc_addr_option_pad(dev->type));
-+       switch (dev->type) {
-+       case ARPHRD_IEEE1394:
-+               return sizeof(struct ndisc_opt_ieee1394_llinfo);
-+       default:
-+               return NDISC_OPT_SPACE(dev->addr_len + ndisc_addr_option_pad(dev->type));
-+       }
- }
+If you are talking about how to build NS/NA/RS/Redirect messages, you
+can just use ndisc_opt_addr_space() and ndisc_fill_addr_option() here.
 
 --yoshfuji
 
