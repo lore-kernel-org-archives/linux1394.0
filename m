@@ -1,32 +1,33 @@
-Message-ID: <50D4ACFA.6040901@gmail.com>
-Date: Fri, 21 Dec 2012 19:39:54 +0100
+Message-ID: <50D49659.1000101@gmail.com>
+Date: Fri, 21 Dec 2012 18:03:21 +0100
 From: Stephan Gatzka <stephan.gatzka@gmail.com>
 MIME-Version: 1.0
-Subject: Re: IPv6 over Firewire
-References: <50D49659.1000101@gmail.com> <50D4A219.7080807@linux-ipv6.org>
-In-Reply-To: <50D4A219.7080807@linux-ipv6.org>
+Subject: IPv6 over Firewire
 Reply-To: stephan.gatzka@gmail.com
-Content-Type: text/plain; charset=UTF-8; format=flowed
+Content-Type: text/plain; charset=ISO-8859-1; format=flowed
 Content-Transfer-Encoding: 7bit
 List-Id: <linux1394-devel.lists.sourceforge.net>
-To: YOSHIFUJI Hideaki <yoshfuji@linux-ipv6.org>
-Cc: netdev@vger.kernel.org, linux1394-devel@lists.sourceforge.net
+To: netdev@vger.kernel.org, linux1394-devel@lists.sourceforge.net
 
+Hi!
 
-> If you are talking about how to build NS/NA/RS/Redirect messages, you
-> can just use ndisc_opt_addr_space() and ndisc_fill_addr_option() here.
+I'm currently implementing IPv6 over firewire.
 
-Thanks, these functions are certainly helpful. But 
-ndisc_opt_addr_space() calculates the required space from dev->addr_len 
-and ndisc_addr_option_pad(dev->type). The latter is 0 for IEEE1394 
-(firewire). So the required option space just comes from dev->addr_len, 
-which is 8 for firewire, resulting in an option address space of 16 (2 
-octets).
+To make the address mapping to the firewire link layer RFC3146 mandates 
+to use neighbor discovery with a certain format of the source/target 
+link-layer address option.
 
-But rfc3146 requires an option address space of 3 octets. So my main 
-question is if in such a situation the best is to reserve additional skb 
-tail room using needed_tailroom in struct netdevice. This directly 
-affects the memory allocated in ndisc_build_skb().
+While it is not too complicated to build that up, I'm wondering how I 
+can reserve enough memory in the corresponding skb.
+
+One possibility is to introduce some option padding in 
+ndisc_addr_option_pad() but I think that's somehow weird.
+
+The second option I see is to set needed_tailroom in struct netdevice 
+for firewire net devices. That's the way I would go for.
+
+Because I'm not really familiar with the whole network infrastructure in 
+Linux, a confirmation for the way to go would be nice.
 
 Regards,
 
