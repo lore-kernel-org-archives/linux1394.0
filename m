@@ -1,30 +1,38 @@
-Message-ID: <50EF1AEB.1080704@gmail.com>
-Date: Thu, 10 Jan 2013 20:47:55 +0100
-From: Stephan Gatzka <stephan.gatzka@gmail.com>
-MIME-Version: 1.0
-Subject: IPv6 over firewire
-Reply-To: stephan.gatzka@gmail.com
-Content-Type: text/plain; charset=ISO-8859-1; format=flowed
+Message-ID: <1357657153.3420.3.camel@thor.lan>
+Subject: Re: [PATCH v2 0/5] staging/fwserial: Address reviewer comments
+From: Peter Hurley <peter@hurleysoftware.com>
+Date: Tue, 08 Jan 2013 09:59:13 -0500
+In-Reply-To: <20130107232206.GA15244@kroah.com>
+References: <1355551400-8204-1-git-send-email-peter@hurleysoftware.com>
+	<20130107232206.GA15244@kroah.com>
+Mime-Version: 1.0
+Content-Type: text/plain; charset="UTF-8"
 Content-Transfer-Encoding: 7bit
 List-Id: <linux1394-devel.lists.sourceforge.net>
-To: linux1394-devel@lists.sourceforge.net
-Cc: yoshfuji@linux-ipv6.org, stefanr@s5r6.in-berlin.de
+To: Greg Kroah-Hartman <gregkh@linuxfoundation.org>
+Cc: Stefan Richter <stefanr@s5r6.in-berlin.de>, linux1394-devel@lists.sourceforge.net, linux-kernel@vger.kernel.org
 
-Meanwhile I got access to a MacOS X Snow Leopard system and I was able 
-to test my implementation against it. I experienced not problems and now 
-I'm confident that the implementation is good and stable.
+On Mon, 2013-01-07 at 15:22 -0800, Greg Kroah-Hartman wrote:
+> On Sat, Dec 15, 2012 at 01:03:14AM -0500, Peter Hurley wrote:
+> > Overdue respin.
+> > v2 changes:
+> >    Don't use 'card' when referring to firewire node
+> >    Removed lower clamp in link_speed_to_max_payload()
+> >    Ripped out the bandwidth limit logic
+> >    Drop suggestion to integrate link_speed_to_max_payload()
+> >      & device_max_receive()
+> >    Note required minimum max_rec value for OHCI-compliant devices
+> 
+> Ugh, I applied the first version of this series, many apologies.  Can
+> you send me follow-on patches with just the differences here?
 
-The next step for me is o chop the big patch into digestible chunks. 
-Because I made some more changes in the ndisc code I would post the new 
-patch set both here and to the netdev mailing list. I also think that it 
-easier to apply the whole stuff to the net git repository and not to the 
-linux1394 repository.
-
-I will do that during the next week if nobody raises the hand against it.
+I saw that - no worries. I'll send follow-on patches today or tomorrow.
 
 Regards,
+Peter Hurley
 
-Stephan
+
+
 
 
 
