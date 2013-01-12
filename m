@@ -1,94 +1,111 @@
-Message-ID: <50F140F7.60503@gmail.com>
-Date: Sat, 12 Jan 2013 11:54:47 +0100
-From: Stephan Gatzka <stephan.gatzka@gmail.com>
-MIME-Version: 1.0
+Date: Sat, 12 Jan 2013 10:24:52 +0100
+From: Stefan Richter <stefanr@s5r6.in-berlin.de>
 Subject: Re: IPv6 over firewire
+Message-ID: <20130112102452.13babc65@stein>
+In-Reply-To: <50F10E94.9090302@gmail.com>
 References: <50EF1AEB.1080704@gmail.com> <20130110210912.09c62d38@stein>
-	<50F10E94.9090302@gmail.com> <20130112102452.13babc65@stein>
-In-Reply-To: <20130112102452.13babc65@stein>
-Reply-To: stephan.gatzka@gmail.com
-Content-Type: text/plain; charset=ISO-8859-1; format=flowed
-Content-Transfer-Encoding: 8bit
+	<50F10E94.9090302@gmail.com>
+Mime-Version: 1.0
+Content-Type: text/plain; charset=US-ASCII
+Content-Transfer-Encoding: 7bit
 List-Id: <linux1394-devel.lists.sourceforge.net>
-To: Stefan Richter <stefanr@s5r6.in-berlin.de>
+To: stephan.gatzka@gmail.com
 Cc: yoshfuji@linux-ipv6.org, netdev@vger.kernel.org, linux1394-devel@lists.sourceforge.net
 
-> But if a new callback is needed, it doesn't have to burden the kernel much:
->
->    - In the linux-kernel OOP model, there are mandatory methods as well
->      as optional methods.  A new method for RFC 3146 Neighbor Discovery
->      should of course be an optional one.
->
->    - There is a downside to optional methods:  The core code which may
->      have to use the method first needs to do a NULL check of the
->      method's function pointer or needs to check a correlated
->      capabilities flag or something like that.  Such additional checks
->      are undesirable in hot paths, but I suppose IPv6 Neighbor Discovery
->      is not a particularly hot path.
+[Cc'ing netdev.  This is about
+http://marc.info/?l=linux1394-devel&m=135723690427469]
 
-Yes, that should be true.
+On Jan 12 Stephan Gatzka wrote:
+> On Jan 10 Stefan Richter wrote:
+> > Relative to mentioned preliminary patch, there need to be some cleanups
+> > done, in my opinion:
+> >   - The move of struct fwnet_device from drivers/firewire/net.c into
+> >     include/linux/firewire.h, the inclusion of <linux/firewire.h> into
+> >     net/ipv6/ndisc.c, and the use of <linux/firewire.h> definitions in
+> >     net/ipv6/ndisc.c need to be undone.
+> >   - Instead, the dependencies should be solved such that
+> >     include/net/ndisc.h (or whatever net header would be appropriate
+> >     for these kinds of definitions) defines RFC 3146 specific structs
+> >     or/and functions (or extensions of existing functions by additional
+> >     arguments) or/and driver ops (alias methods alias callbacks, in the
+> >     style of net_device.header_ops and the likes).  Then, both
+> >     net/ipv6/ndisc.c and drivers/firewire/net.c would use these new RFC
+> >     3146 related definitions but net/ipv6/ndisc.c would not become a
+> >     user of any <linux/firewire.h> definitions.
+> 
+> 
+> Just to know if I understood you correctly. You want to have a function 
+> pointer in struct net_device like fill_link_layer_option(). This 
+> function pointer has to be set when allocating a struct net_device object.
+> 
+> This is certainly possible, but if I do so, I'd assume that then _every_ 
+> network device (ethernet, infiniband, ...) in linux has to implement 
+> such a function. Otherwise, I think the ndisc code only for a firewire 
+> net device will call the callback function. So I would introduce a 
+> callback routine in struct net_device just for firewire.
+> 
+> The problem is, that right now, firewire is the _only_ device that 
+> requires this special link layer option format. All other network device 
+> do not require this right now. So I ask myself if its worth to introduce 
+> this callback routine just for firewire.
 
->
->    - There is another downside:  Each new driver method increases the
->      memory footprint of instances of respective function pointer tables
->      by 4 or 8 bytes.
+I haven't looked in detail into what is really required here.  Maybe a new
+driver op (callback) isn't actually needed.
 
-I can't imagine that this is a show stopper. How many instances of 
-struct netdev do we have o a typical system? I guess not the much.
+But if a new callback is needed, it doesn't have to burden the kernel much:
 
->
-> Both downsides can be countered somewhat by enclosing the respective
-> code into #ifdef CONFIG_RFC3146_NDISC...#endif and have something like
->      select RFC3146_NDISC if IPV6 = y || (IPV6 = m && FIREWIRE_NET = m)
-> in the "config FIREWIRE_NET" section.
->
-> But the new callback (if one is really needed) doesn't have to be a driver
-> method.  It could also look about like this:
->
->      include/net/ndisc.h:
->      -extern struct ndisc_options *ndisc_parse_options(u8 *opt, int opt_len,
->      -		struct ndisc_options *ndopts);
->      +extern struct ndisc_options *__ndisc_parse_options(u8 *opt,
->      +		int opt_len, struct ndisc_options *ndopts,
->      +		whatever_type *callback);
->      +
->      +static inline struct ndisc_options *ndisc_parse_options(u8 *opt,
->      +		int opt_len, struct ndisc_options *ndopts)
->      +{
->      +	return __ndisc_parse_options(opt, len, ndopts, NULL);
->      +}
->
->      net/ipv6/ndisc.c:
->      -struct ndisc_options *ndisc_parse_options(u8 *opt, int opt_len,
->      -		struct ndisc_options *ndopts)
->      +struct ndisc_options *__ndisc_parse_options(u8 *opt, int opt_len,
->      +		struct ndisc_options *ndopts, whatever_type *callback)
->       {
->
-> Or the (optional!) callback could be a new member of struct ndisc_options.
+  - In the linux-kernel OOP model, there are mandatory methods as well
+    as optional methods.  A new method for RFC 3146 Neighbor Discovery
+    should of course be an optional one.
 
-Hm, right now I have no opinion on that. Where does
-whatever_type *callback comes from? Is it an exported method of the 
-firewire net driver or the new function pointer in struct netdevice?
+  - There is a downside to optional methods:  The core code which may
+    have to use the method first needs to do a NULL check of the
+    method's function pointer or needs to check a correlated
+    capabilities flag or something like that.  Such additional checks
+    are undesirable in hot paths, but I suppose IPv6 Neighbor Discovery
+    is not a particularly hot path.
 
-> However, does net/ipv6/ndisc.c really need to be aware of the RFC 3146
-> Neighbor Discovery related packet header layouts?  Isn't it possible to
-> rewrite these headers in-place in drivers/firewire/net.c?
+  - There is another downside:  Each new driver method increases the
+    memory footprint of instances of respective function pointer tables
+    by 4 or 8 bytes.
 
+Both downsides can be countered somewhat by enclosing the respective
+code into #ifdef CONFIG_RFC3146_NDISC...#endif and have something like
+    select RFC3146_NDISC if IPV6 = y || (IPV6 = m && FIREWIRE_NET = m)
+in the "config FIREWIRE_NET" section.
 
-Yes, it it possible, but yoshfuji strongly voted against rewriting ndisc 
-packets in firewire net driver to maintain extensibility to protocols. 
-Especially IPSEC can just not work if I rewrite the packets in the driver.
+But the new callback (if one is really needed) doesn't have to be a driver
+method.  It could also look about like this:
 
-Regards,
+    include/net/ndisc.h:
+    -extern struct ndisc_options *ndisc_parse_options(u8 *opt, int opt_len,
+    -		struct ndisc_options *ndopts);
+    +extern struct ndisc_options *__ndisc_parse_options(u8 *opt,
+    +		int opt_len, struct ndisc_options *ndopts,
+    +		whatever_type *callback);
+    +
+    +static inline struct ndisc_options *ndisc_parse_options(u8 *opt,
+    +		int opt_len, struct ndisc_options *ndopts)
+    +{
+    +	return __ndisc_parse_options(opt, len, ndopts, NULL);
+    +}
 
-Stephan
+    net/ipv6/ndisc.c:
+    -struct ndisc_options *ndisc_parse_options(u8 *opt, int opt_len,
+    -		struct ndisc_options *ndopts)
+    +struct ndisc_options *__ndisc_parse_options(u8 *opt, int opt_len,
+    +		struct ndisc_options *ndopts, whatever_type *callback)
+     {
 
+Or the (optional!) callback could be a new member of struct ndisc_options.
 
+However, does net/ipv6/ndisc.c really need to be aware of the RFC 3146
+Neighbor Discovery related packet header layouts?  Isn't it possible to
+rewrite these headers in-place in drivers/firewire/net.c?
 -- 
-Welchen Unterschied gibt es zwischen einem toten Hund auf der
-Straße und einer überfahrenen Bratsche auf der Straße? Vor dem
-toten Hund gibt es Bremsspuren.
+Stefan Richter
+-=====-===-= ---= -==--
+http://arcgraph.de/sr/
 
 
 
