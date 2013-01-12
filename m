@@ -1,36 +1,26 @@
-Date: Sat, 12 Jan 2013 15:59:29 +0100
+Date: Sat, 12 Jan 2013 15:43:25 +0100
 From: Stefan Richter <stefanr@s5r6.in-berlin.de>
-Subject: Re: [RFC PATCH 3/6] firewire net: Export fwnet_peerinfo structure
-	for ieee1394-specific peer information in ARP/NDP.
-Message-ID: <20130112155929.20a3d789@stein>
-In-Reply-To: <50F17162.4060005@linux-ipv6.org>
-References: <50F17162.4060005@linux-ipv6.org>
+Subject: Re: IPv6 over firewire
+Message-ID: <20130112154325.14e054f4@stein>
+In-Reply-To: <50F155CE.7090102@linux-ipv6.org>
+References: <50EF1AEB.1080704@gmail.com> <20130110210912.09c62d38@stein>
+	<50F10E94.9090302@gmail.com> <50F155CE.7090102@linux-ipv6.org>
 Mime-Version: 1.0
 Content-Type: text/plain; charset=US-ASCII
 Content-Transfer-Encoding: 7bit
 List-Id: <linux1394-devel.lists.sourceforge.net>
 To: YOSHIFUJI Hideaki <yoshfuji@linux-ipv6.org>
-Cc: netdev@vger.kernel.org, linux1394-devel@lists.sourceforge.net
+Cc: linux1394-devel@lists.sourceforge.net
 
 On Jan 12 YOSHIFUJI Hideaki wrote:
-[...]
-> --- /dev/null
-> +++ b/include/net/firewire.h
-> @@ -0,0 +1,11 @@
-> +#ifndef _NET_FIREWIRE_H
-> +#define _NET_FIREWIRE_H
-> +
-> +struct fwnet_peerinfo {
-> +	u8 max_rec;		/* Sender's max packet size		*/
-> +	u8 sspd;		/* Sender's max speed			*/
-> +	__be16 fifo_hi;		/* hi 16bits of sender's FIFO addr	*/
-> +	__be32 fifo_lo;		/* lo 32bits of sender's FIFO addr	*/
-> +} __packed;
-> +
-> +#endif
+> I think we can export gwnet_update_peerinfo() in driver/firewire/net.c
+> and it can also be used from arp as well.
 
-If it is deemed necessary to put definitions of on-the-wire formats of the
-RFC 2734 or RFC 3146 encapsulations into include/net/, then fine by me.
+If you mean that some of the RFC 3146 NDISC parts (and maybe some of the
+RFC 2734 ARP parts as well) should be implemented in the networking or IP
+networking core and (if needed) EXPORTed from there, then this is of
+course fine by me as long as these do not access objects like struct
+fw_card or struct fwnet_device.
 -- 
 Stefan Richter
 -=====-===-= ---= -==--
