@@ -1,92 +1,94 @@
-Message-ID: <50F155CE.7090102@linux-ipv6.org>
-Date: Sat, 12 Jan 2013 21:23:42 +0900
-From: YOSHIFUJI Hideaki <yoshfuji@linux-ipv6.org>
+Message-ID: <50F140F7.60503@gmail.com>
+Date: Sat, 12 Jan 2013 11:54:47 +0100
+From: Stephan Gatzka <stephan.gatzka@gmail.com>
 MIME-Version: 1.0
 Subject: Re: IPv6 over firewire
 References: <50EF1AEB.1080704@gmail.com> <20130110210912.09c62d38@stein>
-	<50F10E94.9090302@gmail.com>
-In-Reply-To: <50F10E94.9090302@gmail.com>
-Content-Type: text/plain; charset="UTF-8"
-Content-Transfer-Encoding: quoted-printable
+	<50F10E94.9090302@gmail.com> <20130112102452.13babc65@stein>
+In-Reply-To: <20130112102452.13babc65@stein>
+Reply-To: stephan.gatzka@gmail.com
+Content-Type: text/plain; charset=ISO-8859-1; format=flowed
+Content-Transfer-Encoding: 8bit
 List-Id: <linux1394-devel.lists.sourceforge.net>
-To: stephan.gatzka@gmail.com
-Cc: Stefan Richter <stefanr@s5r6.in-berlin.de>, linux1394-devel@lists.sourceforge.net
+To: Stefan Richter <stefanr@s5r6.in-berlin.de>
+Cc: yoshfuji@linux-ipv6.org, netdev@vger.kernel.org, linux1394-devel@lists.sourceforge.net
 
-(2013=E5=B9=B401=E6=9C=8812=E6=97=A5 16:19), Stephan Gatzka wrote:
->>    - The move of struct fwnet_device from drivers/firewire/net.c into
->>      include/linux/firewire.h, the inclusion of <linux/firewire.h> into
->>      net/ipv6/ndisc.c, and the use of <linux/firewire.h> definitions in
->>      net/ipv6/ndisc.c need to be undone.
->>    - Instead, the dependencies should be solved such that
->>      include/net/ndisc.h (or whatever net header would be appropriate for
->>      these kinds of definitions) defines RFC 3146 specific structs or/and
->>      functions (or extensions of existing functions by additional
->>      arguments) or/and driver ops (alias methods alias callbacks, in the
->>      style of net_device.header_ops and the likes).  Then, both
->>      net/ipv6/ndisc.c and drivers/firewire/net.c would use these new RFC
->>      3146 related definitions but net/ipv6/ndisc.c would not become a us=
-er
->>      of any <linux/firewire.h> definitions.
->=20
->=20
-> Just to know if I understood you correctly. You want to have a function p=
-ointer in struct net_device like fill_link_layer_option(). This function po=
-inter has to be set when allocating a struct net_device object.
+> But if a new callback is needed, it doesn't have to burden the kernel much:
+>
+>    - In the linux-kernel OOP model, there are mandatory methods as well
+>      as optional methods.  A new method for RFC 3146 Neighbor Discovery
+>      should of course be an optional one.
+>
+>    - There is a downside to optional methods:  The core code which may
+>      have to use the method first needs to do a NULL check of the
+>      method's function pointer or needs to check a correlated
+>      capabilities flag or something like that.  Such additional checks
+>      are undesirable in hot paths, but I suppose IPv6 Neighbor Discovery
+>      is not a particularly hot path.
 
-I'm wondering receiver side, how to invoke this part:
+Yes, that should be true.
 
-+					if (llao !=3D NULL) {
-+						unsigned long flags;
-+						struct fwnet_peer *peer;
-+						u64 fifo_addr;
-+						u64 peer_guid;
-+						unsigned sspd;
-+						u16 max_payload;
-+
-+						sspd =3D llao->sspd;
-+						max_payload =3D fwnet_max_payload(llao->max_rec, sspd);
-+						peer_guid =3D get_unaligned_be64(&llao->node_uniq_id);
-+						printk(KERN_ERR "fwnet: got llao! peer: %llx, max_rec: %x sspd: %x\n=
-", peer_guid, llao->max_rec, sspd);
-+						fifo_addr =3D (u64)get_unaligned_be32(&llao->fifo_hi) << 16
-+							| get_unaligned_be16(&llao->fifo_lo);
-+
-+						spin_lock_irqsave(&dev->lock, flags);
-+						peer =3D fwnet_peer_find_by_guid(dev, peer_guid);
-+						if (peer) {
-+							printk(KERN_ERR "fwnet: peer found!\n");
-+							peer->fifo =3D fifo_addr;
-+							if (peer->speed > sspd)
-+								peer->speed =3D sspd;
-+							if (peer->max_payload > max_payload)
-+								peer->max_payload =3D max_payload;
-+						} else {
-+							printk(KERN_ERR "fwnet: peer not found!\n");
-+						}
-+						spin_unlock_irqrestore(&dev->lock, flags);
-+					}
+>
+>    - There is another downside:  Each new driver method increases the
+>      memory footprint of instances of respective function pointer tables
+>      by 4 or 8 bytes.
 
-I think we can export gwnet_update_peerinfo() in driver/firewire/net.c
-and it can also be used from arp as well.
+I can't imagine that this is a show stopper. How many instances of 
+struct netdev do we have o a typical system? I guess not the much.
 
-Of course, we can do for sending side as well.
+>
+> Both downsides can be countered somewhat by enclosing the respective
+> code into #ifdef CONFIG_RFC3146_NDISC...#endif and have something like
+>      select RFC3146_NDISC if IPV6 = y || (IPV6 = m && FIREWIRE_NET = m)
+> in the "config FIREWIRE_NET" section.
+>
+> But the new callback (if one is really needed) doesn't have to be a driver
+> method.  It could also look about like this:
+>
+>      include/net/ndisc.h:
+>      -extern struct ndisc_options *ndisc_parse_options(u8 *opt, int opt_len,
+>      -		struct ndisc_options *ndopts);
+>      +extern struct ndisc_options *__ndisc_parse_options(u8 *opt,
+>      +		int opt_len, struct ndisc_options *ndopts,
+>      +		whatever_type *callback);
+>      +
+>      +static inline struct ndisc_options *ndisc_parse_options(u8 *opt,
+>      +		int opt_len, struct ndisc_options *ndopts)
+>      +{
+>      +	return __ndisc_parse_options(opt, len, ndopts, NULL);
+>      +}
+>
+>      net/ipv6/ndisc.c:
+>      -struct ndisc_options *ndisc_parse_options(u8 *opt, int opt_len,
+>      -		struct ndisc_options *ndopts)
+>      +struct ndisc_options *__ndisc_parse_options(u8 *opt, int opt_len,
+>      +		struct ndisc_options *ndopts, whatever_type *callback)
+>       {
+>
+> Or the (optional!) callback could be a new member of struct ndisc_options.
 
-> This is certainly possible, but if I do so, I'd assume that then _every_ =
-network device (ethernet, infiniband, ...) in linux has to implement such a=
- function. Otherwise, I think the ndisc code only for a firewire net device=
- will call the callback function. So I would introduce a callback routine i=
-n struct net_device just for firewire.
->=20
-> The problem is, that right now, firewire is the _only_ device that requir=
-es this special link layer option format. All other network device do not r=
-equire this right now. So I ask myself if its worth to introduce this callb=
-ack routine just for firewire.
+Hm, right now I have no opinion on that. Where does
+whatever_type *callback comes from? Is it an exported method of the 
+firewire net driver or the new function pointer in struct netdevice?
 
-In honestly speaking, for long term, yes, we probably want=20
-to have some net_device_ops around ipv6 (such as filling
-link-layer address option, eui64 generation etc).
+> However, does net/ipv6/ndisc.c really need to be aware of the RFC 3146
+> Neighbor Discovery related packet header layouts?  Isn't it possible to
+> rewrite these headers in-place in drivers/firewire/net.c?
 
---yoshfuji
+
+Yes, it it possible, but yoshfuji strongly voted against rewriting ndisc 
+packets in firewire net driver to maintain extensibility to protocols. 
+Especially IPSEC can just not work if I rewrite the packets in the driver.
+
+Regards,
+
+Stephan
+
+
+-- 
+Welchen Unterschied gibt es zwischen einem toten Hund auf der
+Straße und einer überfahrenen Bratsche auf der Straße? Vor dem
+toten Hund gibt es Bremsspuren.
 
 
 
