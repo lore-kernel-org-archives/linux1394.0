@@ -1,45 +1,33 @@
-Message-ID: <50F17145.9050104@linux-ipv6.org>
-Date: Sat, 12 Jan 2013 23:20:53 +0900
-From: YOSHIFUJI Hideaki <yoshfuji@linux-ipv6.org>
-MIME-Version: 1.0
-Subject: [RFC PATCH 0/6] IPv6 over Firewire (PoC)
-Content-Type: text/plain; charset=ISO-2022-JP
+Date: Sat, 12 Jan 2013 14:57:57 +0100
+From: Stefan Richter <stefanr@s5r6.in-berlin.de>
+Subject: Re: IPv6 over firewire
+Message-ID: <20130112145757.4ff61f18@stein>
+In-Reply-To: <50F140F7.60503@gmail.com>
+References: <50EF1AEB.1080704@gmail.com> <20130110210912.09c62d38@stein>
+	<50F10E94.9090302@gmail.com> <20130112102452.13babc65@stein>
+	<50F140F7.60503@gmail.com>
+Mime-Version: 1.0
+Content-Type: text/plain; charset=US-ASCII
 Content-Transfer-Encoding: 7bit
 List-Id: <linux1394-devel.lists.sourceforge.net>
-To: Stephan Gatzka <stephan.gatzka@gmail.com>, Stefan Richter <stefanr@s5r6.in-berlin.de>
+To: stephan.gatzka@gmail.com
 Cc: yoshfuji@linux-ipv6.org, netdev@vger.kernel.org, linux1394-devel@lists.sourceforge.net
 
-This is my proof of concept changes over the tree.
-Code compiles, but untested.
+On Jan 12 Stephan Gatzka wrote:
+> >    - There is another downside:  Each new driver method increases the
+> >      memory footprint of instances of respective function pointer tables
+> >      by 4 or 8 bytes.
+> 
+> I can't imagine that this is a show stopper. How many instances of 
+> struct netdev do we have o a typical system? I guess not the much.
 
-Full changesets are also availble at:
-        http://www.linux-ipv6.org/gitweb/gitweb.cgi?p=gitroot/yoshfuji/linux-2.6-dev.git;a=shortlog;h=refs/heads/v3.7%2Bnet-next%2Bfirewire
-
-I think firewire/net bits should be moved to firewire/net_core.c or something,
-which is compiled statically even if FIREWIRE_NET = m.
-
-YOSHIFUJI Hideaki (6):
-  ndisc: Move ndisc_opt_addr_space() to include/net/ndisc.h.
-  ndisc: Pass net_device to ndisc_fill_addr_option().
-  firewire net: Export fwnet_peerinfo structure for ieee1394-specific
-    peer information in ARP/NDP.
-  firewire net: Export peerinfo handlers.
-  firewire net: IPv6 support (RFC3146).
-  ipv6: IPv6 over IEEE1394 (RFC3146) support.
-
- drivers/firewire/Kconfig |    8 +++
- drivers/firewire/net.c   |  125 ++++++++++++++++++++++++++++------------------
- include/net/firewire.h   |   21 ++++++++
- include/net/ndisc.h      |   20 +++++++-
- net/ipv6/addrconf.c      |    4 +-
- net/ipv6/ndisc.c         |   71 +++++++++++++++++++++-----
- net/ipv6/route.c         |    2 +
- 7 files changed, 188 insertions(+), 63 deletions(-)
- create mode 100644 include/net/firewire.h
-
+There aren't many instances, but these instances are used in hot paths
+where cache utilization matters.  Of course such structures can be ordered
+so that often used parts are located close to each other.
 -- 
-1.7.9.5
-
+Stefan Richter
+-=====-===-= ---= -==--
+http://arcgraph.de/sr/
 
 
 
