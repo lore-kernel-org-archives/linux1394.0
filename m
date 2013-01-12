@@ -1,49 +1,72 @@
-Message-ID: <50F175DB.5050400@gmail.com>
-Date: Sat, 12 Jan 2013 15:40:27 +0100
-From: Stephan Gatzka <stephan.gatzka@gmail.com>
-MIME-Version: 1.0
-Subject: Re: [RFC PATCH 6/6] ipv6: IPv6 over IEEE1394 (RFC3146) support.
-References: <50F17178.3090705@linux-ipv6.org>
-In-Reply-To: <50F17178.3090705@linux-ipv6.org>
-Reply-To: stephan.gatzka@gmail.com
-Content-Type: text/plain; charset=ISO-2022-JP
+Date: Sat, 12 Jan 2013 15:37:55 +0100
+From: Stefan Richter <stefanr@s5r6.in-berlin.de>
+Subject: Re: IPv6 over firewire
+Message-ID: <20130112153755.3fd96d58@stein>
+In-Reply-To: <50F140F7.60503@gmail.com>
+References: <50EF1AEB.1080704@gmail.com> <20130110210912.09c62d38@stein>
+	<50F10E94.9090302@gmail.com> <20130112102452.13babc65@stein>
+	<50F140F7.60503@gmail.com>
+Mime-Version: 1.0
+Content-Type: text/plain; charset=US-ASCII
 Content-Transfer-Encoding: 7bit
 List-Id: <linux1394-devel.lists.sourceforge.net>
-To: YOSHIFUJI Hideaki <yoshfuji@linux-ipv6.org>
-Cc: netdev@vger.kernel.org, Stefan Richter <stefanr@s5r6.in-berlin.de>, linux1394-devel@lists.sourceforge.net
+To: stephan.gatzka@gmail.com
+Cc: yoshfuji@linux-ipv6.org, netdev@vger.kernel.org, linux1394-devel@lists.sourceforge.net
 
-That looks good to me and is more or less exactly I wanted to do.
+On Jan 12 Stephan Gatzka wrote:
+> > Or the (optional!) callback could be a new member of struct ndisc_options.
+> 
+> Hm, right now I have no opinion on that. Where does
+> whatever_type *callback comes from? Is it an exported method of the 
+> firewire net driver or the new function pointer in struct netdevice?
 
+The networking core or IPv6 core would never ever use an EXPORT() from an
+interface driver like firewire-net or from a bus architecture driver like
+firewire-core.
 
-> diff --git a/include/net/ndisc.h b/include/net/ndisc.h
-> index 3c53257..1de4e0c 100644
-> --- a/include/net/ndisc.h
-> +++ b/include/net/ndisc.h
-> @@ -52,6 +52,7 @@ enum {
->   #include <linux/hash.h>
->   
->   #include <net/neighbour.h>
-> +#include <net/firewire.h>
+The interface driver uses definitions and declarations from the networking/
+IP/ ARP... core:
+  - functions implemented in the core and EXPORTed from there,
+  - data types defined in core headers and filled with data by the
+    interface driver,
+  - callback function types defined in core headers, used in data types
+    which are defined in core headers; respective callbacks implemented in
+    interface drivers, pointers to the implementations filled in by the
+    interface drivers into respective data objects.
+So the firewire-net bridge driver uses the firewire-core API below it and
+the networking and IP APIs above it.
 
--- snip --
+Whether a callback is needed at all is not obvious to me.  If one is
+needed, then it is not obvious to me whether it should be reachable via a
+function pointer in struct net_device, or via a function pointer in one of
+the pointer table structs that are appended to struct net_device, or via a
+function pointer in e.g. struct ndisc_options, or via a function pointer
+typed argument of a function which is EXPORTed by the networking/ IPv6
+core.
 
-> diff --git a/net/ipv6/ndisc.c b/net/ipv6/ndisc.c
-> index 99cd286..9a0ba9c 100644
-> --- a/net/ipv6/ndisc.c
-> +++ b/net/ipv6/ndisc.c
-> @@ -72,6 +72,8 @@
->   #include <linux/netfilter.h>
->   #include <linux/netfilter_ipv6.h>
->   
-> +#include <net/firewire.h>
--- snip --
+> > However, does net/ipv6/ndisc.c really need to be aware of the RFC 3146
+> > Neighbor Discovery related packet header layouts?  Isn't it possible to
+> > rewrite these headers in-place in drivers/firewire/net.c?
+> 
+> 
+> Yes, it it possible, but yoshfuji strongly voted against rewriting ndisc 
+> packets in firewire net driver to maintain extensibility to protocols. 
+> Especially IPSEC can just not work if I rewrite the packets in the driver.
 
-But now we have to include firewire.h in the ndisc code.  The advantage
-is that we the firewire_net structure is now private.
+OK, then net/ipv6/ndisc.c shall be taught to write (and read?) those
+packets, and drivers/firewire/net.c shall fill in all data that are going
+to be needed by ndisc.c into new arguments of existing or new exported
+core functions, or into new members of whichever networking struct
+would be most suitable for that.  Or the networking core gets to those
+data indirectly by calling a callback.
 
-Regards,
-
-Stephan
+Apparently the Linux IPv6 core needs to learn a little bit about RFC 3146.
+But it doesn't need to (and should not) learn anything about the Linux
+IEEE 1394 implementation, that's what I am trying to convey. :-)
+-- 
+Stefan Richter
+-=====-===-= ---= -==--
+http://arcgraph.de/sr/
 
 
 
