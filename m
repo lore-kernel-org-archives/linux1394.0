@@ -1,38 +1,51 @@
-Message-ID: <50FBA02C.9030203@linux-ipv6.org>
-Date: Sun, 20 Jan 2013 16:43:40 +0900
-From: YOSHIFUJI Hideaki <yoshfuji@linux-ipv6.org>
-MIME-Version: 1.0
-Subject: [PATCH] firewire net: Ensure checksumming in upper layer.
-Content-Type: text/plain; charset=ISO-2022-JP
-Content-Transfer-Encoding: 7bit
+From: Stephan Gatzka <stephan.gatzka@gmail.com>
+Subject: [PATCH] Cancel transaction after timeout.
+Date: Sat, 19 Jan 2013 18:00:02 +0100
+Message-Id: <1358614802-22588-1-git-send-email-stephan.gatzka@gmail.com>
+In-Reply-To: <e89e21ae537c4999a5d668045aaf994b@kabelmail.de>
+References: <e89e21ae537c4999a5d668045aaf994b@kabelmail.de>
+Content-Type: text/plain; charset="utf-8"
+Content-Transfer-Encoding: 8bit
 List-Id: <linux1394-devel.lists.sourceforge.net>
-To: linux1394-devel@lists.sourceforge.net, netdev@vger.kernel.org
-Cc: linux-kernel@vger.kernel.org
+To: linux1394-devel@lists.sourceforge.net
+Cc: stefanr@s5r6.in-berlin.de
 
-It is wrong to set skb->ip_summed to CHECKSUM_UNNECESSARY unless
-the device has already checked it.
+If bus resets occur during a running locked transaction, the whole
+transaction state machine might deadlock. This patch cancels a
+transaction if the transaction does not complete after a certain time.
 
-Signed-off-by: YOSHIFUJI Hideaki <yoshfuji@linux-ipv6.org>
+Implemented by: Ralf Moder <ralf.moder@hbm.com>
+Signed-off-by: Stephan Gatzka <stephan.gatzka@gmail.com>
 ---
- drivers/firewire/net.c |    2 +-
- 1 file changed, 1 insertion(+), 1 deletion(-)
+ drivers/firewire/core-transaction.c |    7 ++++++-
+ 1 file changed, 6 insertions(+), 1 deletion(-)
 
-diff --git a/drivers/firewire/net.c b/drivers/firewire/net.c
-index e7a711f5..df6a1ca 100644
---- a/drivers/firewire/net.c
-+++ b/drivers/firewire/net.c
-@@ -520,7 +520,7 @@ static int fwnet_finish_incoming_packet(struct net_device *net,
- 	dev = netdev_priv(net);
- 	/* Write metadata, and then pass to the receive level */
- 	skb->dev = net;
--	skb->ip_summed = CHECKSUM_UNNECESSARY;  /* don't check it */
-+	skb->ip_summed = CHECKSUM_NONE;
+diff --git a/drivers/firewire/core-transaction.c b/drivers/firewire/core-transaction.c
+index 28a94c7..d3c5ec6 100644
+--- a/drivers/firewire/core-transaction.c
++++ b/drivers/firewire/core-transaction.c
+@@ -422,13 +422,18 @@ int fw_run_transaction(struct fw_card *card, int tcode, int destination_id,
+ {
+ 	struct transaction_callback_data d;
+ 	struct fw_transaction t;
++	unsigned long timeout;
++	unsigned long completed;
  
- 	/*
- 	 * Parse the encapsulation header. This actually does the job of
+ 	init_timer_on_stack(&t.split_timeout_timer);
+ 	init_completion(&d.done);
+ 	d.payload = payload;
+ 	fw_send_request(card, &t, tcode, destination_id, generation, speed,
+ 			offset, payload, length, transaction_callback, &d);
+-	wait_for_completion(&d.done);
++	timeout = msecs_to_jiffies(100);
++	completed = wait_for_completion_timeout(&d.done, timeout);
++	if (!completed)
++		fw_cancel_transaction(card, &t);
+ 	destroy_timer_on_stack(&t.split_timeout_timer);
+ 
+ 	return d.rcode;
 -- 
 1.7.9.5
-
 
 
 
