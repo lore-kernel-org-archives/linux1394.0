@@ -1,58 +1,69 @@
-Date: Sun, 20 Jan 2013 13:22:34 -0800
-From: "Waskiewicz Jr, Peter P" <peter.p.waskiewicz.jr@intel.com>
-Subject: Re: [RFC:] struct net_device_ops: Add function pointer to fill
-	device specific ndisc information
-Message-ID: <20130120212233.GA6776@ppwaskie-mobl2.amr.corp.intel.com>
-References: <50FC2EE4.3080705@gmail.com>
+Message-ID: <50FC3BB1.4070005@linux-ipv6.org>
+Date: Mon, 21 Jan 2013 03:47:13 +0900
+From: YOSHIFUJI Hideaki <yoshfuji@linux-ipv6.org>
 MIME-Version: 1.0
+Subject: Re: [RFC:] struct net_device_ops: Add function pointer to fill device
+	specific ndisc information
+References: <50FC2EE4.3080705@gmail.com>
 In-Reply-To: <50FC2EE4.3080705@gmail.com>
-Content-Type: text/plain; charset=us-ascii
-Content-Transfer-Encoding: 8bit
-Content-Disposition: inline
+Content-Type: text/plain; charset=ISO-8859-1
+Content-Transfer-Encoding: 7bit
 List-Id: <linux1394-devel.lists.sourceforge.net>
-To: Stephan Gatzka <stephan.gatzka@gmail.com>
-Cc: yoshfuji@linux-ipv6.org, netdev@vger.kernel.org, linux1394-devel@lists.sourceforge.net, stefanr@s5r6.in-berlin.de, davem@davemloft.net
+To: stephan.gatzka@gmail.com
+Cc: netdev <netdev@vger.kernel.org>, linux1394-devel@lists.sourceforge.net, David Miller <davem@davemloft.net>
 
-On Sun, Jan 20, 2013 at 06:52:36PM +0100, Stephan Gatzka wrote:
-> I've implemented IPv6 over firewire. Right now I'm facing the
-> problem that the corresponding RFC3146 requires very firewire
-> specific information sent during neighborhood discovery.
+Stephan Gatzka wrote:
+> I've implemented IPv6 over firewire. Right now I'm facing the problem that the corresponding RFC3146 requires very firewire specific information sent during neighborhood discovery.
 > 
-> There was already a discussion on the linux1394 mailing list
-> (http://sourceforge.net/mailarchive/message.php?msg_id=30342089 and http://sourceforge.net/mailarchive/forum.php?thread_name=50E4A3E5.8080304%40gmail.com&forum_name=linux1394-devel)
+> There was already a discussion on the linux1394 mailing list (http://sourceforge.net/mailarchive/message.php?msg_id=30342089 and http://sourceforge.net/mailarchive/forum.php?thread_name=50E4A3E5.8080304%40gmail.com&forum_name=linux1394-devel)
 > 
+> During that discussion all participants agreed that it makes no sense to introduce a dependency between the ndisc code and the firewire net driver.
 > 
-> During that discussion all participants agreed that it makes no
-> sense to introduce a dependency between the ndisc code and the
-> firewire net driver.
-> 
-> So the most appealing option seems to be to introduce on more
-> callback routine either in struct net_device or struct
-> net_device_ops:
+> So the most appealing option seems to be to introduce on more callback routine either in struct net_device or struct net_device_ops:
 > 
 > int (*ndo_fill_llao)(void *llao);
 > 
-> Because I'm not so familiar with the structure of the whole network
-> infrastructure in Linux, I need some advice if struct net_device or
-> struct net_device_ops is the right place.
+> Because I'm not so familiar with the structure of the whole network infrastructure in Linux, I need some advice if struct net_device or struct net_device_ops is the right place.
 > 
-> Maybe it's worth to generalize this and do the same for IPv4/ARP
-> because right now the ARP packets are mangled in the firewire net
-> driver.
+> Maybe it's worth to generalize this and do the same for IPv4/ARP because right now the ARP packets are mangled in the firewire net driver.
 > 
-> Nevertheless, I've to admit that right now it seems that only IPv6
-> over firewire requires such a callback routine.
+> Nevertheless, I've to admit that right now it seems that only IPv6 over firewire requires such a callback routine.
 
-I'm no expert on firewire requirements, but if you go down the path
-of adding a net_device_ops member, I'd recommend adding a pointer
-to your own struct of ops.  This would be similar to wireless ops.
+My current position is to change "mac address" to
 
-Only a suggestion, since you may still need to add more ops later
-on, and this way you can contain the inflation to a firewire-specific
-struct of function pointers.
+struct fwnet_hwaddr {
+	u8	guid[8];
+	u8	max_rec;
+	u8	sspd;
+	u8	fifo[6];
+};
 
-Cheers,
--PJ
+Benefits:
+
+[ARP and NDISC]
+- both can be handled in more natural way.
+-- You will not need to mangle those packets when
+   sending/receiving.
+-- You do not need to inspect ARP/NDISC packet.
+   By using netevent notification mechanism, you can
+   learn peer parameters.
+-- IP layer is not required to change very much.
+
+[Multicast]
+-it can be handled in more natural way.
+-- MCAP (Multicast Channel Allocation Protocol) needs to
+   know full IP multicast address.
+-- We have IP multicast address => "hardware address"
+   mapping for each L2 type in IP layer.
+-- We expect that IP layer can request net_device to
+   receive multicast stream for some multicast address
+   via corresponding "hardware address".
+-- This means that we need to have "hardware address"
+   of 128bits (16 octets) or more.
+-- By increasing size of dev->dev_addr, we can embedded
+   full IPv6 address in it.
+
+--yoshfuji
 
 
 
