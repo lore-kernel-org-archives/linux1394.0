@@ -1,47 +1,45 @@
-Message-ID: <50FC2EE4.3080705@gmail.com>
-Date: Sun, 20 Jan 2013 18:52:36 +0100
-From: Stephan Gatzka <stephan.gatzka@gmail.com>
+Message-ID: <50FC11DE.6000707@linux-ipv6.org>
+Date: Mon, 21 Jan 2013 00:48:46 +0900
+From: YOSHIFUJI Hideaki <yoshfuji@linux-ipv6.org>
 MIME-Version: 1.0
-Subject: [RFC:] struct net_device_ops: Add function pointer to fill device
-	specific ndisc information
-Reply-To: stephan.gatzka@gmail.com
-Content-Type: text/plain; charset=ISO-8859-1; format=flowed
+Subject: Re: [PATCH] firewire net: Ensure checksumming in upper layer.
+References: <50FBA02C.9030203@linux-ipv6.org> <20130120105058.1aee26c4@stein>
+	<50FBC8D5.50205@linux-ipv6.org> <50FC0353.8090902@gmail.com>
+	<50FC08E5.6020903@linux-ipv6.org> <50FC0A6C.205@gmail.com>
+In-Reply-To: <50FC0A6C.205@gmail.com>
+Content-Type: text/plain; charset=UTF-8
 Content-Transfer-Encoding: 7bit
 List-Id: <linux1394-devel.lists.sourceforge.net>
-To: linux1394-devel@lists.sourceforge.net, netdev@vger.kernel.org
-Cc: yoshfuji@linux-ipv6.org, stefanr@s5r6.in-berlin.de, davem@davemloft.net
+To: stephan.gatzka@gmail.com
+Cc: YOSHIFUJI Hideaki <yoshfuji@linux-ipv6.org>, netdev@vger.kernel.org, Stefan Richter <stefanr@s5r6.in-berlin.de>, linux1394-devel@lists.sourceforge.net, linux-kernel@vger.kernel.org
 
-I've implemented IPv6 over firewire. Right now I'm facing the problem 
-that the corresponding RFC3146 requires very firewire specific 
-information sent during neighborhood discovery.
+Stephan Gatzka wrote:
+> 
+>> "Off-link source" means the source exists on the different L2
+>> network.  In other words, source is connected via router(s).
+>>
+>>           ethernet             firewire
+>>   Host -------------- Router ------------ Host
+>>
+> 
+> O.k., understood. But the receiving router verifies the checksum of incoming packets and sends them on the firewire link. On firewire we have CRC checksums to ensure the integrity of packets.
+> 
+> I agree with your patch but I don't see why we should check them in the driver. I thought your patch will ensure that the checksums will be verified in the upper layers.
 
-There was already a discussion on the linux1394 mailing list 
-(http://sourceforge.net/mailarchive/message.php?msg_id=30342089 and 
-http://sourceforge.net/mailarchive/forum.php?thread_name=50E4A3E5.8080304%40gmail.com&forum_name=linux1394-devel) 
+Routers do not inspect whole packet.
+For IPv4, we have IP checksum, but routers (usually) do not check
+upper-layer (e.g. UDP) checksum.
+For IPv6, we do not have IP checksum.
 
-
-During that discussion all participants agreed that it makes no sense to 
-introduce a dependency between the ndisc code and the firewire net driver.
-
-So the most appealing option seems to be to introduce on more callback 
-routine either in struct net_device or struct net_device_ops:
-
-int (*ndo_fill_llao)(void *llao);
-
-Because I'm not so familiar with the structure of the whole network 
-infrastructure in Linux, I need some advice if struct net_device or 
-struct net_device_ops is the right place.
-
-Maybe it's worth to generalize this and do the same for IPv4/ARP because 
-right now the ARP packets are mangled in the firewire net driver.
-
-Nevertheless, I've to admit that right now it seems that only IPv6 over 
-firewire requires such a callback routine.
-
+CHECKSUM_UNNECESSARY means the driver has verified upper layer
+(e.g. TCP/UDP) checksum.  Modern hardware can perform upper-layer
+checksumming as well. But of course, not all drivers are required
+to verify the upper-layer checksum; if the driver do not verify
+checksum in the packet, just say CHECKSUM_NONE.
 
 Regards,
 
-Stephan
+--yoshfuji
 
 
 
