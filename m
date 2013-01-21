@@ -1,69 +1,35 @@
-Date: Mon, 21 Jan 2013 08:39:57 +0100
-From: Stefan Richter <stefanr@s5r6.in-berlin.de>
-Subject: Re: [RFC:] struct net_device_ops: Add function pointer to fill
-	device specific ndisc information
-Message-ID: <20130121083957.6e2c5a68@stein>
-In-Reply-To: <50FCDF5D.3060300@gmail.com>
+Message-ID: <50FCE228.3090801@gmail.com>
+Date: Mon, 21 Jan 2013 07:37:28 +0100
+From: Stephan Gatzka <stephan.gatzka@gmail.com>
+MIME-Version: 1.0
+Subject: Re: [RFC:] struct net_device_ops: Add function pointer to fill device
+	specific ndisc information
 References: <50FC2EE4.3080705@gmail.com> <50FC3BB1.4070005@linux-ipv6.org>
-	<50FC6068.3020302@gmail.com> <50FCA825.7070609@linux-ipv6.org>
-	<50FCDF5D.3060300@gmail.com>
-Mime-Version: 1.0
-Content-Type: text/plain; charset=US-ASCII
+In-Reply-To: <50FC3BB1.4070005@linux-ipv6.org>
+Reply-To: stephan.gatzka@gmail.com
+Content-Type: text/plain; charset=ISO-8859-1; format=flowed
 Content-Transfer-Encoding: 7bit
 List-Id: <linux1394-devel.lists.sourceforge.net>
-To: stephan.gatzka@gmail.com
-Cc: YOSHIFUJI Hideaki <yoshfuji@linux-ipv6.org>, netdev <netdev@vger.kernel.org>, linux1394-devel@lists.sourceforge.net, Miller <davem@davemloft.net>, David
+To: YOSHIFUJI Hideaki <yoshfuji@linux-ipv6.org>
+Cc: netdev <netdev@vger.kernel.org>, linux1394-devel@lists.sourceforge.net, David Miller <davem@davemloft.net>
 
-On Jan 21 Stephan Gatzka wrote:
-> > We could have multiple "net_device"s per single physical
-> > interface at the same time, then.
-> 
-> Of course, but I would avoid it if it's not necessary. What's the 
-> problem with introducing a function pointer in struct net_device or 
-> struct net_device_ops?
+> [ARP and NDISC]
+> - both can be handled in more natural way.
+> -- You will not need to mangle those packets when
+>     sending/receiving.
 
-Two net_device instances on one 1394 card would be awkward:  They would
-have to share one instance of isochronous reception context (for reception
-of asynchronous 1394 streams; those are used for broadcasts and
-multicasts).  Such a sharing is surely possible, but if double net_device
-instantiation can be avoided, then avoid it.
+This is also true if we introduce a function pointer. My last 
+implementation does not mangle packets in the driver.
 
-Not to mention the user interface problem of having two netifs, one which
-only supports IPv4 and another one which only supports IPv6.  So far I
-never had IPv6 configured into a Linux kernel, but I suppose that folks
-are used to be able to use eth0 etc. for both protocols.
+> -- You do not need to inspect ARP/NDISC packet.
+>     By using netevent notification mechanism, you can
+>     learn peer parameters.
 
-> > Multicast is a big issue.  Because IPv6 is fan of
-> > multicast, and it uses link-local multicast as its
-> > core infrastructure.  Without infrastructure to
-> > support it, I'm not going to agree.
-> 
-> firewire net supports multicast and we use it very often. My patch to 
-> support IPv6 does not change it. In fact, because I can communicate via 
-> IPv6  between two firewire nodes, multicast _is_ running. The driver 
-> does not do lot's of special things with multicast packets. But 
-> multicast packets are recognized because they have to be sent somehow 
-> different (GASP).
-
-(At the moment we transport multicasts to the same 1394 channel like
-broadcasts.
-
-IEEE 1394 supports two addressing modes:  IEEE 1212 based memory-mapable
-addresses of the form bus:node:offset = 10 bits + 6 bits + 48 bits for
-node-to-node communication, and "channel" = a 6 bit channel number for
-communication of 1 node to 0...n nodes.
-
-RFC 2734 broadcasts and multicasts use the channel addressing type.  Hence
-max_rec/ sspd/ unicast_FIFO come not into play with broadcasts and
-multicasts.  Broadcasts are sent to a fixed known channel number;
-multicasts are sent either to the broadcast channel number or to a
-separate channel number which is negotiated per multicast group using RFC
-2734 Multicast Channel Allocation Protocol.  For the time being the Linux
-driver only implements multicasts to the broadcast channel.)
--- 
-Stefan Richter
--=====-===-= ---= =-=-=
-http://arcgraph.de/sr/
+That is worth to investigate. Will I get notifications when a ARP/NDISC 
+will be send or only if the stack received ARP/NDISC packets? However, I 
+can't see how this will help to get the firewire specific information 
+into the ARP/NDISC packet. This has to be done either via the suggested 
+function pointer or your extension of the mac address.
 
 
 
