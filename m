@@ -1,47 +1,49 @@
-Sender: Tejun Heo <htejun@gmail.com>
-From: Tejun Heo <tj@kernel.org>
-Subject: [PATCH 04/14] firewire: don't use idr_remove_all()
-Date: Fri, 25 Jan 2013 17:31:02 -0800
-Message-Id: <1359163872-1949-5-git-send-email-tj@kernel.org>
-In-Reply-To: <1359163872-1949-1-git-send-email-tj@kernel.org>
-References: <1359163872-1949-1-git-send-email-tj@kernel.org>
-Content-Type: text/plain; charset="utf-8"
-Content-Transfer-Encoding: 8bit
+Message-ID: <50FDB039.2070604@gmail.com>
+Date: Mon, 21 Jan 2013 22:16:41 +0100
+From: Stephan Gatzka <stephan.gatzka@gmail.com>
+MIME-Version: 1.0
+Subject: Re: [RFC:] struct net_device_ops: Add function pointer to fill device
+	specific ndisc information
+References: <50FC2EE4.3080705@gmail.com> <50FC3BB1.4070005@linux-ipv6.org>
+	<50FC6068.3020302@gmail.com> <50FCA825.7070609@linux-ipv6.org>
+	<50FCDF5D.3060300@gmail.com> <20130121083957.6e2c5a68@stein>
+	<50FD962B.8020500@gmail.com> <50FD9DB7.60802@linux-ipv6.org>
+In-Reply-To: <50FD9DB7.60802@linux-ipv6.org>
+Reply-To: stephan.gatzka@gmail.com
+Content-Type: text/plain; charset=ISO-8859-1; format=flowed
+Content-Transfer-Encoding: 7bit
 List-Id: <linux1394-devel.lists.sourceforge.net>
-To: akpm@linux-foundation.org
-Cc: Tejun Heo <tj@kernel.org>, linux1394-devel@lists.sourceforge.net, rusty@rustcorp.com.au, Stefan Richter <stefanr@s5r6.in-berlin.de>, linux-kernel@vger.kernel.org
+To: YOSHIFUJI Hideaki <yoshfuji@linux-ipv6.org>
+Cc: netdev <netdev@vger.kernel.org>, Stefan Richter <stefanr@s5r6.in-berlin.de>, linux1394-devel@lists.sourceforge.net, David Miller <davem@davemloft.net>
 
-idr_destroy() can destroy idr by itself and idr_remove_all() is being
-deprecated.  Drop its usage.
 
-Signed-off-by: Tejun Heo <tj@kernel.org>
-Cc: Stefan Richter <stefanr@s5r6.in-berlin.de>
-Cc: linux1394-devel@lists.sourceforge.net
----
-This patch depends on an earlier idr patch and given the trivial
-nature of the patch, I think it would be best to route these together
-through -mm.  Please holler if there's any objection.
+>> Full ack. And that's the reason why I feel very uncomfortable with a Yoshifujis hardware address extensions by fifo_addr, spd, and max_rec.
+>>
+>> This seems possible with a single netdevice for IPv4/6 only if we _always_ use the same fifo address for both IPv4 and IPv6. Do we all agree on that?
+>
+> I do not understand what "that" and "this" mean here.
+> Do you want to have different FIFO on single net_device? If yes, for what?
+>
 
-Thanks.
+Oh, I'm sorry for being mixed-up. I meant that your proposal for 
+enhancing the hardware address seems to be a feasible solution, if we 
+_never_ want to have distinct fifo addresses for IPv4 and IPv6. This 
+will be just impossible with a single netdevice.
 
- drivers/firewire/core-cdev.c | 1 -
- 1 file changed, 1 deletion(-)
+But I have to admit that I have no good use case for different fifo 
+addresses...
 
-diff --git a/drivers/firewire/core-cdev.c b/drivers/firewire/core-cdev.c
-index f8d2287..68c3138 100644
---- a/drivers/firewire/core-cdev.c
-+++ b/drivers/firewire/core-cdev.c
-@@ -1779,7 +1779,6 @@ static int fw_device_op_release(struct inode *inode, struct file *file)
- 	wait_event(client->tx_flush_wait, !has_outbound_transactions(client));
- 
- 	idr_for_each(&client->resource_idr, shutdown_resource, client);
--	idr_remove_all(&client->resource_idr);
- 	idr_destroy(&client->resource_idr);
- 
- 	list_for_each_entry_safe(event, next_event, &client->event_list, link)
--- 
-1.8.1
+So overall, your proposal seems to be a possible solution. Nevertheless, 
+I can't help that I find it a bit awkward to have speed, max_rec and 
+fifo address in the hardware address of the network device. For me, 
+that's just the GUID.
 
+I want to have an ack from Stefan Richter before I'm going to implement 
+your solution.
+
+Regards,
+
+Stephan
 
 
 
