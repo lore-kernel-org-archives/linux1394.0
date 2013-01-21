@@ -1,11 +1,12 @@
-Date: Mon, 21 Jan 2013 09:09:51 +0100
+Date: Mon, 21 Jan 2013 08:39:57 +0100
 From: Stefan Richter <stefanr@s5r6.in-berlin.de>
 Subject: Re: [RFC:] struct net_device_ops: Add function pointer to fill
 	device specific ndisc information
-Message-ID: <20130121090951.103c0680@stein>
-In-Reply-To: <50FC6068.3020302@gmail.com>
+Message-ID: <20130121083957.6e2c5a68@stein>
+In-Reply-To: <50FCDF5D.3060300@gmail.com>
 References: <50FC2EE4.3080705@gmail.com> <50FC3BB1.4070005@linux-ipv6.org>
-	<50FC6068.3020302@gmail.com>
+	<50FC6068.3020302@gmail.com> <50FCA825.7070609@linux-ipv6.org>
+	<50FCDF5D.3060300@gmail.com>
 Mime-Version: 1.0
 Content-Type: text/plain; charset=US-ASCII
 Content-Transfer-Encoding: 7bit
@@ -13,35 +14,52 @@ List-Id: <linux1394-devel.lists.sourceforge.net>
 To: stephan.gatzka@gmail.com
 Cc: YOSHIFUJI Hideaki <yoshfuji@linux-ipv6.org>, netdev <netdev@vger.kernel.org>, linux1394-devel@lists.sourceforge.net, Miller <davem@davemloft.net>, David
 
-On Jan 20 Stephan Gatzka wrote:
-> On 01/20/2013 07:47 PM, YOSHIFUJI Hideaki wrote:
+On Jan 21 Stephan Gatzka wrote:
+> > We could have multiple "net_device"s per single physical
+> > interface at the same time, then.
 > 
-> > My current position is to change "mac address" to
-> >
-> > struct fwnet_hwaddr {
-> > 	u8	guid[8];
-> > 	u8	max_rec;
-> > 	u8	sspd;
-> > 	u8	fifo[6];
-> > };
-> >
+> Of course, but I would avoid it if it's not necessary. What's the 
+> problem with introducing a function pointer in struct net_device or 
+> struct net_device_ops?
+
+Two net_device instances on one 1394 card would be awkward:  They would
+have to share one instance of isochronous reception context (for reception
+of asynchronous 1394 streams; those are used for broadcasts and
+multicasts).  Such a sharing is surely possible, but if double net_device
+instantiation can be avoided, then avoid it.
+
+Not to mention the user interface problem of having two netifs, one which
+only supports IPv4 and another one which only supports IPv6.  So far I
+never had IPv6 configured into a Linux kernel, but I suppose that folks
+are used to be able to use eth0 etc. for both protocols.
+
+> > Multicast is a big issue.  Because IPv6 is fan of
+> > multicast, and it uses link-local multicast as its
+> > core infrastructure.  Without infrastructure to
+> > support it, I'm not going to agree.
 > 
-> That is something I'm not really convinced of. As Stefan Richter pointed 
-> out clearly, the fifo address might be different between IPv4 and IPv6 
-> communication.
+> firewire net supports multicast and we use it very often. My patch to 
+> support IPv6 does not change it. In fact, because I can communicate via 
+> IPv6  between two firewire nodes, multicast _is_ running. The driver 
+> does not do lot's of special things with multicast packets. But 
+> multicast packets are recognized because they have to be sent somehow 
+> different (GASP).
 
-If it is of any help, the initial implementation could assume that IPv4
-unicast_FIFO and IPv6 unicast_FIFO are the same.  RFC 3146 is silent on
-this topic (which means it can be one way or the other), but from an
-implementation point of view, using one FIFO offset for both seems quite
-natural.  Currently the only existing RFC 3146 implementation which is
-known to us is Mac OS X, and since your tests with OS X 10.6 went well,
-they obviously use one offset for both protocols.
+(At the moment we transport multicasts to the same 1394 channel like
+broadcasts.
 
-But if we actually put this assumption into the implementation now, we
-should make sure that we can easily expand the implementation later in the
-event that a third implementation comes across which uses separate
-unicast_FIFOs.
+IEEE 1394 supports two addressing modes:  IEEE 1212 based memory-mapable
+addresses of the form bus:node:offset = 10 bits + 6 bits + 48 bits for
+node-to-node communication, and "channel" = a 6 bit channel number for
+communication of 1 node to 0...n nodes.
+
+RFC 2734 broadcasts and multicasts use the channel addressing type.  Hence
+max_rec/ sspd/ unicast_FIFO come not into play with broadcasts and
+multicasts.  Broadcasts are sent to a fixed known channel number;
+multicasts are sent either to the broadcast channel number or to a
+separate channel number which is negotiated per multicast group using RFC
+2734 Multicast Channel Allocation Protocol.  For the time being the Linux
+driver only implements multicasts to the broadcast channel.)
 -- 
 Stefan Richter
 -=====-===-= ---= =-=-=
