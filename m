@@ -1,47 +1,40 @@
-Message-ID: <50FD3575.1060303@linux-ipv6.org>
-Date: Mon, 21 Jan 2013 21:32:53 +0900
+Message-ID: <50FD31A0.5080003@linux-ipv6.org>
+Date: Mon, 21 Jan 2013 21:16:32 +0900
 From: YOSHIFUJI Hideaki <yoshfuji@linux-ipv6.org>
 MIME-Version: 1.0
 Subject: Re: [RFC:] struct net_device_ops: Add function pointer to fill device
 	specific ndisc information
-References: <50FC2EE4.3080705@gmail.com>
-	<20130120212233.GA6776@ppwaskie-mobl2.amr.corp.intel.com>
-	<50FCDD89.3020403@gmail.com> <20130121092806.3c741bd2@stein>
-In-Reply-To: <20130121092806.3c741bd2@stein>
-Content-Type: text/plain; charset=UTF-8
+References: <50FC2EE4.3080705@gmail.com> <50FC3BB1.4070005@linux-ipv6.org>
+	<50FCE228.3090801@gmail.com>
+In-Reply-To: <50FCE228.3090801@gmail.com>
+Content-Type: text/plain; charset=ISO-8859-1
 Content-Transfer-Encoding: 7bit
 List-Id: <linux1394-devel.lists.sourceforge.net>
-To: Stefan Richter <stefanr@s5r6.in-berlin.de>
-Cc: YOSHIFUJI Hideaki <yoshfuji@linux-ipv6.org>, netdev@vger.kernel.org, "Waskiewicz Jr, Peter P" <peter.p.waskiewicz.jr@intel.com>, linux1394-devel@lists.sourceforge.net, davem@davemloft.net
+To: stephan.gatzka@gmail.com
+Cc: YOSHIFUJI Hideaki <yoshfuji@linux-ipv6.org>, netdev <netdev@vger.kernel.org>, linux1394-devel@lists.sourceforge.net, David Miller <davem@davemloft.net>
 
-Stefan Richter wrote:
+Stephan Gatzka wrote:
+>> [ARP and NDISC]
+>> - both can be handled in more natural way.
+>> -- You will not need to mangle those packets when
+>>     sending/receiving.
+> 
+> This is also true if we introduce a function pointer. My last implementation does not mangle packets in the driver.
+> 
+>> -- You do not need to inspect ARP/NDISC packet.
+>>     By using netevent notification mechanism, you can
+>>     learn peer parameters.
+> 
+> That is worth to investigate. Will I get notifications when a ARP/NDISC will be send or only if the stack received ARP/NDISC packets? However, I can't see how this will help to get the firewire specific information into the ARP/NDISC packet. This has to be done either via the suggested function pointer or your extension of the mac address.
 
->   b) RFC 2734 MCAP (Multicast Channel Allocation Protocol):  currently not
->      implemented; not sure if needed (I see a few big downsides to using
->      per-multicast-group channels); not sure if networking core support
->      would be needed for this
+Netevent example: drivers/net/ethernet/chelsio/cxgb4/cxgb4_main.c:netevent_cb().
+It will be notified when NCE has been updated (by ARP/NDP, in most cases).
 
-It is definitely needed because we need to listen on multicast group
-for NDP, which might have already had its own channel.
+Yes, it is for learning Uniq-ID and FIFO from peer.
 
-MCAP sends "multicast group address", which is whole IP address.
-In IP stack we only manages listening groups by special
-"link-layer address" mapped by device specific transform function.
-See net/ipv6/ndiscc:ndisc_mc_map() for IPv6.
-
-I am proposing to extend MAC address to 16 bytes long so that we can
-"map" whole IPv6 address into the "MAC".
-
-On tx on fwnet, it can determine if the destination is multicast or not
-by either by
-- Checking protocol, and looking into protocol dependent multicast
-  range
-or
-- Checking "EUI-64" group bit (here, we assume all node do not set it
-  in its unique Id, and we map IPv6 multicast and IPv4 multicast in
-  special way; e.g.
-     ff00::/8  (which has "multicast bit" set)
-     0100::/96 (which is also "multicast bit" set)
+To send our Uniq-ID and FIFO to peer via ARP/NDP, I am proposing to use
+extended MAC.  This will also help MCAP implementation, without big change
+in IPv4/IPv6 or even whole net stack.
 
 --yoshfuji
 
