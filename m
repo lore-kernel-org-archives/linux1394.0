@@ -1,46 +1,32 @@
-Message-ID: <50FCDF5D.3060300@gmail.com>
-Date: Mon, 21 Jan 2013 07:25:33 +0100
+Message-ID: <50FCDD89.3020403@gmail.com>
+Date: Mon, 21 Jan 2013 07:17:45 +0100
 From: Stephan Gatzka <stephan.gatzka@gmail.com>
 MIME-Version: 1.0
 Subject: Re: [RFC:] struct net_device_ops: Add function pointer to fill device
 	specific ndisc information
-References: <50FC2EE4.3080705@gmail.com> <50FC3BB1.4070005@linux-ipv6.org>
-	<50FC6068.3020302@gmail.com> <50FCA825.7070609@linux-ipv6.org>
-In-Reply-To: <50FCA825.7070609@linux-ipv6.org>
+References: <50FC2EE4.3080705@gmail.com>
+	<20130120212233.GA6776@ppwaskie-mobl2.amr.corp.intel.com>
+In-Reply-To: <20130120212233.GA6776@ppwaskie-mobl2.amr.corp.intel.com>
 Reply-To: stephan.gatzka@gmail.com
-Content-Type: text/plain; charset=UTF-8; format=flowed
+Content-Type: text/plain; charset=ISO-8859-1; format=flowed
 Content-Transfer-Encoding: 7bit
 List-Id: <linux1394-devel.lists.sourceforge.net>
-To: YOSHIFUJI Hideaki <yoshfuji@linux-ipv6.org>
-Cc: netdev <netdev@vger.kernel.org>, linux1394-devel@lists.sourceforge.net, David Miller <davem@davemloft.net>
+To: "Waskiewicz Jr, Peter P" <peter.p.waskiewicz.jr@intel.com>
+Cc: yoshfuji@linux-ipv6.org, netdev@vger.kernel.org, linux1394-devel@lists.sourceforge.net, stefanr@s5r6.in-berlin.de, davem@davemloft.net
 
-> We could have multiple "net_device"s per single physical
-> interface at the same time, then.
 
-Of course, but I would avoid it if it's not necessary. What's the 
-problem with introducing a function pointer in struct net_device or 
-struct net_device_ops?
-
+> I'm no expert on firewire requirements, but if you go down the path
+> of adding a net_device_ops member, I'd recommend adding a pointer
+> to your own struct of ops.  This would be similar to wireless ops.
 >
-> Multicast is a big issue.  Because IPv6 is fan of
-> multicast, and it uses link-local multicast as its
-> core infrastructure.  Without infrastructure to
-> support it, I'm not going to agree.
-
-firewire net supports multicast and we use it very often. My patch to 
-support IPv6 does not change it. In fact, because I can communicate via 
-IPv6  between two firewire nodes, multicast _is_ running. The driver 
-does not do lot's of special things with multicast packets. But 
-multicast packets are recognized because they have to be sent somehow 
-different (GASP).
-
+> Only a suggestion, since you may still need to add more ops later
+> on, and this way you can contain the inflation to a firewire-specific
+> struct of function pointers.
 >
-> And, firewire driver does not seem to support zerocopy
-> (fragmented skb) support.  It help performance.
 
-O.k., good point. I will have a look into that. But I suggest to not mix 
-up this issue with the IPv6 over firewire enhancement. That should be a 
-separate patch.
+Thanks for your note. Right now I only need on function pointer for 
+filling RFC3146 information and I can imagine doing the same for 
+IPv4/ARP which would be a second function.
 
 Stephan
 
