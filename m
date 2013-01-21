@@ -1,44 +1,77 @@
-Message-ID: <50FD4D79.1000308@linux-ipv6.org>
-Date: Mon, 21 Jan 2013 23:15:21 +0900
-From: YOSHIFUJI Hideaki <yoshfuji@linux-ipv6.org>
-MIME-Version: 1.0
-Subject: Re: [RFC:] struct net_device_ops: Add function pointer to fill device
-	specific ndisc information
-References: <50FC2EE4.3080705@gmail.com>
-	<20130120212233.GA6776@ppwaskie-mobl2.amr.corp.intel.com>
-	<50FCDD89.3020403@gmail.com> <20130121092806.3c741bd2@stein>
-	<50FD3575.1060303@linux-ipv6.org>
-In-Reply-To: <50FD3575.1060303@linux-ipv6.org>
-Content-Type: text/plain; charset=UTF-8
+Date: Mon, 21 Jan 2013 14:15:48 +0100
+From: Stefan Richter <stefanr@s5r6.in-berlin.de>
+Subject: Re: [RFC:] struct net_device_ops: Add function pointer to fill
+	device specific ndisc information
+Message-ID: <20130121141548.6327224b@stein>
+In-Reply-To: <50FD2EBE.9050608@linux-ipv6.org>
+References: <50FC2EE4.3080705@gmail.com> <50FC3BB1.4070005@linux-ipv6.org>
+	<50FC6068.3020302@gmail.com> <20130121090951.103c0680@stein>
+	<50FD2EBE.9050608@linux-ipv6.org>
+Mime-Version: 1.0
+Content-Type: text/plain; charset=US-ASCII
 Content-Transfer-Encoding: 7bit
 List-Id: <linux1394-devel.lists.sourceforge.net>
-Cc: YOSHIFUJI Hideaki <yoshfuji@linux-ipv6.org>, netdev@vger.kernel.org, "Waskiewicz Jr, Peter P" <peter.p.waskiewicz.jr@intel.com>, Stefan Richter <stefanr@s5r6.in-berlin.de>, linux1394-devel@lists.sourceforge.net, davem@davemloft.net
+To: YOSHIFUJI Hideaki <yoshfuji@linux-ipv6.org>
+Cc: netdev <netdev@vger.kernel.org>, linux1394-devel@lists.sourceforge.net, David Miller <davem@davemloft.net>
 
-YOSHIFUJI Hideaki wrote:
+On Jan 21 YOSHIFUJI Hideaki wrote:
 > Stefan Richter wrote:
+> > On Jan 20 Stephan Gatzka wrote:
+> >> On 01/20/2013 07:47 PM, YOSHIFUJI Hideaki wrote:
+> >>
+> >>> My current position is to change "mac address" to
+> >>>
+> >>> struct fwnet_hwaddr {
+> >>> 	u8	guid[8];
+> >>> 	u8	max_rec;
+> >>> 	u8	sspd;
+> >>> 	u8	fifo[6];
+> >>> };
+> >>>
+> >>
+> >> That is something I'm not really convinced of. As Stefan Richter pointed 
+> >> out clearly, the fifo address might be different between IPv4 and IPv6 
+> >> communication.
+> > 
+> > If it is of any help, the initial implementation could assume that IPv4
+> > unicast_FIFO and IPv6 unicast_FIFO are the same.  RFC 3146 is silent on
+> > this topic (which means it can be one way or the other), but from an
+> > implementation point of view, using one FIFO offset for both seems quite
+> > natural.  Currently the only existing RFC 3146 implementation which is
+> > known to us is Mac OS X, and since your tests with OS X 10.6 went well,
+> > they obviously use one offset for both protocols.
+> > 
+> > But if we actually put this assumption into the implementation now, we
+> > should make sure that we can easily expand the implementation later in the
+> > event that a third implementation comes across which uses separate
+> > unicast_FIFOs.
 > 
->>   b) RFC 2734 MCAP (Multicast Channel Allocation Protocol):  currently not
->>      implemented; not sure if needed (I see a few big downsides to using
->>      per-multicast-group channels); not sure if networking core support
->>      would be needed for this
+> Well, FIFO for which side?
+
+Our Linux implementation should expose a single unicast_FIFO for
+reception of both protocols, just in case that another implementation
+expects just this.
+
+For transmission, we should be ready to keep an IP-peer-to-1394-node
+mapping with per-protocol unicast_FIFOs, but in my mind it is doubtful
+that any such implementation exists (hence we could just stand prepared
+to implement it later when proven to be needed -- if this simplifies the
+initial implementation notably).
+
+> I do believe sender will not (or say, must not) care if they use
+> different FIFO for both protocol or not.
 > 
-> It is definitely needed because we need to listen on multicast group
-> for NDP, which might have already had its own channel.
+> Assume that peer has FIFO per protocol, one for IPv4 and another for
+> IPv6.  ARP advertise FIFO for IPv4 and NDP advertise FIFO for IPv6.
+> neighbour subsystem has protocol dependent tables, and two different
+> NCEs (neighbour cache entries) will be created.  So, sender will
+> correctly get FIFO from NCE for each protocol.
 
-Sorry, this was unclear and incorrect.  RFC3146 Section 9
-(IPv6 Multicast) says that packets for all-nodes/all-routers/
-solicited-node multicast addresses must be sent via broadcast
-channel.  So, NDP should work without MCAP.
-
-But, even so, I do not want to have broken implementation without
-MCAP, or at least, we need prepare to support full multicast.
-I do NOT want to have patchy implementation just for NDISC.
-
-With extended MAC, networking core (including IPv4/IPv6) does not
-need to be changed very much for supporting MCAP; no new hooks,
-no new callbacks.
-
---yoshfuji
+OK.
+-- 
+Stefan Richter
+-=====-===-= ---= =-=-=
+http://arcgraph.de/sr/
 
 
 
