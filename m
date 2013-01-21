@@ -1,76 +1,58 @@
-Message-ID: <50FD2B6D.9050803@linux-ipv6.org>
-Date: Mon, 21 Jan 2013 20:50:05 +0900
-From: YOSHIFUJI Hideaki <yoshfuji@linux-ipv6.org>
-MIME-Version: 1.0
-Subject: Re: [RFC:] struct net_device_ops: Add function pointer to fill device
-	specific ndisc information
-References: <50FC2EE4.3080705@gmail.com> <50FC3BB1.4070005@linux-ipv6.org>
-	<50FC6068.3020302@gmail.com> <50FCA825.7070609@linux-ipv6.org>
-	<50FCDF5D.3060300@gmail.com> <20130121083957.6e2c5a68@stein>
-In-Reply-To: <20130121083957.6e2c5a68@stein>
-Content-Type: text/plain; charset="UTF-8"
-Content-Transfer-Encoding: quoted-printable
+Date: Mon, 21 Jan 2013 09:28:06 +0100
+From: Stefan Richter <stefanr@s5r6.in-berlin.de>
+Subject: Re: [RFC:] struct net_device_ops: Add function pointer to fill
+	device specific ndisc information
+Message-ID: <20130121092806.3c741bd2@stein>
+In-Reply-To: <50FCDD89.3020403@gmail.com>
+References: <50FC2EE4.3080705@gmail.com>
+	<20130120212233.GA6776@ppwaskie-mobl2.amr.corp.intel.com>
+	<50FCDD89.3020403@gmail.com>
+Mime-Version: 1.0
+Content-Type: text/plain; charset=US-ASCII
+Content-Transfer-Encoding: 7bit
 List-Id: <linux1394-devel.lists.sourceforge.net>
-To: Stefan Richter <stefanr@s5r6.in-berlin.de>
-Cc: netdev <netdev@vger.kernel.org>, linux1394-devel@lists.sourceforge.net, David Miller <davem@davemloft.net>
+To: stephan.gatzka@gmail.com
+Cc: yoshfuji@linux-ipv6.org, netdev@vger.kernel.org, "Waskiewicz Jr,
+	Peter P" <peter.p.waskiewicz.jr@intel.com>, linux1394-devel@lists.sourceforge.net, davem@davemloft.net
 
-(2013=E5=B9=B401=E6=9C=8821=E6=97=A5 16:39), Stefan Richter wrote:
-> On Jan 21 Stephan Gatzka wrote:
->>> We could have multiple "net_device"s per single physical
->>> interface at the same time, then.
->>
->> Of course, but I would avoid it if it's not necessary. What's the=20
->> problem with introducing a function pointer in struct net_device or=20
->> struct net_device_ops?
->=20
-> Two net_device instances on one 1394 card would be awkward:  They would
-> have to share one instance of isochronous reception context (for reception
-> of asynchronous 1394 streams; those are used for broadcasts and
-> multicasts).  Such a sharing is surely possible, but if double net_device
-> instantiation can be avoided, then avoid it.
->=20
-> Not to mention the user interface problem of having two netifs, one which
-> only supports IPv4 and another one which only supports IPv6.  So far I
-> never had IPv6 configured into a Linux kernel, but I suppose that folks
-> are used to be able to use eth0 etc. for both protocols.
->=20
->>> Multicast is a big issue.  Because IPv6 is fan of
->>> multicast, and it uses link-local multicast as its
->>> core infrastructure.  Without infrastructure to
->>> support it, I'm not going to agree.
->>
->> firewire net supports multicast and we use it very often. My patch to=20
->> support IPv6 does not change it. In fact, because I can communicate via=
-=20
->> IPv6  between two firewire nodes, multicast _is_ running. The driver=20
->> does not do lot's of special things with multicast packets. But=20
->> multicast packets are recognized because they have to be sent somehow=20
->> different (GASP).
->=20
-> (At the moment we transport multicasts to the same 1394 channel like
-> broadcasts.
->=20
-> IEEE 1394 supports two addressing modes:  IEEE 1212 based memory-mapable
-> addresses of the form bus:node:offset =3D 10 bits + 6 bits + 48 bits for
-> node-to-node communication, and "channel" =3D a 6 bit channel number for
-> communication of 1 node to 0...n nodes.
->=20
-> RFC 2734 broadcasts and multicasts use the channel addressing type.  Hence
-> max_rec/ sspd/ unicast_FIFO come not into play with broadcasts and
-> multicasts.  Broadcasts are sent to a fixed known channel number;
-> multicasts are sent either to the broadcast channel number or to a
-> separate channel number which is negotiated per multicast group using RFC
-> 2734 Multicast Channel Allocation Protocol.  For the time being the Linux
-> driver only implements multicasts to the broadcast channel.)
->=20
+On Jan 21 Stephan Gatzka wrote:
+> On Jan 20 Waskiewicz Jr, Peter P wrote:
+> > I'm no expert on firewire requirements, but if you go down the path
+> > of adding a net_device_ops member, I'd recommend adding a pointer
+> > to your own struct of ops.  This would be similar to wireless ops.
+> >
+> > Only a suggestion, since you may still need to add more ops later
+> > on, and this way you can contain the inflation to a firewire-specific
+> > struct of function pointers.
+> >
+> 
+> Thanks for your note. Right now I only need on function pointer for 
+> filling RFC3146 information and I can imagine doing the same for 
+> IPv4/ARP which would be a second function.
 
-Sending multicast without MCAP is okay,
-but receiving multicast without MCAP is broken.
-We have to be able to listen to NS (DAD) on separate
-channel which is been negotiated over MCAP, for example.
+There is a limited count of IEEE 1394 specifics:
 
---yoshfuji
+  a) RFC 2734 ARP:  currently implemented by inspecting and mangling ARP
+     packets within the firewire-net driver (inbound as well as outbound
+     packets).
 
+  b) RFC 2734 MCAP (Multicast Channel Allocation Protocol):  currently not
+     implemented; not sure if needed (I see a few big downsides to using
+     per-multicast-group channels); not sure if networking core support
+     would be needed for this
+
+  c) RFC 2855 DHCP for IEEE 1394:  currently not implemented; not sure if
+     needed; not sure if it would concern the kernel at all
+
+  d) RFC 3146 NDISC (Neighbor Discovery Protocol for IPv6):  That's the
+     only real problem in search of a solution.
+
+I bet there won't be any additional RFCs invented for networking over
+1394, ever.
+-- 
+Stefan Richter
+-=====-===-= ---= =-=-=
+http://arcgraph.de/sr/
 
 
 
