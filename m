@@ -1,54 +1,47 @@
-Date: Mon, 21 Jan 2013 09:28:06 +0100
+Date: Mon, 21 Jan 2013 09:09:51 +0100
 From: Stefan Richter <stefanr@s5r6.in-berlin.de>
 Subject: Re: [RFC:] struct net_device_ops: Add function pointer to fill
 	device specific ndisc information
-Message-ID: <20130121092806.3c741bd2@stein>
-In-Reply-To: <50FCDD89.3020403@gmail.com>
-References: <50FC2EE4.3080705@gmail.com>
-	<20130120212233.GA6776@ppwaskie-mobl2.amr.corp.intel.com>
-	<50FCDD89.3020403@gmail.com>
+Message-ID: <20130121090951.103c0680@stein>
+In-Reply-To: <50FC6068.3020302@gmail.com>
+References: <50FC2EE4.3080705@gmail.com> <50FC3BB1.4070005@linux-ipv6.org>
+	<50FC6068.3020302@gmail.com>
 Mime-Version: 1.0
 Content-Type: text/plain; charset=US-ASCII
 Content-Transfer-Encoding: 7bit
 List-Id: <linux1394-devel.lists.sourceforge.net>
 To: stephan.gatzka@gmail.com
-Cc: yoshfuji@linux-ipv6.org, netdev@vger.kernel.org, "Waskiewicz Jr,
-	Peter P" <peter.p.waskiewicz.jr@intel.com>, linux1394-devel@lists.sourceforge.net, davem@davemloft.net
+Cc: YOSHIFUJI Hideaki <yoshfuji@linux-ipv6.org>, netdev <netdev@vger.kernel.org>, linux1394-devel@lists.sourceforge.net, Miller <davem@davemloft.net>, David
 
-On Jan 21 Stephan Gatzka wrote:
-> On Jan 20 Waskiewicz Jr, Peter P wrote:
-> > I'm no expert on firewire requirements, but if you go down the path
-> > of adding a net_device_ops member, I'd recommend adding a pointer
-> > to your own struct of ops.  This would be similar to wireless ops.
+On Jan 20 Stephan Gatzka wrote:
+> On 01/20/2013 07:47 PM, YOSHIFUJI Hideaki wrote:
+> 
+> > My current position is to change "mac address" to
 > >
-> > Only a suggestion, since you may still need to add more ops later
-> > on, and this way you can contain the inflation to a firewire-specific
-> > struct of function pointers.
+> > struct fwnet_hwaddr {
+> > 	u8	guid[8];
+> > 	u8	max_rec;
+> > 	u8	sspd;
+> > 	u8	fifo[6];
+> > };
 > >
 > 
-> Thanks for your note. Right now I only need on function pointer for 
-> filling RFC3146 information and I can imagine doing the same for 
-> IPv4/ARP which would be a second function.
+> That is something I'm not really convinced of. As Stefan Richter pointed 
+> out clearly, the fifo address might be different between IPv4 and IPv6 
+> communication.
 
-There is a limited count of IEEE 1394 specifics:
+If it is of any help, the initial implementation could assume that IPv4
+unicast_FIFO and IPv6 unicast_FIFO are the same.  RFC 3146 is silent on
+this topic (which means it can be one way or the other), but from an
+implementation point of view, using one FIFO offset for both seems quite
+natural.  Currently the only existing RFC 3146 implementation which is
+known to us is Mac OS X, and since your tests with OS X 10.6 went well,
+they obviously use one offset for both protocols.
 
-  a) RFC 2734 ARP:  currently implemented by inspecting and mangling ARP
-     packets within the firewire-net driver (inbound as well as outbound
-     packets).
-
-  b) RFC 2734 MCAP (Multicast Channel Allocation Protocol):  currently not
-     implemented; not sure if needed (I see a few big downsides to using
-     per-multicast-group channels); not sure if networking core support
-     would be needed for this
-
-  c) RFC 2855 DHCP for IEEE 1394:  currently not implemented; not sure if
-     needed; not sure if it would concern the kernel at all
-
-  d) RFC 3146 NDISC (Neighbor Discovery Protocol for IPv6):  That's the
-     only real problem in search of a solution.
-
-I bet there won't be any additional RFCs invented for networking over
-1394, ever.
+But if we actually put this assumption into the implementation now, we
+should make sure that we can easily expand the implementation later in the
+event that a third implementation comes across which uses separate
+unicast_FIFOs.
 -- 
 Stefan Richter
 -=====-===-= ---= =-=-=
