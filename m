@@ -1,63 +1,54 @@
-Date: Sun, 27 Jan 2013 15:34:49 +0100
+Date: Sat, 26 Jan 2013 10:07:07 +0100
 From: Stefan Richter <stefanr@s5r6.in-berlin.de>
-Subject: Re: [PATCH] Cancel transaction after timeout.
-Message-ID: <20130127153449.009ed237@stein>
-In-Reply-To: <1358614802-22588-1-git-send-email-stephan.gatzka@gmail.com>
-References: <e89e21ae537c4999a5d668045aaf994b@kabelmail.de>
-	<1358614802-22588-1-git-send-email-stephan.gatzka@gmail.com>
+Subject: Re: [PATCH 04/14] firewire: don't use idr_remove_all()
+Message-ID: <20130126100707.5c7a7682@stein>
+In-Reply-To: <1359163872-1949-5-git-send-email-tj@kernel.org>
+References: <1359163872-1949-1-git-send-email-tj@kernel.org>
+	<1359163872-1949-5-git-send-email-tj@kernel.org>
 Mime-Version: 1.0
 Content-Type: text/plain; charset=US-ASCII
 Content-Transfer-Encoding: 7bit
 List-Id: <linux1394-devel.lists.sourceforge.net>
-To: Stephan Gatzka <stephan.gatzka@gmail.com>
-Cc: linux1394-devel@lists.sourceforge.net
+To: Tejun Heo <tj@kernel.org>
+Cc: akpm@linux-foundation.org, rusty@rustcorp.com.au, linux1394-devel@lists.sourceforge.net, linux-kernel@vger.kernel.org
 
-On Jan 19 Stephan Gatzka wrote:
-> If bus resets occur during a running locked transaction, the whole
-> transaction state machine might deadlock. This patch cancels a
-> transaction if the transaction does not complete after a certain time.
+On Jan 25 Tejun Heo wrote:
+> idr_destroy() can destroy idr by itself and idr_remove_all() is being
+> deprecated.  Drop its usage.
 > 
-> Implemented by: Ralf Moder <ralf.moder@hbm.com>
-> Signed-off-by: Stephan Gatzka <stephan.gatzka@gmail.com>
+> Signed-off-by: Tejun Heo <tj@kernel.org>
+> Cc: Stefan Richter <stefanr@s5r6.in-berlin.de>
+> Cc: linux1394-devel@lists.sourceforge.net
 > ---
->  drivers/firewire/core-transaction.c |    7 ++++++-
->  1 file changed, 6 insertions(+), 1 deletion(-)
+> This patch depends on an earlier idr patch and given the trivial
+> nature of the patch, I think it would be best to route these together
+> through -mm.  Please holler if there's any objection.
+
+Acked-by: Stefan Richter <stefanr@s5r6.in-berlin.de>
+
+> Thanks.
 > 
-> diff --git a/drivers/firewire/core-transaction.c b/drivers/firewire/core-transaction.c
-> index 28a94c7..d3c5ec6 100644
-> --- a/drivers/firewire/core-transaction.c
-> +++ b/drivers/firewire/core-transaction.c
-> @@ -422,13 +422,18 @@ int fw_run_transaction(struct fw_card *card, int tcode, int destination_id,
->  {
->  	struct transaction_callback_data d;
->  	struct fw_transaction t;
-> +	unsigned long timeout;
-> +	unsigned long completed;
+>  drivers/firewire/core-cdev.c | 1 -
+>  1 file changed, 1 deletion(-)
+> 
+> diff --git a/drivers/firewire/core-cdev.c b/drivers/firewire/core-cdev.c
+> index f8d2287..68c3138 100644
+> --- a/drivers/firewire/core-cdev.c
+> +++ b/drivers/firewire/core-cdev.c
+> @@ -1779,7 +1779,6 @@ static int fw_device_op_release(struct inode *inode, struct file *file)
+>  	wait_event(client->tx_flush_wait, !has_outbound_transactions(client));
 >  
->  	init_timer_on_stack(&t.split_timeout_timer);
->  	init_completion(&d.done);
->  	d.payload = payload;
->  	fw_send_request(card, &t, tcode, destination_id, generation, speed,
->  			offset, payload, length, transaction_callback, &d);
-> -	wait_for_completion(&d.done);
-> +	timeout = msecs_to_jiffies(100);
-> +	completed = wait_for_completion_timeout(&d.done, timeout);
-> +	if (!completed)
-> +		fw_cancel_transaction(card, &t);
->  	destroy_timer_on_stack(&t.split_timeout_timer);
+>  	idr_for_each(&client->resource_idr, shutdown_resource, client);
+> -	idr_remove_all(&client->resource_idr);
+>  	idr_destroy(&client->resource_idr);
 >  
->  	return d.rcode;
+>  	list_for_each_entry_safe(event, next_event, &client->event_list, link)
 
-This is only a quick preliminary response to let you know that this patch
-is wrong on a few counts.  I will follow up with an explanation in a
-subsequent post.
 
-Could you tell us whether you actually observed such deadlocks, and if so,
-with which OHCI-1394 chips, and whether this patch made these OHCIs
-fully work for you?
+
 -- 
 Stefan Richter
--=====-===-= ---= ==-==
+-=====-===-= ---= ==-=-
 http://arcgraph.de/sr/
 
 
