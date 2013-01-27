@@ -1,119 +1,102 @@
-Date: Sun, 27 Jan 2013 17:05:22 +0100
+Date: Sun, 27 Jan 2013 16:56:47 +0100
 From: Stefan Richter <stefanr@s5r6.in-berlin.de>
-Subject: Re: [FFADO-user] Problem getting ESI QuataFire 610 recognized by jack
-Message-ID: <20130127170522.5fa8de91@stein>
-In-Reply-To: <20130120110446.GC13621@marvin.atrad.com.au>
-References: <20130106222724.GB1378@marvin.atrad.com.au>
-	<50EA0C76.8020605@thefreecat.org> <50F312C6.9000602@thefreecat.org>
-	<20130114033333.0c2539dc@stein> <50F4087A.2060204@thefreecat.org>
-	<20130114164341.208a31c9@stein> <20130114165251.33f60204@stein>
-	<50F49A11.4040101@thefreecat.org> <20130116144551.3074ad4d@stein>
-	<50F9FC2F.1050405@thefreecat.org>
-	<20130120110446.GC13621@marvin.atrad.com.au>
+Subject: Re: function call fw_iso_resource_mange(..) (core-iso.c) doesnotreturn
+Message-ID: <20130127165647.0b80d1e4@stein>
+In-Reply-To: <c02e484bcacc4470b31803d6455453b7@kabelmail.de>
+References: <c02e484bcacc4470b31803d6455453b7@kabelmail.de>
 Mime-Version: 1.0
 Content-Type: text/plain; charset=US-ASCII
 Content-Transfer-Encoding: 7bit
 List-Id: <linux1394-devel.lists.sourceforge.net>
-To: Jonathan Woithe <jwoithe@just42.net>
-Cc: linux1394-devel@lists.sourceforge.net, Jean-Christophe Boggio <ffado@thefreecat.org>, ffado-user@lists.sourceforge.net
+To: linux1394-devel@lists.sourceforge.net
+Cc: ralf.moder@kabelmail.de
 
-(cross-posting to linux1394-devel)
+Not sure whether the following information ever made it to the list,
+probably not.
 
-On Jan 20 Jonathan Woithe wrote at ffado-user:
-> Hi Jean-Christophe
+On Dec 17 ralf.moder@kabelmail.de wrote:
+> I see neither a AT-req interrupt nor a AT-resp interrupt in case of failure.
+> What i see is a bus reset after calling fw_iso_resource_manage(..). In the
+> good case (bandwidth allocation successful), i didn't see this bus reset.
+> Is it possible, that a bus reset at wrong time can cause this failure?
+> Perhaps wrong handling of such a bus reset? Or fw_send_request(..) don't
+> recognize this bus reset (generation change)?
 > 
-> I have only a limited opportunity to provide feedback this week.  Here goes
-> something.
-> 
-> > Ok, I get my hands on the machine again.
-> > /usr/bin/jackd -p 128 -R -P 60 -d firewire -n 3 -r 48000 -p 256 -v 6 2>&1 |tee jackerror6.txt
-> > 
-> > See attached file.
-> 
-> I will later. :-)
-> 
-> > I can't Ctrl-C from the terminal when jackd hangs.
-> > 
-> > What I see from ps auxwf :
-> > root       766  0.0  0.1  49956  2872 ?        Ss   Jan18   0:00 /usr/sbin/sshd -D
-> > root      1956  0.0  0.1  90160  3940 ?        Ss   02:21   0:00  \_ sshd: djedg [priv]  
-> > djedg     2146  0.0  0.0  90160  1808 ?        S    02:21   0:00  |   \_ sshd: djedg@pts/0   
-> > djedg     2147  0.2  0.3  31052  7960 pts/0    Ss   02:21   0:00  |       \_ -bash
-> > djedg     2641  0.7  0.0      0     0 pts/0    D+   02:22   0:01  |           \_ [jackd]
-> 
-> What is djedg?  Whatever it is, it's in the uninterruptible sleep (D) state.
-> That's interesting.
-> 
-> > dmesg says :
-> > 
-> > [14640.488249] INFO: task jackd:2641 blocked for more than 120 seconds.
-> > [14640.488258] "echo 0 > /proc/sys/kernel/hung_task_timeout_secs" disables this message.
-> > [14640.488265] jackd           D ffffffff81806240     0  2641   2147 0x00000000
-> 
-> This is curious - the jackd process is blocked for some reason which may be
-> in the call trace (I'll try to get a chance to look at it more carefully
-> soon).  At first glance it seems that perhaps the firewire kernel driver is
-> getting itself into a knot.
-> 
-> Stefan: do you have any ideas?  I see fw_device_op_release() pretty high up.
-> 
-> These traces may explain why a reboot is needed after this happens: the
-> driver probably thinks it's still busy indefinitely.
-> 
-> Of course the other thing worth pondering is why ffado is able to get the
-> driver to do this.
+>  Ralf Moder
 
-To recollect:  Jean-Christophe has got an "O2 Micro, Inc. Firewire (IEEE
-1394) [1217:00f7] (rev 02)".
+By seeing bus reset, do you mean you observe this bus reset with the bus
+analyzer, or/and do you also get a subsequent self-ID-complete interrupt
+in firewire-ohci?
 
-A hang in fw_device_op_release() means that one or more outbound
-asynchronous IEEE 1394 transactions have not been completed.  Most of such
-transactions consist of the following steps, from the point of view of
-firewire-core:
-  - submit a request packet to the OHCI's asynchronous transmit DMA
-  - get a "transmitted" event from the OHCI ( = an AT-req interrupt, which
-    can be "received an ACK from the responder node", or "sent but did not
-    receive an ACK", or some other event)
-  - if sent and ACKed, start split transaction timeout timer
-  - receive a response packet from the OHCI's asynchronous reception DMA
-    and notify the application of the response
-  - or, if no response was received before timeout, notify the application
-    of the timeout; disregard a response if received after timeout
+The self-ID-complete handler (bus_reset_work) processes all outbound
+requests for which we didn't receive an AT-req interrupt already, hence
+this *should* prevent the kind of hang that you are seeing.  (This flushing
+of unsent requests was implemented by Clemens Ladisch in the linux
+v2.6.28-rc1 commit 82b662dc4102 "firewire: ohci: flush AT contexts after
+bus reset for OHCI 1.2.)
 
-fw_device_op_release() waiting unsuccessfully = indefinitely for all
-previously initiated transactions to finish (by response or by timeout or
-by no-ack or similar event after submitting the request) means that we
-either have a bug somewhere in firewire-core or firewire-ohci, or that the
-OHCI-1394 hardware simply never sent us an AT-req interrupt.
+>   Von: stefanr@s5r6.in-berlin.de
+>  Gesendet: 17.12.2012 08:00
+>  An: ralf.moder@kabelmail.de
+>  Kopie: linux1394-devel@lists.sourceforge.net
+>  Betreff: Re: function call fw_iso_resource_mange(..) (core-iso.c) doesnotreturn
+> 
+>  On Dec 17 ralf.moder@kabelmail.de wrote:
+>  > Well, that is possible (and i will test it today) but not very probably
+>  > because with the same hardware but kernel 2.4.31 and old firewire stack
+>  > (ieee1394) we never had such problems.
+>  > 
+>  > Ralf Moder
+>  > Von: stefanr@s5r6.in-berlin.de
+>  > Gesendet: 14.12.2012 20:18
+>  > An: muadib1968@kabelmail.de
+>  > Kopie: linux1394-devel@lists.sourceforge.net
+>  > Betreff: Re: function call fw_iso_resource_mange(..) (core-iso.c) does notreturn
+>  > 
+>  > On Dec 14 Ralf Moder wrote:
+>  > > Actual kernel version: 3.4.10 
+>  > [...]
+>  > > wait_for_completion [...] never returns in case of failure. A bus reset
+>  > > at a bad moment was my first suspicion but a firespy trace from all lock
+>  > > requests looks good. For every lock request there is also a lock response. 
+>  > 
+>  > But are there also AT-req and AR-resp interrupts issued by the local link
+>  > layer controller? IIRC the drivers rely on receiving those.
+> 
+>  Notably, missing AT-req would hang fw_run_transaction(), again IIRC.
+> 
+>  > OTOH certain
+>  > buggy LLCs (the JMicron ones) occasionally drop into the state in which
+>  > they don't send DMA related interrupts anymore, and thereby block our
+>  > kernel threads indefinitely.
+> 
+>  The older kernel drivers did not hang in this way, nor did the newer
+>  kernel drivers up until some point. Earlier, the drivers observed a
+>  time-out and retracted packets from the outgoing DMA queue which had
+>  already been made visible to the LLC. Now, we never do that but wait for
+>  the LLC to generate an AT-req event. (Exception: bus_reset_work() drains
+>  packets from the two AT queues without AT-req/resp events.) This change
+>  was done because the former strategy lacked synchronization between CPU
+>  and PCI device. So we traded race condition against DoS.
+> 
+>  However; first let's see whether you get interrupts.
+>  -- 
+>  Stefan Richter
+>  -=====-===-- ==-- =---=
+>  http://arcgraph.de/sr/
+> 
+>  ------------------------------------------------------------------------------
+>  LogMeIn Rescue: Anywhere, Anytime Remote support for IT. Free Trial
+>  Remotely access PCs and mobile devices and provide instant support
+>  Improve your efficiency, and focus on delivering more value-add services
+>  Discover what IT Professionals Know. Rescue delivers
+>  http://p.sf.net/sfu/logmein_12329d2d
+>  _______________________________________________
+>  mailing list linux1394-devel@lists.sourceforge.net
+>  https://lists.sourceforge.net/lists/listinfo/linux1394-devel
 
-I am certainly biased, but I believe much more in a hardware bug than a
-driver bug.  I have seen this behavior with JMicron JMB381 already,
-particularly if the controller was tasked with isochronous and
-asynchronous I/O simultaneously, and I wouldn't be overly surprised to see
-this kind of behavior also with controllers of the likes of O2Micro 00f7
-rev 2.
 
-In earlier implementations, we started the split transaction timeout timer
-already when the request was put into the outbound DMA queue.  Since the
-controller's AT DMA has a little but unknown latency itself, this was
-wrong because this requester-local latency is not meant to be part of the
-split transaction timeout; i.e. in some border cases we might have timed
-out a transaction too early.  In these implementations, we revoked the
-request from the outbound DMA queue if the timeout happened and we hadn't
-received an AT-req IRQ already.  This was wrong too because there was
-danger of the CPU and the OHCI trampling over DMA program memory at the
-same time in uncoordinated manner.
 
-But these older implementations were at least able to deal with such buggy
-hardware.  I am convinced that we should reintroduce some aspects of the
-older implementations.
-
-However, breaking out of the indefinite wait for transaction completion
-won't solve what I believe is the underlying problem in this particular
-case:  The OHCI ceasing to send us any more DMA related interrupts
-whenever it doesn't feel compelled to do so anymore.  If this is what
-happens, then the solution would be to replace the controller by one of
-a different brand that actually works.
 -- 
 Stefan Richter
 -=====-===-= ---= ==-==
