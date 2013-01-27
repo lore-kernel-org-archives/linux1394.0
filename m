@@ -1,64 +1,43 @@
-Date: Mon, 28 Jan 2013 00:26:33 +0100
-From: Stefan Richter <stefanr@s5r6.in-berlin.de>
-Subject: Re: [RFC:] struct net_device_ops: Add function pointer to fill
-	device specific ndisc information
-Message-ID: <20130128002633.0eac1d6c@stein>
-In-Reply-To: <51057FEF.9090006@linux-ipv6.org>
+Message-ID: <51057FEF.9090006@linux-ipv6.org>
+Date: Mon, 28 Jan 2013 04:28:47 +0900
+From: YOSHIFUJI Hideaki <yoshfuji@linux-ipv6.org>
+MIME-Version: 1.0
+Subject: Re: [RFC:] struct net_device_ops: Add function pointer to fill device
+	specific ndisc information
 References: <50FC2EE4.3080705@gmail.com> <50FC3BB1.4070005@linux-ipv6.org>
 	<50FC6068.3020302@gmail.com> <50FCA825.7070609@linux-ipv6.org>
 	<50FCDF5D.3060300@gmail.com> <20130121083957.6e2c5a68@stein>
 	<50FD962B.8020500@gmail.com> <50FD9DB7.60802@linux-ipv6.org>
 	<50FDB039.2070604@gmail.com> <20130127154332.6b5730f9@stein>
-	<5105621F.4040408@gmail.com> <51057FEF.9090006@linux-ipv6.org>
-Mime-Version: 1.0
-Content-Type: text/plain; charset=US-ASCII
+	<5105621F.4040408@gmail.com>
+In-Reply-To: <5105621F.4040408@gmail.com>
+Content-Type: text/plain; charset=UTF-8
 Content-Transfer-Encoding: 7bit
 List-Id: <linux1394-devel.lists.sourceforge.net>
-To: YOSHIFUJI Hideaki <yoshfuji@linux-ipv6.org>
-Cc: netdev <netdev@vger.kernel.org>, linux1394-devel@lists.sourceforge.net, David Miller <davem@davemloft.net>
+To: stephan.gatzka@gmail.com
+Cc: YOSHIFUJI Hideaki <yoshfuji@linux-ipv6.org>, netdev <netdev@vger.kernel.org>, Stefan Richter <stefanr@s5r6.in-berlin.de>, linux1394-devel@lists.sourceforge.net, David Miller <davem@davemloft.net>
 
-On Jan 28 YOSHIFUJI Hideaki wrote:
-> Stephan Gatzka wrote:
+Stephan Gatzka wrote:
+
+>> I am not a contributor to net/, hence don't have a say over how the
+>> networking APIs should evolve.
+>>
+>> Any solution is fine with me, as long as net/ does not use any definitions
+>> or declarations from <linux/firewire.h>.
 > 
-> >> I am not a contributor to net/, hence don't have a say over how the
-> >> networking APIs should evolve.
-> >>
-> >> Any solution is fine with me, as long as net/ does not use any definitions
-> >> or declarations from <linux/firewire.h>.
-> > 
-> > O.k. then I will go for Yoshifujis "extended hwaddress" approch.
-> > 
-> > I think I will divide all the stuff into two major pieces:
-> > 
-> > First I will rewrite the existing IPv4 over Firewire driver to use the notification mechanisms and also generate the RFC2734 ARP packets in the arp code.
-> > 
-> > Then I'll implement the IPv6 stuff based on that IPv4 solution.
+> O.k. then I will go for Yoshifujis "extended hwaddress" approch.
 > 
-> I even think that we do not need to have event notification if we
-> can just use max_rec, sspd and fifo embedded in the destination
-> "MAC address" in the sending packet.
+> I think I will divide all the stuff into two major pieces:
+> 
+> First I will rewrite the existing IPv4 over Firewire driver to use the notification mechanisms and also generate the RFC2734 ARP packets in the arp code.
+> 
+> Then I'll implement the IPv6 stuff based on that IPv4 solution.
 
-Yes and no.  After a bus topology change, it takes a brief period for
-firewire-core to have the new node(s) scanned and tell firewire-net about
-them, so that firewire-net can add (or remove) items in the list for the
-mapping between GUID on one hand and card:generation:nodeID on the other
-hand.
+I even think that we do not need to have event notification if we
+can just use max_rec, sspd and fifo embedded in the destination
+"MAC address" in the sending packet.
 
-So, right after a bus reset, we may already receive IP packets from nodes
-which firewire-core didn't process yet.  But I guess this short period
-isn't really a problem.
-
-By the way, I wouldn't trust max_rec and sspd from 1394-ARP or 1394-NDP
-packets.  These should rather be taken from firewire-core's bus analysis
-as soon as this is complete.  Only unicast_FIFO can alas not be obtained
-by bus analysis.  (IEEE 1394 addendum B:2002 made things more complicated
-with regard to maximum payload and maximum transmission speed then they
-were until addendum A:2000, in ways that the authors of RFC 2374 and 3146
-surely could not anticipate.)
--- 
-Stefan Richter
--=====-===-= ---= ===--
-http://arcgraph.de/sr/
+--yosshfuji
 
 
 
