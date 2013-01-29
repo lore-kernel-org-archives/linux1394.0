@@ -1,72 +1,43 @@
-Date: Tue, 29 Jan 2013 17:04:23 +0100
+Date: Tue, 29 Jan 2013 16:52:43 +0100
 From: Stefan Richter <stefanr@s5r6.in-berlin.de>
-Subject: Re: [PATCH] firewire: Fix ohci free_irq() warning
-Message-ID: <20130129170423.0f83cd31@stein>
-In-Reply-To: <CANK3SE0w08n1RSzqy5dV4eAymAfmnb-a+T9UfVSxw-+3fP-PVA@mail.gmail.com>
-References: <1359410988-3740-1-git-send-email-mark.einon@gmail.com>
-	<20130129000149.5fa5b0c3@stein>
-	<CANK3SE0w08n1RSzqy5dV4eAymAfmnb-a+T9UfVSxw-+3fP-PVA@mail.gmail.com>
+Subject: Re: [PATCH] staging/fwserial: Fix endian issue in unit directory.
+Message-ID: <20130129165243.275906b6@stein>
+In-Reply-To: <5107EA5B.2000704@linux-ipv6.org>
+References: <510744CA.5030109@linux-ipv6.org> <20130129090817.188c85d5@stein>
+	<1359468630.4474.160.camel@thor.lan>
+	<5107EA5B.2000704@linux-ipv6.org>
 Mime-Version: 1.0
 Content-Type: text/plain; charset=US-ASCII
 Content-Transfer-Encoding: 7bit
 List-Id: <linux1394-devel.lists.sourceforge.net>
-To: Mark Einon <mark.einon@gmail.com>
-Cc: linux1394-devel@lists.sourceforge.net, linux-kernel@vger.kernel.org, linux-pm@vger.kernel.org
+To: Peter Hurley <peter@hurleysoftware.com>
+Cc: YOSHIFUJI Hideaki <yoshfuji@linux-ipv6.org>, Greg Kroah-Hartmann <gregkh@linuxfoundation.org>, linux1394-devel@lists.sourceforge.net
 
-Added Cc: linux-pm.
-
-On Jan 29 Mark Einon wrote:
-> On 28 January 2013 23:01, Stefan Richter <stefanr@s5r6.in-berlin.de> wrote:
-> > On Jan 28 Mark Einon wrote:
-> >> This patch fixes the kernel warning generated when putting an MSI MS-1727
-> >> GT740 laptop into suspend mode. The call sequence in this case calls
-> >> free_irq() twice, once in pci_remove() and once then in pci_suspend().
-> >
-> > You mean /first/ in pci_suspend() and /then/ in pci_remove() on the
-> > already suspended devices, right?
+On Jan 30 YOSHIFUJI Hideaki wrote:
+> Peter Hurley wrote:
+> > [cc'ing Greg Kroah-Hartmann]
+> > 
+> > On Tue, 2013-01-29 at 09:08 +0100, Stefan Richter wrote:
+> >> On Jan 29 YOSHIFUJI Hideaki wrote:
+> :
+> >> Nope, this should have been an array of u32 from the beginning.  There is
+> >> no need to start messing around with #ifdef here.
+> > 
+> > Ok. How about this?
+> > 
+> > --- >% ---
+> > Subject: [PATCH] staging/fwserial: Fix endian issue in unit directory
+> > 
+> > 
+> > Reported-by: YOSHIFUJI Hideaki <yoshfuji@linux-ipv6.org>
+> > Signed-off-by: Peter Hurley <peter@hurleysoftware.com>
 > 
-> Yes, I did. The call sequence is suspend then resume. My bad.
+> I'm fine with it.
+> Thanks.
 > 
-> >
-> > Because the other way around, first pci_remove(), then pci_suspend(),
-> > surely must not appen.  And if it does, the bug is elsewhere but not in
-> > firewire-ohci.
-> >
-> > On that note, is pci_suspend() -> pci_remove() actually a legal state
-> > transition that must be handled by drivers?
-> 
-> It's happening on the Ubuntu 12.10 distro which performs the suspend
-> then remove sequence. I assumed that was normal.
+> --yoshfuji
 
-Maybe a parent device (PCI bridge or the likes) of the OHCI is
-requested to be removed during suspend or is being removed during
-resume, thereby causing a removal request to the OHCI?
-
-Or the suspend method of firewire-ohci exited with an error return code...
-but then the suspend sequence would be rolled back, not the offending
-device be removed, right?
-
-In any case, could you check the dmesg right before the warning which you
-already posted --- and right after it too --- whether there is an
-indication what else was going on?
-
-Also, what are the parent devices of the OHCI according to "lspci -tv" (or
-what else can show PCI topology)?
-
-> > Another comment below.
-> <snip>
-> >
-> > firewire-ohci's pci_resume() calls request_irq() a little bit before that,
-> > in ohci_enable().  Is the sequence pci_probe/request_irq() ->
-> > pci_suspend/disable_irq() -> pci_resume/request_irq() ->
-> > pci_resume/enable_irq() legal?
-> 
-> I missed the call to request_irq(). Perhaps the simplest way to handle
-> the fix would be to use a flag that holds the irq state? I'm open to
-> suggestions.
-
-Not sure what extent of state tracking the PCI core or driver core already
-offer; I'll have to look.
+Yes, looks good to me too.
 -- 
 Stefan Richter
 -=====-===-= ---= ===-=
