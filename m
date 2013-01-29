@@ -1,7 +1,7 @@
 From: Peter Hurley <peter@hurleysoftware.com>
-Subject: [PATCH 10/11] staging/fwserial: Fix premature unthrottle
-Date: Mon, 28 Jan 2013 22:34:44 -0500
-Message-Id: <1359430485-5301-10-git-send-email-peter@hurleysoftware.com>
+Subject: [PATCH 09/11] staging/fwserial: add diagnostic for buffer overflow
+Date: Mon, 28 Jan 2013 22:34:43 -0500
+Message-Id: <1359430485-5301-9-git-send-email-peter@hurleysoftware.com>
 In-Reply-To: <1359430485-5301-1-git-send-email-peter@hurleysoftware.com>
 References: <1359430485-5301-1-git-send-email-peter@hurleysoftware.com>
 Content-Type: text/plain; charset="utf-8"
@@ -10,84 +10,29 @@ List-Id: <linux1394-devel.lists.sourceforge.net>
 To: Greg Kroah-Hartman <gregkh@linuxfoundation.org>
 Cc: linux1394-devel@lists.sourceforge.net, Stefan Richter <stefanr@s5r6.in-berlin.de>, linux-kernel@vger.kernel.org
 
-The unthrottle may restart the writer before the rx push
-has a chance to start emptying the rx buffer, resulting in an
-overflowed rx buffer and lost data.
-
-Perform the actual device unthrottle with the rx push instead.
 
 Signed-off-by: Peter Hurley <peter@hurleysoftware.com>
 ---
- drivers/staging/fwserial/fwserial.c | 30 ++++++++++++++----------------
- 1 file changed, 14 insertions(+), 16 deletions(-)
+ drivers/staging/fwserial/fwserial.c | 5 ++++-
+ 1 file changed, 4 insertions(+), 1 deletion(-)
 
 diff --git a/drivers/staging/fwserial/fwserial.c b/drivers/staging/fwserial/fwserial.c
-index 912ab77..121beff 100644
+index 912b17a..912ab77 100644
 --- a/drivers/staging/fwserial/fwserial.c
 +++ b/drivers/staging/fwserial/fwserial.c
-@@ -463,6 +463,14 @@ static void __fwtty_throttle(struct fwtty_port *port, struct tty_struct *tty)
- 		__fwtty_write_port_status(port);
- }
+@@ -569,8 +569,11 @@ static int fwtty_buffer_rx(struct fwtty_port *port, unsigned char *d, size_t n)
+ 	struct buffered_rx *buf;
+ 	size_t size = (n + sizeof(struct buffered_rx) + 0xFF) & ~0xFF;
  
-+static void __fwtty_unthrottle(struct fwtty_port *port, struct tty_struct *tty)
-+{
-+	port->mctrl &= ~OOB_RX_THROTTLE;
-+	if (C_CRTSCTS(tty))
-+		port->mctrl |= TIOCM_RTS;
-+	__fwtty_write_port_status(port);
-+}
-+
- /**
-  * fwtty_do_hangup - wait for ldisc to deliver all pending rx; only then hangup
-  *
-@@ -527,14 +535,15 @@ static void fwtty_emit_breaks(struct work_struct *work)
- 	port->icount.brk += brk;
- }
- 
--static void fwtty_pushrx(struct work_struct *work)
-+static void fwtty_pushrx(struct fwtty_port *port, struct tty_struct *tty)
- {
--	struct fwtty_port *port = to_port(work, push);
--	struct tty_struct *tty;
- 	struct buffered_rx *buf, *next;
- 	int n, c = 0;
- 
- 	spin_lock_bh(&port->lock);
-+
-+	__fwtty_unthrottle(port, tty);
-+
- 	list_for_each_entry_safe(buf, next, &port->buf_list, list) {
- 		n = tty_insert_flip_string_fixed_flag(&port->port, buf->data,
- 						      TTY_NORMAL, buf->n);
-@@ -545,11 +554,7 @@ static void fwtty_pushrx(struct work_struct *work)
- 				memmove(buf->data, buf->data + n, buf->n - n);
- 				buf->n -= n;
- 			}
--			tty = tty_port_tty_get(&port->port);
--			if (tty) {
--				__fwtty_throttle(port, tty);
--				tty_kref_put(tty);
--			}
-+			__fwtty_throttle(port, tty);
- 			break;
- 		} else {
- 			list_del(&buf->list);
-@@ -1264,14 +1269,7 @@ static void fwtty_unthrottle(struct tty_struct *tty)
- 
- 	profile_fifo_avail(port, port->stats.unthrottle);
- 
--	schedule_work(&port->push);
--
--	spin_lock_bh(&port->lock);
--	port->mctrl &= ~OOB_RX_THROTTLE;
--	if (C_CRTSCTS(tty))
--		port->mctrl |= TIOCM_RTS;
--	__fwtty_write_port_status(port);
--	spin_unlock_bh(&port->lock);
-+	fwtty_pushrx(port, tty);
- }
- 
- static int check_msr_delta(struct fwtty_port *port, unsigned long mask,
+-	if (port->buffered + n > HIGH_WATERMARK)
++	if (port->buffered + n > HIGH_WATERMARK) {
++		fwtty_err_ratelimited(port, "overflowed rx buffer: buffered: %d new: %ld wtrmk: %d",
++				      port->buffered, n, HIGH_WATERMARK);
+ 		return 0;
++	}
+ 	buf = kmalloc(size, GFP_ATOMIC);
+ 	if (!buf)
+ 		return 0;
 -- 
 1.8.1.1
 
