@@ -1,41 +1,122 @@
 From: Peter Hurley <peter@hurleysoftware.com>
-Subject: [PATCH 02/11] staging/fwserial: Release port regardless of unplug
-	response code
-Date: Mon, 28 Jan 2013 22:34:36 -0500
-Message-Id: <1359430485-5301-2-git-send-email-peter@hurleysoftware.com>
-In-Reply-To: <1359430485-5301-1-git-send-email-peter@hurleysoftware.com>
-References: <1359430485-5301-1-git-send-email-peter@hurleysoftware.com>
+Subject: [PATCH 01/11] staging/fwserial: Only reset port status for attached
+	peers
+Date: Mon, 28 Jan 2013 22:34:35 -0500
+Message-Id: <1359430485-5301-1-git-send-email-peter@hurleysoftware.com>
 Content-Type: text/plain; charset="utf-8"
 Content-Transfer-Encoding: 8bit
 List-Id: <linux1394-devel.lists.sourceforge.net>
 To: Greg Kroah-Hartman <gregkh@linuxfoundation.org>
 Cc: linux1394-devel@lists.sourceforge.net, Stefan Richter <stefanr@s5r6.in-berlin.de>, linux-kernel@vger.kernel.org
 
-After sending the unplug response, release the port even if an
-error occurred.
+When a port has been reserved in an attempt to connect to a peer
+but that attempt does not succeed, releasing the port should not
+reset the port line status. Although resetting is functionally
+harmless, it can appear as if a remote peer dropped carrier to a
+port it was not attached to (which can be confusing).
 
 Signed-off-by: Peter Hurley <peter@hurleysoftware.com>
 ---
- drivers/staging/fwserial/fwserial.c | 5 ++---
- 1 file changed, 2 insertions(+), 3 deletions(-)
+ drivers/staging/fwserial/fwserial.c | 21 ++++++++++++---------
+ 1 file changed, 12 insertions(+), 9 deletions(-)
 
 diff --git a/drivers/staging/fwserial/fwserial.c b/drivers/staging/fwserial/fwserial.c
-index b1482ef..055085d 100644
+index 48523eb..b1482ef 100644
 --- a/drivers/staging/fwserial/fwserial.c
 +++ b/drivers/staging/fwserial/fwserial.c
-@@ -2675,10 +2675,9 @@ static void fwserial_handle_unplug_req(struct work_struct *work)
+@@ -1774,10 +1774,11 @@ static struct fwtty_port *fwserial_find_port(struct fwtty_peer *peer)
+ 	return NULL;
+ }
  
- 	spin_lock_bh(&peer->lock);
- 	if (peer->state == FWPS_UNPLUG_RESPONDING) {
--		if (rcode == RCODE_COMPLETE)
--			port = peer_revert_state(peer);
--		else
-+		if (rcode != RCODE_COMPLETE)
- 			fwtty_err(&peer->unit, "UNPLUG_RSP error (%d)", rcode);
-+		port = peer_revert_state(peer);
- 	}
+-static void fwserial_release_port(struct fwtty_port *port)
++static void fwserial_release_port(struct fwtty_port *port, bool reset)
+ {
+ 	/* drop carrier (and all other line status) */
+-	fwtty_update_port_status(port, 0);
++	if (reset)
++		fwtty_update_port_status(port, 0);
+ 
+ 	spin_lock_bh(&port->lock);
+ 
+@@ -1807,7 +1808,7 @@ static void fwserial_plug_timeout(unsigned long data)
+ 	spin_unlock_bh(&peer->lock);
+ 
+ 	if (port)
+-		fwserial_release_port(port);
++		fwserial_release_port(port, false);
+ }
+ 
+ /**
+@@ -1870,7 +1871,7 @@ cancel_timer:
+ 	peer_revert_state(peer);
+ release_port:
+ 	spin_unlock_bh(&peer->lock);
+-	fwserial_release_port(port);
++	fwserial_release_port(port, false);
+ free_pkt:
+ 	kfree(pkt);
+ 	return err;
+@@ -2148,7 +2149,7 @@ static void fwserial_remove_peer(struct fwtty_peer *peer)
+ 	spin_unlock_bh(&peer->lock);
+ 
+ 	if (port)
+-		fwserial_release_port(port);
++		fwserial_release_port(port, true);
+ 
+ 	synchronize_rcu();
+ 	kfree(peer);
+@@ -2608,7 +2609,7 @@ static void fwserial_handle_plug_req(struct work_struct *work)
+ 
+ 	spin_unlock_bh(&peer->lock);
+ 	if (port)
+-		fwserial_release_port(port);
++		fwserial_release_port(port, false);
+ 
+ 	rcode = fwserial_send_mgmt_sync(peer, pkt);
+ 
+@@ -2630,7 +2631,7 @@ static void fwserial_handle_plug_req(struct work_struct *work)
  cleanup:
  	spin_unlock_bh(&peer->lock);
+ 	if (port)
+-		fwserial_release_port(port);
++		fwserial_release_port(port, false);
+ 	kfree(pkt);
+ 	return;
+ }
+@@ -2682,7 +2683,7 @@ static void fwserial_handle_unplug_req(struct work_struct *work)
+ cleanup:
+ 	spin_unlock_bh(&peer->lock);
+ 	if (port)
+-		fwserial_release_port(port);
++		fwserial_release_port(port, true);
+ 	kfree(pkt);
+ 	return;
+ }
+@@ -2693,6 +2694,7 @@ static int fwserial_parse_mgmt_write(struct fwtty_peer *peer,
+ 				     size_t len)
+ {
+ 	struct fwtty_port *port = NULL;
++	bool reset = false;
+ 	int rcode;
+ 
+ 	if (addr != fwserial_mgmt_addr_handler.offset || len < sizeof(pkt->hdr))
+@@ -2768,6 +2770,7 @@ static int fwserial_parse_mgmt_write(struct fwtty_peer *peer,
+ 			if (be16_to_cpu(pkt->hdr.code) & FWSC_RSP_NACK)
+ 				fwtty_notice(&peer->unit, "NACK unplug?");
+ 			port = peer_revert_state(peer);
++			reset = true;
+ 		}
+ 		break;
+ 
+@@ -2779,7 +2782,7 @@ static int fwserial_parse_mgmt_write(struct fwtty_peer *peer,
+ 	spin_unlock_bh(&peer->lock);
+ 
+ 	if (port)
+-		fwserial_release_port(port);
++		fwserial_release_port(port, reset);
+ 
+ 	return rcode;
+ }
 -- 
 1.8.1.1
 
