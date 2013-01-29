@@ -1,7 +1,8 @@
 From: Peter Hurley <peter@hurleysoftware.com>
-Subject: [PATCH 03/11] staging/fwserial: Fix sparse build warnings
-Date: Mon, 28 Jan 2013 22:34:37 -0500
-Message-Id: <1359430485-5301-3-git-send-email-peter@hurleysoftware.com>
+Subject: [PATCH 02/11] staging/fwserial: Release port regardless of unplug
+	response code
+Date: Mon, 28 Jan 2013 22:34:36 -0500
+Message-Id: <1359430485-5301-2-git-send-email-peter@hurleysoftware.com>
 In-Reply-To: <1359430485-5301-1-git-send-email-peter@hurleysoftware.com>
 References: <1359430485-5301-1-git-send-email-peter@hurleysoftware.com>
 Content-Type: text/plain; charset="utf-8"
@@ -10,48 +11,31 @@ List-Id: <linux1394-devel.lists.sourceforge.net>
 To: Greg Kroah-Hartman <gregkh@linuxfoundation.org>
 Cc: linux1394-devel@lists.sourceforge.net, Stefan Richter <stefanr@s5r6.in-berlin.de>, linux-kernel@vger.kernel.org
 
-Reported-by: Stefan Richter <stefanr@s5r6.in-berlin.de>
+After sending the unplug response, release the port even if an
+error occurred.
+
 Signed-off-by: Peter Hurley <peter@hurleysoftware.com>
 ---
- drivers/staging/fwserial/fwserial.c | 4 +++-
- drivers/staging/fwserial/fwserial.h | 2 +-
- 2 files changed, 4 insertions(+), 2 deletions(-)
+ drivers/staging/fwserial/fwserial.c | 5 ++---
+ 1 file changed, 2 insertions(+), 3 deletions(-)
 
 diff --git a/drivers/staging/fwserial/fwserial.c b/drivers/staging/fwserial/fwserial.c
-index 055085d..473a2db 100644
+index b1482ef..055085d 100644
 --- a/drivers/staging/fwserial/fwserial.c
 +++ b/drivers/staging/fwserial/fwserial.c
-@@ -78,6 +78,8 @@ static int num_ports;
- /* slab used as pool for struct fwtty_transactions */
- static struct kmem_cache *fwtty_txn_cache;
+@@ -2675,10 +2675,9 @@ static void fwserial_handle_unplug_req(struct work_struct *work)
  
-+struct tty_driver *fwtty_driver;
-+
- struct fwtty_transaction;
- typedef void (*fwtty_transaction_cb)(struct fw_card *card, int rcode,
- 				     void *data, size_t length,
-@@ -2543,7 +2545,7 @@ static struct fw_descriptor fwserial_unit_directory = {
-  * The management address is in the unit space region but above other known
-  * address users (to keep wild writes from causing havoc)
-  */
--const struct fw_address_region fwserial_mgmt_addr_region = {
-+static const struct fw_address_region fwserial_mgmt_addr_region = {
- 	.start = CSR_REGISTER_BASE + 0x1e0000ULL,
- 	.end = 0x1000000000000ULL,
- };
-diff --git a/drivers/staging/fwserial/fwserial.h b/drivers/staging/fwserial/fwserial.h
-index 953ece6..3602809 100644
---- a/drivers/staging/fwserial/fwserial.h
-+++ b/drivers/staging/fwserial/fwserial.h
-@@ -352,7 +352,7 @@ struct fw_serial {
- static const char tty_dev_name[] =  TTY_DEV_NAME;
- static const char loop_dev_name[] = "fwloop";
- 
--struct tty_driver *fwtty_driver;
-+extern struct tty_driver *fwtty_driver;
- 
- #define driver_err(s, v...)	pr_err(KBUILD_MODNAME ": " s, ##v)
- 
+ 	spin_lock_bh(&peer->lock);
+ 	if (peer->state == FWPS_UNPLUG_RESPONDING) {
+-		if (rcode == RCODE_COMPLETE)
+-			port = peer_revert_state(peer);
+-		else
++		if (rcode != RCODE_COMPLETE)
+ 			fwtty_err(&peer->unit, "UNPLUG_RSP error (%d)", rcode);
++		port = peer_revert_state(peer);
+ 	}
+ cleanup:
+ 	spin_unlock_bh(&peer->lock);
 -- 
 1.8.1.1
 
