@@ -1,7 +1,7 @@
 From: Peter Hurley <peter@hurleysoftware.com>
-Subject: [PATCH v3 3/6] staging/fwserial: Simplify max payload calculation
-Date: Mon, 28 Jan 2013 20:57:46 -0500
-Message-Id: <1359424669-5723-4-git-send-email-peter@hurleysoftware.com>
+Subject: [PATCH v3 2/6] staging/fwserial: Refer to fw_device as "node"
+Date: Mon, 28 Jan 2013 20:57:45 -0500
+Message-Id: <1359424669-5723-3-git-send-email-peter@hurleysoftware.com>
 In-Reply-To: <1359424669-5723-1-git-send-email-peter@hurleysoftware.com>
 References: <20130107232206.GA15244@kroah.com>
 	<1359424669-5723-1-git-send-email-peter@hurleysoftware.com>
@@ -14,24 +14,22 @@ Cc: linux1394-devel@lists.sourceforge.net, Stefan Richter <stefanr@s5r6.in-berli
 
 Signed-off-by: Peter Hurley <peter@hurleysoftware.com>
 ---
- drivers/staging/fwserial/fwserial.h | 4 ++--
- 1 file changed, 2 insertions(+), 2 deletions(-)
+ drivers/staging/fwserial/fwserial.c | 2 +-
+ 1 file changed, 1 insertion(+), 1 deletion(-)
 
-diff --git a/drivers/staging/fwserial/fwserial.h b/drivers/staging/fwserial/fwserial.h
-index e157318..953ece6 100644
---- a/drivers/staging/fwserial/fwserial.h
-+++ b/drivers/staging/fwserial/fwserial.h
-@@ -377,8 +377,8 @@ static inline void fwtty_bind_console(struct fwtty_port *port,
-  */
- static inline int link_speed_to_max_payload(unsigned speed)
- {
--	speed = clamp(speed, (unsigned) SCODE_100, (unsigned) SCODE_800);
--	return 1 << (speed + 9);
-+	/* Max async payload is 4096 - see IEEE 1394-2008 tables 6-4, 16-18 */
-+	return min(512 << speed, 4096);
- }
+diff --git a/drivers/staging/fwserial/fwserial.c b/drivers/staging/fwserial/fwserial.c
+index 233bb56..ae180a3 100644
+--- a/drivers/staging/fwserial/fwserial.c
++++ b/drivers/staging/fwserial/fwserial.c
+@@ -174,7 +174,7 @@ static void dump_profile(struct seq_file *m, struct stats *stats)
+ #define dump_profile(m, stats)
+ #endif
  
- #endif /* _FIREWIRE_FWSERIAL_H */
+-/* Returns the max receive packet size for the given card */
++/* Returns the max receive packet size for the given node */
+ static inline int device_max_receive(struct fw_device *fw_device)
+ {
+ 	return 1 <<  (clamp_t(int, fw_device->max_rec, 8U, 11U) + 1);
 -- 
 1.8.1.1
 
