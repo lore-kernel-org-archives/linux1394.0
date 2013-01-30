@@ -1,58 +1,49 @@
-Date: Wed, 30 Jan 2013 14:32:40 +0100
-From: Greg Kroah-Hartman <gregkh@linuxfoundation.org>
+Message-ID: <1359551465.3325.14.camel@thor.lan>
 Subject: Re: [PATCH 10/11] staging/fwserial: Fix premature unthrottle
-Message-ID: <20130130133240.GA16591@kroah.com>
+From: Peter Hurley <peter@hurleysoftware.com>
+Date: Wed, 30 Jan 2013 08:11:05 -0500
+In-Reply-To: <20130130042947.GA25371@kroah.com>
 References: <1359430485-5301-1-git-send-email-peter@hurleysoftware.com>
 	<1359430485-5301-10-git-send-email-peter@hurleysoftware.com>
 	<20130130042947.GA25371@kroah.com>
-	<1359551465.3325.14.camel@thor.lan>
-MIME-Version: 1.0
-In-Reply-To: <1359551465.3325.14.camel@thor.lan>
-Content-Type: text/plain; charset=us-ascii
-Content-Transfer-Encoding: 8bit
-Content-Disposition: inline
+Mime-Version: 1.0
+Content-Type: text/plain; charset="UTF-8"
+Content-Transfer-Encoding: 7bit
 List-Id: <linux1394-devel.lists.sourceforge.net>
-To: Peter Hurley <peter@hurleysoftware.com>
+To: Greg Kroah-Hartman <gregkh@linuxfoundation.org>
 Cc: linux1394-devel@lists.sourceforge.net, Stefan Richter <stefanr@s5r6.in-berlin.de>, linux-kernel@vger.kernel.org
 
-On Wed, Jan 30, 2013 at 08:11:05AM -0500, Peter Hurley wrote:
-> On Tue, 2013-01-29 at 23:29 -0500, Greg Kroah-Hartman wrote:
-> > On Mon, Jan 28, 2013 at 10:34:44PM -0500, Peter Hurley wrote:
-> > > The unthrottle may restart the writer before the rx push
-> > > has a chance to start emptying the rx buffer, resulting in an
-> > > overflowed rx buffer and lost data.
-> > > 
-> > > Perform the actual device unthrottle with the rx push instead.
-> > > 
-> > > Signed-off-by: Peter Hurley <peter@hurleysoftware.com>
-> > > ---
-> > >  drivers/staging/fwserial/fwserial.c | 30 ++++++++++++++----------------
-> > >  1 file changed, 14 insertions(+), 16 deletions(-)
+On Tue, 2013-01-29 at 23:29 -0500, Greg Kroah-Hartman wrote:
+> On Mon, Jan 28, 2013 at 10:34:44PM -0500, Peter Hurley wrote:
+> > The unthrottle may restart the writer before the rx push
+> > has a chance to start emptying the rx buffer, resulting in an
+> > overflowed rx buffer and lost data.
 > > 
-> > this patch fails to apply to my tree, but the 9 previous ones were fine,
-> > so I'll not apply it, or ght 11/11 patch.  Care to fix it up and resend
-> > both of them?
+> > Perform the actual device unthrottle with the rx push instead.
+> > 
+> > Signed-off-by: Peter Hurley <peter@hurleysoftware.com>
+> > ---
+> >  drivers/staging/fwserial/fwserial.c | 30 ++++++++++++++----------------
+> >  1 file changed, 14 insertions(+), 16 deletions(-)
 > 
-> Hi Greg,
-> 
-> I can rebase these against your staging-next, if you'd prefer, but it
-> will make the -next merge non-trivial.
-> 
-> Your tty-next tree is carrying patches to this driver from patch series
->   "TTY: switch flipping functions to tty_port"
-> which is already in -next.
-> 
-> Let me know what you'd like me to do.
+> this patch fails to apply to my tree, but the 9 previous ones were fine,
+> so I'll not apply it, or ght 11/11 patch.  Care to fix it up and resend
+> both of them?
 
-Ugh, that's a mess.
+Hi Greg,
 
-Can these wait until after 3.9-rc1 is out?  If so, things should get
-synced up by then.  Otherwise I'll have to figure out how to handle the
-merge properly...
+I can rebase these against your staging-next, if you'd prefer, but it
+will make the -next merge non-trivial.
 
-thanks,
+Your tty-next tree is carrying patches to this driver from patch series
+  "TTY: switch flipping functions to tty_port"
+which is already in -next.
 
-greg k-h
+Let me know what you'd like me to do.
+
+Regards,
+Peter Hurley
+
 
 
 
