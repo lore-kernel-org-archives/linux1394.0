@@ -1,40 +1,64 @@
-From: Peter Hurley <peter@hurleysoftware.com>
-Subject: [PATCH] staging/fwserial: Fix compiler warning
-Date: Wed, 30 Jan 2013 16:18:50 -0500
-Message-Id: <1359580730-16850-1-git-send-email-peter@hurleysoftware.com>
-In-Reply-To: <51097c8c.sP6IEPTyQZnp6SNc%fengguang.wu@intel.com>
-References: <51097c8c.sP6IEPTyQZnp6SNc%fengguang.wu@intel.com>
-Content-Type: text/plain; charset="utf-8"
+Date: Wed, 30 Jan 2013 17:25:50 +0100
+From: Greg Kroah-Hartman <gregkh@linuxfoundation.org>
+Subject: Re: [PATCH 10/11] staging/fwserial: Fix premature unthrottle
+Message-ID: <20130130162550.GB18435@kroah.com>
+References: <1359430485-5301-1-git-send-email-peter@hurleysoftware.com>
+	<1359430485-5301-10-git-send-email-peter@hurleysoftware.com>
+	<20130130042947.GA25371@kroah.com>
+	<1359551465.3325.14.camel@thor.lan>
+	<20130130133240.GA16591@kroah.com>
+	<1359553043.3325.18.camel@thor.lan>
+MIME-Version: 1.0
+In-Reply-To: <1359553043.3325.18.camel@thor.lan>
+Content-Type: text/plain; charset=us-ascii
 Content-Transfer-Encoding: 8bit
+Content-Disposition: inline
 List-Id: <linux1394-devel.lists.sourceforge.net>
-To: Greg Kroah-Hartman <gregkh@linuxfoundation.org>
-Cc: devel@driverdev.osuosl.org, kbuild test robot <fengguang.wu@intel.com>, linux1394-devel@lists.sourceforge.net, Dan Carpenter <dan.carpenter@oracle.com>
+To: Peter Hurley <peter@hurleysoftware.com>
+Cc: linux1394-devel@lists.sourceforge.net, Stefan Richter <stefanr@s5r6.in-berlin.de>, linux-kernel@vger.kernel.org
 
-Fix:
-drivers/staging/fwserial/fwserial.c:581:3: warning: format '%ld' expects argument of type 'long int', but argument 4 has type 'size_t'
+On Wed, Jan 30, 2013 at 08:37:23AM -0500, Peter Hurley wrote:
+> On Wed, 2013-01-30 at 14:32 +0100, Greg Kroah-Hartman wrote:
+> > On Wed, Jan 30, 2013 at 08:11:05AM -0500, Peter Hurley wrote:
+> > > On Tue, 2013-01-29 at 23:29 -0500, Greg Kroah-Hartman wrote:
+> > > > On Mon, Jan 28, 2013 at 10:34:44PM -0500, Peter Hurley wrote:
+> > > > > The unthrottle may restart the writer before the rx push
+> > > > > has a chance to start emptying the rx buffer, resulting in an
+> > > > > overflowed rx buffer and lost data.
+> > > > > 
+> > > > > Perform the actual device unthrottle with the rx push instead.
+> > > > > 
+> > > > > Signed-off-by: Peter Hurley <peter@hurleysoftware.com>
+> > > > > ---
+> > > > >  drivers/staging/fwserial/fwserial.c | 30 ++++++++++++++----------------
+> > > > >  1 file changed, 14 insertions(+), 16 deletions(-)
+> > > > 
+> > > > this patch fails to apply to my tree, but the 9 previous ones were fine,
+> > > > so I'll not apply it, or ght 11/11 patch.  Care to fix it up and resend
+> > > > both of them?
+> > > 
+> > > Hi Greg,
+> > > 
+> > > I can rebase these against your staging-next, if you'd prefer, but it
+> > > will make the -next merge non-trivial.
+> > > 
+> > > Your tty-next tree is carrying patches to this driver from patch series
+> > >   "TTY: switch flipping functions to tty_port"
+> > > which is already in -next.
+> > > 
+> > > Let me know what you'd like me to do.
+> > 
+> > Ugh, that's a mess.
+> > 
+> > Can these wait until after 3.9-rc1 is out?
+> 
+> Ok. Should I plan to resend patches 10 & 11 then (as 1 & 2)?
 
-Reported-by: kbuild test robot <fengguang.wu@intel.com>
-Signed-off-by: Peter Hurley <peter@hurleysoftware.com>
----
- drivers/staging/fwserial/fwserial.c | 2 +-
- 1 file changed, 1 insertion(+), 1 deletion(-)
+Yes, please do.
 
-diff --git a/drivers/staging/fwserial/fwserial.c b/drivers/staging/fwserial/fwserial.c
-index 5d22b6c..d47f118 100644
---- a/drivers/staging/fwserial/fwserial.c
-+++ b/drivers/staging/fwserial/fwserial.c
-@@ -575,7 +575,7 @@ static int fwtty_buffer_rx(struct fwtty_port *port, unsigned char *d, size_t n)
- 	size_t size = (n + sizeof(struct buffered_rx) + 0xFF) & ~0xFF;
- 
- 	if (port->buffered + n > HIGH_WATERMARK) {
--		fwtty_err_ratelimited(port, "overflowed rx buffer: buffered: %d new: %ld wtrmk: %d",
-+		fwtty_err_ratelimited(port, "overflowed rx buffer: buffered: %d new: %zu wtrmk: %d",
- 				      port->buffered, n, HIGH_WATERMARK);
- 		return 0;
- 	}
--- 
-1.8.1.1
+thanks,
 
+greg k-h
 
 
 
