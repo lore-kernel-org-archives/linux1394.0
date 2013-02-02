@@ -1,68 +1,57 @@
-Date: Sat, 2 Feb 2013 18:02:21 +0100
+Date: Sat, 2 Feb 2013 16:30:30 +0100
 From: Stefan Richter <stefanr@s5r6.in-berlin.de>
-Subject: Re: function call fw_iso_resource_mange(..) (core-iso.c) doesnotreturn
-Message-ID: <20130202180221.7175df8f@stein>
-In-Reply-To: <510919A2.7070207@kabelmail.de>
-References: <c02e484bcacc4470b31803d6455453b7@kabelmail.de>
-	<20130127165647.0b80d1e4@stein> <510919A2.7070207@kabelmail.de>
+Subject: Re: [PATCH] firewire: Fix ohci free_irq() warning
+Message-ID: <20130202163030.7dc47112@stein>
+In-Reply-To: <Pine.LNX.4.44L0.1302021010340.25931-100000@netrider.rowland.org>
+References: <20130202160103.0ce1fc43@stein>
+	<Pine.LNX.4.44L0.1302021010340.25931-100000@netrider.rowland.org>
 Mime-Version: 1.0
 Content-Type: text/plain; charset=US-ASCII
 Content-Transfer-Encoding: 7bit
 List-Id: <linux1394-devel.lists.sourceforge.net>
-To: Ralf Moder <ralf.moder@kabelmail.de>
-Cc: linux1394-devel@lists.sourceforge.net
+To: Alan Stern <stern@rowland.harvard.edu>
+Cc: Mark Einon <mark.einon@gmail.com>, linux-pm@vger.kernel.org, linux1394-devel@lists.sourceforge.net, linux-kernel@vger.kernel.org
 
-On Jan 30 Ralf Moder wrote:
-> Am 27.01.2013 16:56, schrieb Stefan Richter:
-> > Not sure whether the following information ever made it to the list,
-> > probably not.
-> >
-> > On Dec 17 ralf.moder@kabelmail.de wrote:
-> >> I see neither a AT-req interrupt nor a AT-resp interrupt in case of failure.
-> >> What i see is a bus reset after calling fw_iso_resource_manage(..). In the
-> >> good case (bandwidth allocation successful), i didn't see this bus reset.
-> >> Is it possible, that a bus reset at wrong time can cause this failure?
-> >> Perhaps wrong handling of such a bus reset? Or fw_send_request(..) don't
-> >> recognize this bus reset (generation change)?
-> >>
-> >>   Ralf Moder
-> > By seeing bus reset, do you mean you observe this bus reset with the bus
-> > analyzer, or/and do you also get a subsequent self-ID-complete interrupt
-> > in firewire-ohci?
+On Feb 02 Alan Stern wrote:
+> On Sat, 2 Feb 2013, Stefan Richter wrote:
 > 
-> Yes to all. If the deadlock occurs, i see a bus reset with our bus 
-> analyzer and get a self-ID-complete interrupt.
+> > On Feb 01 Mark Einon wrote:
+> > > On 1 February 2013 21:09, Peter Hurley <peter@hurleysoftware.com> wrote:
+> > > >>>> On Jan 29 Alan Stern wrote:
+> > > >>>>> Why does the pci_suspend routine call free_irq() at all?  As far as I 
+> > > >>>>> know, it's not supposed to do that.  Won't the device continue to use 
+> > > >>>>> the same IRQ after it is resumed?
+> > 
+> > As far as I can tell, it happened to be done that way as a side effect of
+> > how the probe() and resume() methods share code.  It has remained like
+> > this since the initial implementation:
+> > http://git.kernel.org/linus/2aef469a35a2
+> 
+> At one point, quite a few years ago, Linus complained about drivers the 
+> release IRQs during suspend only to reacquire them during resume.  A 
+> little refactoring should be able to separate out resource 
+> acquisition/release (done only during probe and remove) from activation 
+> and shutdown (also done during resume and suspend).
+> 
+> > Still, at this point I would like to learn whether .suspend() followed
+> > by .remove() is a valid order of sequence which drivers must support
+> > before I prepare myself to get comfortable with a refactoring of
+> > firewire-ohci's .probe()/.resume()/suspend()/remove().  Obviously, so far
+> > my assumption was that a successful .suspend() can only ever be followed
+> > by .resume().
+> 
+> It depends on the subsystem.  Some subsystems do have suspend -> remove
+> transitions and others don't.  In general, it's a good idea for drivers
+> to be prepared for removal while the system is asleep.  Presumably any
+> hot-unpluggable bus (which includes most of the important buses these
+> days) would have to support it.
 
-Thanks for this information.  In this case, the self-ID-complete handler
-(firewire-ohci's bus_reset_work() in global workqueue process context) is
-supposed to send transaction completion notification to anything that
-queued a request shortly before or during the bus reset:
-
-If a request is queued before the
-	ohci->generation = -1; /* prevent AT packet queueing */
-of bus_reset_work() happens, it gets inserted into the AT DMA queue
-(unless it is a local request in the current generation).  From there, it
-will either be processed by the AT context_tasklet() due to an AT DMA IRQ
-event raised by the controller, or be processed by bus_reset_work() ->
-at_context_flush() -> context_tasklet().
-
-If a request is queued after the
-	ohci->generation = -1; /* prevent AT packet queueing */
-of bus_reset_work(), then the
-	/* FIXME: Document how the locking works. */
-	if (ohci->generation != packet->generation) {
-		if (packet->payload_mapped)
-			dma_unmap_single(ohci->card.device, payload_bus,
-					 packet->payload_length, DMA_TO_DEVICE);
-		packet->ack = RCODE_GENERATION;
-		return -1;
-	}
-branch of at_context_queue_packet() will be taken, the request won't be
-appended to the AT DMA, and at_context_transmit() will call the packet
-callback of the request with RCODE_GENERATION status.
-
-Yet neither of this happens for you, so I am puzzled what we are still
-missing.
+OK, thank you.  In this case we are of course dealing with the pci
+subsystem (and with PCI/ CardBus/ PCI Express/ ExpressCard attached
+hardware).  Maybe I should have addressed my question to linux-pci
+instead of linux-pm; however, if this is the general expectation,
+then I too prefer firewire-ohci to be able to handle it even if the pci
+subsystem wouldn't require it presently (which now sounds unlikely).
 -- 
 Stefan Richter
 -=====-===-= --=- ---=-
