@@ -1,91 +1,92 @@
-Sender: Tejun Heo <htejun@gmail.com>
-From: Tejun Heo <tj@kernel.org>
-Subject: [PATCH 13/62] firewire: convert to idr_alloc()
-Date: Sat,  2 Feb 2013 17:20:14 -0800
-Message-Id: <1359854463-2538-14-git-send-email-tj@kernel.org>
-In-Reply-To: <1359854463-2538-1-git-send-email-tj@kernel.org>
-References: <1359854463-2538-1-git-send-email-tj@kernel.org>
-Content-Type: text/plain; charset="utf-8"
-Content-Transfer-Encoding: 8bit
+Date: Sat, 2 Feb 2013 18:43:29 +0100
+From: Stefan Richter <stefanr@s5r6.in-berlin.de>
+Subject: Re: [PATCH] Cancel transaction after timeout.
+Message-ID: <20130202184329.23702b5c@stein>
+In-Reply-To: <1358614802-22588-1-git-send-email-stephan.gatzka@gmail.com>
+References: <e89e21ae537c4999a5d668045aaf994b@kabelmail.de>
+	<1358614802-22588-1-git-send-email-stephan.gatzka@gmail.com>
+Mime-Version: 1.0
+Content-Type: text/plain; charset=US-ASCII
+Content-Transfer-Encoding: 7bit
 List-Id: <linux1394-devel.lists.sourceforge.net>
-To: akpm@linux-foundation.org
-Cc: axboe@kernel.dk, skinsbursky@parallels.com, rusty@rustcorp.com.au, jmorris@namei.org, linux-kernel@vger.kernel.org, bfields@fieldses.org, Stefan Richter <stefanr@s5r6.in-berlin.de>, ebiederm@xmission.com, Tejun Heo <tj@kernel.org>, linux1394-devel@lists.sourceforge.net
-
-Convert to the much saner new idr interface.
-
-Only compile tested.
-
-Signed-off-by: Tejun Heo <tj@kernel.org>
-Cc: Stefan Richter <stefanr@s5r6.in-berlin.de>
+To: Stephan Gatzka <stephan.gatzka@gmail.com>
 Cc: linux1394-devel@lists.sourceforge.net
----
-This patch depends on an earlier idr changes and I think it would be
-best to route these together through -mm.  Please holler if there's
-any objection.  Thanks.
 
- drivers/firewire/core-cdev.c   | 16 +++++++---------
- drivers/firewire/core-device.c |  5 ++---
- 2 files changed, 9 insertions(+), 12 deletions(-)
+On Jan 19 Stephan Gatzka wrote:
+> If bus resets occur during a running locked transaction, the whole
+> transaction state machine might deadlock.
 
-diff --git a/drivers/firewire/core-cdev.c b/drivers/firewire/core-cdev.c
-index 68c3138..46a1f88 100644
---- a/drivers/firewire/core-cdev.c
-+++ b/drivers/firewire/core-cdev.c
-@@ -490,24 +490,22 @@ static int add_client_resource(struct client *client,
- 	unsigned long flags;
- 	int ret;
- 
-- retry:
--	if (idr_pre_get(&client->resource_idr, gfp_mask) == 0)
--		return -ENOMEM;
--
-+	idr_preload(gfp_mask);
- 	spin_lock_irqsave(&client->lock, flags);
-+
- 	if (client->in_shutdown)
- 		ret = -ECANCELED;
- 	else
--		ret = idr_get_new(&client->resource_idr, resource,
--				  &resource->handle);
-+		ret = idr_alloc(&client->resource_idr, resource, 0, 0,
-+				GFP_NOWAIT);
- 	if (ret >= 0) {
-+		resource->handle = ret;
- 		client_get(client);
- 		schedule_if_iso_resource(resource);
- 	}
--	spin_unlock_irqrestore(&client->lock, flags);
- 
--	if (ret == -EAGAIN)
--		goto retry;
-+	spin_unlock_irqrestore(&client->lock, flags);
-+	idr_preload_end();
- 
- 	return ret < 0 ? ret : 0;
- }
-diff --git a/drivers/firewire/core-device.c b/drivers/firewire/core-device.c
-index 3873d53..c137de6 100644
---- a/drivers/firewire/core-device.c
-+++ b/drivers/firewire/core-device.c
-@@ -1017,13 +1017,12 @@ static void fw_device_init(struct work_struct *work)
- 
- 	fw_device_get(device);
- 	down_write(&fw_device_rwsem);
--	ret = idr_pre_get(&fw_device_idr, GFP_KERNEL) ?
--	      idr_get_new(&fw_device_idr, device, &minor) :
--	      -ENOMEM;
-+	ret = idr_alloc(&fw_device_idr, device, 0, 0, GFP_KERNEL);
- 	up_write(&fw_device_rwsem);
- 
- 	if (ret < 0)
- 		goto error;
-+	minor = ret;
- 
- 	device->device.bus = &fw_bus_type;
- 	device->device.type = &fw_device_type;
+It should not.  In such a case (as well as with any other kind of outbound
+asynchronous transaction), one of two things is supposed to happen:
+
+  - The OHCI writes OHCI1394_evt_flushed or OHCI1394_evt_missing_ack
+    transfer status into the request packet's descriptor and raises an AT
+    DMA interrupt, and firewire-ohci's AT context tasklet will cause
+    firewire-core's close_transaction() to call the transaction callback
+    with RCODE_GENERATION; or
+
+  - AT DMA stops, a self-ID-complete interrupt is eventually raised,
+    firewire-ohci's bus_reset_work goes through the pending AT-req
+    descriptors, gets to see all unprocessed descriptors with their
+    initial value of d.transfer_status of 0 (due to memset(d, 0, ...) in
+    context_get_descriptors which is called from at_context_queue_packet)
+    which is the same as OHCI1394_evt_no_status, and causes
+    firewire-core's close_transaction() to call the transaction callback
+    with RCODE_GENERATION.
+
+Why is none of this happening?
+
+Ralf reported in the meantime that he does get a self-ID-complete
+interrupt.
+
+> This patch cancels a
+> transaction if the transaction does not complete after a certain time.
+
+Before we implement something like this, it needs to be determined why
+the above described mechanisms do not do the work.
+
+> Implemented by: Ralf Moder <ralf.moder@hbm.com>
+> Signed-off-by: Stephan Gatzka <stephan.gatzka@gmail.com>
+> ---
+>  drivers/firewire/core-transaction.c |    7 ++++++-
+>  1 file changed, 6 insertions(+), 1 deletion(-)
+> 
+> diff --git a/drivers/firewire/core-transaction.c b/drivers/firewire/core-transaction.c
+> index 28a94c7..d3c5ec6 100644
+> --- a/drivers/firewire/core-transaction.c
+> +++ b/drivers/firewire/core-transaction.c
+> @@ -422,13 +422,18 @@ int fw_run_transaction(struct fw_card *card, int tcode, int destination_id,
+>  {
+>  	struct transaction_callback_data d;
+>  	struct fw_transaction t;
+> +	unsigned long timeout;
+> +	unsigned long completed;
+>  
+>  	init_timer_on_stack(&t.split_timeout_timer);
+>  	init_completion(&d.done);
+>  	d.payload = payload;
+>  	fw_send_request(card, &t, tcode, destination_id, generation, speed,
+>  			offset, payload, length, transaction_callback, &d);
+> -	wait_for_completion(&d.done);
+> +	timeout = msecs_to_jiffies(100);
+> +	completed = wait_for_completion_timeout(&d.done, timeout);
+> +	if (!completed)
+> +		fw_cancel_transaction(card, &t);
+>  	destroy_timer_on_stack(&t.split_timeout_timer);
+>  
+>  	return d.rcode;
+
+The timeout which you chose is by far shorter than a valid SPLIT_TIMEOUT
+can be and than the default SPLIT_TIMEOUT is.
+
+fw_cancel_transaction() is unsafe since it is prone to races between
+controller and CPU.  It can only be safely used after the controller's DMA
+unit has been shut down for good.  firewire-sbp2's use of
+fw_cancel_transaction is unsafe and a bug waiting to be fixed.
 -- 
-1.8.1
-
+Stefan Richter
+-=====-===-= --=- ---=-
+http://arcgraph.de/sr/
 
 
 
