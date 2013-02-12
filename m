@@ -1,5 +1,5 @@
-Message-ID: <511B8AF8.6080409@gmail.com>
-Date: Wed, 13 Feb 2013 13:45:44 +0100
+Message-ID: <511A9BFC.9010907@gmail.com>
+Date: Tue, 12 Feb 2013 20:46:04 +0100
 From: Stephan Gatzka <stephan.gatzka@gmail.com>
 MIME-Version: 1.0
 Subject: Re: [net-next (TAKE 2) 0/4] IPv6 over Firewire
@@ -15,15 +15,19 @@ List-Id: <linux1394-devel.lists.sourceforge.net>
 To: YOSHIFUJI Hideaki <yoshfuji@linux-ipv6.org>
 Cc: netdev@vger.kernel.org, linux1394-devel@lists.sourceforge.net, stefanr@s5r6.in-berlin.de, davem@davemloft.net
 
-Hi Yoshi,
 
-I just wanted to try out your patch but is does not apply to net-next.
-What is the tree I should use?
+> Have you tried after skb->ip_summed = CHECKSUM_NONE change?
+> 
+> --yoshfuji
+
+No, I' don't think so.
+
+Nevertheless, there is some hope that I can try out your patch set
+during this week and find some insight why IPv6 does not work with MacOS X.
 
 Regards,
 
 Stephan
-
 
 
 
