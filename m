@@ -1,68 +1,96 @@
-Date: Sun, 17 Feb 2013 09:41:00 +0100
+Date: Thu, 14 Feb 2013 17:16:32 +0100
 From: Stefan Richter <stefanr@s5r6.in-berlin.de>
-Subject: Re: [PATCH v3] firewire: Fix ohci free_irq() warning
-Message-ID: <20130217094100.7a5d17e3@stein>
-In-Reply-To: <1360061927-3359-1-git-send-email-mark.einon@gmail.com>
-References: <1359748245-3674-1-git-send-email-mark.einon@gmail.com>
-	<1360061927-3359-1-git-send-email-mark.einon@gmail.com>
+Subject: Re: SBP target and performance
+Message-ID: <20130214171632.4f7c1f47@stein>
+In-Reply-To: <511CE51B.6090000@bootc.net>
+References: <511CE51B.6090000@bootc.net>
 Mime-Version: 1.0
 Content-Type: text/plain; charset=US-ASCII
 Content-Transfer-Encoding: 7bit
 List-Id: <linux1394-devel.lists.sourceforge.net>
-To: Mark Einon <mark.einon@gmail.com>
-Cc: linux1394-devel@lists.sourceforge.net, stern@rowland.harvard.edu, linux-kernel@vger.kernel.org, linux-pm@vger.kernel.org
+To: Chris Boot <bootc@bootc.net>
+Cc: linux1394-devel@lists.sourceforge.net
 
-On Feb 05 Mark Einon wrote:
-> This patch fixes the kernel warning below, generated when putting an
-> MSI MS-1727 GT740 laptop into suspend mode. The call sequence in this
-> case calls free_irq() twice, once in pci_suspend() and once then in
-> pci_remove().
+On Feb 14 Chris Boot wrote:
+> I have an Apple Xserve (2009) with 
+> its built-in FW800 adapter (TI XIO2213A/B/XIO2221), and a PCI-e FW800 
+> adapter (LSI FW643e). I am using libvirt to pass-through the FW adapters 
+> to a KVM virtual machine, one adapter per virtual machine. The host and 
+> both VMs are using kernel 3.7.7 at the moment.
 > 
-> The fix breaks up the ohci_enable() call into four separate calls -
-> ohci_enable_regs(), ohci_create_irq(), ohci_enable_irq() and
-> ohci_enable_run(). The original call sequence of ohci_enable() is replaced
-> by the four calls, but the ohci_enable() called from pci_resume() is
-> replaced by three of the calls, missing out ohci_create_irq().
+> I am getting at most 30MB/s raw 'dd' performance, both read and write. 
+> The initiator is showing 2-3% CPU load total. On the target, things are 
+> different; 'top' shows about 4% CPU used between both virtual CPUs, but 
+> load is a steady 0.95-1.05. On the host system, the target VM uses 100% 
+> of one of the cores it is sitting on.
 > 
-> Finally, a new call, ohci_disable_irq(), replaces the free_irq() in
-> pci_suspend() which sets the irq mask to zero.
-[...]
+> The target is showing ~9.6K irq/sec, ~12.5K context switches/sec. The 
+> interrupts are mostly (60%) firewire_ohci, and about 35% rescheduling 
+> interrupts. 'perf top' shows a lot of time spent in firewire_ohci's 
+> irq_handler() and the kernel's native_apic_mem_write().
+> 
+> Does anyone have any tips on where to look next, or how I can reduce the 
+> number of interrupts the target generates / has to process?
 
-Hi,
-I haven't forgotten about this patch; just didn't fully check it yet
-because I still wanted to look whether there is a more minimalistic
-way.  Perhaps I'll post something in the next days.
+Are you sure it is the number of interrupts, and not the way how the
+interrupts are processed, that limit SBP target throughput?
 
-> @@ -3766,7 +3811,7 @@ static int pci_suspend(struct pci_dev *dev, pm_message_t state)
->  	int err;
->  
->  	software_reset(ohci);
-> -	free_irq(dev->irq, ohci);
-> +	ohci_disable_irq(ohci);
->  	pci_disable_msi(dev);
->  	err = pci_save_state(dev);
->  	if (err) {
-> @@ -3802,10 +3847,13 @@ static int pci_resume(struct pci_dev *dev)
->  		reg_write(ohci, OHCI1394_GUIDHi, (u32)(ohci->card.guid >> 32));
->  	}
->  
-> -	err = ohci_enable(&ohci->card, NULL, 0);
-> +	err = ohci_enable_regs(&ohci->card, NULL, 0);
->  	if (err)
->  		return err;
->  
-> +	ohci_enable_irq(ohci);
-> +	ohci_enable_run(ohci);
-> +
->  	ohci_resume_iso_dma(ohci);
->  
->  	return 0;
+I am too lazy to look just now:  Is your block agent still based on the
+fw_run_transaction API?  If yes, then I could imagine that the major
+bottleneck is actually that the OHCI's request-transmit DMA isn't
+continually fed with requests.  To keep the OHCI busy, using the
+fw_send_request API directly instead of the fw_run_transaction wrapper
+would surely be required.
 
-Looks like pci_{en,dis}able_msi are now unbalanced.  I suppose we better
-place them immediately around {request,free}_irq.
+Otherwise, regarding involving fewer IRQs in all this:
+
+Currently the firewire-core--firewire-ohci stack involves one "request
+transmitted" interrupt event and one "response received" interrupt event
+for each outbound transaction.  (Of course, an SBP target deals with far
+more outbound transactions than inbound transactions, contrary to an SBP
+initiator.)
+
+OHCI-1394 also offers the option to send requests without interrupt, or to
+get an interrupt only if request transmission resulted in neither
+ack_complete nor ack_pending.  This option can be controlled separately
+for each packet.  But currently we always use interrupt-per-packet because
+this obviously simplifies lifetime management of the resources related to
+the request subaction.
+
+With respect to response reception, OHCI-1394 offers two independent
+interrupt sources which can be used in any combination:
+  - Per-packet interrupt:  Can be generally on or generally off.
+  - Per-descriptor interrupt:  Can be on or off per descriptor; if on,
+    generates an interrupt when the descriptor was completed.
+Currently we enable per-packet interrupts and disable per-descriptor
+interrupts.
+
+On a driver stack on which other applications besides SBP target may run,
+it would be difficult to do it any other way than the current
+interrupt-per-{request,response}-packet.  Especially response reception
+without per-packet IRQ would probably be impossible to integrate.  There
+*may* be ways to integrate a request transmission mode without or with
+conditional IRQ.
+
+However, before you start to think about that, consider what the IRQ
+handler "top half" actually does:  It merely MMIO-reads and -writes the
+OHCI's interrupt event register and schedules a DMA context tasklet for
+execution.  The DMA context tasklet then does the real CPU and memory
+bus intensive work.  The total amount of work that needs to be done in the
+tasklets depends little or not at all from the interrupts : packets ratio
+AFAICS.
+
+So again, first check whether SBP throughput isn't actually limited by
+transaction handling latency rather than transaction handling throughput.
+
+Next thing to look into would of course be whether there is memory copying
+going on which could be avoided.
+
+Only after these two considerations it is worth looking at the DMA IRQ
+regime.
 -- 
 Stefan Richter
--=====-===-= --=- =---=
+-=====-===-= --=- -===-
 http://arcgraph.de/sr/
 
 
