@@ -1,132 +1,69 @@
-Date: Mon, 18 Feb 2013 10:26:12 +0100
-From: ralf.moder@kabelmail.de
-Message-ID: <7e6fcf1708994ff59cda69676cfda22a@kabelmail.de>
-Subject: Re: Re: function call fw_iso_resource_mange(..) (core-iso.c)
-	doesnotreturn
-MIME-Version: 1.0
-Content-Type: multipart/alternative; 
-	boundary="----9F44ABF0EF944BF68CE9C8141950837E"
+Date: Sun, 17 Feb 2013 09:41:00 +0100
+From: Stefan Richter <stefanr@s5r6.in-berlin.de>
+Subject: Re: [PATCH v3] firewire: Fix ohci free_irq() warning
+Message-ID: <20130217094100.7a5d17e3@stein>
+In-Reply-To: <1360061927-3359-1-git-send-email-mark.einon@gmail.com>
+References: <1359748245-3674-1-git-send-email-mark.einon@gmail.com>
+	<1360061927-3359-1-git-send-email-mark.einon@gmail.com>
+Mime-Version: 1.0
+Content-Type: text/plain; charset=US-ASCII
+Content-Transfer-Encoding: 7bit
 List-Id: <linux1394-devel.lists.sourceforge.net>
-To: stefanr@s5r6.in-berlin.de
-Cc: linux1394-devel@lists.sourceforge.net, stephan@gatzka.org
+To: Mark Einon <mark.einon@gmail.com>
+Cc: linux1394-devel@lists.sourceforge.net, stern@rowland.harvard.edu, linux-kernel@vger.kernel.org, linux-pm@vger.kernel.org
 
-------9F44ABF0EF944BF68CE9C8141950837E
-Content-type: text/plain; charset="Windows-1252"
-Content-Transfer-Encoding: quoted-printable
+On Feb 05 Mark Einon wrote:
+> This patch fixes the kernel warning below, generated when putting an
+> MSI MS-1727 GT740 laptop into suspend mode. The call sequence in this
+> case calls free_irq() twice, once in pci_suspend() and once then in
+> pci_remove().
+> 
+> The fix breaks up the ohci_enable() call into four separate calls -
+> ohci_enable_regs(), ohci_create_irq(), ohci_enable_irq() and
+> ohci_enable_run(). The original call sequence of ohci_enable() is replaced
+> by the four calls, but the ohci_enable() called from pci_resume() is
+> replaced by three of the calls, missing out ohci_create_irq().
+> 
+> Finally, a new call, ohci_disable_irq(), replaces the free_irq() in
+> pci_suspend() which sets the irq mask to zero.
+[...]
 
-Von: stefanr@s5r6.in-berlin.de
- Gesendet: 08.02.2013 15:52
- An: ralf.moder@kabelmail.de
- Kopie: linux1394-devel@lists.sourceforge.net;stephan@gatzka.org
- Betreff: Re: function call fw_iso_resource_mange(..) (core-iso.c) doesnotr=
-eturn
+Hi,
+I haven't forgotten about this patch; just didn't fully check it yet
+because I still wanted to look whether there is a more minimalistic
+way.  Perhaps I'll post something in the next days.
 
-Am 08.02.2013 15:52, schrieb Stefan Richter:
+> @@ -3766,7 +3811,7 @@ static int pci_suspend(struct pci_dev *dev, pm_message_t state)
+>  	int err;
+>  
+>  	software_reset(ohci);
+> -	free_irq(dev->irq, ohci);
+> +	ohci_disable_irq(ohci);
+>  	pci_disable_msi(dev);
+>  	err = pci_save_state(dev);
+>  	if (err) {
+> @@ -3802,10 +3847,13 @@ static int pci_resume(struct pci_dev *dev)
+>  		reg_write(ohci, OHCI1394_GUIDHi, (u32)(ohci->card.guid >> 32));
+>  	}
+>  
+> -	err = ohci_enable(&ohci->card, NULL, 0);
+> +	err = ohci_enable_regs(&ohci->card, NULL, 0);
+>  	if (err)
+>  		return err;
+>  
+> +	ohci_enable_irq(ohci);
+> +	ohci_enable_run(ohci);
+> +
+>  	ohci_resume_iso_dma(ohci);
+>  
+>  	return 0;
 
-On Feb 08 ralf.moder@kabelmail.de wrote:=20=20=20
-
-Detailed investigations have revealed that: The deadlock occurs whenever se=
-veral bus resets occur in rapid succession. The self-id-complete interrupt =
-is therefore repeatedly triggered and queue_work () is called. I have now p=
-rinted the return value of queue_work () and if this function returns 0, th=
-is leads to deadlock.=20=20=20
-
-Good catch. Thank you very much for this analysis.=20=20=20
-
-0 means that bus_reset_work () could not be hooked into the queue because b=
-us_reset_work () is from the previous self-id-complete interrupt still not =
-completely gone through and is still hanging in the queue. So if a fw_run_t=
-ransaction () is interrupted by the current bus reset, but the correspondin=
-g bus reset handler can not be hooked into the queue, it could come to a de=
-adlock, right?=20=20=20
-
-It should not deadlock. I will need to look closer why this could happen.=
-=20=20=20
-
-Is it possible to run the bus_reset_work () in a tasklet, so that it can no=
-t be interrupted?=20=20=20
-
-It was originally implemented as a tasklet, but Stephan converted it to a w=
-orklet. This change was released in kernel 3.2. It was necessary in order t=
-o implement support of the Texas Instruments TSB41BA3D phy, which requires =
-the self-ID-complete handler to call functions that may sleep.=20=20=20
-
-I once changed the worklet again in a tasklet and the result: the deadlock =
-no longer occurs Ralf Moder=
-
-------9F44ABF0EF944BF68CE9C8141950837E
-Content-Transfer-Encoding: quoted-printable
-MIME-Version: 1.0
-Content-Type: text/plain; charset="Windows-1252"
-
-<div style=3D"margin: 5px;padding:0;font-family: Arial; font-size: 13px;"><=
-br />
-<hr />
-Von: stefanr@s5r6.in-berlin.de<br />
-Gesendet: 08.02.2013 15:52<br />
-An: ralf.moder@kabelmail.de<br />
-Kopie: linux1394-devel@lists.sourceforge.net;stephan@gatzka.org<br />
-Betreff: Re: function call fw_iso_resource_mange(..) (core-iso.c) doesnotre=
-turn<br />
-<hr />
-<br />
-<div class=3D"moz-cite-prefix">Am 08.02.2013 15:52, schrieb Stefan Richter:=
-<br />
-</div>
-<blockquote type=3D"cite" cite=3D"mid:20130208155204.77facd86@stein">
-<pre>On Feb 08 ralf.moder@kabelmail.de wrote:
-</pre>
-<blockquote type=3D"cite">
-<pre>Detailed investigations have revealed that:
-
-The deadlock occurs whenever several bus resets occur in rapid succession.
-The self-id-complete interrupt is therefore repeatedly triggered and
-queue_work () is called. I have now printed the return value of
-queue_work () and if this function returns 0, this leads to deadlock.
-</pre>
-</blockquote>
-<pre>Good catch.  Thank you very much for this analysis.
-
-</pre>
-<blockquote type=3D"cite">
-<pre>0 means that bus_reset_work () could not be hooked into the queue beca=
-use
-bus_reset_work () is from the previous self-id-complete interrupt still
-not completely gone through and is still hanging in the queue.
-
-So if a fw_run_transaction () is interrupted by the current bus reset,
-but the corresponding bus reset handler can not be hooked into the queue,
-it could come to a deadlock, right?
-</pre>
-</blockquote>
-<pre>It should not deadlock.  I will need to look closer why this could hap=
-pen.
-
-</pre>
-<blockquote type=3D"cite">
-<pre>Is it possible to run the bus_reset_work () in a tasklet, so that it c=
-an
-not be interrupted?
-</pre>
-</blockquote>
-<pre>It was originally implemented as a tasklet, but Stephan converted it t=
-o a
-worklet.  This change was released in kernel 3.2.  It was necessary in
-order to implement support of the Texas Instruments TSB41BA3D phy, which
-requires the self-ID-complete handler to call functions that may sleep.
-</pre>
-</blockquote>
-<pre><span lang=3D"en" id=3D"result_box"><span class=3D"hps">I once</span> =
-<span class=3D"hps">changed</span> <span class=3D"hps">the</span> <span cla=
-ss=3D"hps">worklet</span> <span class=3D"hps">again</span> <span class=3D"h=
-ps">in</span> <span class=3D"hps">a tasklet</span> <span class=3D"hps">and<=
-/span> <span class=3D"hps">the result</span>: <span class=3D"hps">the</span=
-> <span class=3D"hps">deadlock</span> <span class=3D"hps">no longer occurs<=
-/span></span></pre>
-Ralf Moder</div>=
-
-------9F44ABF0EF944BF68CE9C8141950837E--
-
+Looks like pci_{en,dis}able_msi are now unbalanced.  I suppose we better
+place them immediately around {request,free}_irq.
+-- 
+Stefan Richter
+-=====-===-= --=- =---=
+http://arcgraph.de/sr/
 
 
 
