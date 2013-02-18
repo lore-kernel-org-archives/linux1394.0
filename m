@@ -1,57 +1,131 @@
-From: Tim Gardner <tim.gardner@canonical.com>
-Subject: [PATCH linux-next v2] firewire: fw_device_init: 'minor' may be used
-	uninitialized
-Date: Mon, 18 Feb 2013 14:24:36 -0700
-Message-Id: <1361222676-113069-1-git-send-email-tim.gardner@canonical.com>
-In-Reply-To: <1361222343-112898-1-git-send-email-tim.gardner@canonical.com>
-References: <1361222343-112898-1-git-send-email-tim.gardner@canonical.com>
+Date: Mon, 18 Feb 2013 10:26:12 +0100
+From: ralf.moder@kabelmail.de
+Message-ID: <7e6fcf1708994ff59cda69676cfda22a@kabelmail.de>
+Subject: Re: Re: function call fw_iso_resource_mange(..) (core-iso.c)
+	doesnotreturn
 MIME-Version: 1.0
-Content-Type: text/plain; charset="UTF-8"
-Content-Transfer-Encoding: quoted-printable
+Content-Type: multipart/alternative; 
+	boundary="----9F44ABF0EF944BF68CE9C8141950837E"
 List-Id: <linux1394-devel.lists.sourceforge.net>
-To: linux-kernel@vger.kernel.org
-Cc: Tim Gardner <tim.gardner@canonical.com>, linux1394-devel@lists.sourceforge.net, Stefan Richter <stefanr@s5r6.in-berlin.de>
+To: stefanr@s5r6.in-berlin.de
+Cc: linux1394-devel@lists.sourceforge.net, stephan@gatzka.org
 
-'firewire: convert to idr_alloc()' accidentally orphaned 'minor'.
+------9F44ABF0EF944BF68CE9C8141950837E
+Content-type: text/plain; charset="Windows-1252"
+Content-Transfer-Encoding: quoted-printable
 
-drivers/firewire/core-device.c: In function =E2=80=98fw_device_init=E2=80=
-=99:
-drivers/firewire/core-device.c:1029:24: warning: =E2=80=98minor=E2=80=99 ma=
-y be used uninitialized in this function [-Wuninitialized]
+Von: stefanr@s5r6.in-berlin.de
+ Gesendet: 08.02.2013 15:52
+ An: ralf.moder@kabelmail.de
+ Kopie: linux1394-devel@lists.sourceforge.net;stephan@gatzka.org
+ Betreff: Re: function call fw_iso_resource_mange(..) (core-iso.c) doesnotr=
+eturn
 
-Cc: Stefan Richter <stefanr@s5r6.in-berlin.de>
-Cc: linux1394-devel@lists.sourceforge.net
-Signed-off-by: Tim Gardner <tim.gardner@canonical.com>
----
+Am 08.02.2013 15:52, schrieb Stefan Richter:
 
-If this patch is correct, then it also ought to go to stable
-if it misses 3.8 final.
+On Feb 08 ralf.moder@kabelmail.de wrote:=20=20=20
 
-v2 - Better commit subject
+Detailed investigations have revealed that: The deadlock occurs whenever se=
+veral bus resets occur in rapid succession. The self-id-complete interrupt =
+is therefore repeatedly triggered and queue_work () is called. I have now p=
+rinted the return value of queue_work () and if this function returns 0, th=
+is leads to deadlock.=20=20=20
 
- drivers/firewire/core-device.c |    5 +++--
- 1 file changed, 3 insertions(+), 2 deletions(-)
+Good catch. Thank you very much for this analysis.=20=20=20
 
-diff --git a/drivers/firewire/core-device.c b/drivers/firewire/core-device.c
-index b946330..03ce7d9 100644
---- a/drivers/firewire/core-device.c
-+++ b/drivers/firewire/core-device.c
-@@ -1017,10 +1017,11 @@ static void fw_device_init(struct work_struct *work)
-=20
- 	fw_device_get(device);
- 	down_write(&fw_device_rwsem);
--	ret =3D idr_alloc(&fw_device_idr, device, 0, 1 << MINORBITS, GFP_KERNEL);
-+	minor =3D idr_alloc(&fw_device_idr, device, 0, 1 << MINORBITS,
-+			GFP_KERNEL);
- 	up_write(&fw_device_rwsem);
-=20
--	if (ret < 0)
-+	if (minor < 0)
- 		goto error;
-=20
- 	device->device.bus =3D &fw_bus_type;
---=20
-1.7.9.5
+0 means that bus_reset_work () could not be hooked into the queue because b=
+us_reset_work () is from the previous self-id-complete interrupt still not =
+completely gone through and is still hanging in the queue. So if a fw_run_t=
+ransaction () is interrupted by the current bus reset, but the correspondin=
+g bus reset handler can not be hooked into the queue, it could come to a de=
+adlock, right?=20=20=20
+
+It should not deadlock. I will need to look closer why this could happen.=
+=20=20=20
+
+Is it possible to run the bus_reset_work () in a tasklet, so that it can no=
+t be interrupted?=20=20=20
+
+It was originally implemented as a tasklet, but Stephan converted it to a w=
+orklet. This change was released in kernel 3.2. It was necessary in order t=
+o implement support of the Texas Instruments TSB41BA3D phy, which requires =
+the self-ID-complete handler to call functions that may sleep.=20=20=20
+
+I once changed the worklet again in a tasklet and the result: the deadlock =
+no longer occurs Ralf Moder=
+
+------9F44ABF0EF944BF68CE9C8141950837E
+Content-Transfer-Encoding: quoted-printable
+MIME-Version: 1.0
+Content-Type: text/plain; charset="Windows-1252"
+
+<div style=3D"margin: 5px;padding:0;font-family: Arial; font-size: 13px;"><=
+br />
+<hr />
+Von: stefanr@s5r6.in-berlin.de<br />
+Gesendet: 08.02.2013 15:52<br />
+An: ralf.moder@kabelmail.de<br />
+Kopie: linux1394-devel@lists.sourceforge.net;stephan@gatzka.org<br />
+Betreff: Re: function call fw_iso_resource_mange(..) (core-iso.c) doesnotre=
+turn<br />
+<hr />
+<br />
+<div class=3D"moz-cite-prefix">Am 08.02.2013 15:52, schrieb Stefan Richter:=
+<br />
+</div>
+<blockquote type=3D"cite" cite=3D"mid:20130208155204.77facd86@stein">
+<pre>On Feb 08 ralf.moder@kabelmail.de wrote:
+</pre>
+<blockquote type=3D"cite">
+<pre>Detailed investigations have revealed that:
+
+The deadlock occurs whenever several bus resets occur in rapid succession.
+The self-id-complete interrupt is therefore repeatedly triggered and
+queue_work () is called. I have now printed the return value of
+queue_work () and if this function returns 0, this leads to deadlock.
+</pre>
+</blockquote>
+<pre>Good catch.  Thank you very much for this analysis.
+
+</pre>
+<blockquote type=3D"cite">
+<pre>0 means that bus_reset_work () could not be hooked into the queue beca=
+use
+bus_reset_work () is from the previous self-id-complete interrupt still
+not completely gone through and is still hanging in the queue.
+
+So if a fw_run_transaction () is interrupted by the current bus reset,
+but the corresponding bus reset handler can not be hooked into the queue,
+it could come to a deadlock, right?
+</pre>
+</blockquote>
+<pre>It should not deadlock.  I will need to look closer why this could hap=
+pen.
+
+</pre>
+<blockquote type=3D"cite">
+<pre>Is it possible to run the bus_reset_work () in a tasklet, so that it c=
+an
+not be interrupted?
+</pre>
+</blockquote>
+<pre>It was originally implemented as a tasklet, but Stephan converted it t=
+o a
+worklet.  This change was released in kernel 3.2.  It was necessary in
+order to implement support of the Texas Instruments TSB41BA3D phy, which
+requires the self-ID-complete handler to call functions that may sleep.
+</pre>
+</blockquote>
+<pre><span lang=3D"en" id=3D"result_box"><span class=3D"hps">I once</span> =
+<span class=3D"hps">changed</span> <span class=3D"hps">the</span> <span cla=
+ss=3D"hps">worklet</span> <span class=3D"hps">again</span> <span class=3D"h=
+ps">in</span> <span class=3D"hps">a tasklet</span> <span class=3D"hps">and<=
+/span> <span class=3D"hps">the result</span>: <span class=3D"hps">the</span=
+> <span class=3D"hps">deadlock</span> <span class=3D"hps">no longer occurs<=
+/span></span></pre>
+Ralf Moder</div>=
+
+------9F44ABF0EF944BF68CE9C8141950837E--
 
 
 
