@@ -1,9 +1,10 @@
 From: Tim Gardner <tim.gardner@canonical.com>
-Subject: [PATCH linux-next]
-	=?UTF-8?q?firewire:=20fw=5Fdevice=5Finit:=20=E2=80=98minor=E2?=
-	=?UTF-8?q?=80=99=20may=20be=20used=20uninitialized?=
-Date: Mon, 18 Feb 2013 14:19:03 -0700
-Message-Id: <1361222343-112898-1-git-send-email-tim.gardner@canonical.com>
+Subject: [PATCH linux-next v2] firewire: fw_device_init: 'minor' may be used
+	uninitialized
+Date: Mon, 18 Feb 2013 14:24:36 -0700
+Message-Id: <1361222676-113069-1-git-send-email-tim.gardner@canonical.com>
+In-Reply-To: <1361222343-112898-1-git-send-email-tim.gardner@canonical.com>
+References: <1361222343-112898-1-git-send-email-tim.gardner@canonical.com>
 MIME-Version: 1.0
 Content-Type: text/plain; charset="UTF-8"
 Content-Transfer-Encoding: quoted-printable
@@ -25,6 +26,8 @@ Signed-off-by: Tim Gardner <tim.gardner@canonical.com>
 
 If this patch is correct, then it also ought to go to stable
 if it misses 3.8 final.
+
+v2 - Better commit subject
 
  drivers/firewire/core-device.c |    5 +++--
  1 file changed, 3 insertions(+), 2 deletions(-)
