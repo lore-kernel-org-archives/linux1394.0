@@ -1,20 +1,15 @@
-Date: Tue, 19 Feb 2013 10:09:07 +0100
-From: Stefan Richter <stefanr@s5r6.in-berlin.de>
-Subject: [PATCH linux-next v2] firewire: fw_device_init: 'minor' may be used
-	uninitialized
-Message-ID: <20130219100907.5dff3124@stein>
-In-Reply-To: <1361222676-113069-1-git-send-email-tim.gardner@canonical.com>
-References: <1361222343-112898-1-git-send-email-tim.gardner@canonical.com>
-	<1361222676-113069-1-git-send-email-tim.gardner@canonical.com>
-Mime-Version: 1.0
+From: Tim Gardner <tim.gardner@canonical.com>
+Subject: [PATCH linux-next]
+	=?UTF-8?q?firewire:=20fw=5Fdevice=5Finit:=20=E2=80=98minor=E2?=
+	=?UTF-8?q?=80=99=20may=20be=20used=20uninitialized?=
+Date: Mon, 18 Feb 2013 14:19:03 -0700
+Message-Id: <1361222343-112898-1-git-send-email-tim.gardner@canonical.com>
+MIME-Version: 1.0
 Content-Type: text/plain; charset="UTF-8"
 Content-Transfer-Encoding: quoted-printable
 List-Id: <linux1394-devel.lists.sourceforge.net>
-To: Andrew Morton <akpm@linux-foundation.org>
-Cc: Tejun Heo <tj@kernel.org>, Tim Gardner <tim.gardner@canonical.com>, linux1394-devel@lists.sourceforge.net, linux-kernel@vger.kernel.org
-
-Date: Mon, 18 Feb 2013 14:24:36 -0700
-From: Tim Gardner <tim.gardner@canonical.com>
+To: linux-kernel@vger.kernel.org
+Cc: Tim Gardner <tim.gardner@canonical.com>, linux1394-devel@lists.sourceforge.net, Stefan Richter <stefanr@s5r6.in-berlin.de>
 
 'firewire: convert to idr_alloc()' accidentally orphaned 'minor'.
 
@@ -23,12 +18,13 @@ drivers/firewire/core-device.c: In function =E2=80=98fw_device_init=E2=80=
 drivers/firewire/core-device.c:1029:24: warning: =E2=80=98minor=E2=80=99 ma=
 y be used uninitialized in this function [-Wuninitialized]
 
+Cc: Stefan Richter <stefanr@s5r6.in-berlin.de>
+Cc: linux1394-devel@lists.sourceforge.net
 Signed-off-by: Tim Gardner <tim.gardner@canonical.com>
-Signed-off-by: Stefan Richter <stefanr@s5r6.in-berlin.de>
 ---
-Andrew, please send this on together with the other idr patches,
-or even merge this into patch "firewire: convert to idr_alloc()" before
-the latter reaches upstream.
+
+If this patch is correct, then it also ought to go to stable
+if it misses 3.8 final.
 
  drivers/firewire/core-device.c |    5 +++--
  1 file changed, 3 insertions(+), 2 deletions(-)
@@ -51,12 +47,9 @@ index b946330..03ce7d9 100644
  		goto error;
 =20
  	device->device.bus =3D &fw_bus_type;
-
-
 --=20
-Stefan Richter
--=3D=3D=3D=3D=3D-=3D=3D=3D-=3D --=3D- =3D--=3D=3D
-http://arcgraph.de/sr/
+1.7.9.5
+
 
 
 
