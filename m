@@ -1,48 +1,56 @@
-Message-ID: <51310507.7030904@gmail.com>
-Date: Fri, 01 Mar 2013 20:44:07 +0100
-From: Stephan Gatzka <stephan.gatzka@gmail.com>
-MIME-Version: 1.0
-Subject: Re: [net-next (TAKE 2) 0/4] IPv6 over Firewire
-References: <5117620A.4050005@linux-ipv6.org> <51177689.4070904@gmail.com>
-	<51177B15.3030405@linux-ipv6.org> <51179714.6010706@gmail.com>
-	<5117B73C.10600@linux-ipv6.org> <5118C8B3.7080803@gmail.com>
-	<5118EE78.5000508@linux-ipv6.org> <511A9BFC.9010907@gmail.com>
-In-Reply-To: <511A9BFC.9010907@gmail.com>
-Reply-To: stephan.gatzka@gmail.com
-Content-Type: text/plain; charset=ISO-2022-JP
+Date: Mon, 25 Feb 2013 09:12:54 +0100
+From: Stefan Richter <stefanr@s5r6.in-berlin.de>
+Subject: Re: "BUG: scheduling while atomic" after "firewire-ohci: Register
+	access failure" (was: Zorin failure)
+Message-ID: <20130225091254.34f913b4@stein>
+In-Reply-To: <20130208153000.36ec6ce9@stein>
+References: <20130208153000.36ec6ce9@stein>
+Mime-Version: 1.0
+Content-Type: text/plain; charset=US-ASCII
 Content-Transfer-Encoding: 7bit
 List-Id: <linux1394-devel.lists.sourceforge.net>
-To: stephan.gatzka@gmail.com
-Cc: YOSHIFUJI Hideaki <yoshfuji@linux-ipv6.org>, netdev@vger.kernel.org, linux1394-devel@lists.sourceforge.net, stefanr@s5r6.in-berlin.de, davem@davemloft.net
+To: linux1394-devel@lists.sourceforge.net
+Cc: Levi Peterson <petersonlevi88@gmail.com>
 
-Hi Yoshfuji,
+Forwarded from the list moderation queue:
+> Date: Sat, 23 Feb 2013 22:20:10 -0800 (PST)
+> From: Levi Peterson <petersonlevi88@yahoo.com>
+> To: "linux1394-devel@lists.sf.net" <linux1394-devel@lists.sf.net>
+> Subject: Kernel panic
+> 
+> Was running perfect. Did a second OS install of Zorin and upon reboot,
+> gives me this message right after boot
+> 
+> Sent from Yahoo! Mail on Android
 
-> Nevertheless, there is some hope that I can try out your patch set
-> during this week and find some insight why IPv6 does not work with
-MacOS X.
+Attached screenshot was too big for the mailinglist; I resized it
+and uploaded it to
+https://bugzilla.kernel.org/attachment.cgi?id=94031
 
-Unfortunately, until now I did not find some time to try out your IPv6
-over firewire implementation. But now I did.
+> Date: Sat, 23 Feb 2013 22:36:44 -0800 (PST)
+> From: Levi Peterson <petersonlevi88@yahoo.com>
+> To: "linux1394-devel@lists.sf.net" <linux1394-devel@lists.sf.net>
+> Subject: Crash
+> 
+> I have no other choice but to conclude that Zorin is the reason for all
+> this. I never had any problems whatsoever and tell I tried to install
+> Zorin
+> 
+> Sent from Yahoo! Mail on Android
 
-I just fired a ping6 from my Linux box running your kernel.
+Screenshot uploaded to
+https://bugzilla.kernel.org/attachment.cgi?id=94041
 
-Using a FireSpy device I sniffed directly on the firewire line and
-dumped the ndisc packets. They look pretty well, I can't see any
-problems. The only thing I can't really judge about is the ICMPv6
-checksum. But wireshark says the checksum is correct.
-
-The packets send from MacOS X also look good, but yes, their
-(recalculated) checksum might be wrong. The wireshark running on my
-receiving linux box does not agree with the checksum send by MacOS X.
-
-Now I would also assume that MacOS X is wrong. To proof that you can
-test your code against MacOS X with CHECKSUM_UNNECESSARY. I would assume
-that your implementation will work then. Unfortunately I no longer have
-the MacOS laptop available.
-
-Regards,
-
-Stephan
+Whereas the four screenshots from earlier this month were from kernel
+Zorin's 3.2.0-32-generic #51-Ubuntu, these two are from Zorin's
+3.3.6-solusos #1.  Unfortunately the call traces are not complete so taht
+I at least cannot tell what really happened there.  But the last panic
+message (id=94041) does contain a register dump; maybe somebody on the
+mailinglist can recognize something there.
+-- 
+Stefan Richter
+-=====-===-= --=- ==--=
+http://arcgraph.de/sr/
 
 
 
