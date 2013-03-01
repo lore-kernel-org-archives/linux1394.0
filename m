@@ -1,40 +1,43 @@
-From: Cesar Eduardo Barros <cesarb@cesarb.net>
-Subject: [PATCH 14/14] MAINTAINERS: use same pattern for firewire in uapi
-Date: Sat,  2 Mar 2013 22:53:52 -0300
-Message-Id: <1362275632-20242-15-git-send-email-cesarb@cesarb.net>
-In-Reply-To: <1362275632-20242-1-git-send-email-cesarb@cesarb.net>
-References: <1362275632-20242-1-git-send-email-cesarb@cesarb.net>
-Content-Type: text/plain; charset="utf-8"
-Content-Transfer-Encoding: 8bit
+Message-ID: <513082C5.804@gmail.com>
+Date: Fri, 01 Mar 2013 11:28:21 +0100
+From: Stephan Gatzka <stephan.gatzka@gmail.com>
+MIME-Version: 1.0
+Subject: Re: [net-next (TAKE 2) 0/4] IPv6 over Firewire
+References: <5117620A.4050005@linux-ipv6.org> <51177689.4070904@gmail.com>
+	<51177B15.3030405@linux-ipv6.org> <51179714.6010706@gmail.com>
+	<5117B73C.10600@linux-ipv6.org> <5118C8B3.7080803@gmail.com>
+	<5118EE78.5000508@linux-ipv6.org> <511A9BFC.9010907@gmail.com>
+In-Reply-To: <511A9BFC.9010907@gmail.com>
+Reply-To: stephan.gatzka@gmail.com
+Content-Type: text/plain; charset=ISO-8859-1; format=flowed
+Content-Transfer-Encoding: 7bit
 List-Id: <linux1394-devel.lists.sourceforge.net>
-To: Andrew Morton <akpm@linux-foundation.org>
-Cc: Joe Perches <joe@perches.com>, Stefan Richter <stefanr@s5r6.in-berlin.de>, linux1394-devel@lists.sourceforge.net, linux-kernel@vger.kernel.org, Cesar Eduardo Barros <cesarb@cesarb.net>
+To: YOSHIFUJI Hideaki <yoshfuji@linux-ipv6.org>
+Cc: netdev@vger.kernel.org, linux1394-devel@lists.sourceforge.net, stefanr@s5r6.in-berlin.de, davem@davemloft.net
 
-This avoids a false positive in the checkmaintainers.py script.
+Hi Yoshfuji,
 
-Cc: Stefan Richter <stefanr@s5r6.in-berlin.de>
-Cc: linux1394-devel@lists.sourceforge.net
-Signed-off-by: Cesar Eduardo Barros <cesarb@cesarb.net>
----
- MAINTAINERS | 2 +-
- 1 file changed, 1 insertion(+), 1 deletion(-)
+> Nevertheless, there is some hope that I can try out your patch set
+> during this week and find some insight why IPv6 does not work with MacOS X.
 
-diff --git a/MAINTAINERS b/MAINTAINERS
-index 772da4f..022317b 100644
---- a/MAINTAINERS
-+++ b/MAINTAINERS
-@@ -3236,7 +3236,7 @@ W:	http://ieee1394.wiki.kernel.org/
- T:	git git://git.kernel.org/pub/scm/linux/kernel/git/ieee1394/linux1394.git
- S:	Maintained
- F:	drivers/firewire/
--F:	include/linux/firewire.h
-+F:	include/linux/firewire*.h
- F:	include/uapi/linux/firewire*.h
- F:	tools/firewire/
- 
--- 
-1.7.11.7
+Unfortunately, until now I did not find some time to try out your IPv6 
+over firewire implementation. But now I did.
 
+I just fired a ping6 from my Linux box running your kernel.
+
+Using a FireSpy device I sniffed directly on the firewire line and 
+dumped the ndisc packets. They look pretty well, I can't see any 
+problems. The only thing I can't really judge about is the ICMPv6 
+checksum. But wireshark says the checksum is correct.
+
+Hopefully I get a MacOS X notebook today so that I can also sniff the 
+packets from MacOS too.
+
+I'll keep you informed.
+
+Regards,
+
+Stephan
 
 
 
