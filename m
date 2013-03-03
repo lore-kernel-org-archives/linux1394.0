@@ -1,53 +1,37 @@
-Message-ID: <513942D5.8050404@linux-ipv6.org>
-Date: Fri, 08 Mar 2013 10:45:57 +0900
-From: YOSHIFUJI Hideaki <yoshfuji@linux-ipv6.org>
-MIME-Version: 1.0
-Subject: [RFC net-next 11/11] firewire net: Release broadcast/fifo resources
-	on ifdown.
-Content-Type: text/plain; charset=ISO-2022-JP
+Date: Sun, 3 Mar 2013 22:26:16 +0100
+From: Stefan Richter <stefanr@s5r6.in-berlin.de>
+Subject: Re: [PATCH 14/14] MAINTAINERS: use same pattern for firewire in uapi
+Message-ID: <20130303222616.6e902a51@stein>
+In-Reply-To: <1362275632-20242-15-git-send-email-cesarb@cesarb.net>
+References: <1362275632-20242-1-git-send-email-cesarb@cesarb.net>
+	<1362275632-20242-15-git-send-email-cesarb@cesarb.net>
+Mime-Version: 1.0
+Content-Type: text/plain; charset=US-ASCII
 Content-Transfer-Encoding: 7bit
 List-Id: <linux1394-devel.lists.sourceforge.net>
-To: stefanr@s5r6.in-berlin.de, linux1394-devel@lists.sourceforge.net
-Cc: netdev@vger.kernel.org
+To: Cesar Eduardo Barros <cesarb@cesarb.net>
+Cc: Joe Perches <joe@perches.com>, Andrew Morton <akpm@linux-foundation.org>, linux1394-devel@lists.sourceforge.net, linux-kernel@vger.kernel.org
 
-Since those resources are allocated on ifup, relsase them on ifdown.
+On Mar 02 Cesar Eduardo Barros wrote:
+> This avoids a false positive in the checkmaintainers.py script.
+[...]
+> --- a/MAINTAINERS
+> +++ b/MAINTAINERS
+> @@ -3236,7 +3236,7 @@ W:	http://ieee1394.wiki.kernel.org/
+>  T:	git git://git.kernel.org/pub/scm/linux/kernel/git/ieee1394/linux1394.git
+>  S:	Maintained
+>  F:	drivers/firewire/
+> -F:	include/linux/firewire.h
+> +F:	include/linux/firewire*.h
+>  F:	include/uapi/linux/firewire*.h
+>  F:	tools/firewire/
+>  
 
-Signed-off-by: YOSHIFUJI Hideaki <yoshfuji@linux-ipv6.org>
----
- drivers/firewire/net.c |    8 ++++----
- 1 file changed, 4 insertions(+), 4 deletions(-)
-
-diff --git a/drivers/firewire/net.c b/drivers/firewire/net.c
-index ca41446..c1898ad 100644
---- a/drivers/firewire/net.c
-+++ b/drivers/firewire/net.c
-@@ -1295,9 +1295,12 @@ out:
- /* ifdown */
- static int fwnet_stop(struct net_device *net)
- {
-+	struct fwnet_device *dev = netdev_priv(net);
-+
- 	netif_stop_queue(net);
- 
--	/* Deallocate iso context for use by other applications? */
-+	fwnet_broadcast_stop(dev);
-+	fwnet_fifo_stop(dev);
- 
- 	return 0;
- }
-@@ -1638,9 +1641,6 @@ static int fwnet_remove(struct device *_dev)
- 	if (list_empty(&dev->peer_list)) {
- 		unregister_netdev(net);
- 
--		fwnet_fifo_stop(dev);
--		fwnet_broadcast_stop(dev);
--
- 		for (i = 0; dev->queued_datagrams && i < 5; i++)
- 			ssleep(1);
- 		WARN_ON(dev->queued_datagrams);
+I prefer "include/linux/firewire.h".
 -- 
-1.7.9.5
-
+Stefan Richter
+-=====-===-= --== ---==
+http://arcgraph.de/sr/
 
 
 
