@@ -1,46 +1,35 @@
-MIME-Version: 1.0
-Date: Sun, 3 Mar 2013 14:36:58 +0100
-Message-ID: <CAOiRfSWPi2VOHtGC1fEnXeBTeMWEAUM6AEJV2LQdyduQngwZ-w@mail.gmail.com>
-Subject: syt handling in amdtp module
-From: Robert von Chamier <whrobbr1986@gmail.com>
-Content-Type: multipart/alternative; boundary=089e01176b15a1a37804d70555e9
-List-Id: <linux1394-devel.lists.sourceforge.net>
-To: linux1394-devel@lists.sourceforge.net
-
---089e01176b15a1a37804d70555e9
-Content-Type: text/plain; charset=ISO-8859-1
-
-Hello,
-i am working on the firewire amdtp module. My aim is to add the capture
-functionality. Already in my prototype the module captures up to 192k
-sampling rate.
-But ... How i have to handle the syt in the CIP packages?
-
-Do i compare the syt with the corresponding cycle?
-or ...
-Do i take the syt as timestamp for alsa? Is it possible to commit a
-timestamp to alsa for the corresponding samples?
-
-Can you help me?
-
-Robert
-
---089e01176b15a1a37804d70555e9
-Content-Transfer-Encoding: quoted-printable
-MIME-Version: 1.0
+Message-ID: <1362289904.2254.9.camel@joe-AO722>
+Subject: Re: [PATCH 14/14] MAINTAINERS: use same pattern for firewire in uapi
+From: Joe Perches <joe@perches.com>
+Date: Sat, 02 Mar 2013 21:51:44 -0800
+In-Reply-To: <1362275632-20242-15-git-send-email-cesarb@cesarb.net>
+References: <1362275632-20242-1-git-send-email-cesarb@cesarb.net>
+	<1362275632-20242-15-git-send-email-cesarb@cesarb.net>
+Mime-Version: 1.0
 Content-Type: text/plain; charset="ISO-8859-1"
+Content-Transfer-Encoding: 7bit
+List-Id: <linux1394-devel.lists.sourceforge.net>
+To: Cesar Eduardo Barros <cesarb@cesarb.net>
+Cc: Andrew Morton <akpm@linux-foundation.org>, Stefan Richter <stefanr@s5r6.in-berlin.de>, linux1394-devel@lists.sourceforge.net, linux-kernel@vger.kernel.org
 
-<div dir=3D"ltr"><div>Hello,</div><div>i am working on the firewire amdtp m=
-odule. My aim is to add the capture functionality. Already in my prototype =
-the module captures up to 192k sampling rate.</div><div>But ... How i have =
-to handle the syt in the CIP packages?</div>
-<div><br></div><div>Do i compare the syt with the corresponding cycle?</div=
-><div>or ...=A0</div><div>Do i take the syt as timestamp for alsa? Is it po=
-ssible to commit a timestamp to alsa for the corresponding samples?</div>
-<div><br></div><div>Can you help me?</div><div><br></div><div>Robert</div><=
-/div>
+On Sat, 2013-03-02 at 22:53 -0300, Cesar Eduardo Barros wrote:
+> This avoids a false positive in the checkmaintainers.py script.
 
---089e01176b15a1a37804d70555e9--
+You should fix the script instead of making
+deliberate errors in MAINTAINERS.
+
+> diff --git a/MAINTAINERS b/MAINTAINERS
+[]
+> @@ -3236,7 +3236,7 @@ W:	http://ieee1394.wiki.kernel.org/
+>  T:	git git://git.kernel.org/pub/scm/linux/kernel/git/ieee1394/linux1394.git
+>  S:	Maintained
+>  F:	drivers/firewire/
+> -F:	include/linux/firewire.h
+> +F:	include/linux/firewire*.h
+
+
+
+
 
 
 
