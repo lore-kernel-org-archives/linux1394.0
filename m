@@ -1,48 +1,94 @@
-Message-ID: <5139419A.2040309@linux-ipv6.org>
-Date: Fri, 08 Mar 2013 10:40:42 +0900
+Message-ID: <5139425B.2040107@linux-ipv6.org>
+Date: Fri, 08 Mar 2013 10:43:55 +0900
 From: YOSHIFUJI Hideaki <yoshfuji@linux-ipv6.org>
 MIME-Version: 1.0
-Subject: [RFC net-next 00/11] firewire net: resource management improvements
+Subject: [RFC net-next 09/11] firewire net: Allocate
+	dev->broadcast_rcv_buffer_ptrs early.
 Content-Type: text/plain; charset=ISO-2022-JP
 Content-Transfer-Encoding: 7bit
 List-Id: <linux1394-devel.lists.sourceforge.net>
 To: stefanr@s5r6.in-berlin.de, linux1394-devel@lists.sourceforge.net
-Cc: YOSHIFUJI Hideaki <yoshfuji@linux-ipv6.org>, netdev <netdev@vger.kernel.org>, David Miller <davem@davemloft.net>
+Cc: netdev@vger.kernel.org
 
-Hello.
+Signed-off-by: YOSHIFUJI Hideaki <yoshfuji@linux-ipv6.org>
+---
+ drivers/firewire/net.c |   24 ++++++++++++------------
+ 1 file changed, 12 insertions(+), 12 deletions(-)
 
-This series of patches tries to improve resource management of IP over Firewire
-device.
-
-Because upcoming IPv6 over Firewire patch depends on this series, it would
-be better to let this series of patches go through Dave's net-next tree, if
-firewire people do not mind.
-
---yoshfuji
-
-YOSHIFUJI Hideaki (11):
-  firewire net: No need to reset dev->local_fifo after failure of
-    fw_core_add_address_handler().
-  firewire net: Introduce fwnet_fifo_{start,stop}() helpers.
-  firewire net: Setup broadcast and local fifo independently.
-  firewire net: Check dev->broadcast_state inside
-    fwnet_broadcast_start().
-  firewire net: Fix memory leakage in fwnet_remove().
-  firewire net: Clear dev->broadcast_rcv_context and
-    dev->broadcast_state after destruction of context.
-  firewire net: Omit checking dev->broadcast_rcv_context in
-    fwnet_broadcast_start().
-  firewire net: Fix leakage of kmap for broadcast receive buffer.
-  firewire net: Allocate dev->broadcast_rcv_buffer_ptrs early.
-  firewire net: Introduce fwnet_broadcast_stop() to destroy broadcast
-    resources.
-  firewire net: Release broadcast/fifo resources on ifdown.
-
- drivers/firewire/net.c |  177 ++++++++++++++++++++++++++++--------------------
- 1 file changed, 105 insertions(+), 72 deletions(-)
-
+diff --git a/drivers/firewire/net.c b/drivers/firewire/net.c
+index 0dc2fdf..21210fb 100644
+--- a/drivers/firewire/net.c
++++ b/drivers/firewire/net.c
+@@ -1163,6 +1163,13 @@ static int fwnet_broadcast_start(struct fwnet_device *dev)
+ 	max_receive = 1U << (dev->card->max_receive + 1);
+ 	num_packets = (FWNET_ISO_PAGE_COUNT * PAGE_SIZE) / max_receive;
+ 
++	ptrptr = kmalloc(sizeof(void *) * num_packets, GFP_KERNEL);
++	if (!ptrptr) {
++		retval = -ENOMEM;
++		goto failed_ptrs_alloc;
++	}
++	dev->broadcast_rcv_buffer_ptrs = ptrptr;
++
+ 	context = fw_iso_context_create(dev->card, FW_ISO_CONTEXT_RECEIVE,
+ 					IEEE1394_BROADCAST_CHANNEL,
+ 					dev->card->link_speed, 8,
+@@ -1177,13 +1184,6 @@ static int fwnet_broadcast_start(struct fwnet_device *dev)
+ 	if (retval < 0)
+ 		goto failed_buffer_init;
+ 
+-	ptrptr = kmalloc(sizeof(void *) * num_packets, GFP_KERNEL);
+-	if (!ptrptr) {
+-		retval = -ENOMEM;
+-		goto failed_ptrs_alloc;
+-	}
+-
+-	dev->broadcast_rcv_buffer_ptrs = ptrptr;
+ 	for (u = 0; u < FWNET_ISO_PAGE_COUNT; u++) {
+ 		void *ptr;
+ 		unsigned v;
+@@ -1226,16 +1226,16 @@ static int fwnet_broadcast_start(struct fwnet_device *dev)
+ 	return 0;
+ 
+  failed_rcv_queue:
+-	kfree(dev->broadcast_rcv_buffer_ptrs);
+-	dev->broadcast_rcv_buffer_ptrs = NULL;
+ 	for (u = 0; u < FWNET_ISO_PAGE_COUNT; u++)
+ 		kunmap(dev->broadcast_rcv_buffer.pages[u]);
+- failed_ptrs_alloc:
+ 	fw_iso_buffer_destroy(&dev->broadcast_rcv_buffer, dev->card);
+  failed_buffer_init:
+ 	fw_iso_context_destroy(context);
+ 	dev->broadcast_rcv_context = NULL;
+  failed_context_create:
++	kfree(dev->broadcast_rcv_buffer_ptrs);
++	dev->broadcast_rcv_buffer_ptrs = NULL;
++ failed_ptrs_alloc:
+ 
+ 	return retval;
+ }
+@@ -1626,8 +1626,6 @@ static int fwnet_remove(struct device *_dev)
+ 
+ 			fw_iso_context_stop(dev->broadcast_rcv_context);
+ 
+-			kfree(dev->broadcast_rcv_buffer_ptrs);
+-			dev->broadcast_rcv_buffer_ptrs = NULL;
+ 			for (u = 0; u < FWNET_ISO_PAGE_COUNT; u++)
+ 				kunmap(dev->broadcast_rcv_buffer.pages[u]);
+ 
+@@ -1635,6 +1633,8 @@ static int fwnet_remove(struct device *_dev)
+ 					      dev->card);
+ 			fw_iso_context_destroy(dev->broadcast_rcv_context);
+ 			dev->broadcast_rcv_context = NULL;
++			kfree(dev->broadcast_rcv_buffer_ptrs);
++			dev->broadcast_rcv_buffer_ptrs = NULL;
+ 			dev->broadcast_state = FWNET_BROADCAST_ERROR;
+ 		}
+ 		for (i = 0; dev->queued_datagrams && i < 5; i++)
 -- 
 1.7.9.5
+
+
 
 
 
