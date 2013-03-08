@@ -1,34 +1,48 @@
-Message-ID: <513C5A8F.6060000@gmail.com>
-Date: Sun, 10 Mar 2013 11:03:59 +0100
-From: Stephan Gatzka <stephan.gatzka@gmail.com>
+Message-ID: <5139419A.2040309@linux-ipv6.org>
+Date: Fri, 08 Mar 2013 10:40:42 +0900
+From: YOSHIFUJI Hideaki <yoshfuji@linux-ipv6.org>
 MIME-Version: 1.0
-Subject: Re: [net-next (TAKE 2) 0/4] IPv6 over Firewire
-References: <5117620A.4050005@linux-ipv6.org> <51177689.4070904@gmail.com>
-	<51177B15.3030405@linux-ipv6.org> <51179714.6010706@gmail.com>
-	<5117B73C.10600@linux-ipv6.org> <5118C8B3.7080803@gmail.com>
-	<5118EE78.5000508@linux-ipv6.org> <511A9BFC.9010907@gmail.com>
-	<51310507.7030904@gmail.com>
-In-Reply-To: <51310507.7030904@gmail.com>
-Reply-To: stephan.gatzka@gmail.com
+Subject: [RFC net-next 00/11] firewire net: resource management improvements
 Content-Type: text/plain; charset=ISO-2022-JP
 Content-Transfer-Encoding: 7bit
 List-Id: <linux1394-devel.lists.sourceforge.net>
-To: YOSHIFUJI Hideaki <yoshfuji@linux-ipv6.org>
-Cc: netdev@vger.kernel.org, linux1394-devel@lists.sourceforge.net, stefanr@s5r6.in-berlin.de, davem@davemloft.net
+To: stefanr@s5r6.in-berlin.de, linux1394-devel@lists.sourceforge.net
+Cc: YOSHIFUJI Hideaki <yoshfuji@linux-ipv6.org>, netdev <netdev@vger.kernel.org>, David Miller <davem@davemloft.net>
 
-O.k., I rechecked all checksums send by IPv6 over FireWire from Linux
-and from MacOS.
+Hello.
 
-The checksums from Yoshis implementation are correct, MacOS is wrong.
+This series of patches tries to improve resource management of IP over Firewire
+device.
 
-What I don't understand is that using my proof of concept patch. I could
-ping6 MacOSX from my Linux box. Even with CHECKSUM_UNNECESSARY MacOSX
-should also throw away the packets send from Linux. Hm, I have to
-recheck this.
+Because upcoming IPv6 over Firewire patch depends on this series, it would
+be better to let this series of patches go through Dave's net-next tree, if
+firewire people do not mind.
 
-Regards,
+--yoshfuji
 
-Stephan
+YOSHIFUJI Hideaki (11):
+  firewire net: No need to reset dev->local_fifo after failure of
+    fw_core_add_address_handler().
+  firewire net: Introduce fwnet_fifo_{start,stop}() helpers.
+  firewire net: Setup broadcast and local fifo independently.
+  firewire net: Check dev->broadcast_state inside
+    fwnet_broadcast_start().
+  firewire net: Fix memory leakage in fwnet_remove().
+  firewire net: Clear dev->broadcast_rcv_context and
+    dev->broadcast_state after destruction of context.
+  firewire net: Omit checking dev->broadcast_rcv_context in
+    fwnet_broadcast_start().
+  firewire net: Fix leakage of kmap for broadcast receive buffer.
+  firewire net: Allocate dev->broadcast_rcv_buffer_ptrs early.
+  firewire net: Introduce fwnet_broadcast_stop() to destroy broadcast
+    resources.
+  firewire net: Release broadcast/fifo resources on ifdown.
+
+ drivers/firewire/net.c |  177 ++++++++++++++++++++++++++++--------------------
+ 1 file changed, 105 insertions(+), 72 deletions(-)
+
+-- 
+1.7.9.5
 
 
 
