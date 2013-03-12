@@ -1,59 +1,46 @@
-Date: Wed, 13 Mar 2013 15:19:19 +0100
+Date: Tue, 12 Mar 2013 23:27:53 +0100
 From: Stefan Richter <stefanr@s5r6.in-berlin.de>
-Subject: Re: [RFC net-next 00/11] firewire net: resource management
-	improvements
-Message-ID: <20130313151919.68068bae@stein>
-In-Reply-To: <5139419A.2040309@linux-ipv6.org>
-References: <5139419A.2040309@linux-ipv6.org>
+Subject: Re: function call fw_iso_resource_mange(..) (core-iso.c) doesnotreturn
+Message-ID: <20130312232753.3877e75d@stein>
+In-Reply-To: <20130312231641.5283a8ed@stein>
+References: <512726B2.1050901@kabelmail.de> <5127270B.8020505@kabelmail.de>
+	<20130222193418.4752a7a0@stein> <512B19DA.10707@kabelmail.de>
+	<513EEAF8.2050807@kabelmail.de> <20130312151800.4680377f@stein>
+	<1363121979.27803.229.camel@thor.lan>
+	<20130312231641.5283a8ed@stein>
 Mime-Version: 1.0
 Content-Type: text/plain; charset=US-ASCII
 Content-Transfer-Encoding: 7bit
 List-Id: <linux1394-devel.lists.sourceforge.net>
-To: YOSHIFUJI Hideaki <yoshfuji@linux-ipv6.org>, David Miller <davem@davemloft.net>
-Cc: netdev <netdev@vger.kernel.org>, linux1394-devel@lists.sourceforge.net
+To: Peter Hurley <peter@hurleysoftware.com>
+Cc: linux1394-devel@lists.sourceforge.net, Ralf Moder <ralf.moder@kabelmail.de>
 
-On Mar 08 YOSHIFUJI Hideaki wrote:
-> This series of patches tries to improve resource management of IP over Firewire
-> device.
+On Mar 12 Stefan Richter wrote:
+> On Mar 12 Peter Hurley wrote:
+> > 1. the unit driver's update() method is running from the fw_workqueue
+> > 2. this thread calls fw_run_transaction(), which sends a packet and
+> > sleeps, waiting for packet completion. This has just slept the
+> > fw_workqueue and the thread servicing the workqueue.
+> > 3. a bus reset occurs. The Host Controller enters and stays in the bus
+> > reset condition.
+> > 4. bus_reset_work() is queued but cannot run. So the AT DMA programs
+> > aren't flushed.
 > 
-> Because upcoming IPv6 over Firewire patch depends on this series, it would
-> be better to let this series of patches go through Dave's net-next tree, if
-> firewire people do not mind.
-> 
-> --yoshfuji
-> 
-> YOSHIFUJI Hideaki (11):
->   firewire net: No need to reset dev->local_fifo after failure of
->     fw_core_add_address_handler().
->   firewire net: Introduce fwnet_fifo_{start,stop}() helpers.
->   firewire net: Setup broadcast and local fifo independently.
->   firewire net: Check dev->broadcast_state inside
->     fwnet_broadcast_start().
->   firewire net: Fix memory leakage in fwnet_remove().
->   firewire net: Clear dev->broadcast_rcv_context and
->     dev->broadcast_state after destruction of context.
->   firewire net: Omit checking dev->broadcast_rcv_context in
->     fwnet_broadcast_start().
->   firewire net: Fix leakage of kmap for broadcast receive buffer.
->   firewire net: Allocate dev->broadcast_rcv_buffer_ptrs early.
->   firewire net: Introduce fwnet_broadcast_stop() to destroy broadcast
->     resources.
->   firewire net: Release broadcast/fifo resources on ifdown.
-> 
->  drivers/firewire/net.c |  177 ++++++++++++++++++++++++++++--------------------
->  1 file changed, 105 insertions(+), 72 deletions(-)
-> 
+> It should run.  The workqueue infrastructure handles up to 256 parallel
+> jobs per queue by default.  It spawns a new worker thread whenever a new
+> work becomes available for processing until this thread limit is reached.
 
-All 11 patches:
-Reviewed-by: Stefan Richter <stefanr@s5r6.in-berlin.de>
-
-ACK for routing this through net-next.  David, do you need me to respond to
-each individual patch with the reviewer tag?  Or since I already have the
-patches in a quilt series locally, I could commit them to a branch at
-linux1394.git and send you a pull request.
+PS:
+This backing of workqueues by a dynamically sized thread pool was
+implemented in kernel 2.6.36 by Tejun Heo.  Older kernels used a fixed
+number of threads per queue (either as many treads per queue as CPUs in the
+system, or one thread per queue, depending on queue type).  This older
+workqueue implementation could lead to deadlocks like you describe, and one
+of the goals of the 2.6.36 workqueue infrastructure overhaul was to
+prevent this type of deadlock.
 -- 
 Stefan Richter
--=====-===-= --== -==-=
+-=====-===-= --== -==--
 http://arcgraph.de/sr/
 
 
