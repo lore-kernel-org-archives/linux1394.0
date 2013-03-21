@@ -1,18 +1,18 @@
-Date: Thu, 21 Mar 2013 11:56:08 -0400 (EDT)
-Message-Id: <20130321.115608.570355867509300023.davem@davemloft.net>
+Date: Thu, 21 Mar 2013 11:02:55 -0300
+From: Mauro Carvalho Chehab <mchehab@redhat.com>
 Subject: Re: [PATCH] net: add ETH_P_802_3_MIN
-From: David Miller <davem@davemloft.net>
+Message-ID: <20130321110255.4c06b2b7@redhat.com>
 In-Reply-To: <1363854568-32228-1-git-send-email-horms@verge.net.au>
 References: <1363854568-32228-1-git-send-email-horms@verge.net.au>
 Mime-Version: 1.0
-Content-Type: Text/Plain; charset=us-ascii
+Content-Type: text/plain; charset=US-ASCII
 Content-Transfer-Encoding: 7bit
 List-Id: <linux1394-devel.lists.sourceforge.net>
-To: horms@verge.net.au
-Cc: dev@openvswitch.org, isdn@linux-pingi.de, mchehab@redhat.com, netdev@vger.kernel.org, jesse@nicira.com, stefanr@s5r6.in-berlin.de, linux1394-devel@lists.sourceforge.net, linux-media@vger.kernel.org
+To: Simon Horman <horms@verge.net.au>
+Cc: dev@openvswitch.org, Karsten Keil <isdn@linux-pingi.de>, netdev@vger.kernel.org, Gross <jesse@nicira.com>, linux-media@vger.kernel.org, Stefan Richter <stefanr@s5r6.in-berlin.de>, linux1394-devel@lists.sourceforge.net, "David S. Miller" <davem@davemloft.net>, Jesse
 
-From: Simon Horman <horms@verge.net.au>
-Date: Thu, 21 Mar 2013 17:29:28 +0900
+Em Thu, 21 Mar 2013 17:29:28 +0900
+Simon Horman <horms@verge.net.au> escreveu:
 
 > Add a new constant ETH_P_802_3_MIN, the minimum ethernet type for
 > an 802.3 frame. Frames with a lower value in the ethernet type field
@@ -28,26 +28,35 @@ Date: Thu, 21 Mar 2013 17:29:28 +0900
 > 
 > Compile tested only.
 > 
+> Cc: Jesse Gross <jesse@nicira.com>
+> Cc: Stefan Richter <stefanr@s5r6.in-berlin.de>
+> Cc: Karsten Keil <isdn@linux-pingi.de>
+> Cc: Mauro Carvalho Chehab <mchehab@redhat.com>
+> Cc: linux1394-devel@lists.sourceforge.net
+> Cc: linux-media@vger.kernel.org
+> Cc: dev@openvswitch.org
 > Signed-off-by: Simon Horman <horms@verge.net.au>
 
-You missed a few cases:
+...
 
-drivers/media/dvb-core/dvb_net.c:       } while (p->ule_sndu_type < 1536);
-drivers/media/dvb-core/dvb_net.c:                               if (priv->ule_sndu_type < 1536) {
-net/atm/lec.h: *    is less than 1536(0x0600) MUST be encoded by placing that length
-drivers/net/wireless/ray_cs.c:  if (ntohs(proto) >= 1536) { /* DIX II ethernet frame */
-net/bridge/netfilter/ebtables.c:                if (FWINV2(ntohs(ethproto) >= 1536, EBT_IPROTO))
-include/linux/if_vlan.h:        if (ntohs(proto) >= 1536) {
-net/bluetooth/bnep/netdev.c:    if (proto >= 1536)
-net/openvswitch/flow.c: if (ntohs(proto) >= 1536)
-net/mac80211/tx.c:      } else if (ethertype >= 0x600) {
-net/wireless/util.c:    } else if (ethertype > 0x600) {
+> diff --git a/drivers/media/dvb-core/dvb_net.c b/drivers/media/dvb-core/dvb_net.c
+> index 44225b1..9fc82a1 100644
+> --- a/drivers/media/dvb-core/dvb_net.c
+> +++ b/drivers/media/dvb-core/dvb_net.c
+> @@ -185,7 +185,7 @@ static __be16 dvb_net_eth_type_trans(struct sk_buff *skb,
+>  			skb->pkt_type=PACKET_MULTICAST;
+>  	}
+>  
+> -	if (ntohs(eth->h_proto) >= 1536)
+> +	if (ntohs(eth->h_proto) >= ETH_P_802_3_MIN)
+>  		return eth->h_proto;
 
-In fact, the last line looks like a bug, it should be >= not >.
+...
 
-Could you take care of these bits and respin your patch?
+Acked-by: Mauro Carvalho Chehab <mchehab@redhat.com>
 
-Thanks!
+Cheers,
+Mauro
 
 
 
