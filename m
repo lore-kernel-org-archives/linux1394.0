@@ -1,61 +1,53 @@
-Subject: Re: [git pull] firewire net: resource management improvements
-From: YOSHIFUJI Hideaki <yoshfuji@linux-ipv6.org>
-In-Reply-To: <20130313163742.73a3a842@stein>
-References: <5139419A.2040309@linux-ipv6.org> <20130313151919.68068bae@stein>
-	<20130313.102448.1103259275832948992.davem@davemloft.net>
-	<20130313163742.73a3a842@stein>
-Date: Fri, 22 Mar 2013 12:34:23 +0900
-Message-ID: <1363923263.16608.14.camel@cirrhata>
+Date: Thu, 21 Mar 2013 11:56:08 -0400 (EDT)
+Message-Id: <20130321.115608.570355867509300023.davem@davemloft.net>
+Subject: Re: [PATCH] net: add ETH_P_802_3_MIN
+From: David Miller <davem@davemloft.net>
+In-Reply-To: <1363854568-32228-1-git-send-email-horms@verge.net.au>
+References: <1363854568-32228-1-git-send-email-horms@verge.net.au>
 Mime-Version: 1.0
-Content-Type: text/plain; charset="ISO-2022-JP"
+Content-Type: Text/Plain; charset=us-ascii
 Content-Transfer-Encoding: 7bit
 List-Id: <linux1394-devel.lists.sourceforge.net>
-To: David Miller <davem@davemloft.net>
-Cc: yoshfuji@linux-ipv6.org, netdev@vger.kernel.org, Stefan Richter <stefanr@s5r6.in-berlin.de>, linux1394-devel@lists.sourceforge.net
+To: horms@verge.net.au
+Cc: dev@openvswitch.org, isdn@linux-pingi.de, mchehab@redhat.com, netdev@vger.kernel.org, jesse@nicira.com, stefanr@s5r6.in-berlin.de, linux1394-devel@lists.sourceforge.net, linux-media@vger.kernel.org
 
-Dave,
+From: Simon Horman <horms@verge.net.au>
+Date: Thu, 21 Mar 2013 17:29:28 +0900
 
-would you consider pulling this one to net-next, please?
-I can prepare rebased tree, if you want.
-
-Thanks.
-
---yoshfuji
-
-Stefan Richter wrote:
-> David,
+> Add a new constant ETH_P_802_3_MIN, the minimum ethernet type for
+> an 802.3 frame. Frames with a lower value in the ethernet type field
+> are Ethernet II.
 > 
-> please pull from the tag "firewire-net-resource-mgt" at
+> Also update all the users of this value that I could find to use the
+> new constant.
 > 
->     git://git.kernel.org/pub/scm/linux/kernel/git/ieee1394/linux1394.git firewire-net-resource-mgt
+> I anticipate adding some more users of this constant when
+> adding MPLS support to Open vSwtich.
 > 
-> to receive the following firewire-net driver changes:
->   - fix memory leak and kmap leak at shutdown
->   - release IR DMA context already at ifdown rather than shutdown
->     (many controllers have got only 4 of them, so let's not hold it
->     longer than strictly necessary)
->   - misc startup/shutdown changes which prepare for later addition
->     of IPv6-over-1394 support
+> As suggested by Jesse Gross.
 > 
-> YOSHIFUJI Hideaki (11):
->       firewire net: No need to reset dev->local_fifo after failure of fw_core_add_address_handler().
->       firewire net: Introduce fwnet_fifo_{start, stop}() helpers.
->       firewire net: Setup broadcast and local fifo independently.
->       firewire net: Check dev->broadcast_state inside fwnet_broadcast_start().
->       firewire net: Fix memory leakage in fwnet_remove().
->       firewire net: Clear dev->broadcast_rcv_context and dev->broadcast_state after destruction of context.
->       firewire net: Omit checking dev->broadcast_rcv_context in fwnet_broadcast_start().
->       firewire net: Fix leakage of kmap for broadcast receive buffer.
->       firewire net: Allocate dev->broadcast_rcv_buffer_ptrs early.
->       firewire net: Introduce fwnet_broadcast_stop() to destroy broadcast resources.
->       firewire net: Release broadcast/fifo resources on ifdown.
+> Compile tested only.
 > 
->  drivers/firewire/net.c | 177 +++++++++++++++++++--------------
->  1 file changed, 105 insertions(+), 72 deletions(-)
-> 
-> Thanks,
+> Signed-off-by: Simon Horman <horms@verge.net.au>
 
+You missed a few cases:
 
+drivers/media/dvb-core/dvb_net.c:       } while (p->ule_sndu_type < 1536);
+drivers/media/dvb-core/dvb_net.c:                               if (priv->ule_sndu_type < 1536) {
+net/atm/lec.h: *    is less than 1536(0x0600) MUST be encoded by placing that length
+drivers/net/wireless/ray_cs.c:  if (ntohs(proto) >= 1536) { /* DIX II ethernet frame */
+net/bridge/netfilter/ebtables.c:                if (FWINV2(ntohs(ethproto) >= 1536, EBT_IPROTO))
+include/linux/if_vlan.h:        if (ntohs(proto) >= 1536) {
+net/bluetooth/bnep/netdev.c:    if (proto >= 1536)
+net/openvswitch/flow.c: if (ntohs(proto) >= 1536)
+net/mac80211/tx.c:      } else if (ethertype >= 0x600) {
+net/wireless/util.c:    } else if (ethertype > 0x600) {
+
+In fact, the last line looks like a bug, it should be >= not >.
+
+Could you take care of these bits and respin your patch?
+
+Thanks!
 
 
 
