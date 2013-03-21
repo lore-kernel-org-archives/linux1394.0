@@ -1,61 +1,65 @@
-MIME-Version: 1.0
-From: Mathieu Malaterre <mathieu.malaterre@gmail.com>
-Date: Sat, 16 Mar 2013 19:01:37 +0100
-Message-ID: <CA+7wUsxbSgg0PQFLzaQO1VsZZes1UOvKAZvbXnJpMxW3eHfjjw@mail.gmail.com>
+Message-ID: <1363867340.5600.8.camel@blatta>
 Subject: firewire_ohci: Register access failure
-Content-Type: text/plain; charset=ISO-8859-1
-Content-Transfer-Encoding: 8bit
+From: Giuseppe Sacco <giuseppe@eppesuigoccas.homedns.org>
+Date: Thu, 21 Mar 2013 13:02:20 +0100
+Mime-Version: 1.0
+Content-Type: text/plain; charset="UTF-8"
+Content-Transfer-Encoding: 7bit
 List-Id: <linux1394-devel.lists.sf.net>
 To: linux1394-devel@lists.sf.net
 
 Hi all,
+when booting linux on a DELL Precision M4700, I get this message:
 
-  As reported in my dmesg output, I am sending this email. Here is
-what dmesg says:
+[    2.656096] firewire_ohci: Added fw-ohci device 0000:0c:00.0, OHCI v1.10, 8 IR + 8 IT contexts, quirks 0x10
+[    2.656115] firewire_ohci: Register access failure - please notify linux1394-devel@lists.sf.net
 
-[    2.085064] ehci_hcd 0000:00:1d.0: setting latency timer to 64
-[    2.085074] ehci_hcd 0000:00:1d.0: EHCI Host Controller
-[    2.085091] ehci_hcd 0000:00:1d.0: new USB bus registered, assigned
-bus number 4
-[    2.085131] ehci_hcd 0000:00:1d.0: debug port 2
-[    2.089021] firewire_ohci: Register access failure - please notify
-linux1394-devel@lists.sf.net
-[    2.089030] ehci_hcd 0000:00:1d.0: cache line size of 64 is not supported
-[    2.089047] ehci_hcd 0000:00:1d.0: irq 21, io mem 0xf7f37000
-[    2.089104] firewire_ohci: Added fw-ohci device 0000:0c:00.0, OHCI
-v1.10, 8 IR + 8 IT contexts, quirks 0x10
-[    2.104872] ehci_hcd 0000:00:1d.0: USB 2.0 started, EHCI 1.00
-[    2.104899] usb usb4: New USB device found, idVendor=1d6b, idProduct=0002
-[    2.104901] usb usb4: New USB device strings: Mfr=3, Product=2,
-SerialNumber=1
-[    2.104904] usb usb4: Product: EHCI Host Controller
-[    2.104906] usb usb4: Manufacturer: Linux 3.2.0-4-amd64 ehci_hcd
-[    2.104908] usb usb4: SerialNumber: 0000:00:1d.0
-[    2.105180] hub 4-0:1.0: USB hub found
-[    2.105184] hub 4-0:1.0: 2 ports detected
-[    2.105295] ahci 0000:00:1f.2: version 3.0
+kernel is 3.2.0 (debian testing), and I did not set any module
+parameter. lspci -vvv show:
 
+0c:00.0 FireWire (IEEE 1394): O2 Micro, Inc. 1394 OHCI Compliant Host Controller (rev 05) (prog-if 10 [OHCI])
+        Subsystem: Dell Device 053e
+        Control: I/O- Mem+ BusMaster+ SpecCycle- MemWINV- VGASnoop- ParErr- Stepping- SERR- FastB2B- DisINTx-
+        Status: Cap+ 66MHz- UDF- FastB2B- ParErr- DEVSEL=fast >TAbort- <TAbort- <MAbort- >SERR- <PERR- INTx-
+        Latency: 0, Cache Line Size: 64 bytes
+        Interrupt: pin A routed to IRQ 19
+        Region 0: Memory at f7c03000 (32-bit, non-prefetchable) [size=4K]
+        Capabilities: [a0] Power Management version 3
+                Flags: PMEClk- DSI- D1+ D2+ AuxCurrent=0mA PME(D0+,D1+,D2+,D3hot+,D3cold+)
+                Status: D0 NoSoftRst- PME-Enable- DSel=0 DScale=0 PME-
+        Capabilities: [80] Express (v1) Endpoint, MSI 00
+                DevCap: MaxPayload 128 bytes, PhantFunc 0, Latency L0s <4us, L1 <64us
+                        ExtTag- AttnBtn- AttnInd- PwrInd- RBE+ FLReset-
+                DevCtl: Report errors: Correctable- Non-Fatal- Fatal- Unsupported-
+                        RlxdOrd- ExtTag- PhantFunc- AuxPwr- NoSnoop+
+                        MaxPayload 128 bytes, MaxReadReq 128 bytes
+                DevSta: CorrErr+ UncorrErr- FatalErr- UnsuppReq+ AuxPwr- TransPend-
+                LnkCap: Port #0, Speed 2.5GT/s, Width x1, ASPM L0s L1, Latency L0 <64ns, L1 unlimited
+                        ClockPM+ Surprise- LLActRep- BwNot-
+                LnkCtl: ASPM L0s Enabled; RCB 64 bytes Disabled- Retrain- CommClk-
+                        ExtSynch- ClockPM+ AutWidDis- BWInt- AutBWInt-
+                LnkSta: Speed 2.5GT/s, Width x1, TrErr- Train- SlotClk- DLActive- BWMgmt- ABWMgmt-
+        Capabilities: [100 v1] Virtual Channel
+                Caps:   LPEVC=0 RefClk=100ns PATEntryBits=1
+                Arb:    Fixed- WRR32- WRR64- WRR128-
+                Ctrl:   ArbSelect=Fixed
+                Status: InProgress-
+                VC0:    Caps:   PATOffset=00 MaxTimeSlots=1 RejSnoopTrans-
+                        Arb:    Fixed- WRR32- WRR64- WRR128- TWRR128- WRR256-
+                        Ctrl:   Enable+ ID=0 ArbSelect=Fixed TC/VC=01
+                        Status: NegoPending- InProgress-
+        Capabilities: [200 v1] Advanced Error Reporting
+                UESta:  DLP- SDES- TLP- FCP- CmpltTO- CmpltAbrt- UnxCmplt- RxOF- MalfTLP- ECRC- UnsupReq- ACSViol-
+                UEMsk:  DLP- SDES- TLP- FCP- CmpltTO- CmpltAbrt- UnxCmplt- RxOF- MalfTLP- ECRC- UnsupReq- ACSViol-
+                UESvrt: DLP+ SDES+ TLP- FCP+ CmpltTO- CmpltAbrt- UnxCmplt- RxOF+ MalfTLP+ ECRC- UnsupReq- ACSViol-
+                CESta:  RxErr- BadTLP- BadDLLP- Rollover- Timeout- NonFatalErr+
+                CEMsk:  RxErr- BadTLP- BadDLLP- Rollover- Timeout- NonFatalErr+
+                AERCap: First Error Pointer: 00, GenCap- CGenEn- ChkCap- ChkEn-
+        Kernel driver in use: firewire_ohci
 
-And here is what lcpci reveals:
-
-$ lspci -s 0c:00.0 -vv
-0c:00.0 FireWire (IEEE 1394): O2 Micro, Inc. 1394 OHCI Compliant Host
-Controller (rev 05) (prog-if 10 [OHCI])
-	Subsystem: Dell Device 053f
-	Control: I/O- Mem+ BusMaster+ SpecCycle- MemWINV- VGASnoop- ParErr-
-Stepping- SERR- FastB2B- DisINTx-
-	Status: Cap+ 66MHz- UDF- FastB2B- ParErr- DEVSEL=fast >TAbort-
-<TAbort- <MAbort- >SERR- <PERR- INTx-
-	Latency: 0, Cache Line Size: 64 bytes
-	Interrupt: pin A routed to IRQ 19
-	Region 0: Memory at f7c03000 (32-bit, non-prefetchable) [size=4K]
-	Capabilities: <access denied>
-	Kernel driver in use: firewire_ohci
-
-Let me know if you need anything else.
+Is there any more information I should provide?
 
 Thanks,
+Giuseppe
 
--- 
-Mathieu
 
