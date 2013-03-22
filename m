@@ -1,25 +1,58 @@
-Date: Fri, 22 Mar 2013 10:35:01 -0400 (EDT)
-Message-Id: <20130322.103501.1681106916245750016.davem@davemloft.net>
-Subject: Re: [git pull] firewire net: resource management improvements
-From: David Miller <davem@davemloft.net>
-In-Reply-To: <1363923263.16608.14.camel@cirrhata>
-References: <20130313.102448.1103259275832948992.davem@davemloft.net>
-	<20130313163742.73a3a842@stein>
-	<1363923263.16608.14.camel@cirrhata>
-Mime-Version: 1.0
-Content-Type: Text/Plain; charset=us-ascii
-Content-Transfer-Encoding: 7bit
+Date: Fri, 22 Mar 2013 22:49:38 +0900
+From: Simon Horman <horms@verge.net.au>
+Subject: Re: [PATCH] net: add ETH_P_802_3_MIN
+Message-ID: <20130322134938.GA4220@verge.net.au>
+References: <1363854568-32228-1-git-send-email-horms@verge.net.au>
+	<20130321.115608.570355867509300023.davem@davemloft.net>
+MIME-Version: 1.0
+In-Reply-To: <20130321.115608.570355867509300023.davem@davemloft.net>
+Content-Type: text/plain; charset=us-ascii
+Content-Transfer-Encoding: 8bit
+Content-Disposition: inline
 List-Id: <linux1394-devel.lists.sourceforge.net>
-To: yoshfuji@linux-ipv6.org
-Cc: netdev@vger.kernel.org, stefanr@s5r6.in-berlin.de, linux1394-devel@lists.sourceforge.net
+To: David Miller <davem@davemloft.net>
+Cc: dev@openvswitch.org, isdn@linux-pingi.de, mchehab@redhat.com, netdev@vger.kernel.org, jesse@nicira.com, stefanr@s5r6.in-berlin.de, linux1394-devel@lists.sourceforge.net, linux-media@vger.kernel.org
 
-From: YOSHIFUJI Hideaki <yoshfuji@linux-ipv6.org>
-Date: Fri, 22 Mar 2013 12:34:23 +0900
+On Thu, Mar 21, 2013 at 11:56:08AM -0400, David Miller wrote:
+> From: Simon Horman <horms@verge.net.au>
+> Date: Thu, 21 Mar 2013 17:29:28 +0900
+> 
+> > Add a new constant ETH_P_802_3_MIN, the minimum ethernet type for
+> > an 802.3 frame. Frames with a lower value in the ethernet type field
+> > are Ethernet II.
+> > 
+> > Also update all the users of this value that I could find to use the
+> > new constant.
+> > 
+> > I anticipate adding some more users of this constant when
+> > adding MPLS support to Open vSwtich.
+> > 
+> > As suggested by Jesse Gross.
+> > 
+> > Compile tested only.
+> > 
+> > Signed-off-by: Simon Horman <horms@verge.net.au>
+> 
+> You missed a few cases:
+> 
+> drivers/media/dvb-core/dvb_net.c:       } while (p->ule_sndu_type < 1536);
+> drivers/media/dvb-core/dvb_net.c:                               if (priv->ule_sndu_type < 1536) {
+> net/atm/lec.h: *    is less than 1536(0x0600) MUST be encoded by placing that length
+> drivers/net/wireless/ray_cs.c:  if (ntohs(proto) >= 1536) { /* DIX II ethernet frame */
+> net/bridge/netfilter/ebtables.c:                if (FWINV2(ntohs(ethproto) >= 1536, EBT_IPROTO))
+> include/linux/if_vlan.h:        if (ntohs(proto) >= 1536) {
+> net/bluetooth/bnep/netdev.c:    if (proto >= 1536)
+> net/openvswitch/flow.c: if (ntohs(proto) >= 1536)
+> net/mac80211/tx.c:      } else if (ethertype >= 0x600) {
+> net/wireless/util.c:    } else if (ethertype > 0x600) {
+> 
+> In fact, the last line looks like a bug, it should be >= not >.
 
-> would you consider pulling this one to net-next, please?
-> I can prepare rebased tree, if you want.
+Thanks for finding those.
 
-So the firewire maintainers are OK with these changes?
+> Could you take care of these bits and respin your patch?
+
+Sure.
 
 
 
