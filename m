@@ -1,43 +1,52 @@
-Date: Sun, 24 Mar 2013 16:15:58 +0100
-From: Stefan Richter <stefanr@s5r6.in-berlin.de>
-Subject: Changes to the FireWire kernel drivers in Linux 3.8 and 3.9
-Message-ID: <20130324161558.2625bd27@stein>
+Message-ID: <1364082865.3437.10.camel@thor.lan>
+Subject: Re: [PATCH] firewire: Fix 'failed to read phy reg' on FW643 rev8
+From: Peter Hurley <peter@hurleysoftware.com>
+Date: Sat, 23 Mar 2013 19:54:25 -0400
+In-Reply-To: <514E26E3.3070608@ladisch.de>
+References: <1364059839-3335-1-git-send-email-peter@hurleysoftware.com>
+	<514E26E3.3070608@ladisch.de>
 Mime-Version: 1.0
-Content-Type: text/plain; charset=US-ASCII
+Content-Type: text/plain; charset="UTF-8"
 Content-Transfer-Encoding: 7bit
 List-Id: <linux1394-devel.lists.sourceforge.net>
-To: linux1394-user@lists.sourceforge.net
+To: Clemens Ladisch <clemens@ladisch.de>
 Cc: linux1394-devel@lists.sourceforge.net
 
-Hi everyone,
+On Sat, 2013-03-23 at 23:04 +0100, Clemens Ladisch wrote:
+> Peter Hurley wrote:
+> > With drivers/firewire/ohci.c instrumented, the error condition [2]
+> > indicates the PHY arbitration state machine has timed out prior to
+> > enabling PHY LCtrl.
+> >
+> > Clear the PHY arbitration timeout condition prior to enabling LCtrl.
+> >
+> > NB: The problem appears to be timing-related as well, since clearing
+> > the timeout status before configure_1394a_enhancements() has no effect.
+> 
+> Probably invalid signals on the data lines during or after the first reset.
 
-Linux kernel 3.8 has been out for a few weeks already, and kernel 3.9 is
-currently available as release candidate 4.  Here are release notes for
-the firewire kernel drivers:
+Not cabled.
 
-*Linux 3.8*
+> Unibrain isn't known for doing funny things on their cards.  Is there
+> a noisy electrical environment?
 
-    firewire-net:
-      - fix reception of fragmented multicast and broadcast datagrams 
+No.
 
-    firewire-sbp2:
-      - pass through thin provisioning related opcodes to SPC-3 devices 
+> Is there anything specific connected to
+> that controller?
 
-    snd-scs1x:
-      - New ALSA MIDI driver for Stanton SCS.1d and SCS.1m FireWire DJ
-        controllers, written by Clemens Ladisch. (While MIDI is handled by
-        the snd-scs1x driver, audio I/O with SCS.1m is handled by FFADO
-        userspace drivers.) 
+No.
 
-*Linux 3.9*
+I can reproduce this 75% of the time at power-on after
+a) force power-off running system
+b) kernel oops
 
-    Only some minor janitorial changes to the firewire subsystem went into
-    this kernel.
+FWIW, this same error was reported back in May 2011 here
+	http://comments.gmane.org/gmane.linux.kernel.firewire.user/4188
 
--- 
-Stefan Richter
--=====-===-= --== ==---
-http://arcgraph.de/sr/
+Regards,
+Peter Hurley
+
 
 
 
