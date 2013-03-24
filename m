@@ -1,69 +1,168 @@
-Message-ID: <1364154869.3204.7.camel@thor.lan>
-Subject: Re: [PATCH] firewire: Fix 'failed to read phy reg' on FW643 rev8
-From: Peter Hurley <peter@hurleysoftware.com>
-Date: Sun, 24 Mar 2013 15:54:29 -0400
-In-Reply-To: <1364082865.3437.10.camel@thor.lan>
-References: <1364059839-3335-1-git-send-email-peter@hurleysoftware.com>
-	<514E26E3.3070608@ladisch.de> <1364082865.3437.10.camel@thor.lan>
+Date: Sun, 24 Mar 2013 17:32:00 +0100
+From: Stefan Richter <stefanr@s5r6.in-berlin.de>
+Subject: [PATCH] firewire: remove unnecessary alloc/OOM messages
+Message-ID: <20130324173200.1d34d7e2@stein>
 Mime-Version: 1.0
-Content-Type: text/plain; charset="UTF-8"
+Content-Type: text/plain; charset=US-ASCII
 Content-Transfer-Encoding: 7bit
 List-Id: <linux1394-devel.lists.sourceforge.net>
-To: Stefan Richter <stefanr@s5r6.in-berlin.de>
-Cc: linux1394-devel@lists.sourceforge.net
+To: linux1394-devel@lists.sourceforge.net
+Cc: linux-kernel@vger.kernel.org
 
-On Sat, 2013-03-23 at 19:54 -0400, Peter Hurley wrote:
-> On Sat, 2013-03-23 at 23:04 +0100, Clemens Ladisch wrote:
-> > Peter Hurley wrote:
-> > > With drivers/firewire/ohci.c instrumented, the error condition [2]
-> > > indicates the PHY arbitration state machine has timed out prior to
-> > > enabling PHY LCtrl.
-> > >
-> > > Clear the PHY arbitration timeout condition prior to enabling LCtrl.
-> > >
-> > > NB: The problem appears to be timing-related as well, since clearing
-> > > the timeout status before configure_1394a_enhancements() has no effect.
-> > 
-> > Probably invalid signals on the data lines during or after the first reset.
-> 
-> Not cabled.
-> 
-> > Unibrain isn't known for doing funny things on their cards.  Is there
-> > a noisy electrical environment?
-> 
-> No.
-> 
-> > Is there anything specific connected to
-> > that controller?
-> 
-> No.
-> 
-> I can reproduce this 75% of the time at power-on after
-> a) force power-off running system
-> b) kernel oops
+These are redundant to log messages from the mm core.
 
-Sorry Stefan,
+Signed-off-by: Stefan Richter <stefanr@s5r6.in-berlin.de>
+---
+ drivers/firewire/core-cdev.c   |   24 +++++++++---------------
+ drivers/firewire/core-device.c |    4 +---
+ drivers/firewire/net.c         |    7 +------
+ drivers/firewire/ohci.c        |    3 ---
+ drivers/firewire/sbp2.c        |    4 +---
+ 5 files changed, 12 insertions(+), 30 deletions(-)
 
-This patch is an insufficient fix.
+--- a/drivers/firewire/core-cdev.c
++++ b/drivers/firewire/core-cdev.c
+@@ -389,10 +389,8 @@ static void queue_bus_reset_event(struct
+ 	struct bus_reset_event *e;
+ 
+ 	e = kzalloc(sizeof(*e), GFP_KERNEL);
+-	if (e == NULL) {
+-		fw_notice(client->device->card, "out of memory when allocating event\n");
++	if (e == NULL)
+ 		return;
+-	}
+ 
+ 	fill_bus_reset_event(&e->reset, client);
+ 
+@@ -692,10 +690,9 @@ static void handle_request(struct fw_car
+ 
+ 	r = kmalloc(sizeof(*r), GFP_ATOMIC);
+ 	e = kmalloc(sizeof(*e), GFP_ATOMIC);
+-	if (r == NULL || e == NULL) {
+-		fw_notice(card, "out of memory when allocating event\n");
++	if (r == NULL || e == NULL)
+ 		goto failed;
+-	}
++
+ 	r->card    = card;
+ 	r->request = request;
+ 	r->data    = payload;
+@@ -929,10 +926,9 @@ static void iso_callback(struct fw_iso_c
+ 	struct iso_interrupt_event *e;
+ 
+ 	e = kmalloc(sizeof(*e) + header_length, GFP_ATOMIC);
+-	if (e == NULL) {
+-		fw_notice(context->card, "out of memory when allocating event\n");
++	if (e == NULL)
+ 		return;
+-	}
++
+ 	e->interrupt.type      = FW_CDEV_EVENT_ISO_INTERRUPT;
+ 	e->interrupt.closure   = client->iso_closure;
+ 	e->interrupt.cycle     = cycle;
+@@ -949,10 +945,9 @@ static void iso_mc_callback(struct fw_is
+ 	struct iso_interrupt_mc_event *e;
+ 
+ 	e = kmalloc(sizeof(*e), GFP_ATOMIC);
+-	if (e == NULL) {
+-		fw_notice(context->card, "out of memory when allocating event\n");
++	if (e == NULL)
+ 		return;
+-	}
++
+ 	e->interrupt.type      = FW_CDEV_EVENT_ISO_INTERRUPT_MULTICHANNEL;
+ 	e->interrupt.closure   = client->iso_closure;
+ 	e->interrupt.completed = fw_iso_buffer_lookup(&client->buffer,
+@@ -1580,10 +1575,9 @@ void fw_cdev_handle_phy_packet(struct fw
+ 
+ 	list_for_each_entry(client, &card->phy_receiver_list, phy_receiver_link) {
+ 		e = kmalloc(sizeof(*e) + 8, GFP_ATOMIC);
+-		if (e == NULL) {
+-			fw_notice(card, "out of memory when allocating event\n");
++		if (e == NULL)
+ 			break;
+-		}
++
+ 		e->phy_packet.closure	= client->phy_receiver_closure;
+ 		e->phy_packet.type	= FW_CDEV_EVENT_PHY_PACKET_RECEIVED;
+ 		e->phy_packet.rcode	= RCODE_COMPLETE;
+--- a/drivers/firewire/core-device.c
++++ b/drivers/firewire/core-device.c
+@@ -692,10 +692,8 @@ static void create_units(struct fw_devic
+ 		 * match the drivers id_tables against it.
+ 		 */
+ 		unit = kzalloc(sizeof(*unit), GFP_KERNEL);
+-		if (unit == NULL) {
+-			fw_err(device->card, "out of memory for unit\n");
++		if (unit == NULL)
+ 			continue;
+-		}
+ 
+ 		unit->directory = ci.p + value - 1;
+ 		unit->device.bus = &fw_bus_type;
+--- a/drivers/firewire/net.c
++++ b/drivers/firewire/net.c
+@@ -368,10 +368,8 @@ static struct fwnet_fragment_info *fwnet
+ 	}
+ 
+ 	new = kmalloc(sizeof(*new), GFP_ATOMIC);
+-	if (!new) {
+-		dev_err(&pd->skb->dev->dev, "out of memory\n");
++	if (!new)
+ 		return NULL;
+-	}
+ 
+ 	new->offset = offset;
+ 	new->len = len;
+@@ -414,8 +412,6 @@ fail_w_fi:
+ fail_w_new:
+ 	kfree(new);
+ fail:
+-	dev_err(&net->dev, "out of memory\n");
+-
+ 	return NULL;
+ }
+ 
+@@ -692,7 +688,6 @@ static int fwnet_incoming_packet(struct
+ 
+ 		skb = dev_alloc_skb(len + LL_RESERVED_SPACE(net));
+ 		if (unlikely(!skb)) {
+-			dev_err(&net->dev, "out of memory\n");
+ 			net->stats.rx_dropped++;
+ 
+ 			return -ENOMEM;
+--- a/drivers/firewire/ohci.c
++++ b/drivers/firewire/ohci.c
+@@ -3711,9 +3711,6 @@ static int pci_probe(struct pci_dev *dev
+ 	kfree(ohci);
+ 	pmac_ohci_off(dev);
+  fail:
+-	if (err == -ENOMEM)
+-		dev_err(&dev->dev, "out of memory\n");
+-
+ 	return err;
+ }
+ 
+--- a/drivers/firewire/sbp2.c
++++ b/drivers/firewire/sbp2.c
+@@ -1475,10 +1475,8 @@ static int sbp2_scsi_queuecommand(struct
+ 	}
+ 
+ 	orb = kzalloc(sizeof(*orb), GFP_ATOMIC);
+-	if (orb == NULL) {
+-		dev_notice(lu_dev(lu), "failed to alloc ORB\n");
++	if (orb == NULL)
+ 		return SCSI_MLQUEUE_HOST_BUSY;
+-	}
+ 
+ 	/* Initialize rcode to something not RCODE_COMPLETE. */
+ 	orb->base.rcode = -1;
 
-It is timing related. Currently, it looks like the PHY core of the
-FW643E-2 is timing from the start of LPS to completing the 1394a
-enhancement enable.
 
-If I put a printk in that interval, I can trigger this with 100%
-repeatability.
-
-If I put a msleep(1) in that interval, the first selfid fails with
-"inconsistent self IDs" (why are there 4 failures with the same
-printk?!?)
-
-I'll let you know when this is actually fixed :)
-
-Regards,
-Peter Hurley
-
-
-
+-- 
+Stefan Richter
+-=====-===-= --== ==---
+http://arcgraph.de/sr/
 
 
 
