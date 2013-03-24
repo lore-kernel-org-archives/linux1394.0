@@ -1,34 +1,38 @@
-Date: Sun, 24 Mar 2013 17:31:09 +0100
+Date: Sun, 24 Mar 2013 16:15:58 +0100
 From: Stefan Richter <stefanr@s5r6.in-berlin.de>
-Subject: [PATCH] firewire: core: remove an always false test
-Message-ID: <20130324173109.300a118f@stein>
+Subject: Changes to the FireWire kernel drivers in Linux 3.8 and 3.9
+Message-ID: <20130324161558.2625bd27@stein>
 Mime-Version: 1.0
 Content-Type: text/plain; charset=US-ASCII
 Content-Transfer-Encoding: 7bit
 List-Id: <linux1394-devel.lists.sourceforge.net>
-To: linux1394-devel@lists.sourceforge.net
-Cc: linux-kernel@vger.kernel.org
+To: linux1394-user@lists.sourceforge.net
+Cc: linux1394-devel@lists.sourceforge.net
 
-struct fw_cdev_allocate_iso_resource.bandwidth is unsigned.
+Hi everyone,
 
-Signed-off-by: Stefan Richter <stefanr@s5r6.in-berlin.de>
----
- drivers/firewire/core-cdev.c |    3 +--
- 1 file changed, 1 insertion(+), 2 deletions(-)
+Linux kernel 3.8 has been out for a few weeks already, and kernel 3.9 is
+currently available as release candidate 4.  Here are release notes for
+the firewire kernel drivers:
 
---- a/drivers/firewire/core-cdev.c
-+++ b/drivers/firewire/core-cdev.c
-@@ -1365,8 +1365,7 @@ static int init_iso_resource(struct clie
- 	int ret;
- 
- 	if ((request->channels == 0 && request->bandwidth == 0) ||
--	    request->bandwidth > BANDWIDTH_AVAILABLE_INITIAL ||
--	    request->bandwidth < 0)
-+	    request->bandwidth > BANDWIDTH_AVAILABLE_INITIAL)
- 		return -EINVAL;
- 
- 	r  = kmalloc(sizeof(*r), GFP_KERNEL);
+*Linux 3.8*
 
+    firewire-net:
+      - fix reception of fragmented multicast and broadcast datagrams 
+
+    firewire-sbp2:
+      - pass through thin provisioning related opcodes to SPC-3 devices 
+
+    snd-scs1x:
+      - New ALSA MIDI driver for Stanton SCS.1d and SCS.1m FireWire DJ
+        controllers, written by Clemens Ladisch. (While MIDI is handled by
+        the snd-scs1x driver, audio I/O with SCS.1m is handled by FFADO
+        userspace drivers.) 
+
+*Linux 3.9*
+
+    Only some minor janitorial changes to the firewire subsystem went into
+    this kernel.
 
 -- 
 Stefan Richter
