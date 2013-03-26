@@ -1,96 +1,52 @@
+Message-ID: <1364306830.12229.14.camel@thor.lan>
+Subject: Re: [PATCH] firewire: Fix 'failed to read phy reg' on FW643 rev8
 From: Peter Hurley <peter@hurleysoftware.com>
-Subject: [PATCH v2] firewire: Fix 'failed to read phy reg' on FW643 rev8
-Date: Tue, 26 Mar 2013 10:19:20 -0400
-Message-Id: <1364307560-27601-1-git-send-email-peter@hurleysoftware.com>
-In-Reply-To: <1364306830.12229.14.camel@thor.lan>
-References: <1364306830.12229.14.camel@thor.lan>
-Content-Type: text/plain; charset="utf-8"
-Content-Transfer-Encoding: 8bit
+Date: Tue, 26 Mar 2013 10:07:10 -0400
+In-Reply-To: <20130326141643.12ab44f7@stein>
+References: <1364059839-3335-1-git-send-email-peter@hurleysoftware.com>
+	<514E26E3.3070608@ladisch.de> <1364082865.3437.10.camel@thor.lan>
+	<1364154869.3204.7.camel@thor.lan> <20130326141643.12ab44f7@stein>
+Mime-Version: 1.0
+Content-Type: text/plain; charset="UTF-8"
+Content-Transfer-Encoding: 7bit
 List-Id: <linux1394-devel.lists.sourceforge.net>
 To: Stefan Richter <stefanr@s5r6.in-berlin.de>
-Cc: linux1394-devel@lists.sourceforge.net, linux-kernel@vger.kernel.org
+Cc: linux1394-devel@lists.sourceforge.net
 
-With the LSI FW643 rev 8 [1], the first commanded bus reset at
-the conclusion of ohci_enable() has been observed to fail with
-the following messages:
+On Tue, 2013-03-26 at 14:16 +0100, Stefan Richter wrote:
+> On Mar 24 Peter Hurley wrote:
+> > This patch is an insufficient fix.
+> > 
+> > It is timing related. Currently, it looks like the PHY core of the
+> > FW643E-2 is timing from the start of LPS to completing the 1394a
+> > enhancement enable.
+> 
+> What if you configure firewire-ohci to be loaded with quirks=8?
 
-[    4.884015] firewire_ohci 0000:01:00.0: failed to read phy reg
-....
-[    5.684012] firewire_ohci 0000:01:00.0: failed to read phy reg
+I already fixed it; I just haven't pushed the patch up yet.
 
-With drivers/firewire/ohci.c instrumented, the error condition [2]
-indicates the PHY arbitration state machine has timed out prior to
-enabling PHY LCtrl.
+It turns out the 50ms initial wait for LPS is way too long for the LSI
+PHY. It turns over in 1ms.
 
-Furthermore, instrumenting ohci_enable() shows that LPS has been
-enabled within 1 ms.
+And it is definitely timing LPS-->Link Active. It signals a PHY
+arbitration state machine timeout if Link Active isn't raised within
+some unspecified time value (it's certainly not MAX_ARB_STATE_TIMEOUT).
 
-Test LPS latching every 1 ms rather than every 50ms.
+The reason why I specifically wrote 'the LSI PHY' above is because the
+patch also fixes a long-standing problem initializing the FW323 (rev 70)
+as well.
 
-[1]  lspci -v
+Regularly but without more specific pattern, when booting the FW323, the
+BM lock would fail with timeout [1]. I assumed it was the TI at the
+other end. Nope.
 
-01:00.0 FireWire (IEEE 1394): LSI Corporation FW643 [TrueFire] PCIe 1394b Controller (rev 08) (prog-if 10 [OHCI])
-	Subsystem: LSI Corporation FW643 [TrueFire] PCIe 1394b Controller
-	Flags: bus master, fast devsel, latency 0, IRQ 92
-	Memory at fbeff000 (64-bit, non-prefetchable) [size=4K]
-	Capabilities: [44] Power Management version 3
-	Capabilities: [4c] MSI: Enable+ Count=1/1 Maskable- 64bit+
-	Capabilities: [60] Express Endpoint, MSI 00
-	Capabilities: [100] Advanced Error Reporting
-	Capabilities: [140] Virtual Channel
-	Capabilities: [170] Device Serial Number 08-14-43-82-00-00-41-fc
-	Kernel driver in use: firewire_ohci
-	Kernel modules: firewire-ohci
+Regards,
+Peter Hurley
 
-[2] instrumented WARNING in read_phy_reg()
 
-[    4.576010] ------------[ cut here ]------------
-[    4.576035] WARNING: at ./drivers/firewire/ohci.c:570 read_phy_reg+0x93/0xe0 [firewire_ohci]()
-[    4.576050] Hardware name: Precision WorkStation T5400
-[    4.576058] failed to read phy reg:1 (phy(5) @ config enhance:19)
-[    4.576068] Modules linked in: hid_logitech_dj hid_generic(+) usbhid <...snip...>
-[    4.576140] Pid: 61, comm: kworker/2:1 Not tainted 3.8.0-2+fwtest-xeon #2+fwtest
-[    4.576149] Call Trace:
-[    4.576160]  [<ffffffff8105468f>] warn_slowpath_common+0x7f/0xc0
-[    4.576168]  [<ffffffff81054786>] warn_slowpath_fmt+0x46/0x50
-[    4.576178]  [<ffffffffa00caca3>] read_phy_reg+0x93/0xe0 [firewire_ohci]
-[    4.576188]  [<ffffffffa00cae19>] ohci_read_phy_reg+0x39/0x60 [firewire_ohci]
-[    4.576203]  [<ffffffffa00731ff>] fw_send_phy_config+0xbf/0xe0 [firewire_core]
-[    4.576214]  [<ffffffffa006b2d6>] br_work+0x46/0xb0 [firewire_core]
-[    4.576225]  [<ffffffff81071e0c>] process_one_work+0x13c/0x500
-[    4.576238]  [<ffffffffa006b290>] ? fw_card_initialize+0x180/0x180 [firewire_core]
-[    4.576248]  [<ffffffff810737ed>] worker_thread+0x16d/0x470
-[    4.576257]  [<ffffffff81073680>] ? busy_worker_rebind_fn+0x100/0x100
-[    4.576266]  [<ffffffff8107d160>] kthread+0xc0/0xd0
-[    4.576275]  [<ffffffff816a0000>] ? pcpu_dump_alloc_info+0x1cb/0x2c4
-[    4.576284]  [<ffffffff8107d0a0>] ? kthread_create_on_node+0x130/0x130
-[    4.576297]  [<ffffffff816b2f6c>] ret_from_fork+0x7c/0xb0
-[    4.576305]  [<ffffffff8107d0a0>] ? kthread_create_on_node+0x130/0x130
-[    4.576313] ---[ end trace cbc940994b300302 ]---
+[1] Typical BM lock failure message
 
-Reported-by: Tim Jordan <tim@insipid.org.uk>
-Signed-off-by: Peter Hurley <peter@hurleysoftware.com>
----
- drivers/firewire/ohci.c | 4 ++--
- 1 file changed, 2 insertions(+), 2 deletions(-)
-
-diff --git a/drivers/firewire/ohci.c b/drivers/firewire/ohci.c
-index 45912e6..044ace3 100644
---- a/drivers/firewire/ohci.c
-+++ b/drivers/firewire/ohci.c
-@@ -2268,8 +2268,8 @@ static int ohci_enable(struct fw_card *card,
- 		  OHCI1394_HCControl_postedWriteEnable);
- 	flush_writes(ohci);
- 
--	for (lps = 0, i = 0; !lps && i < 3; i++) {
--		msleep(50);
-+	for (lps = 0, i = 0; !lps && i < 150; i++) {
-+		msleep(1);
- 		lps = reg_read(ohci, OHCI1394_HCControlSet) &
- 		      OHCI1394_HCControl_LPS;
- 	}
--- 
-1.8.1.2
+[    6.056022] firewire_core 0000:07:06.0: BM lock failed (timeout), making local node (ffc0) root
 
 
 
