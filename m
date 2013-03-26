@@ -1,7 +1,7 @@
 From: Peter Hurley <peter@hurleysoftware.com>
-Subject: [PATCH 3/3] firewire: WARN() for PHY regs read/write failures
-Date: Tue, 26 Mar 2013 11:54:08 -0400
-Message-Id: <1364313248-3701-3-git-send-email-peter@hurleysoftware.com>
+Subject: [PATCH 2/3] firewire: Improve bus reset error messages
+Date: Tue, 26 Mar 2013 11:54:07 -0400
+Message-Id: <1364313248-3701-2-git-send-email-peter@hurleysoftware.com>
 In-Reply-To: <1364313248-3701-1-git-send-email-peter@hurleysoftware.com>
 References: <1364313248-3701-1-git-send-email-peter@hurleysoftware.com>
 Content-Type: text/plain; charset="utf-8"
@@ -10,48 +10,116 @@ List-Id: <linux1394-devel.lists.sourceforge.net>
 To: Stefan Richter <stefanr@s5r6.in-berlin.de>
 Cc: linux1394-devel@lists.sourceforge.net
 
-The stack trace provided with WARN() is an invaluable tool in
-determining the basis and cause of PHY regs read/write failures.
+Many of the error messages possible from bus_reset_work() do not
+contain enough information to distinguish which error condition
+occurred nor enough information to evaluate the error afterwards.
 
-Use the printk format version to provide diagnostic information.
+Differentiate all error conditions in bus_reset_work(); add
+additional information to make error diagnosis possible.
+
+Several of the static messages are unnecessarily long, requiring
+multiple code lines per message. Shorten these.
 
 Signed-off-by: Peter Hurley <peter@hurleysoftware.com>
 ---
- drivers/firewire/ohci.c | 7 +++++--
- 1 file changed, 5 insertions(+), 2 deletions(-)
+ drivers/firewire/ohci.c | 35 ++++++++++++++++-------------------
+ 1 file changed, 16 insertions(+), 19 deletions(-)
 
 diff --git a/drivers/firewire/ohci.c b/drivers/firewire/ohci.c
-index 6001bbe..7734f50 100644
+index 2b32dfe..6001bbe 100644
 --- a/drivers/firewire/ohci.c
 +++ b/drivers/firewire/ohci.c
-@@ -57,6 +57,9 @@
- #define ohci_info(ohci, f, args...)	dev_info(ohci->card.device, f, ##args)
- #define ohci_notice(ohci, f, args...)	dev_notice(ohci->card.device, f, ##args)
- #define ohci_err(ohci, f, args...)	dev_err(ohci->card.device, f, ##args)
-+#define ohci_WARN(ohci, cond, f, args...)				       \
-+		WARN(cond, "%s %s:" f, dev_driver_string(ohci->card.device),   \
-+		     dev_name(ohci->card.device), ##args)
+@@ -1808,8 +1808,7 @@ static int find_and_insert_self_id(struct fw_ohci *ohci, int self_id_count)
  
- 
- #define DESCRIPTOR_OUTPUT_MORE		0
-@@ -558,7 +561,7 @@ static int read_phy_reg(struct fw_ohci *ohci, int addr)
- 		if (i >= 3)
- 			msleep(1);
+ 	reg = reg_read(ohci, OHCI1394_NodeID);
+ 	if (!(reg & OHCI1394_NodeID_idValid)) {
+-		ohci_notice(ohci,
+-			    "node ID not valid, new bus reset in progress\n");
++		ohci_notice(ohci, "invalid node ID, bus reset in progress\n");
+ 		return -EBUSY;
  	}
--	ohci_err(ohci, "failed to read phy reg\n");
-+	ohci_WARN(ohci, 1, "failed to read phy reg %d\n", addr);
+ 	self_id |= ((reg & 0x3f) << 24); /* phy ID */
+@@ -1856,8 +1855,7 @@ static void bus_reset_work(struct work_struct *work)
  
- 	return -EBUSY;
- }
-@@ -580,7 +583,7 @@ static int write_phy_reg(const struct fw_ohci *ohci, int addr, u32 val)
- 		if (i >= 3)
- 			msleep(1);
+ 	reg = reg_read(ohci, OHCI1394_NodeID);
+ 	if (!(reg & OHCI1394_NodeID_idValid)) {
+-		ohci_notice(ohci,
+-			    "node ID not valid, new bus reset in progress\n");
++		ohci_notice(ohci, "invalid node ID, bus reset in progress\n");
+ 		return;
  	}
--	ohci_err(ohci, "failed to write phy reg\n");
-+	ohci_WARN(ohci, 1, "failed to write phy reg %d, val %u\n", addr, val);
+ 	if ((reg & OHCI1394_NodeID_nodeNumber) == 63) {
+@@ -1875,7 +1873,7 @@ static void bus_reset_work(struct work_struct *work)
  
- 	return -EBUSY;
- }
+ 	reg = reg_read(ohci, OHCI1394_SelfIDCount);
+ 	if (reg & OHCI1394_SelfIDCount_selfIDError) {
+-		ohci_notice(ohci, "inconsistent self IDs\n");
++		ohci_notice(ohci, "self ID receive error\n");
+ 		return;
+ 	}
+ 	/*
+@@ -1887,7 +1885,7 @@ static void bus_reset_work(struct work_struct *work)
+ 	self_id_count = (reg >> 3) & 0xff;
+ 
+ 	if (self_id_count > 252) {
+-		ohci_notice(ohci, "inconsistent self IDs\n");
++		ohci_notice(ohci, "bad selfIDSize (%08x)\n", reg);
+ 		return;
+ 	}
+ 
+@@ -1895,7 +1893,8 @@ static void bus_reset_work(struct work_struct *work)
+ 	rmb();
+ 
+ 	for (i = 1, j = 0; j < self_id_count; i += 2, j++) {
+-		if (ohci->self_id_cpu[i] != ~ohci->self_id_cpu[i + 1]) {
++		u32 id = ohci->self_id_cpu[i];
++		if (id != ~ohci->self_id_cpu[i + 1]) {
+ 			/*
+ 			 * If the invalid data looks like a cycle start packet,
+ 			 * it's likely to be the result of the cycle master
+@@ -1903,32 +1902,30 @@ static void bus_reset_work(struct work_struct *work)
+ 			 * so far are valid and should be processed so that the
+ 			 * bus manager can then correct the gap count.
+ 			 */
+-			if (cond_le32_to_cpu(ohci->self_id_cpu[i])
+-							== 0xffff008f) {
+-				ohci_notice(ohci,
+-					    "ignoring spurious self IDs\n");
++			if (cond_le32_to_cpu(id) == 0xffff008f) {
++				ohci_notice(ohci, "ignoring bad self ID\n");
+ 				self_id_count = j;
+ 				break;
+-			} else {
+-				ohci_notice(ohci, "inconsistent self IDs\n");
+-				return;
+ 			}
++
++			ohci_notice(ohci, "bad self ID %d/%d (%08x != ~%08x)\n",
++				    j, self_id_count, id,
++				    ohci->self_id_cpu[i+1]);
++			return;
+ 		}
+-		ohci->self_id_buffer[j] =
+-				cond_le32_to_cpu(ohci->self_id_cpu[i]);
++		ohci->self_id_buffer[j] = cond_le32_to_cpu(id);
+ 	}
+ 
+ 	if (ohci->quirks & QUIRK_TI_SLLZ059) {
+ 		self_id_count = find_and_insert_self_id(ohci, self_id_count);
+ 		if (self_id_count < 0) {
+-			ohci_notice(ohci,
+-				    "could not construct local self ID\n");
++			ohci_notice(ohci, "local self ID insert failed\n");
+ 			return;
+ 		}
+ 	}
+ 
+ 	if (self_id_count == 0) {
+-		ohci_notice(ohci, "inconsistent self IDs\n");
++		ohci_notice(ohci, "no self IDs\n");
+ 		return;
+ 	}
+ 	rmb();
 -- 
 1.8.1.2
 
