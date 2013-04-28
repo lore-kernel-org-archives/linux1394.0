@@ -1,39 +1,70 @@
-Date: Sun, 28 Apr 2013 14:15:59 +0200
-From: Stefan Richter <stefanr@s5r6.in-berlin.de>
-Subject: Re: [PATCH v2] firewire: Fix 'failed to read phy reg' on FW643 rev8
-Message-ID: <20130428141559.0439c881@stein>
-In-Reply-To: <1364307560-27601-1-git-send-email-peter@hurleysoftware.com>
-References: <1364306830.12229.14.camel@thor.lan>
-	<1364307560-27601-1-git-send-email-peter@hurleysoftware.com>
-Mime-Version: 1.0
-Content-Type: text/plain; charset=US-ASCII
-Content-Transfer-Encoding: 7bit
+From: Takashi Sakamoto <o-takashi@sakamocchi.jp>
+Subject: =?UTF-8?q?=5BPATCH=202/4=5D=20Add=20macros=20for=20fixed=20value=20related=20to=20AMDTP?=
+Date: Sun, 28 Apr 2013 14:02:12 +0900
+Message-Id: <1367125334-446-3-git-send-email-o-takashi@sakamocchi.jp>
+In-Reply-To: <1367125334-446-1-git-send-email-o-takashi@sakamocchi.jp>
+References: <1367125334-446-1-git-send-email-o-takashi@sakamocchi.jp>
+MIME-Version: 1.0
+Content-Type: text/plain; charset="UTF-8"
+Content-Transfer-Encoding: quoted-printable
 List-Id: <linux1394-devel.lists.sourceforge.net>
-To: Peter Hurley <peter@hurleysoftware.com>
-Cc: linux1394-devel@lists.sourceforge.net, linux-kernel@vger.kernel.org
+To: clemens@ladisch.de, tiwai@suse.de, perex@perex.cz
+Cc: alsa-devel@alsa-project.org, linux1394-devel@lists.sourceforge.net
 
-On Mar 26 Peter Hurley wrote:
-> --- a/drivers/firewire/ohci.c
-> +++ b/drivers/firewire/ohci.c
-> @@ -2268,8 +2268,8 @@ static int ohci_enable(struct fw_card *card,
->  		  OHCI1394_HCControl_postedWriteEnable);
->  	flush_writes(ohci);
->  
-> -	for (lps = 0, i = 0; !lps && i < 3; i++) {
-> -		msleep(50);
-> +	for (lps = 0, i = 0; !lps && i < 150; i++) {
-> +		msleep(1);
->  		lps = reg_read(ohci, OHCI1394_HCControlSet) &
->  		      OHCI1394_HCControl_LPS;
->  	}
+This patch adds some macros for fixed value related to AMDTP
+in IEC 61883-6. These macros will be used by followed patches.
 
-This duplicates a mistake (?) that we already did a few times elsewhere in
-firewire-ohci:  msleep(1) may put the thread to sleep for much, much longer
-than 1 millisecond.  I will propose a patch soon.
--- 
-Stefan Richter
--=====-===-= -=-- ===--
-http://arcgraph.de/sr/
+This patch also replace existed fixed value to the corresponding macro.
+
+Signed-off-by: Takashi Sakamoto <o-takashi@sakamocchi.jp>
+---
+ sound/firewire/amdtp.c |   20 +++++++++++++++-----
+ 1 file changed, 15 insertions(+), 5 deletions(-)
+
+diff --git a/sound/firewire/amdtp.c b/sound/firewire/amdtp.c
+index 32ea650..5bb7836 100644
+--- a/sound/firewire/amdtp.c
++++ b/sound/firewire/amdtp.c
+@@ -20,12 +20,22 @@
+=20
+ #define TRANSFER_DELAY_TICKS	0x2e00 /* 479.17 =C2=B5s */
+=20
++#define ISO_DATA_LENGTH_SHIFT	16
+ #define TAG_CIP			1
+-
+-#define CIP_EOH			(1u << 31)
+-#define CIP_FMT_AM		(0x10 << 24)
+-#define AMDTP_FDF_AM824		(0 << 19)
++#define CIP_EOH_MASK		0x80000000
++#define CIP_EOH_SHIFT		31
++#define CIP_EOH			(1u << CIP_EOH_SHIFT)
++#define CIP_FMT_MASK		0x3F000000
++#define CIP_FMT_SHIFT		24
++#define CIP_FMT_AM		(0x10 << CIP_FMT_SHIFT)
++#define AMDTP_FDF_MASK		0x00FF0000
+ #define AMDTP_FDF_SFC_SHIFT	16
++#define AMDTP_FDF_NO_DATA	(0xFF << AMDTP_FDF_SFC_SHIFT)
++/* only "Clock-based rate controll mode" is supported */
++#define AMDTP_FDF_AM824		(0 << (AMDTP_FDF_SFC_SHIFT + 3))
++#define AMDTP_DBS_MASK		0x00FF0000
++#define AMDTP_DBS_SHIFT		16
++#define AMDTP_DBC_MASK		0x000000FF
+=20
+ /* TODO: make these configurable */
+ #define INTERRUPT_INTERVAL	16
+@@ -349,7 +359,7 @@ static void queue_out_packet(struct amdtp_stream *s, un=
+signed int cycle)
+=20
+ 	buffer =3D s->buffer.packets[index].buffer;
+ 	buffer[0] =3D cpu_to_be32(ACCESS_ONCE(s->source_node_id_field) |
+-				(s->data_block_quadlets << 16) |
++				(s->data_block_quadlets << AMDTP_DBS_SHIFT) |
+ 				s->data_block_counter);
+ 	buffer[1] =3D cpu_to_be32(CIP_EOH | CIP_FMT_AM | AMDTP_FDF_AM824 |
+ 				(s->sfc << AMDTP_FDF_SFC_SHIFT) | syt);
+--=20
+1.7.10.4
+
 
 
 
