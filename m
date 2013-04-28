@@ -1,92 +1,35 @@
-Date: Sun, 28 Apr 2013 14:36:25 +0200
+Date: Sun, 28 Apr 2013 14:15:59 +0200
 From: Stefan Richter <stefanr@s5r6.in-berlin.de>
-Subject: Re: [PATCH v2 2/3] firewire: Improve bus reset error messages
-Message-ID: <20130428143625.73dcad1b@stein>
-In-Reply-To: <1364381761-5894-1-git-send-email-peter@hurleysoftware.com>
-References: <20130326202127.690c7a02@stein>
-	<1364381761-5894-1-git-send-email-peter@hurleysoftware.com>
+Subject: Re: [PATCH v2] firewire: Fix 'failed to read phy reg' on FW643 rev8
+Message-ID: <20130428141559.0439c881@stein>
+In-Reply-To: <1364307560-27601-1-git-send-email-peter@hurleysoftware.com>
+References: <1364306830.12229.14.camel@thor.lan>
+	<1364307560-27601-1-git-send-email-peter@hurleysoftware.com>
 Mime-Version: 1.0
 Content-Type: text/plain; charset=US-ASCII
 Content-Transfer-Encoding: 7bit
 List-Id: <linux1394-devel.lists.sourceforge.net>
 To: Peter Hurley <peter@hurleysoftware.com>
-Cc: linux1394-devel@lists.sourceforge.net
+Cc: linux1394-devel@lists.sourceforge.net, linux-kernel@vger.kernel.org
 
-On Mar 27 Peter Hurley wrote:
-> @@ -1895,7 +1895,9 @@ static void bus_reset_work(struct work_struct *work)
->  	rmb();
+On Mar 26 Peter Hurley wrote:
+> --- a/drivers/firewire/ohci.c
+> +++ b/drivers/firewire/ohci.c
+> @@ -2268,8 +2268,8 @@ static int ohci_enable(struct fw_card *card,
+>  		  OHCI1394_HCControl_postedWriteEnable);
+>  	flush_writes(ohci);
 >  
->  	for (i = 1, j = 0; j < self_id_count; i += 2, j++) {
-> -		if (ohci->self_id_cpu[i] != ~ohci->self_id_cpu[i + 1]) {
-> +		u32 id = ohci->self_id_cpu[i];
-> +
-> +		if (id != ~ohci->self_id_cpu[i + 1]) {
->  			/*
->  			 * If the invalid data looks like a cycle start packet,
->  			 * it's likely to be the result of the cycle master
-> @@ -1903,19 +1905,19 @@ static void bus_reset_work(struct work_struct *work)
->  			 * so far are valid and should be processed so that the
->  			 * bus manager can then correct the gap count.
->  			 */
-> -			if (cond_le32_to_cpu(ohci->self_id_cpu[i])
-> -							== 0xffff008f) {
-> +			if (cond_le32_to_cpu(id) == 0xffff008f) {
->  				ohci_notice(ohci,
->  					    "ignoring spurious self IDs\n");
->  				self_id_count = j;
->  				break;
-> -			} else {
-> -				ohci_notice(ohci, "inconsistent self IDs\n");
-> -				return;
->  			}
-> +
-> +			ohci_notice(ohci, "bad self ID %d/%d (%08x != ~%08x)\n",
-> +				    j, self_id_count, id,
-> +				    ohci->self_id_cpu[i+1]);
-> +			return;
->  		}
-> -		ohci->self_id_buffer[j] =
-> -				cond_le32_to_cpu(ohci->self_id_cpu[i]);
-> +		ohci->self_id_buffer[j] = cond_le32_to_cpu(id);
+> -	for (lps = 0, i = 0; !lps && i < 3; i++) {
+> -		msleep(50);
+> +	for (lps = 0, i = 0; !lps && i < 150; i++) {
+> +		msleep(1);
+>  		lps = reg_read(ohci, OHCI1394_HCControlSet) &
+>  		      OHCI1394_HCControl_LPS;
 >  	}
->  
->  	if (ohci->quirks & QUIRK_TI_SLLZ059) {
 
-'make C=1 CF="-D__CHECK_ENDIAN__"' says:
-drivers/firewire/ohci.c:1929:43: warning: incorrect type in initializer (different base types)
-drivers/firewire/ohci.c:1929:43:    expected unsigned int [unsigned] [usertype] id
-drivers/firewire/ohci.c:1929:43:    got restricted __le32 [usertype] <noident>
-drivers/firewire/ohci.c:1931:27: warning: restricted __le32 degrades to integer
-drivers/firewire/ohci.c:1939:29: warning: cast to restricted __le32
-drivers/firewire/ohci.c:1951:43: warning: cast to restricted __le32
-
-(Line numbers differ from the patch posting due to rebasing onto other patches.)
-
-I am rewriting it this way:
-	for (i = 1, j = 0; j < self_id_count; i += 2, j++) {
-		u32 id  = cond_le32_to_cpu(ohci->self_id_cpu[i]);
-		u32 id2 = cond_le32_to_cpu(ohci->self_id_cpu[i + 1]);
-
-		if (id != ~id2) {
-			/*
-			 * If the invalid data looks like a cycle start packet,
-			 * it's likely to be the result of the cycle master
-			 * having a wrong gap count.  In this case, the self IDs
-			 * so far are valid and should be processed so that the
-			 * bus manager can then correct the gap count.
-			 */
-			if (id == 0xffff008f) {
-				ohci_notice(ohci, "ignoring spurious self IDs\n");
-				self_id_count = j;
-				break;
-			}
-
-			ohci_notice(ohci, "bad self ID %d/%d (%08x != ~%08x)\n",
-				    j, self_id_count, id, id2);
-			return;
-		}
-		ohci->self_id_buffer[j] = id;
-	}
+This duplicates a mistake (?) that we already did a few times elsewhere in
+firewire-ohci:  msleep(1) may put the thread to sleep for much, much longer
+than 1 millisecond.  I will propose a patch soon.
 -- 
 Stefan Richter
 -=====-===-= -=-- ===--
