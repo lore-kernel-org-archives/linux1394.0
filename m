@@ -1,78 +1,96 @@
-Message-ID: <517D1B89.506@ladisch.de>
-Date: Sun, 28 Apr 2013 14:52:25 +0200
-From: Clemens Ladisch <clemens@ladisch.de>
-MIME-Version: 1.0
-Subject: Re: [alsa-devel] [PATCH 3/3] Add handling CMP output connection
-References: <1367125189-377-1-git-send-email-o-takashi@sakamocchi.jp>
-	<1367125189-377-4-git-send-email-o-takashi@sakamocchi.jp>
-In-Reply-To: <1367125189-377-4-git-send-email-o-takashi@sakamocchi.jp>
-Content-Type: text/plain; charset=ISO-8859-1
+Date: Sun, 28 Apr 2013 14:36:25 +0200
+From: Stefan Richter <stefanr@s5r6.in-berlin.de>
+Subject: Re: [PATCH v2 2/3] firewire: Improve bus reset error messages
+Message-ID: <20130428143625.73dcad1b@stein>
+In-Reply-To: <1364381761-5894-1-git-send-email-peter@hurleysoftware.com>
+References: <20130326202127.690c7a02@stein>
+	<1364381761-5894-1-git-send-email-peter@hurleysoftware.com>
+Mime-Version: 1.0
+Content-Type: text/plain; charset=US-ASCII
 Content-Transfer-Encoding: 7bit
 List-Id: <linux1394-devel.lists.sourceforge.net>
-To: Takashi Sakamoto <o-takashi@sakamocchi.jp>
-Cc: tiwai@suse.de, alsa-devel@alsa-project.org, linux1394-devel@lists.sourceforge.net, perex@perex.cz
+To: Peter Hurley <peter@hurleysoftware.com>
+Cc: linux1394-devel@lists.sourceforge.net
 
-Takashi Sakamoto wrote:
-> To handle CMP output connection, this patch adds some macros, codes with
-> condition of direction and new functions. Once cmp_connection_init() is
-> executed with its direction, CMP input and output connection can be
-> handled by the same way.
+On Mar 27 Peter Hurley wrote:
+> @@ -1895,7 +1895,9 @@ static void bus_reset_work(struct work_struct *work)
+>  	rmb();
+>  
+>  	for (i = 1, j = 0; j < self_id_count; i += 2, j++) {
+> -		if (ohci->self_id_cpu[i] != ~ohci->self_id_cpu[i + 1]) {
+> +		u32 id = ohci->self_id_cpu[i];
+> +
+> +		if (id != ~ohci->self_id_cpu[i + 1]) {
+>  			/*
+>  			 * If the invalid data looks like a cycle start packet,
+>  			 * it's likely to be the result of the cycle master
+> @@ -1903,19 +1905,19 @@ static void bus_reset_work(struct work_struct *work)
+>  			 * so far are valid and should be processed so that the
+>  			 * bus manager can then correct the gap count.
+>  			 */
+> -			if (cond_le32_to_cpu(ohci->self_id_cpu[i])
+> -							== 0xffff008f) {
+> +			if (cond_le32_to_cpu(id) == 0xffff008f) {
+>  				ohci_notice(ohci,
+>  					    "ignoring spurious self IDs\n");
+>  				self_id_count = j;
+>  				break;
+> -			} else {
+> -				ohci_notice(ohci, "inconsistent self IDs\n");
+> -				return;
+>  			}
+> +
+> +			ohci_notice(ohci, "bad self ID %d/%d (%08x != ~%08x)\n",
+> +				    j, self_id_count, id,
+> +				    ohci->self_id_cpu[i+1]);
+> +			return;
+>  		}
+> -		ohci->self_id_buffer[j] =
+> -				cond_le32_to_cpu(ohci->self_id_cpu[i]);
+> +		ohci->self_id_buffer[j] = cond_le32_to_cpu(id);
+>  	}
+>  
+>  	if (ohci->quirks & QUIRK_TI_SLLZ059) {
 
-> +++ b/sound/firewire/cmp.c
+'make C=1 CF="-D__CHECK_ENDIAN__"' says:
+drivers/firewire/ohci.c:1929:43: warning: incorrect type in initializer (different base types)
+drivers/firewire/ohci.c:1929:43:    expected unsigned int [unsigned] [usertype] id
+drivers/firewire/ohci.c:1929:43:    got restricted __le32 [usertype] <noident>
+drivers/firewire/ohci.c:1931:27: warning: restricted __le32 degrades to integer
+drivers/firewire/ohci.c:1939:29: warning: cast to restricted __le32
+drivers/firewire/ohci.c:1951:43: warning: cast to restricted __le32
 
-> +	if (c->direction == CMP_INPUT)
-> +		offset = CSR_REGISTER_BASE + CSR_IPCR(c->pcr_index);
-> +	else
-> +		offset = CSR_REGISTER_BASE + CSR_OPCR(c->pcr_index);
+(Line numbers differ from the patch posting due to rebasing onto other patches.)
 
-This code is used twice and could be moved into a helper function.
+I am rewriting it this way:
+	for (i = 1, j = 0; j < self_id_count; i += 2, j++) {
+		u32 id  = cond_le32_to_cpu(ohci->self_id_cpu[i]);
+		u32 id2 = cond_le32_to_cpu(ohci->self_id_cpu[i + 1]);
 
-> +static int get_overhead_id(struct cmp_connection *c)
+		if (id != ~id2) {
+			/*
+			 * If the invalid data looks like a cycle start packet,
+			 * it's likely to be the result of the cycle master
+			 * having a wrong gap count.  In this case, the self IDs
+			 * so far are valid and should be processed so that the
+			 * bus manager can then correct the gap count.
+			 */
+			if (id == 0xffff008f) {
+				ohci_notice(ohci, "ignoring spurious self IDs\n");
+				self_id_count = j;
+				break;
+			}
 
-> +	/*
-> +	 * apply "oPCR overhead ID encoding"
-> +	 * the encoding table can convert up to 512.
-> +	 * here the value over 512 is converted as the same way as 512.
-> +	 */
-
-	/*
-	 * Apply "oPCR overhead ID encoding":
-	 * The encoding table can convert up to 512.
-	 * Here any value over 512 is converted in the same way as 512.
-	 */
-
-> +	for (id = 1; id < 16; id += 1) {
-> +		if (c->resources.bandwidth_overhead < (id << 5))
-> +			break;
-> +	}
-> +	if (id == 16)
-> +		id = 0;
-
-	id = DIV_ROUND_UP(c->resources.bandwidth_overhead, 32);
-	if (id >= 16)
-		id = 0;
-
-> +static __be32 opcr_set_modify(struct cmp_connection *c, __be32 opcr)
-
-> +	/* generate speed and extended speed field value */
-
-This comment is superfluous; it does not tell anything non-obvious about
-the code.
-
-> +	/*
-> +	 * here zero is applied to payload field.
-> +	 * it means the maximum number of quadlets in an isochronous packet is
-> +	 * 1024 when spd is less than three, 1024 * 2 * xspd + 1 when spd is
-> +	 * equal to three. An arbitrary value can be set here but 0 is enough
-> +	 * for our purpose.
-> +	 */
-> +	opcr |= cpu_to_be32(0 << OPCR_PAYLOAD_SHIFT);
-
-In an oPCR, the payload field is changed only by the device.
-
-
-Regards,
-Clemens
+			ohci_notice(ohci, "bad self ID %d/%d (%08x != ~%08x)\n",
+				    j, self_id_count, id, id2);
+			return;
+		}
+		ohci->self_id_buffer[j] = id;
+	}
+-- 
+Stefan Richter
+-=====-===-= -=-- ===--
+http://arcgraph.de/sr/
 
 
 
