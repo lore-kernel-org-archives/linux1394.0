@@ -1,74 +1,84 @@
-Date: Sun, 28 Apr 2013 19:43:36 +0200
-From: Stefan Richter <stefanr@s5r6.in-berlin.de>
-Subject: Re: [PATCH v2] firewire: Enable physical DMA above 4GB
-Message-ID: <20130428194336.739897dc@stein>
-In-Reply-To: <1364381588-5801-1-git-send-email-peter@hurleysoftware.com>
-References: <1364307734-27709-1-git-send-email-peter@hurleysoftware.com>
-	<1364381588-5801-1-git-send-email-peter@hurleysoftware.com>
-Mime-Version: 1.0
-Content-Type: text/plain; charset=US-ASCII
+Message-ID: <517D1BA3.9010503@ladisch.de>
+Date: Sun, 28 Apr 2013 14:52:51 +0200
+From: Clemens Ladisch <clemens@ladisch.de>
+MIME-Version: 1.0
+Subject: Re: [alsa-devel] [PATCH 4/4] Add handling AMDTP receive stream
+References: <1367125334-446-1-git-send-email-o-takashi@sakamocchi.jp>
+	<1367125334-446-5-git-send-email-o-takashi@sakamocchi.jp>
+In-Reply-To: <1367125334-446-5-git-send-email-o-takashi@sakamocchi.jp>
+Content-Type: text/plain; charset=ISO-8859-1
 Content-Transfer-Encoding: 7bit
 List-Id: <linux1394-devel.lists.sourceforge.net>
-To: Peter Hurley <peter@hurleysoftware.com>
-Cc: linux1394-devel@lists.sourceforge.net
+To: Takashi Sakamoto <o-takashi@sakamocchi.jp>
+Cc: tiwai@suse.de, alsa-devel@alsa-project.org, linux1394-devel@lists.sourceforge.net, perex@perex.cz
 
-On Mar 27 Peter Hurley wrote:
-> Quadlet reads to memory above 4GB is painfully slow when serviced
-> by the AR DMA context. In addition, the CPU(s) may be locked-up,
-> preventing any transfer at all.
-> 
-> Write the PhyUpperBound register with the end-of-memory value. If
-> end-of-memory is beyond 128TB (0x0000800000000000) clamp to that value.
-> Separate phys DMA from AR DMA at this same fixed boundary,
-> 
-> Cc: Clemens Ladisch <clemens@ladisch.de>
-> Signed-off-by: Peter Hurley <peter@hurleysoftware.com>
-> ---
->  drivers/firewire/core-transaction.c | 8 +++++---
->  drivers/firewire/ohci.c             | 6 +++++-
->  2 files changed, 10 insertions(+), 4 deletions(-)
-[...]
-> @@ -2323,7 +2324,10 @@ static int ohci_enable(struct fw_card *card,
->  	reg_write(ohci, OHCI1394_FairnessControl, 0);
->  	card->priority_budget_implemented = ohci->pri_req_max != 0;
->  
-> -	reg_write(ohci, OHCI1394_PhyUpperBound, 0x00010000);
-> +	phys_upper = min(fw_high_memory_region.start >> 16,
-> +			 (dma_get_required_mask(card->device) >> 16) + 1);
-> +	reg_write(ohci, OHCI1394_PhyUpperBound, max(phys_upper, 0x00010000U));
-> +
->  	reg_write(ohci, OHCI1394_IntEventClear, ~0);
->  	reg_write(ohci, OHCI1394_IntMaskClear, ~0);
->  
+Takashi Sakamoto wrote:
+> To handle AMDTP receive stream, this patch adds some codes with condition of its
+> direction and new functions. Once amdtp_stream_init() is executed with its
+> direction, AMDTP receive and transmit stream can be handles by the same way.
+>
+> Unfortunatelly Echo Audio's Fireworks(TM) is not fully compliant to IEC 61883-6
+> against their guide. This patch include some work arounds for Fireworks.
 
-I finally checked and found that Agere/LSI FW643E (alias FW643 rev 7) does
-indeed implement the PhysicalUpperBound register.  The only other native
-PCIe controller to which I have access to, JMicron JMB381, does not.
+> +++ b/sound/firewire/amdtp.c
 
-(Neither do the PCI controllers Agere/LSI FW323, NEC OrangeLink, TI
-TSB43AB22A, TI XIO2213A, VIA VT6306.  If I remember correctly, there was a
-laptop onboard PCI controller from Fujitsu or another Japanese make which
-had a writable PhysicalUpperBound register for no apparent reason.)
+> +static void handle_in_packet_data(struct amdtp_stream *s,
+> +						unsigned int data_quadlets)
 
-Question to the 1st paragraph of your changelog:  Aren't both reasons that
-you give purely theoretical at the moment?  I can see only a single
-practical reason for adding your patch:  It expands the memory range that
-the "Kernel Hacking"/ "Remote debugging over FireWire with firewire-ohci"
-facility can expose.  Is there any other actual effect of this patch?
+> +	/* checking CIP headers for AMDTP with restriction of this module */
+> +	if (((be32_to_cpu(buffer[0]) & CIP_EOH_MASK) == CIP_EOH) ||
+> +	    ((be32_to_cpu(buffer[1]) & CIP_EOH_MASK) != CIP_EOH) ||
+> +	    ((be32_to_cpu(buffer[1]) & CIP_FMT_MASK) != CIP_FMT_AM)) {
 
-Questions to the 2nd paragraph:  dma_get_required_mask(dev)+1 is not
-exactly end-of-memory; it is the smallest power-of-two which is greater or
-equal to end-of-memory.  For example, on a PC equipped with 2 GB RAMand
-running a x86-32 kernel I get 0x8000'0000 (2 G), but on a PC with 16 GB
-RAM and x86-64 kernel I get 0x8'0000'0000 (32 G).  So, shouldn't the
-changelog say perhaps "Write the PhyUpperBound register to cover all
-available memory (up to 128 TB of it)."?  But why are you reading
-dma_get_required_mask in the first place rather than just setting it to
-128 TB straight away?
--- 
-Stefan Richter
--=====-===-= -=-- ===--
-http://arcgraph.de/sr/
+It would be easier and a little bit more efficient to convert the two
+header quadlets at the beginning and to store them in some local
+variables.
+
+> +		dev_err(&s->unit->device, "CIP headers error: %08X:%08X\n",
+> +			be32_to_cpu(buffer[0]), be32_to_cpu(buffer[1]));
+> +		return;
+
+This error should either be ignored (resubmit the packet) or cause the
+stream to abort (see "queueing error" below).
+
+But I'm not sure which.
+
+> +		 * Echo Audio's Fireworks reports wrong number of data block
+> +		 * counter. Mostly it reports it with increment of 8 blocks
+> +		 * but sometimes it increments with NO-DATA packet.
+
+Does this imply that the DBC field could not be used to detect dropped
+packets?
+
+> +		 * Handling syt field is related to time stamp,
+> +		 * but the cost is bigger than the effect.
+
+Actually, the SYT specifies the presentation timestamp, but when doing
+capturing in ALSA, there is no "presentation" in the sense of the spec,
+so not handling the SYT field is the correct thing to do regardless of
+the cost.  :-)
+
+> +		 * NOTE: this module doesn't check dbc ...
+
+> +		data_block_counter  = (be32_to_cpu(buffer[0]) & AMDTP_DBC_MASK);
+
+Unused.
+
+> +		/* for next packet */
+> +		s->data_block_quadlets = data_block_quadlets;
+> +		s->data_block_counter  = data_block_counter;
+
+Unused.
+
+> +	/* calcurate packet index */
+
+> +	/* calcurate period and buffer borders */
+
+	   calculate
+
+
+Regards,
+Clemens
 
 
 
