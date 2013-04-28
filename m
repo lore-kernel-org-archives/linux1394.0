@@ -1,7 +1,7 @@
 From: Takashi Sakamoto <o-takashi@sakamocchi.jp>
-Subject: [PATCH 2/3] Add "direction" member to cmp_connection structure
-Date: Sun, 28 Apr 2013 13:59:48 +0900
-Message-Id: <1367125189-377-3-git-send-email-o-takashi@sakamocchi.jp>
+Subject: [PATCH 1/3] rename macros, variables and functions related to CMP plug
+Date: Sun, 28 Apr 2013 13:59:47 +0900
+Message-Id: <1367125189-377-2-git-send-email-o-takashi@sakamocchi.jp>
 In-Reply-To: <1367125189-377-1-git-send-email-o-takashi@sakamocchi.jp>
 References: <1367125189-377-1-git-send-email-o-takashi@sakamocchi.jp>
 Content-Type: text/plain; charset="utf-8"
@@ -10,76 +10,233 @@ List-Id: <linux1394-devel.lists.sourceforge.net>
 To: clemens@ladisch.de, tiwai@suse.de, perex@perex.cz
 Cc: alsa-devel@alsa-project.org, linux1394-devel@lists.sourceforge.net
 
-To indicate the direction of connection, this patch adds "direction" member to
-cmp_connection structure. To determine the direction, this patch also adds
-"direction" argument to cmp_connection_init() function. The
-cmp_connection_init() function is exported and used in snd-firewire-speakers so
-this patch also affect it.
-
-This patch just add them. Actual implementation will be done by followed
-patches.
+Referring to IEC 61883-1, oMPR and iMPR, oPCR and iPCR have some fields with
+the same role in the same position. This patch renames some local macros, local
+variables and function arguments which has "i" in its prefix to reuse them
+between oMPR and iMPR, oPCR and iPCR.
 
 Signed-off-by: Takashi Sakamoto <o-takashi@sakamocchi.jp>
 ---
- sound/firewire/cmp.c      |    1 +
- sound/firewire/cmp.h      |    7 +++++++
- sound/firewire/speakers.c |    2 +-
- 3 files changed, 9 insertions(+), 1 deletion(-)
+ sound/firewire/cmp.c |   91 +++++++++++++++++++++++++-------------------------
+ sound/firewire/cmp.h |    6 ++--
+ 2 files changed, 49 insertions(+), 48 deletions(-)
 
 diff --git a/sound/firewire/cmp.c b/sound/firewire/cmp.c
-index ec6d341..a8d3d5f 100644
+index 645cb0b..ec6d341 100644
 --- a/sound/firewire/cmp.c
 +++ b/sound/firewire/cmp.c
-@@ -102,6 +102,7 @@ bus_reset:
+@@ -14,18 +14,20 @@
+ #include "iso-resources.h"
+ #include "cmp.h"
+ 
+-#define IMPR_SPEED_MASK		0xc0000000
+-#define IMPR_SPEED_SHIFT	30
+-#define IMPR_XSPEED_MASK	0x00000060
+-#define IMPR_XSPEED_SHIFT	5
+-#define IMPR_PLUGS_MASK		0x0000001f
+-
+-#define IPCR_ONLINE		0x80000000
+-#define IPCR_BCAST_CONN		0x40000000
+-#define IPCR_P2P_CONN_MASK	0x3f000000
+-#define IPCR_P2P_CONN_SHIFT	24
+-#define IPCR_CHANNEL_MASK	0x003f0000
+-#define IPCR_CHANNEL_SHIFT	16
++/* MPR common fields */
++#define MPR_SPEED_MASK		0xc0000000
++#define MPR_SPEED_SHIFT		30
++#define MPR_XSPEED_MASK		0x00000060
++#define MPR_XSPEED_SHIFT	5
++#define MPR_PLUGS_MASK		0x0000001f
++
++/* PCR common fields */
++#define PCR_ONLINE		0x80000000
++#define PCR_BCAST_CONN		0x40000000
++#define PCR_P2P_CONN_MASK	0x3f000000
++#define PCR_P2P_CONN_SHIFT	24
++#define PCR_CHANNEL_MASK	0x003f0000
++#define PCR_CHANNEL_SHIFT	16
+ 
+ enum bus_reset_handling {
+ 	ABORT_ON_BUS_RESET,
+@@ -96,24 +98,24 @@ bus_reset:
+  * cmp_connection_init - initializes a connection manager
+  * @c: the connection manager to initialize
+  * @unit: a unit of the target device
+- * @ipcr_index: the index of the iPCR on the target device
++ * @pcr_index: the index of the iPCR/oPCR on the target device
   */
  int cmp_connection_init(struct cmp_connection *c,
  			struct fw_unit *unit,
-+			enum cmp_direction direction,
- 			unsigned int pcr_index)
+-			unsigned int ipcr_index)
++			unsigned int pcr_index)
  {
- 	__be32 mpr_be;
+-	__be32 impr_be;
+-	u32 impr;
++	__be32 mpr_be;
++	u32 mpr;
+ 	int err;
+ 
+ 	err = snd_fw_transaction(unit, TCODE_READ_QUADLET_REQUEST,
+ 				 CSR_REGISTER_BASE + CSR_IMPR,
+-				 &impr_be, 4);
++				 &mpr_be, 4);
+ 	if (err < 0)
+ 		return err;
+-	impr = be32_to_cpu(impr_be);
++	mpr = be32_to_cpu(mpr_be);
+ 
+-	if (ipcr_index >= (impr & IMPR_PLUGS_MASK))
++	if (pcr_index >= (mpr & MPR_PLUGS_MASK))
+ 		return -EINVAL;
+ 
+ 	err = fw_iso_resources_init(&c->resources, unit);
+@@ -123,10 +125,10 @@ int cmp_connection_init(struct cmp_connection *c,
+ 	c->connected = false;
+ 	mutex_init(&c->mutex);
+ 	c->last_pcr_value = cpu_to_be32(0x80000000);
+-	c->pcr_index = ipcr_index;
+-	c->max_speed = (impr & IMPR_SPEED_MASK) >> IMPR_SPEED_SHIFT;
++	c->pcr_index = pcr_index;
++	c->max_speed = (mpr & MPR_SPEED_MASK) >> MPR_SPEED_SHIFT;
+ 	if (c->max_speed == SCODE_BETA)
+-		c->max_speed += (impr & IMPR_XSPEED_MASK) >> IMPR_XSPEED_SHIFT;
++		c->max_speed += (mpr & MPR_XSPEED_MASK) >> MPR_XSPEED_SHIFT;
+ 
+ 	return 0;
+ }
+@@ -147,23 +149,23 @@ EXPORT_SYMBOL(cmp_connection_destroy);
+ 
+ static __be32 ipcr_set_modify(struct cmp_connection *c, __be32 ipcr)
+ {
+-	ipcr &= ~cpu_to_be32(IPCR_BCAST_CONN |
+-			     IPCR_P2P_CONN_MASK |
+-			     IPCR_CHANNEL_MASK);
+-	ipcr |= cpu_to_be32(1 << IPCR_P2P_CONN_SHIFT);
+-	ipcr |= cpu_to_be32(c->resources.channel << IPCR_CHANNEL_SHIFT);
++	ipcr &= ~cpu_to_be32(PCR_BCAST_CONN |
++			     PCR_P2P_CONN_MASK |
++			     PCR_CHANNEL_MASK);
++	ipcr |= cpu_to_be32(1 << PCR_P2P_CONN_SHIFT);
++	ipcr |= cpu_to_be32(c->resources.channel << PCR_CHANNEL_SHIFT);
+ 
+ 	return ipcr;
+ }
+ 
+-static int ipcr_set_check(struct cmp_connection *c, __be32 ipcr)
++static int pcr_set_check(struct cmp_connection *c, __be32 pcr)
+ {
+-	if (ipcr & cpu_to_be32(IPCR_BCAST_CONN |
+-			       IPCR_P2P_CONN_MASK)) {
++	if (pcr & cpu_to_be32(PCR_BCAST_CONN |
++			       PCR_P2P_CONN_MASK)) {
+ 		cmp_error(c, "plug is already in use\n");
+ 		return -EBUSY;
+ 	}
+-	if (!(ipcr & cpu_to_be32(IPCR_ONLINE))) {
++	if (!(pcr & cpu_to_be32(PCR_ONLINE))) {
+ 		cmp_error(c, "plug is not on-line\n");
+ 		return -ECONNREFUSED;
+ 	}
+@@ -178,9 +180,9 @@ static int ipcr_set_check(struct cmp_connection *c, __be32 ipcr)
+  *
+  * This function establishes a point-to-point connection from the local
+  * computer to the target by allocating isochronous resources (channel and
+- * bandwidth) and setting the target's input plug control register.  When this
+- * function succeeds, the caller is responsible for starting transmitting
+- * packets.
++ * bandwidth) and setting the target's input/output plug control register.
++ * When this function succeeds, the caller is responsible for starting
++ * transmitting packets.
+  */
+ int cmp_connection_establish(struct cmp_connection *c,
+ 			     unsigned int max_payload_bytes)
+@@ -201,7 +203,7 @@ retry_after_bus_reset:
+ 	if (err < 0)
+ 		goto err_mutex;
+ 
+-	err = pcr_modify(c, ipcr_set_modify, ipcr_set_check,
++	err = pcr_modify(c, ipcr_set_modify, pcr_set_check,
+ 			 ABORT_ON_BUS_RESET);
+ 	if (err == -EAGAIN) {
+ 		fw_iso_resources_free(&c->resources);
+@@ -229,8 +231,8 @@ EXPORT_SYMBOL(cmp_connection_establish);
+  * cmp_connection_update - update the connection after a bus reset
+  * @c: the connection manager
+  *
+- * This function must be called from the driver's .update handler to reestablish
+- * any connection that might have been active.
++ * This function must be called from the driver's .update handler to
++ * reestablish any connection that might have been active.
+  *
+  * Returns zero on success, or a negative error code.  On an error, the
+  * connection is broken and the caller must stop transmitting iso packets.
+@@ -250,7 +252,7 @@ int cmp_connection_update(struct cmp_connection *c)
+ 	if (err < 0)
+ 		goto err_unconnect;
+ 
+-	err = pcr_modify(c, ipcr_set_modify, ipcr_set_check,
++	err = pcr_modify(c, ipcr_set_modify, pcr_set_check,
+ 			 SUCCEED_ON_BUS_RESET);
+ 	if (err < 0)
+ 		goto err_resources;
+@@ -269,19 +271,18 @@ err_unconnect:
+ }
+ EXPORT_SYMBOL(cmp_connection_update);
+ 
+-
+-static __be32 ipcr_break_modify(struct cmp_connection *c, __be32 ipcr)
++static __be32 pcr_break_modify(struct cmp_connection *c, __be32 pcr)
+ {
+-	return ipcr & ~cpu_to_be32(IPCR_BCAST_CONN | IPCR_P2P_CONN_MASK);
++	return pcr & ~cpu_to_be32(PCR_BCAST_CONN | PCR_P2P_CONN_MASK);
+ }
+ 
+ /**
+  * cmp_connection_break - break the connection to the target
+  * @c: the connection manager
+  *
+- * This function deactives the connection in the target's input plug control
+- * register, and frees the isochronous resources of the connection.  Before
+- * calling this function, the caller should cease transmitting packets.
++ * This function deactives the connection in the target's input/output plug
++ * control register, and frees the isochronous resources of the connection.
++ * Before calling this function, the caller should cease transmitting packets.
+  */
+ void cmp_connection_break(struct cmp_connection *c)
+ {
+@@ -294,7 +295,7 @@ void cmp_connection_break(struct cmp_connection *c)
+ 		return;
+ 	}
+ 
+-	err = pcr_modify(c, ipcr_break_modify, NULL, SUCCEED_ON_BUS_RESET);
++	err = pcr_modify(c, pcr_break_modify, NULL, SUCCEED_ON_BUS_RESET);
+ 	if (err < 0)
+ 		cmp_error(c, "plug is still connected\n");
+ 
 diff --git a/sound/firewire/cmp.h b/sound/firewire/cmp.h
-index 2320cd4..4d26cc9 100644
+index f47de08..2320cd4 100644
 --- a/sound/firewire/cmp.h
 +++ b/sound/firewire/cmp.h
-@@ -7,6 +7,11 @@
- 
- struct fw_unit;
- 
-+enum cmp_direction {
-+	CMP_OUTPUT = 0,
-+	CMP_INPUT
-+};
-+
- /**
+@@ -11,8 +11,8 @@ struct fw_unit;
   * struct cmp_connection - manages an isochronous connection to a device
   * @speed: the connection's actual speed
-@@ -26,10 +31,12 @@ struct cmp_connection {
- 	__be32 last_pcr_value;
- 	unsigned int pcr_index;
- 	unsigned int max_speed;
-+	enum cmp_direction direction;
- };
+  *
+- * This structure manages (using CMP) an isochronous stream from the local
+- * computer to a device's input plug (iPCR).
++ * This structure manages (using CMP) an isochronous stream between the local
++ * computer and a device's input plug (iPCR) and output plug (oPCR).
+  *
+  * There is no corresponding oPCR created on the local computer, so it is not
+  * possible to overlay connections on top of this one.
+@@ -30,7 +30,7 @@ struct cmp_connection {
  
  int cmp_connection_init(struct cmp_connection *connection,
  			struct fw_unit *unit,
-+			enum cmp_direction direction,
- 			unsigned int pcr_index);
+-			unsigned int ipcr_index);
++			unsigned int pcr_index);
  void cmp_connection_destroy(struct cmp_connection *connection);
  
-diff --git a/sound/firewire/speakers.c b/sound/firewire/speakers.c
-index d684655..1e1f003 100644
---- a/sound/firewire/speakers.c
-+++ b/sound/firewire/speakers.c
-@@ -723,7 +723,7 @@ static int fwspk_probe(struct device *unit_dev)
- 		goto err_unit;
- 	}
- 
--	err = cmp_connection_init(&fwspk->connection, unit, 0);
-+	err = cmp_connection_init(&fwspk->connection, unit, CMP_INPUT, 0);
- 	if (err < 0)
- 		goto err_unit;
- 
+ int cmp_connection_establish(struct cmp_connection *connection,
 -- 
 1.7.10.4
 
