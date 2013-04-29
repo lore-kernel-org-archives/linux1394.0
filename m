@@ -1,101 +1,84 @@
-Message-ID: <1367265881.3494.39.camel@thor.lan>
-Subject: Re: [PATCH v2 2/3] firewire: Improve bus reset error messages
-From: Peter Hurley <peter@hurleysoftware.com>
-Date: Mon, 29 Apr 2013 16:04:41 -0400
-In-Reply-To: <20130428143625.73dcad1b@stein>
-References: <20130326202127.690c7a02@stein>
-	<1364381761-5894-1-git-send-email-peter@hurleysoftware.com>
-	<20130428143625.73dcad1b@stein>
+Date: Mon, 29 Apr 2013 21:05:36 +0200
+From: Stefan Richter <stefanr@s5r6.in-berlin.de>
+Subject: Re: firewire_sbp2
+Message-ID: <20130429210536.7e006803@stein>
+In-Reply-To: <b85febb6eaee1170405ee6d7a9ec5c7a.squirrel@www.dirwiz.net>
+References: <b85febb6eaee1170405ee6d7a9ec5c7a.squirrel@www.dirwiz.net>
 Mime-Version: 1.0
-Content-Type: text/plain; charset="UTF-8"
+Content-Type: text/plain; charset=US-ASCII
 Content-Transfer-Encoding: 7bit
 List-Id: <linux1394-devel.lists.sourceforge.net>
-To: Stefan Richter <stefanr@s5r6.in-berlin.de>
-Cc: linux1394-devel@lists.sourceforge.net
+To: "Eric Nichols (DirWiz)" <eric@dirwiz.com>
+Cc: Kristian =?UTF-8?B?SMO4Z3Ni?= =?UTF-8?B?ZXJn?= <krh@bitplanet.net>, linux1394-devel@lists.sourceforge.net
 
-On Sun, 2013-04-28 at 14:36 +0200, Stefan Richter wrote:
-> On Mar 27 Peter Hurley wrote:
-> > @@ -1895,7 +1895,9 @@ static void bus_reset_work(struct work_struct *work)
-> >  	rmb();
-> >  
-> >  	for (i = 1, j = 0; j < self_id_count; i += 2, j++) {
-> > -		if (ohci->self_id_cpu[i] != ~ohci->self_id_cpu[i + 1]) {
-> > +		u32 id = ohci->self_id_cpu[i];
-> > +
-> > +		if (id != ~ohci->self_id_cpu[i + 1]) {
-> >  			/*
-> >  			 * If the invalid data looks like a cycle start packet,
-> >  			 * it's likely to be the result of the cycle master
-> > @@ -1903,19 +1905,19 @@ static void bus_reset_work(struct work_struct *work)
-> >  			 * so far are valid and should be processed so that the
-> >  			 * bus manager can then correct the gap count.
-> >  			 */
-> > -			if (cond_le32_to_cpu(ohci->self_id_cpu[i])
-> > -							== 0xffff008f) {
-> > +			if (cond_le32_to_cpu(id) == 0xffff008f) {
-> >  				ohci_notice(ohci,
-> >  					    "ignoring spurious self IDs\n");
-> >  				self_id_count = j;
-> >  				break;
-> > -			} else {
-> > -				ohci_notice(ohci, "inconsistent self IDs\n");
-> > -				return;
-> >  			}
-> > +
-> > +			ohci_notice(ohci, "bad self ID %d/%d (%08x != ~%08x)\n",
-> > +				    j, self_id_count, id,
-> > +				    ohci->self_id_cpu[i+1]);
-> > +			return;
-> >  		}
-> > -		ohci->self_id_buffer[j] =
-> > -				cond_le32_to_cpu(ohci->self_id_cpu[i]);
-> > +		ohci->self_id_buffer[j] = cond_le32_to_cpu(id);
-> >  	}
-> >  
-> >  	if (ohci->quirks & QUIRK_TI_SLLZ059) {
+On Apr 29 Eric Nichols (DirWiz) wrote:
+> I currently have a 2nd gen drobo that's been working great on
+> Debian Squeeze 2.6.32-5-amd64.
 > 
-> 'make C=1 CF="-D__CHECK_ENDIAN__"' says:
-> drivers/firewire/ohci.c:1929:43: warning: incorrect type in initializer (different base types)
-> drivers/firewire/ohci.c:1929:43:    expected unsigned int [unsigned] [usertype] id
-> drivers/firewire/ohci.c:1929:43:    got restricted __le32 [usertype] <noident>
-> drivers/firewire/ohci.c:1931:27: warning: restricted __le32 degrades to integer
-> drivers/firewire/ohci.c:1939:29: warning: cast to restricted __le32
-> drivers/firewire/ohci.c:1951:43: warning: cast to restricted __le32
-> 
-> (Line numbers differ from the patch posting due to rebasing onto other patches.)
-> 
-> I am rewriting it this way:
-> 	for (i = 1, j = 0; j < self_id_count; i += 2, j++) {
-> 		u32 id  = cond_le32_to_cpu(ohci->self_id_cpu[i]);
-> 		u32 id2 = cond_le32_to_cpu(ohci->self_id_cpu[i + 1]);
-> 
-> 		if (id != ~id2) {
-> 			/*
-> 			 * If the invalid data looks like a cycle start packet,
-> 			 * it's likely to be the result of the cycle master
-> 			 * having a wrong gap count.  In this case, the self IDs
-> 			 * so far are valid and should be processed so that the
-> 			 * bus manager can then correct the gap count.
-> 			 */
-> 			if (id == 0xffff008f) {
-> 				ohci_notice(ohci, "ignoring spurious self IDs\n");
-> 				self_id_count = j;
-> 				break;
-> 			}
-> 
-> 			ohci_notice(ohci, "bad self ID %d/%d (%08x != ~%08x)\n",
-> 				    j, self_id_count, id, id2);
-> 			return;
-> 		}
-> 		ohci->self_id_buffer[j] = id;
-> 	}
+> On another machine I upgraded to Wheezy 3.2.0-4-amd64.  My root file system is
+> on the drobo and on boot up I get a bunch of firewire timeout errors and
+> eventually none of the luns are discovered.
 
-Sure, this looks ok to me.
+Logs would be good to have.
 
-Regards,
-Peter Hurley
+Is this login timeout or reconnect timeout or SCSI command timeout?
 
+Do /sys/bus/firewire/devices/fw* entries get created, or are even these
+missing after failure?  (Probably cumbersome to find out if all this
+happens before the real root fs is available.)
 
+Is the kernel and initrd loaded from the Drobo too, or from elsewhere?  (I
+guess from elsewhere, because your XIO2213A controller indicates that this
+is not an Apple PC.  Apple's BIOS implements an own SBP-2 initiator, which
+confuses some targets who first accept the login from the BIOS but then
+reject the login from the OS.)
+
+> I can fix this in the
+> initrdprompt by reloading the firewire_sbp2 module.  It seems that the module
+> isn't waiting long enough.
+
+The usual cause of failures after timeout is a crashed target firmware,
+or other malfunction of the firmware.  The target being too slow == the
+initiator not waiting long enough would be a first.
+
+> I have tried every workaround including 0x10 with no luck.
+
+Long ago I added workaround 0x10 (extra pause after successful SBP-2 login/
+before attempt of SCSI inquiry) for a Texas Instruments StorageLynx based
+single-disk 3.5" HDD enclosure.  In later kernels that device no longer
+needed this rather specific workaround; maybe Linux' SCSI core was changed
+to retry inquiry more, or something like that.  For a long time now we are
+not having any known device that would use this workaround, and it is not
+surprising that this flag did not help with your case.
+
+> The only added info I can give you as a clue is that it does not
+> happen when the machine is cold booted only on warm boot.
+
+Is machine cold boot implying a cold boot of the Drobo as well?
+
+> The card I am using is:
+> 05:00.0 PCI bridge: Texas Instruments XIO2213A/B/XIO2221 PCI Express to PCI
+> Bridge [Cheetah Express] (rev 01)
+> 06:00.0 FireWire (IEEE 1394): Texas Instruments XIO2213A/B/XIO2221 IEEE-1394b
+> OHCI Controller [Cheetah Express] (rev 01)
+
+This controller works very well for SBP-2 in my experience, except if it
+has to deal with devices or hubs which contain the Texas Instruments
+TSB81BA3(A/B/C) phy.  If you are curious enough what phy chip is in the
+Drobo but can't open it up to look, there is a tool called lsfirewirephy
+which lists all phys on the bus:  http://code.google.com/p/jujuutils/
+
+> The 2nd Gen Drobo is running the latest firmware.
+> 
+> Right now I have a workaround for making this work but was wandering if you
+> had any ideas that might help.
+
+Personally I haven't dealt with Drobos yet, and I don't remember
+particular reports about it.
+-- 
+Stefan Richter
+-=====-===-= -=-- ===-=
+http://arcgraph.de/sr/
 
 
 
