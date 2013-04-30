@@ -1,141 +1,108 @@
-Message-ID: <6f72ac39eb83f2835cb986629d38c646.squirrel@www.dirwiz.net>
-In-Reply-To: <20130429210536.7e006803@stein>
-References: <b85febb6eaee1170405ee6d7a9ec5c7a.squirrel@www.dirwiz.net>
-	<20130429210536.7e006803@stein>
-Date: Tue, 7 May 2013 20:52:05 -0400
-Subject: Re: firewire_sbp2
-From: "Eric Nichols (DirWiz)" <eric@dirwiz.com>
-MIME-Version: 1.0
-Content-Type: text/plain; charset="iso-8859-1"
-Content-Transfer-Encoding: quoted-printable
+Message-ID: <1367319044.3494.62.camel@thor.lan>
+Subject: Re: [PATCH v2] firewire: Enable physical DMA above 4GB
+From: Peter Hurley <peter@hurleysoftware.com>
+Date: Tue, 30 Apr 2013 06:50:44 -0400
+In-Reply-To: <20130429221731.23f9aac5@stein>
+References: <1364307734-27709-1-git-send-email-peter@hurleysoftware.com>
+	<1364381588-5801-1-git-send-email-peter@hurleysoftware.com>
+	<20130428194336.739897dc@stein> <1367259190.3494.26.camel@thor.lan>
+	<20130429221731.23f9aac5@stein>
+Mime-Version: 1.0
+Content-Type: text/plain; charset="UTF-8"
+Content-Transfer-Encoding: 7bit
 List-Id: <linux1394-devel.lists.sourceforge.net>
 To: Stefan Richter <stefanr@s5r6.in-berlin.de>
-Cc: =?iso-8859-1?Q?=22Kristian_H=C3=B8gsberg=22?= <krh@bitplanet.net>, linux1394-devel@lists.sourceforge.net
+Cc: linux1394-devel@lists.sourceforge.net
 
-On Mon, April 29, 2013 3:05 pm, Stefan Richter wrote:
-> On Apr 29 Eric Nichols (DirWiz) wrote:
->> I currently have a 2nd gen drobo that's been working great on
->> Debian Squeeze 2.6.32-5-amd64.
->>
->> On another machine I upgraded to Wheezy 3.2.0-4-amd64.  My root file sys=
-tem
->> is
->> on the drobo and on boot up I get a bunch of firewire timeout errors and
->> eventually none of the luns are discovered.
->
-> Logs would be good to have.
->
-> Is this login timeout or reconnect timeout or SCSI command timeout?
->
-> Do /sys/bus/firewire/devices/fw* entries get created, or are even these
-> missing after failure?  (Probably cumbersome to find out if all this
-> happens before the real root fs is available.)
->
-> Is the kernel and initrd loaded from the Drobo too, or from elsewhere?  (I
-> guess from elsewhere, because your XIO2213A controller indicates that this
-> is not an Apple PC.  Apple's BIOS implements an own SBP-2 initiator, which
-> confuses some targets who first accept the login from the BIOS but then
-> reject the login from the OS.)
->
->> I can fix this in the
->> initrdprompt by reloading the firewire_sbp2 module.  It seems that the
->> module
->> isn't waiting long enough.
->
-> The usual cause of failures after timeout is a crashed target firmware,
-> or other malfunction of the firmware.  The target being too slow =3D=3D t=
-he
-> initiator not waiting long enough would be a first.
->
->> I have tried every workaround including 0x10 with no luck.
->
-> Long ago I added workaround 0x10 (extra pause after successful SBP-2 logi=
-n/
-> before attempt of SCSI inquiry) for a Texas Instruments StorageLynx based
-> single-disk 3.5" HDD enclosure.  In later kernels that device no longer
-> needed this rather specific workaround; maybe Linux' SCSI core was changed
-> to retry inquiry more, or something like that.  For a long time now we are
-> not having any known device that would use this workaround, and it is not
-> surprising that this flag did not help with your case.
->
->> The only added info I can give you as a clue is that it does not
->> happen when the machine is cold booted only on warm boot.
->
-> Is machine cold boot implying a cold boot of the Drobo as well?
->
->> The card I am using is:
->> 05:00.0 PCI bridge: Texas Instruments XIO2213A/B/XIO2221 PCI Express to =
-PCI
->> Bridge [Cheetah Express] (rev 01)
->> 06:00.0 FireWire (IEEE 1394): Texas Instruments XIO2213A/B/XIO2221
->> IEEE-1394b
->> OHCI Controller [Cheetah Express] (rev 01)
->
-> This controller works very well for SBP-2 in my experience, except if it
-> has to deal with devices or hubs which contain the Texas Instruments
-> TSB81BA3(A/B/C) phy.  If you are curious enough what phy chip is in the
-> Drobo but can't open it up to look, there is a tool called lsfirewirephy
-> which lists all phys on the bus:  http://code.google.com/p/jujuutils/
->
->> The 2nd Gen Drobo is running the latest firmware.
->>
->> Right now I have a workaround for making this work but was wandering if =
-you
->> had any ideas that might help.
->
-> Personally I haven't dealt with Drobos yet, and I don't remember
-> particular reports about it.
-> --
-> Stefan Richter
-> -=3D=3D=3D=3D=3D-=3D=3D=3D-=3D -=3D-- =3D=3D=3D-=3D
-> http://arcgraph.de/sr/
->
+On Mon, 2013-04-29 at 22:17 +0200, Stefan Richter wrote:
+> On Apr 29 Peter Hurley wrote:
+> > On Sun, 2013-04-28 at 19:43 +0200, Stefan Richter wrote:
+> > > On Mar 27 Peter Hurley wrote:
+> > > > Quadlet reads to memory above 4GB is painfully slow when serviced
+> > > > by the AR DMA context. In addition, the CPU(s) may be locked-up,
+> > > > preventing any transfer at all.
+> [...]
+> > > Question to the 1st paragraph of your changelog:  Aren't both reasons that
+> > > you give purely theoretical at the moment?
+> > 
+> > Definitely not theoretical. I have a user-space tool that makes a core
+> > image over Firewire. Orders-of-magnitude slower without this patch.
+> [...]
+> > > Is there any other actual effect of this patch?
+> > 
+> > I don't understand this question. The patch does exactly what it
+> > purports to do; namely, enable physical DMA above 4GB.
+> 
+> We have two applications of physical DMA on Linux at the moment:
+> 
+>   - The SBP-2 initiator.  This one does not benefit from a higher Physical
+>     Upper Bound, because all the buffers (SCSI I/O buffers, ORB buffers,
+>     s/g tables) are mapped into a 4 GB range anyway.
+>     Correct me if I'm mistaken.
+> 
+>   - CONFIG_PROVIDE_OHCI1394_DMA_INIT and CONFIG_FIREWIRE_OHCI_REMOTE_DMA.
+>     The former of these could be made to benefit from raised Physical
+>     Upper Bound like the latter, although I am not sure whether there is
+>     interesting stuff at high addresses during boot.  The latter benefits
+>     from your patch, but _not_ as a matter of better throughput, but rather
+>     as a matter of doesn't work -> works.
+> 
+> Are you possibly alluding to a third application which is similar to
+> CONFIG_FIREWIRE_OHCI_REMOTE_DMA but is able to fall back to AR-req +
+> AT-resp DMA when getting requests above Physical Upper Bound?  If such an
+> application exists, then let's say so in the changelog because this would
+> be news not only to me, and it would clarify why you are talking about
+> performance rather than enablement.
 
-Thanks for the response.  Sorry for the delay but the machine is in product=
-ion
-and I needed it to reboot.  Below is a console session of a warm boot.  If I
-power down both the server and drobo this won't happen.  I agree with your
-assessment that this is a timing issue.  Hope this helps..
+Ah, I see now why you're asking.
 
-<<snip>>
-Loading, please wait...
-[   12.140033] firewire_sbp2: fw1.0: orb reply timed out, rcode=3D0x11
-[   12.212850] firewire_sbp2: fw1.0: orb reply timed out, rcode=3D0x11
-[   17.412049] firewire_sbp2: fw1.0: orb reply timed out, rcode=3D0x11
-[   17.484829] firewire_sbp2: fw1.0: orb reply timed out, rcode=3D0x11
-[   22.684032] firewire_sbp2: fw1.0: orb reply timed out, rcode=3D0x11
-[   22.756827] firewire_sbp2: fw1.0: orb reply timed out, rcode=3D0x11
-[   27.956049] firewire_sbp2: fw1.0: orb reply timed out, rcode=3D0x11
-[   28.028830] firewire_sbp2: fw1.0: orb reply timed out, rcode=3D0x11
-[   33.228031] firewire_sbp2: fw1.0: orb reply timed out, rcode=3D0x11
-[   33.300825] firewire_sbp2: fw1.0: orb reply timed out, rcode=3D0x11
-Gave up waiting for root device.  Common problems:
- - Boot args (cat /proc/cmdline)
-   - Check rootdelay=3D (did the system wait long enough?)
-   - Check root=3D (did the system wait for the right device?)
- - Missing modules (cat /proc/modules; ls /dev)
-ALERT!  /dev/disk/by-uuid/40897285-a7e5-4c33-a979-dc1e5118182c does not exi=
-st.
- Dropping to a shell!
-Rebooting automatically due to panic=3D boot argument
-[   38.500044] firewire_sbp2: fw1.0: orb reply timed out, rcode=3D0x11
-[   38.572822] firewire_sbp2: fw1.0: failed to login to LUN 0000
+Yes, I had a simple but fragile patchset that handled AR read requests
+to phys memory above 4GB. I doubt I'll ever submit it because it's slow,
+delicate and of limited utility.
 
+I'll remove the reference to that in changelog for the v3 patch.
 
-BusyBox v1.20.2 (Debian 1:1.20.0-7) built-in shell (ash)
-Enter 'help' for a list of built-in commands.
+> > > Questions to the 2nd paragraph:  dma_get_required_mask(dev)+1 is not
+> > > exactly end-of-memory; it is the smallest power-of-two which is greater or
+> > > equal to end-of-memory.  For example, on a PC equipped with 2 GB RAMand
+> > > running a x86-32 kernel I get 0x8000'0000 (2 G), but on a PC with 16 GB
+> > > RAM and x86-64 kernel I get 0x8'0000'0000 (32 G).
+> > 
+> > Yes, that's true. In fact, on some arches, dma_get_required_mask()
+> > simply returns a mask of all addressable virtual memory.
+> > 
+> > >   So, shouldn't the
+> > > changelog say perhaps "Write the PhyUpperBound register to cover all
+> > > available memory (up to 128 TB of it)."?
+> > 
+> > Ok.
+> > 
+> > > But why are you reading
+> > > dma_get_required_mask in the first place rather than just setting it to
+> > > 128 TB straight away?
+> > 
+> > If you feel it's superfluous now, that's fine. In the future, I plan to
+> > make a pitch/patches for the dma engine to expose the actual end of
+> > physical memory.
+> > 
+> > If you'd prefer, I can re-submit the equivalent change in that patchset
+> > instead. However, it's easier to convince arch maintainers of necessary
+> > changes if drivers already exhibit the required use case.
+> 
+> At least as far as the OHCI-1394 spec says, physUpperBoundOffset (if
+> implemented) can be set higher than we ever even want to.  So the only
+> motivation for downwards optimizing the value which we write there is to
+> reduce possible conflict with AR based applications, isn't it?  If so, and
+> given firewire-core's current address handler design, then this downwards
+> optimization needs to happen in fw_core_init actually.
+> 
+> Until these things are worked out, I do prefer that you omit the call to
+> dma_get_required_mask in firewire-ohci.
 
-/bin/sh: can't access tty; job control turned off
-(initramfs) modprobe -r firewire_sbp2
-(initramfs) modprobe firewire_sbp2
-(initramfs) [  159.520050] firewire_sbp2: fw1.0: orb reply timed out, rcode=
-=3D0x11
-[  159.592831] firewire_sbp2: fw1.0: orb reply timed out, rcode=3D0x11
+Ok.
 
-(initramfs) exit
-INIT: version 2.88 booting
-[info] Using makefile-style concurrent boot in runlevel S.
-<<snip>>
+Regards,
+Peter Hurley
 
 
 
