@@ -1,57 +1,143 @@
-Date: Thu, 9 May 2013 14:46:42 +0200
-From: Stefan Richter <stefanr@s5r6.in-berlin.de>
-Subject: [git pull] FireWire updates post v3.9
-Message-ID: <20130509144642.63d71b97@stein>
-Mime-Version: 1.0
-Content-Type: text/plain; charset=US-ASCII
-Content-Transfer-Encoding: 7bit
+Message-ID: <6f72ac39eb83f2835cb986629d38c646.squirrel@www.dirwiz.net>
+In-Reply-To: <20130429210536.7e006803@stein>
+References: <b85febb6eaee1170405ee6d7a9ec5c7a.squirrel@www.dirwiz.net>
+	<20130429210536.7e006803@stein>
+Date: Tue, 7 May 2013 20:52:05 -0400
+Subject: Re: firewire_sbp2
+From: "Eric Nichols (DirWiz)" <eric@dirwiz.com>
+MIME-Version: 1.0
+Content-Type: text/plain; charset="iso-8859-1"
+Content-Transfer-Encoding: quoted-printable
 List-Id: <linux1394-devel.lists.sourceforge.net>
-To: Linus Torvalds <torvalds@linux-foundation.org>
-Cc: linux1394-devel@lists.sourceforge.net, linux-kernel@vger.kernel.org
+To: Stefan Richter <stefanr@s5r6.in-berlin.de>
+Cc: =?iso-8859-1?Q?=22Kristian_H=C3=B8gsberg=22?= <krh@bitplanet.net>, linux1394-devel@lists.sourceforge.net
 
-Linus,
+On Mon, April 29, 2013 3:05 pm, Stefan Richter wrote:
+> On Apr 29 Eric Nichols (DirWiz) wrote:
+>> I currently have a 2nd gen drobo that's been working great on
+>> Debian Squeeze 2.6.32-5-amd64.
+>>
+>> On another machine I upgraded to Wheezy 3.2.0-4-amd64.  My root file sys=
+tem
+>> is
+>> on the drobo and on boot up I get a bunch of firewire timeout errors and
+>> eventually none of the luns are discovered.
+>
+> Logs would be good to have.
+>
+> Is this login timeout or reconnect timeout or SCSI command timeout?
+>
+> Do /sys/bus/firewire/devices/fw* entries get created, or are even these
+> missing after failure?  (Probably cumbersome to find out if all this
+> happens before the real root fs is available.)
+>
+> Is the kernel and initrd loaded from the Drobo too, or from elsewhere?  (I
+> guess from elsewhere, because your XIO2213A controller indicates that this
+> is not an Apple PC.  Apple's BIOS implements an own SBP-2 initiator, which
+> confuses some targets who first accept the login from the BIOS but then
+> reject the login from the OS.)
+>
+>> I can fix this in the
+>> initrdprompt by reloading the firewire_sbp2 module.  It seems that the
+>> module
+>> isn't waiting long enough.
+>
+> The usual cause of failures after timeout is a crashed target firmware,
+> or other malfunction of the firmware.  The target being too slow =3D=3D t=
+he
+> initiator not waiting long enough would be a first.
+>
+>> I have tried every workaround including 0x10 with no luck.
+>
+> Long ago I added workaround 0x10 (extra pause after successful SBP-2 logi=
+n/
+> before attempt of SCSI inquiry) for a Texas Instruments StorageLynx based
+> single-disk 3.5" HDD enclosure.  In later kernels that device no longer
+> needed this rather specific workaround; maybe Linux' SCSI core was changed
+> to retry inquiry more, or something like that.  For a long time now we are
+> not having any known device that would use this workaround, and it is not
+> surprising that this flag did not help with your case.
+>
+>> The only added info I can give you as a clue is that it does not
+>> happen when the machine is cold booted only on warm boot.
+>
+> Is machine cold boot implying a cold boot of the Drobo as well?
+>
+>> The card I am using is:
+>> 05:00.0 PCI bridge: Texas Instruments XIO2213A/B/XIO2221 PCI Express to =
+PCI
+>> Bridge [Cheetah Express] (rev 01)
+>> 06:00.0 FireWire (IEEE 1394): Texas Instruments XIO2213A/B/XIO2221
+>> IEEE-1394b
+>> OHCI Controller [Cheetah Express] (rev 01)
+>
+> This controller works very well for SBP-2 in my experience, except if it
+> has to deal with devices or hubs which contain the Texas Instruments
+> TSB81BA3(A/B/C) phy.  If you are curious enough what phy chip is in the
+> Drobo but can't open it up to look, there is a tool called lsfirewirephy
+> which lists all phys on the bus:  http://code.google.com/p/jujuutils/
+>
+>> The 2nd Gen Drobo is running the latest firmware.
+>>
+>> Right now I have a workaround for making this work but was wandering if =
+you
+>> had any ideas that might help.
+>
+> Personally I haven't dealt with Drobos yet, and I don't remember
+> particular reports about it.
+> --
+> Stefan Richter
+> -=3D=3D=3D=3D=3D-=3D=3D=3D-=3D -=3D-- =3D=3D=3D-=3D
+> http://arcgraph.de/sr/
+>
 
-please pull from the tag "firewire-updates" at
+Thanks for the response.  Sorry for the delay but the machine is in product=
+ion
+and I needed it to reboot.  Below is a console session of a warm boot.  If I
+power down both the server and drobo this won't happen.  I agree with your
+assessment that this is a timing issue.  Hope this helps..
 
-    git://git.kernel.org/pub/scm/linux/kernel/git/ieee1394/linux1394.git firewire-updates
+<<snip>>
+Loading, please wait...
+[   12.140033] firewire_sbp2: fw1.0: orb reply timed out, rcode=3D0x11
+[   12.212850] firewire_sbp2: fw1.0: orb reply timed out, rcode=3D0x11
+[   17.412049] firewire_sbp2: fw1.0: orb reply timed out, rcode=3D0x11
+[   17.484829] firewire_sbp2: fw1.0: orb reply timed out, rcode=3D0x11
+[   22.684032] firewire_sbp2: fw1.0: orb reply timed out, rcode=3D0x11
+[   22.756827] firewire_sbp2: fw1.0: orb reply timed out, rcode=3D0x11
+[   27.956049] firewire_sbp2: fw1.0: orb reply timed out, rcode=3D0x11
+[   28.028830] firewire_sbp2: fw1.0: orb reply timed out, rcode=3D0x11
+[   33.228031] firewire_sbp2: fw1.0: orb reply timed out, rcode=3D0x11
+[   33.300825] firewire_sbp2: fw1.0: orb reply timed out, rcode=3D0x11
+Gave up waiting for root device.  Common problems:
+ - Boot args (cat /proc/cmdline)
+   - Check rootdelay=3D (did the system wait long enough?)
+   - Check root=3D (did the system wait for the right device?)
+ - Missing modules (cat /proc/modules; ls /dev)
+ALERT!  /dev/disk/by-uuid/40897285-a7e5-4c33-a979-dc1e5118182c does not exi=
+st.
+ Dropping to a shell!
+Rebooting automatically due to panic=3D boot argument
+[   38.500044] firewire_sbp2: fw1.0: orb reply timed out, rcode=3D0x11
+[   38.572822] firewire_sbp2: fw1.0: failed to login to LUN 0000
 
-to receive the following IEEE 1394 (FireWire) subsystem changes:
-  - fix controller removal when controller is in suspended state
-  - fix video reception on VIA VT6306 with gstreamer, MythTV, and maybe dv4l
-  - fix a startup issue with Agere/LSI FW643-e2
-  - error logging improvements and other small updates
 
-Thanks.
+BusyBox v1.20.2 (Debian 1:1.20.0-7) built-in shell (ash)
+Enter 'help' for a list of built-in commands.
 
-Andy Leiserson (1):
-      firewire: ohci: fix VIA VT6306 video reception
+/bin/sh: can't access tty; job control turned off
+(initramfs) modprobe -r firewire_sbp2
+(initramfs) modprobe firewire_sbp2
+(initramfs) [  159.520050] firewire_sbp2: fw1.0: orb reply timed out, rcode=
+=3D0x11
+[  159.592831] firewire_sbp2: fw1.0: orb reply timed out, rcode=3D0x11
 
-Paul Bolle (1):
-      firewire: Remove two unneeded checks for macros
+(initramfs) exit
+INIT: version 2.88 booting
+[info] Using makefile-style concurrent boot in runlevel S.
+<<snip>>
 
-Peter Hurley (6):
-      firewire: ohci: Fix double free_irq()
-      firewire: ohci: Check LPS before register access on pci removal
-      firewire: ohci: Fix 'failed to read phy reg' on FW643 rev8
-      firewire: ohci: Alias dev_* log functions
-      firewire: ohci: Improve bus reset error messages
-      firewire: ohci: dump_stack() for PHY regs read/write failures
 
-Stefan Richter (3):
-      firewire: core: remove an always false test
-      firewire: sbp2: replace BUG_ON by WARN_ON
-      firewire: remove unnecessary alloc/OOM messages
-
- drivers/firewire/core-cdev.c   |  27 +++---
- drivers/firewire/core-device.c |   4 +-
- drivers/firewire/net.c         |   7 +-
- drivers/firewire/ohci.c        | 270 +++++++++++++++++++++++++++++++++---------------------------
- drivers/firewire/sbp2.c        |  10 +--
- 5 files changed, 166 insertions(+), 152 deletions(-)
--- 
-Stefan Richter
--=====-===-= -=-= -=--=
-http://arcgraph.de/sr/
 
 
 
