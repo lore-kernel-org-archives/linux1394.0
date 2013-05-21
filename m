@@ -1,121 +1,126 @@
-Date: Tue, 21 May 2013 23:13:46 +0200
+Date: Tue, 21 May 2013 22:28:17 +0200
 From: Stefan Richter <stefanr@s5r6.in-berlin.de>
 Subject: Re: function call fw_iso_resource_mange(..) (core-iso.c) does not
 	return
-Message-ID: <20130521231346.1fec9142@stein>
-In-Reply-To: <519BA6AC.1080600@hurleysoftware.com>
+Message-ID: <20130521222817.3626b59d@stein>
+In-Reply-To: <8ac7ca3200325ddf85ba57aa6d000f70@gatzka.org>
 References: <8ac7ca3200325ddf85ba57aa6d000f70@gatzka.org>
-	<519BA6AC.1080600@hurleysoftware.com>
 Mime-Version: 1.0
-Content-Type: text/plain; charset=US-ASCII
-Content-Transfer-Encoding: 7bit
+Content-Type: text/plain; charset="UTF-8"
+Content-Transfer-Encoding: quoted-printable
 List-Id: <linux1394-devel.lists.sourceforge.net>
-To: Peter Hurley <peter@hurleysoftware.com>
-Cc: Heo <tj@kernel.org>, Tejun, linux1394-devel@lists.sourceforge.net, linux-kernel@vger.kernel.org
+To: stephan.gatzka@gmail.com
+Cc: Tejun Heo <tj@kernel.org>, linux1394-devel@lists.sourceforge.net, linux-kernel@vger.kernel.org
 
-On May 21 Peter Hurley wrote:
-> [ +cc Tejun Heo]
-(+cc lkml)
+(Adding Cc: LKML and Tejun.  Not adding Ralf, I think he is subscribed.)
 
-> On 05/21/2013 04:42 AM, Stephan Gatzka wrote:
-> > Hi!
-> >
-> > I want to keep you informed about that issue, Ralf described some month ago:
-> >
-> > http://marc.info/?l=linux1394-devel&m=136152042914650&w=2
-> >
-> > We instrumented the workqueue and got a lot of insight how it works. :)
-> 
-> Well done!
-> 
-> > The deadlock occurs mainly because the firewire workqueue is allocated with
-> > WQ_MEM_RECLAIM. That's why a so called rescuer thread is started while
-> > allocating the wq.
->                                          ^^^^^^
-> Are there other conditions which contribute?  For example, Ralf reported that
-> having the bus_reset_work on its own wq delayed but did not eliminate the
-> deadlock.
-> 
-> > This rescuer thread is responsible to keep the queue working even under high
-> > memory pressure so that a memory allocation might sleep. If that happens,
-> > all work of that workqueue is designated to that particular rescuer
-> > thread. The work in this rescuer thread is done strictly sequential. Now
-> > we have the situation that the rescuer thread runs
-> > fw_device_init->read_config_rom->read_rom->fw_run_transaction.
-> > fw_run_transaction blocks waiting for the completion object. This
-> > completion object will be completed in bus_reset_work, but this work will
-> > never executed in the rescuer thread.
-> 
-> Interesting.
-> 
-> Tejun, is this workqueue behavior as designed?  Ie., that a workqueue used
-> as a domain for forward progress guarantees collapses under certain conditions,
-> such as scheduler overhead and no longer ensures forward progress?
-> 
-> > The interesting question is why the firewire wq stuff is designated to the
-> > rescuer thread because we are definitely not under high memory pressure. I
-> > looked into the workqueue code and  found that the work is shifted to the
-> > rescuer a new worker thread could not be allocated in a certain time (static
-> > bool maybe_create_worker(struct global_cwq *gcwq) in workqueue.c). This
-> > timeout (MAYDAY_INITIAL_TIMEOUT) is set to 10ms.
-> >
-> > What I don't understand is that the create_worker() call is not satisfied
-> > within 10ms. We run the stuff on a 400Mhz PowerPC with Xenomai realtime
-> > extension. Because we have a lot of firewire participants, we got a log of
-> > bus resets when starting up the whole system. Maybe we spend too much time
-> > during the interrupts, but that's just a rough guess right now. We will
-> > look further into that issue.
-> 
-> I've observed the string of bus resets on startup as well and I think it has to do
-> with failing to ack the interrupt promptly because the log printk() takes too long (>50us).
-> The point being that I don't think this is contributing to the create_worker() +10ms
-> delay.
-> 
-> > Our workaround is to declare the firewire workqueue as CPU_INTENSIVE. This
-> > gives a slight different execution model in the normal case (no work running
-> > on the rescuer thread). Maybe it's worth to think about that because some work
-> > looks rather heavy to me.
-> 
-> I thought the whole point of needing WQ_MEM_RECLAIM is if a SBP-2 device is swap.
+On May 21 Stephan Gatzka wrote:
+> Hi!
+>=20
+> I want to keep you informed about that issue, Ralf described some month=20
+> ago:
+>=20
+> http://marc.info/?l=3Dlinux1394-devel&m=3D136152042914650&w=3D2
+>=20
+> We instrumented the workqueue and got a lot of insight how it works. :)
+>=20
+> The deadlock occurs mainly because the firewire workqueue is allocated=20
+> with WQ_MEM_RECLAIM. That's why a so called rescuer thread is started=20
+> while allocating the wq.
+>=20
+> This rescuer thread is responsible to keep the queue working even under=20
+> high memory pressure so that a memory allocation might sleep. If that=20
+> happens, all work of that workqueue is designated to that particular=20
+> rescuer thread. The work in this rescuer thread is done strictly=20
+> sequential. Now we have the situation that the rescuer thread runs=20
+> fw_device_init->read_config_rom->read_rom->fw_run_transaction.=20
+> fw_run_transaction blocks waiting for the completion object. This=20
+> completion object will be completed in bus_reset_work, but this work=20
+> will never executed in the rescuer thread.
+>=20
+> The interesting question is why the firewire wq stuff is designated to=20
+> the rescuer thread because we are definitely not under high memory=20
+> pressure. I looked into the workqueue code and  found that the work is=20
+> shifted to the rescuer a new worker thread could not be allocated in a=20
+> certain time (static bool maybe_create_worker(struct global_cwq *gcwq)=20
+> in workqueue.c). This timeout (MAYDAY_INITIAL_TIMEOUT) is set to 10ms.
 
-Yes and no.  If, and only if, there is one or more SBP-2 target present
-and bound to the firewire-sbp2 initiator driver and
-  - there is a swap device on that target, or/and
-  - there is a filesystem on that target mounted writable,
-then self-ID-complete handling in firewire-ohci and firewire-core and the
-reconnect procedure in firewire-sbp2 must not involve any allocations that
-would block on writeback.  (Because writeback to the target is blocked
-from bus reset until reconnect.)
+If I recall correctly what was written earlier in this thread, the fact
+that firewire-ohci schedules its work from IRQ context seems to matter.
+If so, then this raises the generally interesting question how to use
+workqueue as bottom half of an interrupt handler.=C2=B9  Does this necessit=
+ate
+separate workqueues --- one for the BH worklets and another for worklets
+that depend on the BH worklets?=C2=B2
 
-> FWIW, I still believe that we should revert to the original bus reset
-> as tasklet and redo the TI workaround to use TI-workaround-specific versions
-> of non-sleeping PHY accesses.
-> 
+But Ralf wrote on March 12:  "Other tests have shown that even the own
+workqueue is not enough.  The deadlock also occurs here.  Not nearly as
+often, but it happens.  Only  with the tasklet can I yet be sure that the
+deadlock does not occur."  So, having a private workqueue just for this
+single BH worklet alone is still not the answer.
+
+--------
+ =C2=B9) Worklets as bottom halves --- as alternative to tasklets as bottom
+    halves --- have been suggested by RT folks in the past because there
+    is more control over CPU scheduling of worklets compared to tasklets,
+    obviously.
+
+ =C2=B2) In the firewire-subsystem, we have a subsystem workqueue for vario=
+us
+    work from firewire-core and occasional work from upper-layer drivers
+    IOW protocol drivers.  A while ago we converted a low-level driver IRQ
+    BH from tasklet to worklet in order to be able to do some sleeping
+    stuff in it. However, progress of the core and upper layer work
+    depends on the IRQ BH to be executed concurrently.
+
+> What I don't understand is that the create_worker() call is not=20
+> satisfied within 10ms. We run the stuff on a 400Mhz PowerPC with Xenomai=
+=20
+> realtime extension. Because we have a lot of firewire participants, we=20
+> got a log of bus resets when starting up the whole system. Maybe we=20
+> spend too much time during the interrupts, but that's just a rough guess=
+=20
+> right now. We will look further into that issue.
+
+Wait a minute --- I seem to be reading of Xenomai RT extensions for the
+first time in this thread.  Has the problem been reproduced on a mainline
+kernel too?  (Mainline plus Ralf's firewire upper layer driver maybe, but
+without any other 3rd party stuff please.  Actually the issue should be
+reproducible even without an upper layer driver performing
+fw_iso_resource_manage in fw_workqueue context, shouldn't it?)
+
+
+There was one or two /other/ reports about split transactions never
+completing, i.e. not even timing out, on the ffado-user or ffado-devel
+mailinglist:  The userland Jack audio server got stuck in
+drivers/firewire/core-cdev.c::fw_device_op_release().  However, whether
+this was the same problem or a different one altogether is not known to
+me.  There is at least one known hardware=C2=B3 bug which we do not handle =
+in
+yet which can lead to this, orthogonally to the workqueue problem which we
+are discussing here.  ---  Long story short, Ralf may possibly be the
+only one who suffers from this problem so far, which makes it even more
+important to verify whether or not this is a mainline problem.)
+
+--------
+ =C2=B3) JMB38x
+
+> Our workaround is to declare the firewire workqueue as CPU_INTENSIVE.=20
+> This gives a slight different execution model in the normal case (no=20
+> work running on the rescuer thread). Maybe it's worth to think about=20
+> that because some work looks rather heavy to me.
+>=20
 > Regards,
-> Peter Hurley
+>=20
+> Stephan
 
-I am a friend of the self-ID-complete worklet, for two reasons:
-  - Even if there was no need for the TI TSB41BA3D workaround (e.g. even
-    if we simply stopped supporting TSB41BA3D), it would still be
-    worthwhile to have at least the self-ID-complete IRQ BH performed in
-    a non-atomic context.  We should try to move as much of the
-    firewire-core self-ID-complete handler as possible out of the currently
-    spinlock protected section in order make more of this stuff
-    preemptible and replace a few GFP_ATOMIC slab allocations by GFP_NOFS
-    ones.  (Could be GFP_KERNEL in absence of firewire-sbp2.)
-    I would have liked to work on this already long ago, but such is life.
-  - How do you propose to access the PHY registers without sleeping?
-    Or more to the point:  How do you propose to mix sleeping and
-    non-sleeping PHY register accesses?  (Since we can't get rid of
-    the sleeping ones.)  If the accesses are not fully serialized, you will
-    get corrupt PHY reg reads or writes.  If they are fully serialized, the
-    non-sleeping PHY reg accesses need to go a try-lock route and will be
-    forced to error out during periods when a sleeping PHY reg access goes
-    on, without even the ability to reschedule if it is done in a tasklet
-    context.
--- 
+There is quite a bit going on in firewire-ohci's and firewire-core's parts
+of self-ID-complete event handling.  But I suspect that stuff like that is
+still not in the league for which CPU_INTENSIVE was intended for
+(cryptography etc.).
+--=20
 Stefan Richter
--=====-===-= -=-= =-=-=
+-=3D=3D=3D=3D=3D-=3D=3D=3D-=3D -=3D-=3D =3D-=3D-=3D
 http://arcgraph.de/sr/
 
 
