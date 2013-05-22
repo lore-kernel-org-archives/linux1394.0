@@ -1,12 +1,14 @@
 MIME-Version: 1.0
-Date: Wed, 22 May 2013 11:08:43 +0200
+Date: Wed, 22 May 2013 10:59:19 +0200
 From: Stephan Gatzka <stephan.gatzka@gmail.com>
 Subject: Re: function call =?UTF-8?Q?fw=5Fiso=5Fresource=5Fmange=28=2E=2E?=
 	=?UTF-8?Q?=29=20=28core-iso=2Ec=29=20does=20not=20return?=
-In-Reply-To: <20130521222817.3626b59d@stein>
+In-Reply-To: <20130522094840.472b263e@stein>
 References: <8ac7ca3200325ddf85ba57aa6d000f70@gatzka.org>
-	<20130521222817.3626b59d@stein>
-Message-ID: <24da2e78e684e560c5aa034cebd3e26b@gatzka.org>
+	<519BA6AC.1080600@hurleysoftware.com>
+	<20130521231847.GA6985@mtj.dyndns.org>
+	<20130522094840.472b263e@stein>
+Message-ID: <51145028d1c880d68e0a88d863faa71c@gatzka.org>
 Reply-To: stephan.gatzka@gmail.com
 Content-Type: text/plain; charset=UTF-8;
  format=flowed
@@ -16,36 +18,26 @@ To: Stefan Richter <stefanr@s5r6.in-berlin.de>
 Cc: Tejun Heo <tj@kernel.org>, linux1394-devel@lists.sourceforge.net, linux-kernel@vger.kernel.org
 
 
-> Wait a minute --- I seem to be reading of Xenomai RT extensions for the
-> first time in this thread.  Has the problem been reproduced on a 
-> mainline
-> kernel too?  (Mainline plus Ralf's firewire upper layer driver maybe, 
-> but
-> without any other 3rd party stuff please.  Actually the issue should be
-> reproducible even without an upper layer driver performing
-> fw_iso_resource_manage in fw_workqueue context, shouldn't it?)
+> A third (fourth?) way to fix it --- feasible or not --- would be to 
+> break
+> the dependency between the worklets.  In this case, use a timer to 
+> cancel
+> outbound transactions if the request-transmit IRQ event was not 
+> received
+> before a timeout.  We had such a timeout in the older ieee1394 drivers 
+> and
+> we also had it in earlier versions of the firewire drivers, at a risk 
+> of a
+> race between CPU and OHCI.
 
-Unfortunately it's not that easy. While I agree that it should be 
-reproducible just with mainline stuff, we have to force our system into 
-the situation that it "thinks" it's under memory pressure to hand over 
-the work to the rescuer thread. It looks that a simple printk from a 
-different driver might lead to that situation on our system.
+Why do we need a timer? If we guarantee that bus_reset_work() always 
+make progress (if we put it into its own queue), it should always be 
+able to complete the corresponding completion object the other works are 
+waiting for.
 
-As a first fix, I would say we have at least bring bus_reset_work() 
-running on its own workqueue because otherwise we cannot guarantee 
-progress of bus_reset_work under memory pressure.
+Regards,
 
-
-> There is quite a bit going on in firewire-ohci's and firewire-core's 
-> parts
-> of self-ID-complete event handling.  But I suspect that stuff like that 
-> is
-> still not in the league for which CPU_INTENSIVE was intended for
-> (cryptography etc.).
-
-Some advice from Tejun would be great here...
-
-
+Stephan
 
 
 
