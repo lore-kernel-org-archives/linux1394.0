@@ -1,33 +1,42 @@
-MIME-Version: 1.0
-Date: Wed, 22 May 2013 11:35:10 +0200
-From: Stephan Gatzka <stephan.gatzka@gmail.com>
-Subject: Re: function call =?UTF-8?Q?fw=5Fiso=5Fresource=5Fmange=28=2E=2E?=
-	=?UTF-8?Q?=29=20=28core-iso=2Ec=29=20does=20not=20return?=
-In-Reply-To: <519C8EEA.4090307@mail.de>
+Sender: Tejun Heo <htejun@gmail.com>
+Date: Wed, 22 May 2013 18:22:34 +0900
+From: Tejun Heo <tj@kernel.org>
+Subject: Re: function call fw_iso_resource_mange(..) (core-iso.c) does not
+	return
+Message-ID: <20130522092234.GB3466@mtj.dyndns.org>
 References: <8ac7ca3200325ddf85ba57aa6d000f70@gatzka.org>
-	<20130521222817.3626b59d@stein> <519C8EEA.4090307@mail.de>
-Message-ID: <e89b8aa2648bb951300c0410f43bbf1d@gatzka.org>
-Reply-To: stephan.gatzka@gmail.com
-Content-Type: text/plain; charset="UTF-8"; format=flowed
-Content-Transfer-Encoding: quoted-printable
+	<20130521222817.3626b59d@stein>
+	<24da2e78e684e560c5aa034cebd3e26b@gatzka.org>
+MIME-Version: 1.0
+In-Reply-To: <24da2e78e684e560c5aa034cebd3e26b@gatzka.org>
+Content-Type: text/plain; charset=us-ascii
+Content-Transfer-Encoding: 8bit
+Content-Disposition: inline
 List-Id: <linux1394-devel.lists.sourceforge.net>
-To: Ralf Moder <ralf.moder@mail.de>
-Cc: tj@kernel.org, Stefan Richter <stefanr@s5r6.in-berlin.de>, linux1394-devel@lists.sourceforge.net
+To: Stephan Gatzka <stephan.gatzka@gmail.com>
+Cc: Stefan Richter <stefanr@s5r6.in-berlin.de>, linux1394-devel@lists.sourceforge.net, linux-kernel@vger.kernel.org
 
+Hello,
 
-> Newer  tests  have shown that  an own  workqueue  is sufficient  to
-> avoid the  deadlock.With great  probability,
-> i  made =E2=80=8B=E2=80=8Ba mistake in  my previous  tests.Maybe  I forgo=
-t to  save
-> the changed  file  or  to copy the  newly
-> compiled  binary  on  the  target.Definitely  I can not  reproduce the
->  deadlock with  an  own  work  queue on our system (kernel 2.4.28
-> patched with Xenomai 2.6.1) now.
->=20
+On Wed, May 22, 2013 at 11:08:43AM +0200, Stephan Gatzka wrote:
+> >There is quite a bit going on in firewire-ohci's and
+> >firewire-core's parts
+> >of self-ID-complete event handling.  But I suspect that stuff like
+> >that is
+> >still not in the league for which CPU_INTENSIVE was intended for
+> >(cryptography etc.).
+> 
+> Some advice from Tejun would be great here...
 
-I think that's a typo. Its kernel 3.4.28.
+No need to use CPU_INTENSIVE unless it's really burning considerable
+amount of CPU cycles.  I don't know what the firewire work items are
+doing but am pretty doubtful they would need the flag, and please
+don't use it to work around deadlock problems. :)
 
+Thanks.
 
+-- 
+tejun
 
 
 
