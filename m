@@ -1,39 +1,44 @@
-Message-ID: <519CC482.9030302@hurleysoftware.com>
-Date: Wed, 22 May 2013 09:13:38 -0400
-From: Peter Hurley <peter@hurleysoftware.com>
-MIME-Version: 1.0
+Date: Wed, 22 May 2013 15:11:46 +0200
+From: Stefan Richter <stefanr@s5r6.in-berlin.de>
 Subject: Re: function call fw_iso_resource_mange(..) (core-iso.c) does not
 	return
+Message-ID: <20130522151146.3d2595be@stein>
+In-Reply-To: <24da2e78e684e560c5aa034cebd3e26b@gatzka.org>
 References: <8ac7ca3200325ddf85ba57aa6d000f70@gatzka.org>
-	<519BA6AC.1080600@hurleysoftware.com>
-	<62922216e6007f9ef83956e0ca202644@gatzka.org>
-In-Reply-To: <62922216e6007f9ef83956e0ca202644@gatzka.org>
-Content-Type: text/plain; charset=UTF-8; format=flowed
+	<20130521222817.3626b59d@stein>
+	<24da2e78e684e560c5aa034cebd3e26b@gatzka.org>
+Mime-Version: 1.0
+Content-Type: text/plain; charset=US-ASCII
 Content-Transfer-Encoding: 7bit
 List-Id: <linux1394-devel.lists.sourceforge.net>
 To: stephan.gatzka@gmail.com
-Cc: Tejun Heo <tj@kernel.org>, linux1394-devel@lists.sourceforge.net, stefanr@s5r6.in-berlin.de
+Cc: Tejun Heo <tj@kernel.org>, linux1394-devel@lists.sourceforge.net, linux-kernel@vger.kernel.org
 
-On 05/21/2013 02:28 PM, Stephan Gatzka wrote:
->> I've observed the string of bus resets on startup as well and I think
->> it has to do
->> with failing to ack the interrupt promptly because the log printk()
->> takes too long (>50us).
->> The point being that I don't think this is contributing to the
->> create_worker() +10ms
->> delay.
->
-> That depends on. The console on embedded systems (like ours) often runs on a serial port with 115200 baud. We measured the cost of a printk and dependent of the length and parameters that might easily go up to several ms. So dependent on the console level set you might run into trouble.
+On May 22 Stephan Gatzka wrote:
+[I wrote:]
+> > Wait a minute --- I seem to be reading of Xenomai RT extensions for the
+> > first time in this thread.  Has the problem been reproduced on a mainline
+> > kernel too?  (Mainline plus Ralf's firewire upper layer driver maybe, but
+> > without any other 3rd party stuff please.  Actually the issue should be
+> > reproducible even without an upper layer driver performing
+> > fw_iso_resource_manage in fw_workqueue context, shouldn't it?)
+> 
+> Unfortunately it's not that easy. While I agree that it should be 
+> reproducible just with mainline stuff, we have to force our system into 
+> the situation that it "thinks" it's under memory pressure to hand over 
+> the work to the rescuer thread. It looks that a simple printk from a 
+> different driver might lead to that situation on our system.
+[...]
 
-Sorry. I hadn't realized this was on an embedded system. (So I could have
-avoided the careful static analysis I did of the ohci->lock and
-the contending work items :) ).
-
-I could easily believe delays in excess of 10ms on a serial console.
-
-Regards,
-Peter Hurley
-
+I retract my request to get it retested with mainline since a) the
+analysis has clearly shown that a mainline bug is at the root of the
+problem, and b) Ralf confirmed now that one of the possible fixes (using
+two queues) does in fact work for him like the theory says how it should
+work for mainline.
+-- 
+Stefan Richter
+-=====-===-= -=-= =-==-
+http://arcgraph.de/sr/
 
 
 
