@@ -1,83 +1,40 @@
-From: Stephan Gatzka <stephan.gatzka@gmail.com>
-Subject: [PATCH] Put bus_reset_work into it's own workqueue.
-Date: Sat, 25 May 2013 06:22:03 +0200
-Message-Id: <1369455723-1584-1-git-send-email-stephan.gatzka@gmail.com>
-Content-Type: text/plain; charset="utf-8"
-Content-Transfer-Encoding: 8bit
+Date: Wed, 22 May 2013 22:10:52 +0200
+From: Stefan Richter <stefanr@s5r6.in-berlin.de>
+Subject: Re: function call fw_iso_resource_mange(..) (core-iso.c) does not
+	return
+Message-ID: <20130522221052.20bd163d@stein>
+In-Reply-To: <519CCA72.7000005@hurleysoftware.com>
+References: <8ac7ca3200325ddf85ba57aa6d000f70@gatzka.org>
+	<519BA6AC.1080600@hurleysoftware.com>
+	<20130521231346.1fec9142@stein>
+	<519CCA72.7000005@hurleysoftware.com>
+Mime-Version: 1.0
+Content-Type: text/plain; charset=US-ASCII
+Content-Transfer-Encoding: 7bit
 List-Id: <linux1394-devel.lists.sourceforge.net>
-To: linux1394-devel@lists.sourceforge.net, stefanr@s5r6.in-berlin.de
-Cc: stable@kernel.org
+To: Peter Hurley <peter@hurleysoftware.com>
+Cc: linux1394-devel@lists.sourceforge.net
 
-This is necessary to ensure forward progress in case of memory pressure.
-Otherwise, if work is switched to a rescuer thread, deadlock might
-occur.
+On May 22 Peter Hurley wrote:
+> On 05/21/2013 05:13 PM, Stefan Richter wrote:
+> >    - How do you propose to access the PHY registers without sleeping?
+> >      Or more to the point:  How do you propose to mix sleeping and
+> >      non-sleeping PHY register accesses?  (Since we can't get rid of
+> >      the sleeping ones.)
+[...]
+> Although this point is largely irrelevant now, I wasn't suggesting mixing
+> sleeping and non-sleeping PHY access -- simply that the TI quirk would
+> require non-sleeping PHY access and every other host controller would
+> use sleeping PHY access.
 
-Cc: stable@kernel.org
-Signed-off-by: Stephan Gatzka <stephan.gatzka@gmail.com>
----
- drivers/firewire/ohci.c | 15 +++++++++++++--
- 1 file changed, 13 insertions(+), 2 deletions(-)
-
-diff --git a/drivers/firewire/ohci.c b/drivers/firewire/ohci.c
-index 9e1db64..87a121d 100644
---- a/drivers/firewire/ohci.c
-+++ b/drivers/firewire/ohci.c
-@@ -242,6 +242,8 @@ struct fw_ohci {
- 	u32 self_id_buffer[512];
- };
- 
-+static struct workqueue_struct *selfid_workqueue;
-+
- static inline struct fw_ohci *fw_ohci(struct fw_card *card)
- {
- 	return container_of(card, struct fw_ohci, card);
-@@ -2087,7 +2089,7 @@ static irqreturn_t irq_handler(int irq, void *data)
- 	log_irqs(ohci, event);
- 
- 	if (event & OHCI1394_selfIDComplete)
--		queue_work(fw_workqueue, &ohci->bus_reset_work);
-+		queue_work(selfid_workqueue, &ohci->bus_reset_work);
- 
- 	if (event & OHCI1394_RQPkt)
- 		tasklet_schedule(&ohci->ar_request_ctx.tasklet);
-@@ -3571,10 +3573,16 @@ static int pci_probe(struct pci_dev *dev,
- 		return -ENOSYS;
- 	}
- 
-+	selfid_workqueue = alloc_workqueue("selfid",
-+				       WQ_NON_REENTRANT, 0);
-+	if (!selfid_workqueue)
-+		err = -ENOMEM;
-+		goto fail;
-+
- 	ohci = kzalloc(sizeof(*ohci), GFP_KERNEL);
- 	if (ohci == NULL) {
- 		err = -ENOMEM;
--		goto fail;
-+		goto fail_free_queue;
- 	}
- 
- 	fw_card_initialize(&ohci->card, &ohci_driver, &dev->dev);
-@@ -3744,6 +3752,8 @@ static int pci_probe(struct pci_dev *dev,
-  fail_free:
- 	kfree(ohci);
- 	pmac_ohci_off(dev);
-+ fail_free_queue:
-+	destroy_workqueue(selfid_workqueue);
-  fail:
- 	return err;
- }
-@@ -3811,6 +3821,7 @@ static int pci_suspend(struct pci_dev *dev, pm_message_t state)
- 	if (err)
- 		ohci_err(ohci, "pci_set_power_state failed with %d\n", err);
- 	pmac_ohci_off(dev);
-+	destroy_workqueue(selfid_workqueue);
- 
- 	return 0;
- }
+I see.  Sounds like a possible alternative indeed, if the TI OHCILynx with
+TSB41BA3D attached responds to PHY register accesses reasonably quickly,
+at least after bringup.  (The accesses in pci_probe could remain sleeping
+accesses since they are serial by nature.) 
 -- 
-1.8.2.3
-
+Stefan Richter
+-=====-===-= -=-= =-==-
+http://arcgraph.de/sr/
 
 
 
