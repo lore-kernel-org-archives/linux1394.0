@@ -1,58 +1,66 @@
-Message-ID: <519CCA72.7000005@hurleysoftware.com>
-Date: Wed, 22 May 2013 09:38:58 -0400
+Message-ID: <519CC676.2010905@hurleysoftware.com>
+Date: Wed, 22 May 2013 09:21:58 -0400
 From: Peter Hurley <peter@hurleysoftware.com>
 MIME-Version: 1.0
 Subject: Re: function call fw_iso_resource_mange(..) (core-iso.c) does not
 	return
 References: <8ac7ca3200325ddf85ba57aa6d000f70@gatzka.org>
 	<519BA6AC.1080600@hurleysoftware.com>
-	<20130521231346.1fec9142@stein>
-In-Reply-To: <20130521231346.1fec9142@stein>
+	<20130521231847.GA6985@mtj.dyndns.org>
+	<20130522094840.472b263e@stein>
+	<51145028d1c880d68e0a88d863faa71c@gatzka.org>
+	<20130522145808.1ec7bea7@stein>
+	<b41fcb8e7f7deafe8f8f4c708daf81d4@gatzka.org>
+In-Reply-To: <b41fcb8e7f7deafe8f8f4c708daf81d4@gatzka.org>
 Content-Type: text/plain; charset=UTF-8; format=flowed
 Content-Transfer-Encoding: 7bit
 List-Id: <linux1394-devel.lists.sourceforge.net>
-To: Stefan Richter <stefanr@s5r6.in-berlin.de>
-Cc: Tejun Heo <tj@kernel.org>, linux1394-devel@lists.sourceforge.net, linux-kernel@vger.kernel.org
+To: stephan.gatzka@gmail.com
+Cc: Tejun Heo <tj@kernel.org>, Stefan Richter <stefanr@s5r6.in-berlin.de>, linux1394-devel@lists.sourceforge.net, linux-kernel@vger.kernel.org
 
-On 05/21/2013 05:13 PM, Stefan Richter wrote:
->> FWIW, I still believe that we should revert to the original bus reset
->> as tasklet and redo the TI workaround to use TI-workaround-specific versions
->> of non-sleeping PHY accesses.
->>
->> Regards,
->> Peter Hurley
+On 05/22/2013 09:06 AM, Stephan Gatzka wrote:
+>> Solution 2 --- Perform interdependent works in different queue instances.
+>> (Keep the WQ_MEM_RECLAIM flag set at those workqueues that have to take
+>> work which is necessary for progress of memory reclaim.  If this and only
+>> this solution is employed for an SBP-2 initiator, we need two if not more
+>> WQ_MEM_RECLAIM workqueue instances.)
 >
-> I am a friend of the self-ID-complete worklet, for two reasons:
->    - Even if there was no need for the TI TSB41BA3D workaround (e.g. even
->      if we simply stopped supporting TSB41BA3D), it would still be
->      worthwhile to have at least the self-ID-complete IRQ BH performed in
->      a non-atomic context.  We should try to move as much of the
->      firewire-core self-ID-complete handler as possible out of the currently
->      spinlock protected section in order make more of this stuff
->      preemptible and replace a few GFP_ATOMIC slab allocations by GFP_NOFS
->      ones.  (Could be GFP_KERNEL in absence of firewire-sbp2.)
->      I would have liked to work on this already long ago, but such is life.
+> I would go for this solution. I have no problems with lots of workqueues around, because there is only a relatively small structure required for each workqueue.
 
-Sure. I understand reducing the card->lock critical section is desirable
-(although even more care would be required when switching the work item).
+Now that we more fully understand the cause, this would be my choice as
+well (despite my earlier advocacy for the return to tasklets).
 
->    - How do you propose to access the PHY registers without sleeping?
->      Or more to the point:  How do you propose to mix sleeping and
->      non-sleeping PHY register accesses?  (Since we can't get rid of
->      the sleeping ones.)  If the accesses are not fully serialized, you will
->      get corrupt PHY reg reads or writes.  If they are fully serialized, the
->      non-sleeping PHY reg accesses need to go a try-lock route and will be
->      forced to error out during periods when a sleeping PHY reg access goes
->      on, without even the ability to reschedule if it is done in a tasklet
->      context.
+Although we do need to carefully review the other work items (bm_work,br_work)
+to ensure that there aren't unwanted dependencies with those as well.
 
-Although this point is largely irrelevant now, I wasn't suggesting mixing
-sleeping and non-sleeping PHY access -- simply that the TI quirk would
-require non-sleeping PHY access and every other host controller would
-use sleeping PHY access.
+Also, wqs that are WQ_MEM_RECLAIM aren't free as each wq will have a
+dedicated rescue thread.
+
+[The other advantage with tasklets is the reduced latency but I do
+understand the advantages of the RT characteristics of worklets.]
 
 Regards,
 Peter Hurley
+
+>
+>>
+>> Solution 3 --- Remove the dependency between worklets:
+>>
+>>     Solution 3a --- Remove the lower-level worklet altogether.
+>>     E.g. reimplement the lower-level worklet as a tasklet.
+>
+> No, I like the workqueue context. :)
+>
+>
+>>     Solution 3b --- Remove the higher-level worklet's dependency.
+>>     E.g. reimplement the higher-level worklet such that it is woken by
+>>     a timer and then aborts or reschedules ( = lets the lower-level
+>>     worklet bubble up in the queue).
+>
+> This looks more difficult to me and not so easy to test.
+>
+> Stephan
+
 
 
 
