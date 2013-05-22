@@ -1,52 +1,40 @@
 MIME-Version: 1.0
-Date: Wed, 22 May 2013 10:53:38 +0200
+Date: Wed, 22 May 2013 10:52:37 +0200
 From: Stephan Gatzka <stephan.gatzka@gmail.com>
 Subject: Re: function call =?UTF-8?Q?fw=5Fiso=5Fresource=5Fmange=28=2E=2E?=
 	=?UTF-8?Q?=29=20=28core-iso=2Ec=29=20does=20not=20return?=
-In-Reply-To: <20130521231346.1fec9142@stein>
+In-Reply-To: <519BF0DB.6040108@hurleysoftware.com>
 References: <8ac7ca3200325ddf85ba57aa6d000f70@gatzka.org>
-	<519BA6AC.1080600@hurleysoftware.com> <20130521231346.1fec9142@stein>
-Message-ID: <d12dc75ae4092c04a3594cc8a5374927@gatzka.org>
+	<519BA6AC.1080600@hurleysoftware.com>
+	<62922216e6007f9ef83956e0ca202644@gatzka.org>
+	<20130521235329.48ba65e2@stein> <519BF0DB.6040108@hurleysoftware.com>
+Message-ID: <1c680aea58e7923c02b88a41c1b2bd7c@gatzka.org>
 Reply-To: stephan.gatzka@gmail.com
 Content-Type: text/plain; charset=UTF-8;
  format=flowed
 Content-Transfer-Encoding: 7bit
 List-Id: <linux1394-devel.lists.sourceforge.net>
-To: Stefan Richter <stefanr@s5r6.in-berlin.de>
-Cc: Tejun Heo <tj@kernel.org>, linux1394-devel@lists.sourceforge.net, linux-kernel@vger.kernel.org
+To: Peter Hurley <peter@hurleysoftware.com>
+Cc: Tejun Heo <tj@kernel.org>, Stefan Richter <stefanr@s5r6.in-berlin.de>, linux1394-devel@lists.sourceforge.net, linux-kernel@vger.kernel.org
 
 
-> I am a friend of the self-ID-complete worklet, for two reasons:
->   - Even if there was no need for the TI TSB41BA3D workaround (e.g. 
-> even
->     if we simply stopped supporting TSB41BA3D), it would still be
->     worthwhile to have at least the self-ID-complete IRQ BH performed 
-> in
->     a non-atomic context.  We should try to move as much of the
->     firewire-core self-ID-complete handler as possible out of the 
-> currently
->     spinlock protected section in order make more of this stuff
->     preemptible and replace a few GFP_ATOMIC slab allocations by 
-> GFP_NOFS
->     ones.  (Could be GFP_KERNEL in absence of firewire-sbp2.)
->     I would have liked to work on this already long ago, but such is 
-> life.
->   - How do you propose to access the PHY registers without sleeping?
->     Or more to the point:  How do you propose to mix sleeping and
->     non-sleeping PHY register accesses?  (Since we can't get rid of
->     the sleeping ones.)  If the accesses are not fully serialized, you 
-> will
->     get corrupt PHY reg reads or writes.  If they are fully serialized, 
-> the
->     non-sleeping PHY reg accesses need to go a try-lock route and will 
-> be
->     forced to error out during periods when a sleeping PHY reg access 
-> goes
->     on, without even the ability to reschedule if it is done in a 
-> tasklet
->     context.
+> An important note with case b) is that Ralf (the original reporter) was
+> running 3.4.something.  I'm aware that some work has gone into 
+> workqueue
+> locks in 3.9 and 3.10. I asked Ralf if he could reproduce on a more
+> recent kernel but never heard back. Maybe these are two different 
+> problems
+> (ie, a failure to guarantee forward progress on a single workqueue and
+> a straightforward deadlock when using two wqs)?
+> 
+> Stephan Gatzka,
+> what kernel version did you instrument and reproduce this with?
+> 
 
-I totally agree.
+Ralf and I are working together on the same system. It's kernel 3.4.28, 
+patched with Xenomai 2.6.1.
+
+Regards,
 
 Stephan
 
