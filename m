@@ -1,43 +1,41 @@
-Message-ID: <51A20AEE.7060201@sakamocchi.jp>
-Date: Sun, 26 May 2013 22:15:26 +0900
-From: Takashi Sakamoto <o-takashi@sakamocchi.jp>
-MIME-Version: 1.0
-Subject: How to get driver_data of struct ieee1394_device_id in kernel driver
-	module?
-Content-Type: text/plain; charset=ISO-2022-JP
+Date: Sat, 25 May 2013 22:47:35 +0200
+From: Stefan Richter <stefanr@s5r6.in-berlin.de>
+Subject: Re: function call fw_iso_resource_mange(..) (core-iso.c) does not
+	return
+Message-ID: <20130525224735.2471ce72@stein>
+In-Reply-To: <20130525215810.2c7c2339@stein>
+References: <8ac7ca3200325ddf85ba57aa6d000f70@gatzka.org>
+	<519BA6AC.1080600@hurleysoftware.com>
+	<20130521231847.GA6985@mtj.dyndns.org>
+	<20130522094840.472b263e@stein>
+	<51145028d1c880d68e0a88d863faa71c@gatzka.org>
+	<20130522145808.1ec7bea7@stein>
+	<b41fcb8e7f7deafe8f8f4c708daf81d4@gatzka.org>
+	<519CC676.2010905@hurleysoftware.com>
+	<dfd19a9e21dd71a7a55c4d8eff021d80@gatzka.org>
+	<51A0A897.4060705@hurleysoftware.com>
+	<20130525215810.2c7c2339@stein>
+Mime-Version: 1.0
+Content-Type: text/plain; charset=US-ASCII
 Content-Transfer-Encoding: 7bit
 List-Id: <linux1394-devel.lists.sourceforge.net>
-To: linux1394-devel@lists.sourceforge.net
+To: Peter Hurley <peter@hurleysoftware.com>
+Cc: linux1394-devel@lists.sourceforge.net
 
-Hi all,
+On May 25 Stefan Richter wrote:
+> fw_core_remove_card() has got a huge catch-all wait_for_completion() in it
+> which among else needs all worklets to come to an end.  But the worklets
+> on the other hand obviously do not depend on fw_core_remove_card() to
+> progress.
 
-I'm a newbile for Linux Firewire subsystem and not used to IEEE 1394 bus
-programing in Linux.
-So I happy to get your advices.
-
-Currently I'm working for some drivers of ALSA in kernel land.
-Then some devices to which the same module applies need to handle its
-own operations.
-To implement these operations, I think it good to utilize driver_data of
-struct ieee1394_evice_id entry.
-
-This is example.
-For entry:
-https://github.com/takaswie/snd-firewire-improve/blob/f509e4587c3f7b18eda70d07b616ef01be3546ef/bebob/bebob.c#L462
-For usage:
-https://github.com/takaswie/snd-firewire-improve/blob/f509e4587c3f7b18eda70d07b616ef01be3546ef/bebob/bebob.c#L362
-
-(In this case, I use the cast between (kernel_ulong_t) and (struct
-snd_bebob_ops *) but I have no confidence that this is better...)
-
-Anyway, this module need to know the id for the current device in
-device_id table but I have no idea to get the id. Do you know good way
-to get it in module's probing process?
-
-
-Regards
-
-Takashi Sakamoto
+There is a different deadlock still in firewire-ohci::pci_remove() ->
+firewire-core::fw_core_remove_card().  pci_remove() needs to invalidate
+ohci->generation and flush the AT DMAs somewhere in the middle of 
+fw_core_remove_card()'s current implementation.
+-- 
+Stefan Richter
+-=====-===-= -=-= ==--=
+http://arcgraph.de/sr/
 
 
 
