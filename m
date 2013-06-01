@@ -1,762 +1,570 @@
-Date: Mon, 3 Jun 2013 00:27:49 +0200
-From: Stefan Richter <stefanr@s5r6.in-berlin.de>
-Subject: [PATCH] firewire: introduce fw_driver.probe and .remove methods
-Message-ID: <20130603002749.4fdc36a5@stein>
-In-Reply-To: <51A742A1.8010108@sakamocchi.jp>
-References: <51A20AEE.7060201@sakamocchi.jp> <20130526233513.1a95d0d5@stein>
-	<20130526225757.GA32606@kroah.com> <51A742A1.8010108@sakamocchi.jp>
-Mime-Version: 1.0
-Content-Type: text/plain; charset=US-ASCII
-Content-Transfer-Encoding: 7bit
+From: o-takashi@sakamocchi.jp
+Subject: [PATCH 6/8] add PCM interface
+Date: Sun,  2 Jun 2013 00:55:56 +0900
+Message-Id: <1370102158-24389-7-git-send-email-o-takashi@sakamocchi.jp>
+In-Reply-To: <1370102158-24389-1-git-send-email-o-takashi@sakamocchi.jp>
+References: <1370102158-24389-1-git-send-email-o-takashi@sakamocchi.jp>
+Content-Type: text/plain; charset="utf-8"
+Content-Transfer-Encoding: 8bit
 List-Id: <linux1394-devel.lists.sourceforge.net>
-To: Takashi Sakamoto <o-takashi@sakamocchi.jp>, linux1394-devel@lists.sourceforge.net
-Cc: Greg Kroah-Hartman <gregkh@linuxfoundation.org>, Peter, linux-kernel@vger.kernel.org
+To: perex@perex.cz, clemens@ladisch.de, tiwai@suse.de
+Cc: alsa-devel@alsa-project.org, linux1394-devel@lists.sourceforge.net, ffado-devel@lists.sf.net
 
-FireWire upper layer drivers are converted from generic
-    struct driver.probe() and .remove()
-to bus-specific
-    struct fw_driver.probe() and .remove().
+From: Takashi Sakamoto <o-takashi@sakamocchi.jp>
 
-The new .probe() adds a const struct ieee1394_device_id *id argument,
-indicating the entry in the driver's device identifiers table which
-matched the fw_unit to be probed.  This new argument is used by the
-snd-firewire-speakers driver to look up device-specific parameters and
-methods.  There is at least one other FireWire audio driver currently in
-development in which this will be useful too.
+This file includes PCM callbacks.
 
-The new .remove() drops the unused error return code.
+With PCM rules, the number of channels and sampling rate are automatically
+arranged according to device property.
 
-Although all in-tree drivers are being converted to the new methods,
-support for the old methods is left in place for the time being, aiming
-to avoid conflicts if/when new drivers are being merged into the
-mainline via other trees.
+Currently this module deal with digital and analog interface in the same PCM
+device. So there is no way for ALSA application to distinguish these interfaces.
 
-Signed-off-by: Stefan Richter <stefanr@s5r6.in-berlin.de>
-Cc: Clemens Ladisch <clemens@ladisch.de>
-Cc: Peter Hurley <peter@hurleysoftware.com>
+Signed-off-by: Takashi Sakamoto <o-takashi@sakamocchi.jp>
 ---
- drivers/firewire/core-device.c      |   42 +++++++++--
- drivers/firewire/net.c              |   50 ++++++-------
- drivers/firewire/sbp2.c             |   17 ++--
- drivers/media/firewire/firedtv-fw.c |   19 ++---
- drivers/staging/fwserial/fwserial.c |   14 ++--
- include/linux/firewire.h            |    2 +
- sound/firewire/isight.c             |   44 ++++++------
- sound/firewire/scs1x.c              |   39 +++++-----
- sound/firewire/speakers.c           |  106 +++++++++++-----------------
- 9 files changed, 166 insertions(+), 167 deletions(-)
+ sound/firewire/fireworks/fireworks_pcm.c |  530 ++++++++++++++++++++++++++++++
+ 1 file changed, 530 insertions(+)
+ create mode 100644 sound/firewire/fireworks/fireworks_pcm.c
 
---- a/drivers/firewire/core-device.c
-+++ b/drivers/firewire/core-device.c
-@@ -167,23 +167,51 @@ static bool match_ids(const struct ieee1
- 
- static bool is_fw_unit(struct device *dev);
- 
--static int fw_unit_match(struct device *dev, struct device_driver *drv)
-+static const struct ieee1394_device_id *unit_match(struct device *dev,
-+						   struct device_driver *drv)
- {
- 	const struct ieee1394_device_id *id_table =
- 			container_of(drv, struct fw_driver, driver)->id_table;
- 	int id[] = {0, 0, 0, 0};
- 
-+	get_modalias_ids(fw_unit(dev), id);
-+
-+	for (; id_table->match_flags != 0; id_table++)
-+		if (match_ids(id_table, id))
-+			return id_table;
-+
-+	return NULL;
-+}
-+
-+static int fw_unit_match(struct device *dev, struct device_driver *drv)
-+{
- 	/* We only allow binding to fw_units. */
- 	if (!is_fw_unit(dev))
- 		return 0;
- 
--	get_modalias_ids(fw_unit(dev), id);
-+	return !!unit_match(dev, drv);
-+}
- 
--	for (; id_table->match_flags != 0; id_table++)
--		if (match_ids(id_table, id))
--			return 1;
-+static int fw_unit_probe(struct device *dev)
-+{
-+	struct fw_driver *driver =
-+			container_of(dev->driver, struct fw_driver, driver);
- 
--	return 0;
-+	if (driver->probe)
-+		return driver->probe(fw_unit(dev), unit_match(dev, dev->driver));
-+	else
-+		return driver->driver.probe(dev);
-+}
-+
-+static int fw_unit_remove(struct device *dev)
-+{
-+	struct fw_driver *driver =
-+			container_of(dev->driver, struct fw_driver, driver);
-+
-+	if (driver->remove)
-+		return driver->remove(fw_unit(dev)), 0;
-+	else
-+		return driver->driver.remove(dev);
- }
- 
- static int get_modalias(struct fw_unit *unit, char *buffer, size_t buffer_size)
-@@ -213,6 +241,8 @@ static int fw_unit_uevent(struct device
- struct bus_type fw_bus_type = {
- 	.name = "firewire",
- 	.match = fw_unit_match,
-+	.probe = fw_unit_probe,
-+	.remove = fw_unit_remove,
- };
- EXPORT_SYMBOL(fw_bus_type);
- 
---- a/drivers/firewire/net.c
-+++ b/drivers/firewire/net.c
-@@ -1440,9 +1440,9 @@ static int fwnet_add_peer(struct fwnet_d
- 	return 0;
- }
- 
--static int fwnet_probe(struct device *_dev)
-+static int fwnet_probe(struct fw_unit *unit,
-+		       const struct ieee1394_device_id *id)
- {
--	struct fw_unit *unit = fw_unit(_dev);
- 	struct fw_device *device = fw_parent_device(unit);
- 	struct fw_card *card = device->card;
- 	struct net_device *net;
-@@ -1526,6 +1526,24 @@ static int fwnet_probe(struct device *_d
- 	return ret;
- }
- 
+diff --git a/sound/firewire/fireworks/fireworks_pcm.c b/sound/firewire/fireworks/fireworks_pcm.c
+new file mode 100644
+index 0000000..e97bfd8
+--- /dev/null
++++ b/sound/firewire/fireworks/fireworks_pcm.c
+@@ -0,0 +1,530 @@
 +/*
-+ * FIXME abort partially sent fragmented datagrams,
-+ * discard partially received fragmented datagrams
++ * fireworks_pcm.c - driver for Firewire devices from Echo Digital Audio
++ *
++ * Copyright (c) 2009-2010 Clemens Ladisch
++ * Copyright (c) 2013 Takashi Sakamoto
++ *
++ *
++ * This driver is free software; you can redistribute it and/or modify
++ * it under the terms of the GNU General Public License, version 2.
++ *
++ * This driver is distributed in the hope that it will be useful,
++ * but WITHOUT ANY WARRANTY; without even the implied warranty of
++ * MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the
++ * GNU General Public License for more details.
++ *
++ * You should have received a copy of the GNU General Public License
++ * along with this driver; if not, see <http://www.gnu.org/licenses/>.
 + */
-+static void fwnet_update(struct fw_unit *unit)
-+{
-+	struct fw_device *device = fw_parent_device(unit);
-+	struct fwnet_peer *peer = dev_get_drvdata(&unit->device);
-+	int generation;
++#include "./fireworks.h"
 +
-+	generation = device->generation;
-+
-+	spin_lock_irq(&peer->dev->lock);
-+	peer->node_id    = device->node_id;
-+	peer->generation = generation;
-+	spin_unlock_irq(&peer->dev->lock);
-+}
-+
- static void fwnet_remove_peer(struct fwnet_peer *peer, struct fwnet_device *dev)
- {
- 	struct fwnet_partial_datagram *pd, *pd_next;
-@@ -1542,9 +1560,9 @@ static void fwnet_remove_peer(struct fwn
- 	kfree(peer);
- }
- 
--static int fwnet_remove(struct device *_dev)
-+static void fwnet_remove(struct fw_unit *unit)
- {
--	struct fwnet_peer *peer = dev_get_drvdata(_dev);
-+	struct fwnet_peer *peer = dev_get_drvdata(&unit->device);
- 	struct fwnet_device *dev = peer->dev;
- 	struct net_device *net;
- 	int i;
-@@ -1569,26 +1587,6 @@ static int fwnet_remove(struct device *_
- 	}
- 
- 	mutex_unlock(&fwnet_device_mutex);
--
--	return 0;
--}
--
--/*
-- * FIXME abort partially sent fragmented datagrams,
-- * discard partially received fragmented datagrams
-- */
--static void fwnet_update(struct fw_unit *unit)
--{
--	struct fw_device *device = fw_parent_device(unit);
--	struct fwnet_peer *peer = dev_get_drvdata(&unit->device);
--	int generation;
--
--	generation = device->generation;
--
--	spin_lock_irq(&peer->dev->lock);
--	peer->node_id    = device->node_id;
--	peer->generation = generation;
--	spin_unlock_irq(&peer->dev->lock);
- }
- 
- static const struct ieee1394_device_id fwnet_id_table[] = {
-@@ -1614,10 +1612,10 @@ static struct fw_driver fwnet_driver = {
- 		.owner  = THIS_MODULE,
- 		.name   = KBUILD_MODNAME,
- 		.bus    = &fw_bus_type,
--		.probe  = fwnet_probe,
--		.remove = fwnet_remove,
- 	},
-+	.probe    = fwnet_probe,
- 	.update   = fwnet_update,
-+	.remove   = fwnet_remove,
- 	.id_table = fwnet_id_table,
- };
- 
---- a/drivers/firewire/sbp2.c
-+++ b/drivers/firewire/sbp2.c
-@@ -1128,11 +1128,10 @@ static void sbp2_init_workarounds(struct
- }
- 
- static struct scsi_host_template scsi_driver_template;
--static int sbp2_remove(struct device *dev);
-+static void sbp2_remove(struct fw_unit *unit);
- 
--static int sbp2_probe(struct device *dev)
-+static int sbp2_probe(struct fw_unit *unit, const struct ieee1394_device_id *id)
- {
--	struct fw_unit *unit = fw_unit(dev);
- 	struct fw_device *device = fw_parent_device(unit);
- 	struct sbp2_target *tgt;
- 	struct sbp2_logical_unit *lu;
-@@ -1196,7 +1195,7 @@ static int sbp2_probe(struct device *dev
- 	return 0;
- 
-  fail_remove:
--	sbp2_remove(dev);
-+	sbp2_remove(unit);
- 	return -ENOMEM;
- 
-  fail_shost_put:
-@@ -1222,9 +1221,8 @@ static void sbp2_update(struct fw_unit *
- 	}
- }
- 
--static int sbp2_remove(struct device *dev)
-+static void sbp2_remove(struct fw_unit *unit)
- {
--	struct fw_unit *unit = fw_unit(dev);
- 	struct fw_device *device = fw_parent_device(unit);
- 	struct sbp2_target *tgt = dev_get_drvdata(&unit->device);
- 	struct sbp2_logical_unit *lu, *next;
-@@ -1261,10 +1259,9 @@ static int sbp2_remove(struct device *de
- 		kfree(lu);
- 	}
- 	scsi_remove_host(shost);
--	dev_notice(dev, "released target %d:0:0\n", shost->host_no);
-+	dev_notice(&unit->device, "released target %d:0:0\n", shost->host_no);
- 
- 	scsi_host_put(shost);
--	return 0;
- }
- 
- #define SBP2_UNIT_SPEC_ID_ENTRY	0x0000609e
-@@ -1285,10 +1282,10 @@ static struct fw_driver sbp2_driver = {
- 		.owner  = THIS_MODULE,
- 		.name   = KBUILD_MODNAME,
- 		.bus    = &fw_bus_type,
--		.probe  = sbp2_probe,
--		.remove = sbp2_remove,
- 	},
-+	.probe    = sbp2_probe,
- 	.update   = sbp2_update,
-+	.remove   = sbp2_remove,
- 	.id_table = sbp2_id_table,
- };
- 
---- a/drivers/media/firewire/firedtv-fw.c
-+++ b/drivers/media/firewire/firedtv-fw.c
-@@ -248,7 +248,7 @@ static const char * const model_names[]
- /* Adjust the template string if models with longer names appear. */
- #define MAX_MODEL_NAME_LEN sizeof("FireDTV ????")
- 
--static int node_probe(struct device *dev)
-+static int node_probe(struct fw_unit *unit, const struct ieee1394_device_id *id)
- {
- 	struct firedtv *fdtv;
- 	char name[MAX_MODEL_NAME_LEN];
-@@ -258,8 +258,8 @@ static int node_probe(struct device *dev
- 	if (!fdtv)
- 		return -ENOMEM;
- 
--	dev_set_drvdata(dev, fdtv);
--	fdtv->device		= dev;
-+	dev_set_drvdata(&unit->device, fdtv);
-+	fdtv->device		= &unit->device;
- 	fdtv->isochannel	= -1;
- 	fdtv->voltage		= 0xff;
- 	fdtv->tone		= 0xff;
-@@ -269,7 +269,7 @@ static int node_probe(struct device *dev
- 	mutex_init(&fdtv->demux_mutex);
- 	INIT_WORK(&fdtv->remote_ctrl_work, avc_remote_ctrl_work);
- 
--	name_len = fw_csr_string(fw_unit(dev)->directory, CSR_MODEL,
-+	name_len = fw_csr_string(unit->directory, CSR_MODEL,
- 				 name, sizeof(name));
- 	for (i = ARRAY_SIZE(model_names); --i; )
- 		if (strlen(model_names[i]) <= name_len &&
-@@ -277,7 +277,7 @@ static int node_probe(struct device *dev
- 			break;
- 	fdtv->type = i;
- 
--	err = fdtv_register_rc(fdtv, dev);
-+	err = fdtv_register_rc(fdtv, &unit->device);
- 	if (err)
- 		goto fail_free;
- 
-@@ -307,9 +307,9 @@ fail_free:
- 	return err;
- }
- 
--static int node_remove(struct device *dev)
-+static void node_remove(struct fw_unit *unit)
- {
--	struct firedtv *fdtv = dev_get_drvdata(dev);
-+	struct firedtv *fdtv = dev_get_drvdata(&unit->device);
- 
- 	fdtv_dvb_unregister(fdtv);
- 
-@@ -320,7 +320,6 @@ static int node_remove(struct device *de
- 	fdtv_unregister_rc(fdtv);
- 
- 	kfree(fdtv);
--	return 0;
- }
- 
- static void node_update(struct fw_unit *unit)
-@@ -391,10 +390,10 @@ static struct fw_driver fdtv_driver = {
- 		.owner  = THIS_MODULE,
- 		.name   = "firedtv",
- 		.bus    = &fw_bus_type,
--		.probe  = node_probe,
--		.remove = node_remove,
- 	},
-+	.probe    = node_probe,
- 	.update   = node_update,
-+	.remove   = node_remove,
- 	.id_table = fdtv_id_table,
- };
- 
---- a/drivers/staging/fwserial/fwserial.c
-+++ b/drivers/staging/fwserial/fwserial.c
-@@ -2438,9 +2438,9 @@ free_ports:
-  * last peer for a given fw_card triggering the destruction of the same
-  * fw_serial for the same fw_card.
-  */
--static int fwserial_probe(struct device *dev)
-+static int fwserial_probe(struct fw_unit *unit,
-+			  const struct ieee1394_device_id *id)
- {
--	struct fw_unit *unit = fw_unit(dev);
- 	struct fw_serial *serial;
- 	int err;
- 
-@@ -2462,9 +2462,9 @@ static int fwserial_probe(struct device
-  * specific fw_card). If this is the last peer being removed, then trigger
-  * the destruction of the underlying TTYs.
-  */
--static int fwserial_remove(struct device *dev)
-+static void fwserial_remove(struct fw_unit *unit)
- {
--	struct fwtty_peer *peer = dev_get_drvdata(dev);
-+	struct fwtty_peer *peer = dev_get_drvdata(&unit->device);
- 	struct fw_serial *serial = peer->serial;
- 	int i;
- 
-@@ -2484,8 +2484,6 @@ static int fwserial_remove(struct device
- 		kref_put(&serial->kref, fwserial_destroy);
- 	}
- 	mutex_unlock(&fwserial_list_mutex);
--
--	return 0;
- }
- 
- /**
-@@ -2530,10 +2528,10 @@ static struct fw_driver fwserial_driver
- 		.owner  = THIS_MODULE,
- 		.name   = KBUILD_MODNAME,
- 		.bus    = &fw_bus_type,
--		.probe  = fwserial_probe,
--		.remove = fwserial_remove,
- 	},
-+	.probe    = fwserial_probe,
- 	.update   = fwserial_update,
-+	.remove   = fwserial_remove,
- 	.id_table = fwserial_id_table,
- };
- 
---- a/include/linux/firewire.h
-+++ b/include/linux/firewire.h
-@@ -251,8 +251,10 @@ struct ieee1394_device_id;
- 
- struct fw_driver {
- 	struct device_driver driver;
-+	int (*probe)(struct fw_unit *unit, const struct ieee1394_device_id *id);
- 	/* Called when the parent device sits through a bus reset. */
- 	void (*update)(struct fw_unit *unit);
-+	void (*remove)(struct fw_unit *unit);
- 	const struct ieee1394_device_id *id_table;
- };
- 
---- a/sound/firewire/isight.c
-+++ b/sound/firewire/isight.c
-@@ -626,9 +626,9 @@ static u64 get_unit_base(struct fw_unit
- 	return 0;
- }
- 
--static int isight_probe(struct device *unit_dev)
-+static int isight_probe(struct fw_unit *unit,
-+			const struct ieee1394_device_id *id)
- {
--	struct fw_unit *unit = fw_unit(unit_dev);
- 	struct fw_device *fw_dev = fw_parent_device(unit);
- 	struct snd_card *card;
- 	struct isight *isight;
-@@ -637,7 +637,7 @@ static int isight_probe(struct device *u
- 	err = snd_card_create(-1, NULL, THIS_MODULE, sizeof(*isight), &card);
- 	if (err < 0)
- 		return err;
--	snd_card_set_dev(card, unit_dev);
-+	snd_card_set_dev(card, &unit->device);
- 
- 	isight = card->private_data;
- 	isight->card = card;
-@@ -674,7 +674,7 @@ static int isight_probe(struct device *u
- 	if (err < 0)
- 		goto error;
- 
--	dev_set_drvdata(unit_dev, isight);
-+	dev_set_drvdata(&unit->device, isight);
- 
- 	return 0;
- 
-@@ -686,23 +686,6 @@ error:
- 	return err;
- }
- 
--static int isight_remove(struct device *dev)
--{
--	struct isight *isight = dev_get_drvdata(dev);
--
--	isight_pcm_abort(isight);
--
--	snd_card_disconnect(isight->card);
--
--	mutex_lock(&isight->mutex);
--	isight_stop_streaming(isight);
--	mutex_unlock(&isight->mutex);
--
--	snd_card_free_when_closed(isight->card);
--
--	return 0;
--}
--
- static void isight_bus_reset(struct fw_unit *unit)
- {
- 	struct isight *isight = dev_get_drvdata(&unit->device);
-@@ -716,6 +699,21 @@ static void isight_bus_reset(struct fw_u
- 	}
- }
- 
-+static void isight_remove(struct fw_unit *unit)
-+{
-+	struct isight *isight = dev_get_drvdata(&unit->device);
-+
-+	isight_pcm_abort(isight);
-+
-+	snd_card_disconnect(isight->card);
-+
-+	mutex_lock(&isight->mutex);
-+	isight_stop_streaming(isight);
-+	mutex_unlock(&isight->mutex);
-+
-+	snd_card_free_when_closed(isight->card);
-+}
-+
- static const struct ieee1394_device_id isight_id_table[] = {
- 	{
- 		.match_flags  = IEEE1394_MATCH_SPECIFIER_ID |
-@@ -732,10 +730,10 @@ static struct fw_driver isight_driver =
- 		.owner	= THIS_MODULE,
- 		.name	= KBUILD_MODNAME,
- 		.bus	= &fw_bus_type,
--		.probe	= isight_probe,
--		.remove	= isight_remove,
- 	},
-+	.probe    = isight_probe,
- 	.update   = isight_bus_reset,
-+	.remove   = isight_remove,
- 	.id_table = isight_id_table,
- };
- 
---- a/sound/firewire/scs1x.c
-+++ b/sound/firewire/scs1x.c
-@@ -384,9 +384,8 @@ static void scs_card_free(struct snd_car
- 	kfree(scs->buffer);
- }
- 
--static int scs_probe(struct device *unit_dev)
-+static int scs_probe(struct fw_unit *unit, const struct ieee1394_device_id *id)
- {
--	struct fw_unit *unit = fw_unit(unit_dev);
- 	struct fw_device *fw_dev = fw_parent_device(unit);
- 	struct snd_card *card;
- 	struct scs *scs;
-@@ -395,7 +394,7 @@ static int scs_probe(struct device *unit
- 	err = snd_card_create(-16, NULL, THIS_MODULE, sizeof(*scs), &card);
- 	if (err < 0)
- 		return err;
--	snd_card_set_dev(card, unit_dev);
-+	snd_card_set_dev(card, &unit->device);
- 
- 	scs = card->private_data;
- 	scs->card = card;
-@@ -440,7 +439,7 @@ static int scs_probe(struct device *unit
- 	if (err < 0)
- 		goto err_card;
- 
--	dev_set_drvdata(unit_dev, scs);
-+	dev_set_drvdata(&unit->device, scs);
- 
- 	return 0;
- 
-@@ -451,9 +450,20 @@ err_card:
- 	return err;
- }
- 
--static int scs_remove(struct device *dev)
-+static void scs_update(struct fw_unit *unit)
- {
--	struct scs *scs = dev_get_drvdata(dev);
-+	struct scs *scs = dev_get_drvdata(&unit->device);
-+	__be64 data;
-+
-+	data = cpu_to_be64(((u64)HSS1394_TAG_CHANGE_ADDRESS << 56) |
-+			   scs->hss_handler.offset);
-+	snd_fw_transaction(scs->unit, TCODE_WRITE_BLOCK_REQUEST,
-+			   HSS1394_ADDRESS, &data, 8);
-+}
-+
-+static void scs_remove(struct fw_unit *unit)
-+{
-+	struct scs *scs = dev_get_drvdata(&unit->device);
- 
- 	snd_card_disconnect(scs->card);
- 
-@@ -465,19 +475,6 @@ static int scs_remove(struct device *dev
- 	tasklet_kill(&scs->tasklet);
- 
- 	snd_card_free_when_closed(scs->card);
--
--	return 0;
--}
--
--static void scs_update(struct fw_unit *unit)
--{
--	struct scs *scs = dev_get_drvdata(&unit->device);
--	__be64 data;
--
--	data = cpu_to_be64(((u64)HSS1394_TAG_CHANGE_ADDRESS << 56) |
--			   scs->hss_handler.offset);
--	snd_fw_transaction(scs->unit, TCODE_WRITE_BLOCK_REQUEST,
--			   HSS1394_ADDRESS, &data, 8);
- }
- 
- static const struct ieee1394_device_id scs_id_table[] = {
-@@ -506,10 +503,10 @@ static struct fw_driver scs_driver = {
- 		.owner  = THIS_MODULE,
- 		.name   = KBUILD_MODNAME,
- 		.bus    = &fw_bus_type,
--		.probe  = scs_probe,
--		.remove = scs_remove,
- 	},
-+	.probe    = scs_probe,
- 	.update   = scs_update,
-+	.remove   = scs_remove,
- 	.id_table = scs_id_table,
- };
- 
---- a/sound/firewire/speakers.c
-+++ b/sound/firewire/speakers.c
-@@ -663,45 +663,9 @@ static void fwspk_card_free(struct snd_c
- 	mutex_destroy(&fwspk->mutex);
- }
- 
--static const struct device_info *fwspk_detect(struct fw_device *dev)
-+static int fwspk_probe(struct fw_unit *unit,
-+		       const struct ieee1394_device_id *id)
- {
--	static const struct device_info griffin_firewave = {
--		.driver_name = "FireWave",
--		.short_name  = "FireWave",
--		.long_name   = "Griffin FireWave Surround",
--		.pcm_constraints = firewave_constraints,
--		.mixer_channels = 6,
--		.mute_fb_id   = 0x01,
--		.volume_fb_id = 0x02,
--	};
--	static const struct device_info lacie_speakers = {
--		.driver_name = "FWSpeakers",
--		.short_name  = "FireWire Speakers",
--		.long_name   = "LaCie FireWire Speakers",
--		.pcm_constraints = lacie_speakers_constraints,
--		.mixer_channels = 1,
--		.mute_fb_id   = 0x01,
--		.volume_fb_id = 0x01,
--	};
--	struct fw_csr_iterator i;
--	int key, value;
--
--	fw_csr_iterator_init(&i, dev->config_rom);
--	while (fw_csr_iterator_next(&i, &key, &value))
--		if (key == CSR_VENDOR)
--			switch (value) {
--			case VENDOR_GRIFFIN:
--				return &griffin_firewave;
--			case VENDOR_LACIE:
--				return &lacie_speakers;
--			}
--
--	return NULL;
--}
--
--static int fwspk_probe(struct device *unit_dev)
--{
--	struct fw_unit *unit = fw_unit(unit_dev);
- 	struct fw_device *fw_dev = fw_parent_device(unit);
- 	struct snd_card *card;
- 	struct fwspk *fwspk;
-@@ -711,17 +675,13 @@ static int fwspk_probe(struct device *un
- 	err = snd_card_create(-1, NULL, THIS_MODULE, sizeof(*fwspk), &card);
- 	if (err < 0)
- 		return err;
--	snd_card_set_dev(card, unit_dev);
-+	snd_card_set_dev(card, &unit->device);
- 
- 	fwspk = card->private_data;
- 	fwspk->card = card;
- 	mutex_init(&fwspk->mutex);
- 	fwspk->unit = fw_unit_get(unit);
--	fwspk->device_info = fwspk_detect(fw_dev);
--	if (!fwspk->device_info) {
--		err = -ENODEV;
--		goto err_unit;
--	}
-+	fwspk->device_info = (const struct device_info *)id->driver_data;
- 
- 	err = cmp_connection_init(&fwspk->connection, unit, 0);
- 	if (err < 0)
-@@ -756,7 +716,7 @@ static int fwspk_probe(struct device *un
- 	if (err < 0)
- 		goto error;
- 
--	dev_set_drvdata(unit_dev, fwspk);
-+	dev_set_drvdata(&unit->device, fwspk);
- 
- 	return 0;
- 
-@@ -770,22 +730,6 @@ error:
- 	return err;
- }
- 
--static int fwspk_remove(struct device *dev)
--{
--	struct fwspk *fwspk = dev_get_drvdata(dev);
--
--	amdtp_out_stream_pcm_abort(&fwspk->stream);
--	snd_card_disconnect(fwspk->card);
--
--	mutex_lock(&fwspk->mutex);
--	fwspk_stop_stream(fwspk);
--	mutex_unlock(&fwspk->mutex);
--
--	snd_card_free_when_closed(fwspk->card);
--
--	return 0;
--}
--
- static void fwspk_bus_reset(struct fw_unit *unit)
- {
- 	struct fwspk *fwspk = dev_get_drvdata(&unit->device);
-@@ -803,6 +747,40 @@ static void fwspk_bus_reset(struct fw_un
- 	amdtp_out_stream_update(&fwspk->stream);
- }
- 
-+static void fwspk_remove(struct fw_unit *unit)
-+{
-+	struct fwspk *fwspk = dev_get_drvdata(&unit->device);
-+
-+	amdtp_out_stream_pcm_abort(&fwspk->stream);
-+	snd_card_disconnect(fwspk->card);
-+
-+	mutex_lock(&fwspk->mutex);
-+	fwspk_stop_stream(fwspk);
-+	mutex_unlock(&fwspk->mutex);
-+
-+	snd_card_free_when_closed(fwspk->card);
-+}
-+
-+static const struct device_info griffin_firewave = {
-+	.driver_name = "FireWave",
-+	.short_name  = "FireWave",
-+	.long_name   = "Griffin FireWave Surround",
-+	.pcm_constraints = firewave_constraints,
-+	.mixer_channels = 6,
-+	.mute_fb_id   = 0x01,
-+	.volume_fb_id = 0x02,
++/*
++ * NOTE:
++ * Fireworks changes its PCM channels according to its sampling rate.
++ * There are three modes. Here "capture" or "playback" is appplied to XXX.
++ *  0:  32.0- 48.0 kHz then snd_efw_hwinfo.nb_1394_XXX_channels    applied
++ *  1:  88.2- 96.0 kHz then snd_efw_hwinfo.nb_1394_XXX_channels_2x applied
++ *  2: 176.4-192.0 kHz then snd_efw_hwinfo.nb_1394_XXX_channels_4x applied
++ *
++ * Then the number of PCM channels for analog input and output are always fixed
++ * but the number of PCM channels for digital input and output are differed.
++ *
++ * Additionally, according to AudioFire Owner's Manual Version 2.2,
++ * the number of PCM channels for digital input has more restriction
++ *  depending on which digital interface is selected.
++ *  - S/PDIF coaxial and optical	: use input 1-2
++ *  - ADAT optical with 32.0-48.0 kHz	: use input 1-8
++ *  - ADAT optical with 88.2-96.0 kHz	: use input 1-4 (S/MUX format)
++ * If these restriction is applied, the number of channels in stream is decided
++ * according to above modes.
++ *
++ * Currently this module doesn't have rules for the latter.
++ */
++static unsigned int freq_table[] = {
++	/* multiplier mode 0 */
++	[0] = 32000,
++	[1] = 44100,
++	[2] = 48000,
++	/* multiplier mode 1 */
++	[3] = 88200,
++	[4] = 96000,
++	/* multiplier mode 2 */
++	[5] = 176400,
++	[6] = 192000,
 +};
 +
-+static const struct device_info lacie_speakers = {
-+	.driver_name = "FWSpeakers",
-+	.short_name  = "FireWire Speakers",
-+	.long_name   = "LaCie FireWire Speakers",
-+	.pcm_constraints = lacie_speakers_constraints,
-+	.mixer_channels = 1,
-+	.mute_fb_id   = 0x01,
-+	.volume_fb_id = 0x01,
++static inline int
++get_multiplier_mode_with_index(int index)
++{
++	return ((int)index - 1) / 2;
++}
++
++int snd_efw_get_multiplier_mode(int sampling_rate)
++{
++	int i;
++	for (i = 0; i < sizeof(freq_table); i += 1)
++		if (freq_table[i] == sampling_rate)
++			return get_multiplier_mode_with_index(i);
++
++	return -1;
++}
++
++static int
++hw_rule_rate(struct snd_pcm_hw_params *params, struct snd_pcm_hw_rule *rule,
++			struct snd_efw *efw, unsigned int *channels)
++{
++	struct snd_interval *r =
++		hw_param_interval(params, SNDRV_PCM_HW_PARAM_RATE);
++	const struct snd_interval *c =
++		hw_param_interval_c(params, SNDRV_PCM_HW_PARAM_CHANNELS);
++	struct snd_interval t = {
++		.min = UINT_MAX, .max = 0, .integer = 1
++	};
++	unsigned int rate_bit;
++	int mode, i;
++
++	for (i = 0; i < ARRAY_SIZE(freq_table); i += 1) {
++		/* skip unsupported sampling rate */
++		rate_bit = snd_pcm_rate_to_rate_bit(freq_table[i]);
++		if (!(efw->supported_sampling_rate & rate_bit))
++			continue;
++
++		mode = get_multiplier_mode_with_index(i);
++		if (!snd_interval_test(c, channels[mode]))
++			continue;
++
++		t.min = min(t.min, freq_table[i]);
++		t.max = max(t.max, freq_table[i]);
++
++	}
++
++	return snd_interval_refine(r, &t);
++}
++
++static int
++hw_rule_channels(struct snd_pcm_hw_params *params, struct snd_pcm_hw_rule *rule,
++			struct snd_efw *efw, unsigned int *channels)
++{
++	struct snd_interval *c =
++		hw_param_interval(params, SNDRV_PCM_HW_PARAM_CHANNELS);
++	const struct snd_interval *r =
++		hw_param_interval_c(params, SNDRV_PCM_HW_PARAM_RATE);
++	struct snd_interval t = {
++		.min = UINT_MAX, .max = 0, .integer = 1
++	};
++
++	unsigned int rate_bit;
++	int mode, i;
++
++	for (i = 0; i < ARRAY_SIZE(freq_table); i += 1) {
++		/* skip unsupported sampling rate */
++		rate_bit = snd_pcm_rate_to_rate_bit(freq_table[i]);
++		if (!(efw->supported_sampling_rate & rate_bit))
++			continue;
++
++		mode = get_multiplier_mode_with_index(i);
++		if (!snd_interval_test(r, freq_table[i]))
++			continue;
++
++		t.min = min(t.min, channels[mode]);
++		t.max = max(t.max, channels[mode]);
++
++	}
++
++	return snd_interval_refine(c, &t);
++}
++
++static inline int
++hw_rule_capture_rate(struct snd_pcm_hw_params *params,
++				struct snd_pcm_hw_rule *rule)
++{
++	struct snd_efw *efw = rule->private;
++	return hw_rule_rate(params, rule, efw,
++				efw->pcm_capture_channels);
++}
++
++static inline int
++hw_rule_playback_rate(struct snd_pcm_hw_params *params,
++				struct snd_pcm_hw_rule *rule)
++{
++	struct snd_efw *efw = rule->private;
++	return hw_rule_rate(params, rule, efw,
++				efw->pcm_playback_channels);
++}
++
++static inline int
++hw_rule_capture_channels(struct snd_pcm_hw_params *params,
++				struct snd_pcm_hw_rule *rule)
++{
++	struct snd_efw *efw = rule->private;
++	return hw_rule_channels(params, rule, efw,
++				efw->pcm_capture_channels);
++}
++
++static inline int
++hw_rule_playback_channels(struct snd_pcm_hw_params *params,
++				struct snd_pcm_hw_rule *rule)
++{
++	struct snd_efw *efw = rule->private;
++	return hw_rule_channels(params, rule, efw,
++				efw->pcm_playback_channels);
++}
++
++static int
++pcm_init_hw_params(struct snd_efw *efw,
++			struct snd_pcm_substream *substream)
++{
++	unsigned int *pcm_channels;
++	unsigned int rate_bit;
++	int mode, i;
++	int err;
++
++	struct snd_pcm_hardware hardware = {
++		.info = SNDRV_PCM_INFO_MMAP |
++			SNDRV_PCM_INFO_BATCH |
++			SNDRV_PCM_INFO_INTERLEAVED |
++			SNDRV_PCM_INFO_SYNC_START |
++			SNDRV_PCM_INFO_FIFO_IN_FRAMES |
++			/* for Open Sound System compatibility */
++			SNDRV_PCM_INFO_MMAP_VALID |
++			SNDRV_PCM_INFO_BLOCK_TRANSFER,
++		.rates = efw->supported_sampling_rate,
++		/* set up later */
++		.rate_min = UINT_MAX,
++		.rate_max = 0,
++		/* set up later */
++		.channels_min = UINT_MAX,
++		.channels_max = 0,
++		.buffer_bytes_max = 1024 * 1024 * 1024,
++		.period_bytes_min = 256,
++		.period_bytes_max = 1024 * 1024 * 1024 / 2,
++		.periods_min = 2,
++		.periods_max = 32,
++		.fifo_size = 0,
++	};
++
++	substream->runtime->hw = hardware;
++	substream->runtime->delay = substream->runtime->hw.fifo_size;
++
++	/* add rule between channels and sampling rate */
++	if (substream->stream == SNDRV_PCM_STREAM_CAPTURE) {
++		substream->runtime->hw.formats = SNDRV_PCM_FMTBIT_S32_LE;
++		snd_pcm_hw_rule_add(substream->runtime, 0,
++				SNDRV_PCM_HW_PARAM_CHANNELS,
++				hw_rule_capture_channels, efw,
++				SNDRV_PCM_HW_PARAM_RATE, -1);
++		snd_pcm_hw_rule_add(substream->runtime, 0,
++				SNDRV_PCM_HW_PARAM_RATE,
++				hw_rule_capture_rate, efw,
++				SNDRV_PCM_HW_PARAM_CHANNELS, -1);
++		pcm_channels = efw->pcm_capture_channels;
++	} else {
++		substream->runtime->hw.formats = AMDTP_OUT_PCM_FORMAT_BITS;
++		snd_pcm_hw_rule_add(substream->runtime, 0,
++				SNDRV_PCM_HW_PARAM_CHANNELS,
++				hw_rule_playback_channels, efw,
++				SNDRV_PCM_HW_PARAM_RATE, -1);
++		snd_pcm_hw_rule_add(substream->runtime, 0,
++				SNDRV_PCM_HW_PARAM_RATE,
++				hw_rule_playback_rate, efw,
++				SNDRV_PCM_HW_PARAM_CHANNELS, -1);
++		pcm_channels = efw->pcm_playback_channels;
++	}
++
++	/* preparing min/max sampling rate */
++	snd_pcm_limit_hw_rates(substream->runtime);
++
++	/* preparing the number of channels */
++	for (i = 0; i < ARRAY_SIZE(freq_table); i += 1) {
++		/* skip unsupported sampling rate */
++		rate_bit = snd_pcm_rate_to_rate_bit(freq_table[i]);
++		if (!(efw->supported_sampling_rate & rate_bit))
++			continue;
++
++		mode = get_multiplier_mode_with_index(i);
++		if (pcm_channels[mode] == 0)
++			continue;
++		substream->runtime->hw.channels_min =
++			min(substream->runtime->hw.channels_min,
++				pcm_channels[mode]);
++		substream->runtime->hw.channels_max =
++			max(substream->runtime->hw.channels_max,
++				pcm_channels[mode]);
++	}
++
++	/* AM824 in IEC 61883-6 can deliver 24bit data */
++	err = snd_pcm_hw_constraint_msbits(substream->runtime, 0, 32, 24);
++	if (err < 0)
++		goto end;
++
++	/* format of PCM samples is 16bit or 24bit inner 32bit */
++	err = snd_pcm_hw_constraint_step(substream->runtime, 0,
++				SNDRV_PCM_HW_PARAM_PERIOD_BYTES, 32);
++	if (err < 0)
++		goto end;
++	err = snd_pcm_hw_constraint_step(substream->runtime, 0,
++				SNDRV_PCM_HW_PARAM_BUFFER_BYTES, 32);
++	if (err < 0)
++		goto end;
++
++	/* time for period constraint */
++	err = snd_pcm_hw_constraint_minmax(substream->runtime,
++					SNDRV_PCM_HW_PARAM_PERIOD_TIME,
++					500, UINT_MAX);
++	if (err < 0)
++		goto end;
++
++	err = 0;
++
++end:
++	return err;
++}
++
++static int
++pcm_open(struct snd_pcm_substream *substream)
++{
++	struct snd_efw *efw = substream->private_data;
++	int sampling_rate;
++	int err;
++
++	err = pcm_init_hw_params(efw, substream);
++	if (err < 0)
++		goto end;
++
++	/*
++	 * The same sampling rate must be used for transmit and receive stream
++	 * as long as the streams include PCM samples
++	 */
++	if ((amdtp_stream_running(&efw->receive_stream) &&
++	     amdtp_stream_pcm_running(&efw->receive_stream)) ||
++	    (amdtp_stream_running(&efw->transmit_stream) &&
++	     amdtp_stream_pcm_running(&efw->transmit_stream))) {
++		err = snd_efw_command_get_sampling_rate(efw, &sampling_rate);
++		if (err < 0)
++			goto end;
++		substream->runtime->hw.rate_min = sampling_rate;
++		substream->runtime->hw.rate_max = sampling_rate;
++	}
++
++	snd_pcm_set_sync(substream);
++
++end:
++	return err;
++}
++
++static int
++pcm_close(struct snd_pcm_substream *substream)
++{
++	return 0;
++}
++
++static int
++pcm_hw_params(struct snd_pcm_substream *substream,
++				struct snd_pcm_hw_params *hw_params)
++{
++	struct snd_efw *efw = substream->private_data;
++	struct amdtp_stream *stream;
++	struct amdtp_stream *opposite;
++	unsigned int *pcm_channels;
++	int mode;
++	int err;
++
++	/* keep PCM ring buffer */
++	err = snd_pcm_lib_alloc_vmalloc_buffer(substream,
++				params_buffer_bytes(hw_params));
++	if (err < 0)
++		goto end;
++
++	if (substream->stream == SNDRV_PCM_STREAM_CAPTURE) {
++		stream = &efw->receive_stream;
++		opposite = &efw->transmit_stream;
++		pcm_channels = efw->pcm_playback_channels;
++	} else {
++		stream = &efw->transmit_stream;
++		opposite = &efw->receive_stream;
++		pcm_channels = efw->pcm_capture_channels;
++	}
++
++	/* stop stream if it's just for MIDI streams */
++	if (amdtp_stream_running(stream) &&
++	    !amdtp_stream_pcm_running(stream) &&
++	    amdtp_stream_midi_running(stream))
++		snd_efw_stream_stop(efw, stream);
++	if (amdtp_stream_running(opposite) &&
++	    !amdtp_stream_pcm_running(opposite) &&
++	    amdtp_stream_midi_running(opposite))
++		snd_efw_stream_stop(efw, opposite);
++
++	/* set sampling rate if both streams are not running */
++	if (!amdtp_stream_running(stream) ||
++	    !amdtp_stream_running(opposite)) {
++		err = snd_efw_command_set_sampling_rate(efw,
++					params_rate(hw_params));
++		if (err < 0)
++			return err;
++		snd_ctl_notify(efw->card, SNDRV_CTL_EVENT_MASK_VALUE,
++					efw->control_id_sampling_rate);
++	}
++
++	/* set AMDTP parameters for transmit stream */
++	amdtp_stream_set_rate(stream, params_rate(hw_params));
++	amdtp_stream_set_pcm(stream, params_channels(hw_params));
++	amdtp_stream_set_pcm_format(stream, params_format(hw_params));
++
++	/* need to start if opposite stream has MIDI stream */
++	if (!opposite->pcm && amdtp_stream_midi_running(opposite)) {
++		amdtp_stream_set_rate(opposite, params_rate(hw_params));
++		mode = snd_efw_get_multiplier_mode(params_rate(hw_params));
++		amdtp_stream_set_pcm(opposite, pcm_channels[mode]);
++		err = snd_efw_stream_start(efw, opposite);
++	}
++
++end:
++	return err;
++}
++
++static int
++pcm_hw_free(struct snd_pcm_substream *substream)
++{
++	struct snd_efw *efw = substream->private_data;
++	struct amdtp_stream *stream;
++
++	if (substream->stream == SNDRV_PCM_STREAM_CAPTURE)
++		stream = &efw->receive_stream;
++	else
++		stream = &efw->transmit_stream;
++
++	/* don't stop stream if MIDI stream is still running */
++	if (!amdtp_stream_midi_running(stream))
++		snd_efw_stream_stop(efw, stream);
++
++	return snd_pcm_lib_free_vmalloc_buffer(substream);
++}
++
++static int
++pcm_prepare(struct snd_pcm_substream *substream)
++{
++	struct snd_efw *efw = substream->private_data;
++	struct amdtp_stream *stream;
++	int err = 0;
++
++	if (substream->stream == SNDRV_PCM_STREAM_CAPTURE)
++		stream = &efw->receive_stream;
++	else
++		stream = &efw->transmit_stream;
++
++	/* start stream */
++	err = snd_efw_stream_start(efw, stream);
++	if (err < 0)
++		goto end;
++
++	/* initialize buffer pointer */
++	amdtp_stream_pcm_prepare(stream);
++
++end:
++	return err;
++}
++
++static int
++pcm_trigger(struct snd_pcm_substream *substream, int cmd)
++{
++	struct snd_efw *efw = substream->private_data;
++	struct snd_pcm_substream *pcm;
++
++	switch (cmd) {
++	case SNDRV_PCM_TRIGGER_START:
++		pcm = substream;
++		break;
++	case SNDRV_PCM_TRIGGER_STOP:
++		pcm = NULL;
++		break;
++	default:
++		return -EINVAL;
++	}
++
++	if (substream->stream == SNDRV_PCM_STREAM_CAPTURE)
++		amdtp_stream_pcm_trigger(&efw->receive_stream, pcm);
++	else
++		amdtp_stream_pcm_trigger(&efw->transmit_stream, pcm);
++
++	return 0;
++}
++
++static snd_pcm_uframes_t
++pcm_pointer(struct snd_pcm_substream *substream)
++{
++	struct snd_efw *efw = substream->private_data;
++
++	if (substream->stream == SNDRV_PCM_STREAM_CAPTURE)
++		return amdtp_stream_pcm_pointer(&efw->receive_stream);
++	else
++		return amdtp_stream_pcm_pointer(&efw->transmit_stream);
++}
++
++static struct snd_pcm_ops pcm_playback_ops = {
++	.open		= pcm_open,
++	.close		= pcm_close,
++	.ioctl		= snd_pcm_lib_ioctl,
++	.hw_params	= pcm_hw_params,
++	.hw_free	= pcm_hw_free,
++	.prepare	= pcm_prepare,
++	.trigger	= pcm_trigger,
++	.pointer	= pcm_pointer,
++	.page		= snd_pcm_lib_get_vmalloc_page,
++	.mmap		= snd_pcm_lib_mmap_vmalloc,
 +};
 +
- static const struct ieee1394_device_id fwspk_id_table[] = {
- 	{
- 		.match_flags  = IEEE1394_MATCH_VENDOR_ID |
-@@ -813,6 +791,7 @@ static const struct ieee1394_device_id f
- 		.model_id     = 0x00f970,
- 		.specifier_id = SPECIFIER_1394TA,
- 		.version      = VERSION_AVC,
-+		.driver_data  = (kernel_ulong_t)&griffin_firewave,
- 	},
- 	{
- 		.match_flags  = IEEE1394_MATCH_VENDOR_ID |
-@@ -823,6 +802,7 @@ static const struct ieee1394_device_id f
- 		.model_id     = 0x00f970,
- 		.specifier_id = SPECIFIER_1394TA,
- 		.version      = VERSION_AVC,
-+		.driver_data  = (kernel_ulong_t)&lacie_speakers,
- 	},
- 	{ }
- };
-@@ -833,10 +813,10 @@ static struct fw_driver fwspk_driver = {
- 		.owner	= THIS_MODULE,
- 		.name	= KBUILD_MODNAME,
- 		.bus	= &fw_bus_type,
--		.probe	= fwspk_probe,
--		.remove	= fwspk_remove,
- 	},
-+	.probe    = fwspk_probe,
- 	.update   = fwspk_bus_reset,
-+	.remove   = fwspk_remove,
- 	.id_table = fwspk_id_table,
- };
- 
-
-
++static struct snd_pcm_ops pcm_capture_ops = {
++	.open		= pcm_open,
++	.close		= pcm_close,
++	.ioctl		= snd_pcm_lib_ioctl,
++	.hw_params	= pcm_hw_params,
++	.hw_free	= pcm_hw_free,
++	.prepare	= pcm_prepare,
++	.trigger	= pcm_trigger,
++	.pointer	= pcm_pointer,
++	.page		= snd_pcm_lib_get_vmalloc_page,
++};
++
++int snd_efw_create_pcm_devices(struct snd_efw *efw)
++{
++	struct snd_pcm *pcm;
++	int err;
++
++	err = snd_pcm_new(efw->card, efw->card->driver, 0, 1, 1, &pcm);
++	if (err < 0)
++		goto end;
++
++	pcm->private_data = efw;
++	snprintf(pcm->name, sizeof(pcm->name), "%s PCM", efw->card->shortname);
++	snd_pcm_set_ops(pcm, SNDRV_PCM_STREAM_PLAYBACK, &pcm_playback_ops);
++	snd_pcm_set_ops(pcm, SNDRV_PCM_STREAM_CAPTURE, &pcm_capture_ops);
++
++	/* for host transmit and target input */
++	err = snd_efw_stream_init(efw, &efw->transmit_stream);
++	if (err < 0)
++		goto end;
++
++	/* for target output and host receive */
++	err = snd_efw_stream_init(efw, &efw->receive_stream);
++	if (err < 0) {
++		snd_efw_stream_destroy(efw, &efw->transmit_stream);
++		goto end;
++	}
++
++end:
++	return err;
++}
++
++void snd_efw_destroy_pcm_devices(struct snd_efw *efw)
++{
++	amdtp_stream_pcm_abort(&efw->receive_stream);
++	amdtp_stream_stop(&efw->receive_stream);
++	snd_efw_stream_destroy(efw, &efw->receive_stream);
++
++	amdtp_stream_pcm_abort(&efw->transmit_stream);
++	amdtp_stream_stop(&efw->transmit_stream);
++	snd_efw_stream_destroy(efw, &efw->transmit_stream);
++
++	return;
++}
 -- 
-Stefan Richter
--=====-===-= -==- ---==
-http://arcgraph.de/sr/
+1.7.10.4
+
 
 
 
