@@ -1,53 +1,49 @@
-Date: Mon, 3 Jun 2013 01:35:02 +0200
-From: Stefan Richter <stefanr@s5r6.in-berlin.de>
+Date: Sun, 2 Jun 2013 15:38:43 -0700
+From: Greg Kroah-Hartman <gregkh@linuxfoundation.org>
 Subject: Re: [PATCH] firewire: introduce fw_driver.probe and .remove methods
-Message-ID: <20130603013502.4df9bc6b@stein>
-In-Reply-To: <20130602223843.GA7194@kroah.com>
+Message-ID: <20130602223843.GA7194@kroah.com>
 References: <51A20AEE.7060201@sakamocchi.jp> <20130526233513.1a95d0d5@stein>
 	<20130526225757.GA32606@kroah.com> <51A742A1.8010108@sakamocchi.jp>
-	<20130603002749.4fdc36a5@stein> <20130602223843.GA7194@kroah.com>
-Mime-Version: 1.0
-Content-Type: text/plain; charset=US-ASCII
-Content-Transfer-Encoding: 7bit
+	<20130603002749.4fdc36a5@stein>
+MIME-Version: 1.0
+In-Reply-To: <20130603002749.4fdc36a5@stein>
+Content-Type: text/plain; charset=us-ascii
+Content-Transfer-Encoding: 8bit
+Content-Disposition: inline
 List-Id: <linux1394-devel.lists.sourceforge.net>
-To: Greg Kroah-Hartman <gregkh@linuxfoundation.org>
+To: Stefan Richter <stefanr@s5r6.in-berlin.de>
 Cc: linux1394-devel@lists.sourceforge.net, linux-kernel@vger.kernel.org
 
-On Jun 02 Greg Kroah-Hartman wrote:
-> On Mon, Jun 03, 2013 at 12:27:49AM +0200, Stefan Richter wrote:
-> > Although all in-tree drivers are being converted to the new methods,
-> > support for the old methods is left in place for the time being, aiming
-> > to avoid conflicts if/when new drivers are being merged into the
-> > mainline via other trees.
+On Mon, Jun 03, 2013 at 12:27:49AM +0200, Stefan Richter wrote:
+> FireWire upper layer drivers are converted from generic
+>     struct driver.probe() and .remove()
+> to bus-specific
+>     struct fw_driver.probe() and .remove().
 > 
-> Are there other firewire drivers in other trees in linux-next right now?
-> If not, I'd just recommend converting everything over and not using the
-> old functions at all.  Especially as there really isn't that many
-> firewire drivers, and new ones are pretty rare these days, right?
+> The new .probe() adds a const struct ieee1394_device_id *id argument,
+> indicating the entry in the driver's device identifiers table which
+> matched the fw_unit to be probed.  This new argument is used by the
+> snd-firewire-speakers driver to look up device-specific parameters and
+> methods.  There is at least one other FireWire audio driver currently in
+> development in which this will be useful too.
+> 
+> The new .remove() drops the unused error return code.
+> 
+> Although all in-tree drivers are being converted to the new methods,
+> support for the old methods is left in place for the time being, aiming
+> to avoid conflicts if/when new drivers are being merged into the
+> mainline via other trees.
 
-I think there is none in -next at the moment.  But Sakamoto-san posted an
-RFC just two days ago:
-http://mailman.alsa-project.org/pipermail/alsa-devel/2013-June/062614.html
+Are there other firewire drivers in other trees in linux-next right now?
+If not, I'd just recommend converting everything over and not using the
+old functions at all.  Especially as there really isn't that many
+firewire drivers, and new ones are pretty rare these days, right?
 
-This is one of two(?) drivers on which he is currently working on; the
-other one is the one which is going to need the new id argument
-in .probe().  And then there is another person working on yet another
-sound/firewire/ driver, but upstreaming of that driver might take a
-little more time for some more integration steps, from what I heard.
+Other than that, your patch looks good.
 
-So, alternatively I could fold "firewire: remove support of
-fw_driver.driver.probe and .remove methods" into this one and commit it to
-a stable topic branch in linux1394.git (to be merged early after 3.10),
-and the audio driver developers could pull this topic branch if they want
-to and when they want to.
+thanks,
 
-> Other than that, your patch looks good.
-
-Thanks for review.
--- 
-Stefan Richter
--=====-===-= -==- ---==
-http://arcgraph.de/sr/
+greg k-h
 
 
 
