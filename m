@@ -1,101 +1,123 @@
-Message-ID: <51B1CF0A.6020402@sakamocchi.jp>
-Date: Fri, 07 Jun 2013 21:16:10 +0900
+Message-ID: <51B111DF.6030602@sakamocchi.jp>
+Date: Fri, 07 Jun 2013 07:49:03 +0900
 From: Takashi Sakamoto <o-takashi@sakamocchi.jp>
 MIME-Version: 1.0
-Subject: Re: [PATCH 0/8] [RFC] new driver for Echo Audio's Fireworks based
-	devices
+Subject: Re: [PATCH 2/8] add device specific command
 References: <1370102158-24389-1-git-send-email-o-takashi@sakamocchi.jp>
-	<51AC7B6C.7000108@ladisch.de>
-In-Reply-To: <51AC7B6C.7000108@ladisch.de>
+	<1370102158-24389-3-git-send-email-o-takashi@sakamocchi.jp>
+	<51AC7B83.3060708@ladisch.de> <51B0C7F4.6020200@sakamocchi.jp>
+In-Reply-To: <51B0C7F4.6020200@sakamocchi.jp>
 Content-Type: text/plain; charset=ISO-8859-1; format=flowed
 Content-Transfer-Encoding: 7bit
 List-Id: <linux1394-devel.lists.sourceforge.net>
 To: Clemens Ladisch <clemens@ladisch.de>
 Cc: tiwai@suse.de, alsa-devel@alsa-project.org, linux1394-devel@lists.sourceforge.net, ffado-devel@lists.sf.net
 
-Clemens,
+ > I got packet dump and confirm there is no EFC over AVC. As you say,
+ > it commands to 0xecc0 00000 0000 and receives response at
+ > 0xecc 8000 0000.
 
- > 4. clock source handling
-
-I want to discuss about this issue in this mail.
-
-I've never concerned about this synchronization so it took me a bit time 
-to understand what you said...
-
-Actually Fireworks supports severarl clock source, "Internal", "SYT 
-Match", "Word", "S/PDIF", "ADAT1", "ADAT2". Then there is two options, 
-one is for SYT match and another is for the others.
-
-SYT match:
-PC is a clock master to transmit SYT in CIP. So receive stream require 
-transmit stream in advance.
-
-The others:
-Device is a clock master and PC should generate SYT for transmit stream 
-from SYT in receive stream.
-
- > (and, of course, the capture packets must be used to determine
- > when to send packets).
-
-To achieve this, we need to change calculate_syt() or add new function 
-to amdtp.c. I think it's enough to generate outgoing SYT from incoming 
-SYT with TRANSFER_DELAY (479.17 micro seconds). This is for consumer use.
-
-But I have no idea when playback starts. Do you have any idea?
+0xecc0 8000 0000 is correct address.
 
 
 Regards
 
 Takashi Sakamoto
-o-takashi@sakamocchi.jp
 
-(Jun 3 2013 20:18), Clemens Ladisch wrote:
-> o-takashi@sakamocchi.jp wrote:
->> Currently this driver module support just PCM/MIDI kernel streaming via ALSA interfaces.
->> So there are some issues about this driver.
->> 1.whether adding each PCM devices for analog and digital interface
+(Jun 7 2013 02:33), Takashi Sakamoto wrote:
+> Clemens,
 >
-> ALSA drivers should reflect the actual hardware design as much as
-> possible; conversions should be done in user space by alsa-lib.
+>  > Do you have the latest firmware in your AFPre8?
 >
-> If analog and digital channels are part of the same AMDTP stream, then
-> that is how the PCM device should look like.  (This is also how other
-> drivers like ice1712 work.)
+> I use AFPre8 with firmware version 5.5 (0x5050000). I have never updated
+> it after I bought so it's factory setting.
 >
-> There are other functions to describe and label channels.
-> (And when I say "there are", I actually mean "there will be,
-> eventually".  ;-)
+>  > It can also be controlled by sending the commands directly (without
+>  > the AV/C header) to address 0xecc000000000.  This is one of the
+>  > differences between FFADO and the Echo drivers,
 >
->> 2.where the codes for device control like volume, routing and etc are
+> I got packet dump and confirm there is no EFC over AVC. As you say, it
+> commands to 0xecc0 00000 0000 and receives response at 0xecc 8000 0000.
 >
-> The idea was to let the kernel driver handle only the actual streaming
-> (and everything else necessary for that, such as device enumeration,
-> sample rate, and clock source management), and let user space handle
-> everything else.
+> Then I implemented it and it looks to work fine. I also think it good to
+> use EFC without AVC.
 >
-> Volume and routing do not affect the streaming part in any way, so the
-> kernel driver should not bother to implement them.
+>  > and might be related to the problems that FFADO has with the
+>  > latest Fireworks firmware versions.
 >
+> Later I'll update firmware in my device and search for this issue. But
+> it may be far future...
 >
-> 4. clock source handling
+>  > That was part of my old driver, but most if this device-specific stuff
+>  > is not needed for a simple kernel streaming driver.
 >
-> AMDTP itself was designed for consumer devices, where streaming is in
-> only one direction, and where the receiving device always synchronizes
-> to the playback device; this is the equivalent of the "SYT Match" clock
-> source.
->
-> This is how the existing drivers (isight, firewire-speakers) work.
->
-> However, for full duplex and other clock sources, streaming becomes
-> more complicated.  When in "SYT match" mode, the playback stream should
-> be running even when only a capture PCM device is open.  In all other
-> modes, the PC must synchronize to the device, so the capture stream must
-> be running when _any_ PCM/MIDI stream is open (and, of course, the
-> capture packets must be used to determine when to send packets).
+> OK. I use this transaction to confirm the device can respond but it's
+> needless. I'll remove it till posting improved patch.
 >
 >
-> Regards,
-> Clemens
+> Regards
+>
+> Takashi Sakamoto
+> o-takashi@sakamocchi.jp
+>
+> (Jun 3 2013 20:18), Clemens Ladisch wrote:
+>> o-takashi@sakamocchi.jp wrote:
+>>> Fireworks can be controlled by device specific commands over IEEE1394
+>>> TA's
+>>> AV/C Digital Interface Command Set.
+>>
+>> It can also be controlled by sending the commands directly (without the
+>> AV/C header) to address 0xecc000000000.  This is one of the differences
+>> between FFADO and the Echo drivers, and might be related to the problems
+>> that FFADO has with the latest Fireworks firmware versions.
+>>
+>> Do you have the latest firmware in your AFPre8?
+>>
+>>> +struct avc_fields {
+>>> +    unsigned short cts:4;
+>>> +    unsigned short ctype:4;
+>>>        ...
+>>
+>> The layout of bit fields are very unportable.  And if you do *not*
+>> actually rely on the memory layout, you do not actually save space
+>> because the code to access the fields becomes more complex.
+>>
+>>> +efc_over_avc(struct snd_efw *efw, unsigned int category,
+>>
+>>> +    /* AV/C fields */
+>>> +    struct avc_fields avc_fields = {
+>>> +        .cts        = AVC_CTS,
+>>> +        .ctype        = AVC_CTYPE,
+>>> +        .subunit_type    = AVC_SUBUNIT_TYPE,
+>>> +        .subunit_id    = AVC_SUBUNIT_ID,
+>>> +        .opcode        = AVC_OPCODE,
+>>> +        .company_id    = AVC_COMPANY_ID
+>>> +    };
+>>
+>> The compiler has to construct this on the stack.  Use "static const".
+>>
+>>> +    /* calcurate buffer size*/
+>>
+>>             calculate
+>>
+>>> +    if (param_count > response_quadlets)
+>>> +        cmdbuf_bytes = 32 + param_count * 4;
+>>> +    else
+>>> +        cmdbuf_bytes = 32 + response_quadlets * 4;
+>>
+>> max()
+>>
+>>> +int snd_efw_command_identify(struct snd_efw *efw)
+>>> +{
+>>> +    return efc_over_avc(efw, EFC_CAT_HWCTL,
+>>> +                EFC_CMD_HWCTL_IDENTIFY,
+>>
+>> That was part of my old driver, but most if this device-specific stuff
+>> is not needed for a simple kernel streaming driver.
+>>
+>>
+>> Regards,
+>> Clemens
 
 
 
