@@ -1,83 +1,76 @@
-Date: Sat, 8 Jun 2013 12:05:07 +0200
-From: Stefan Richter <stefanr@s5r6.in-berlin.de>
-Subject: Re: firewire_sbp2 (solved)
-Message-ID: <20130608120507.7139c724@stein>
-In-Reply-To: <dab533214e5d8f92773daf988c1681fb.squirrel@www.dirwiz.net>
-References: <b85febb6eaee1170405ee6d7a9ec5c7a.squirrel@www.dirwiz.net>
-	<20130429210536.7e006803@stein>
-	<6f72ac39eb83f2835cb986629d38c646.squirrel@www.dirwiz.net>
-	<641a56688770fe1d26474d9132aac52c.squirrel@www.dirwiz.net>
-	<20130601151053.31bcf4c0@stein>
-	<dab533214e5d8f92773daf988c1681fb.squirrel@www.dirwiz.net>
-Mime-Version: 1.0
-Content-Type: text/plain; charset=US-ASCII
+Message-ID: <51B2F984.60706@ladisch.de>
+Date: Sat, 08 Jun 2013 11:29:40 +0200
+From: Clemens Ladisch <clemens@ladisch.de>
+MIME-Version: 1.0
+Subject: Re: [PATCH 0/8] [RFC] new driver for Echo Audio's Fireworks based
+	devices
+References: <1370102158-24389-1-git-send-email-o-takashi@sakamocchi.jp>
+	<51AC7B6C.7000108@ladisch.de> <51B1CF0A.6020402@sakamocchi.jp>
+In-Reply-To: <51B1CF0A.6020402@sakamocchi.jp>
+Content-Type: text/plain; charset=ISO-8859-1
 Content-Transfer-Encoding: 7bit
 List-Id: <linux1394-devel.lists.sourceforge.net>
-To: "Eric Nichols (DirWiz)" <eric@dirwiz.com>
-Cc: krh@bitplanet.net, linux1394-devel@lists.sourceforge.net
+To: Takashi Sakamoto <o-takashi@sakamocchi.jp>
+Cc: tiwai@suse.de, alsa-devel@alsa-project.org, linux1394-devel@lists.sourceforge.net, ffado-devel@lists.sf.net
 
-On Jun 07 Eric Nichols (DirWiz) wrote:
-> On Sat, June 1, 2013 9:10 am, Stefan Richter wrote:
-> > Or perhaps you need to let the kernel skip the START STOP UNIT altogether
-> > during shutdown.  You can force this by
-> > # echo 0 >
-> > /sys/bus/firewire/drivers/firewire_sbp2/*/*/*/*/scsi_disk/*/manage_start_stop
-> > if the Drobo is the only FireWire disk, or by
-> > # for x in
-> > /sys/bus/firewire/drivers/firewire_sbp2/*/*/*/*/scsi_disk/*/manage_start_stop;
-> > do echo 0 > $x; done
-> > if you have multiple FireWire disks.
-[...]
-> First option: 0x20 didn't work did a cold boot, then a warm boot and got
-> the original results with no workarounds..
-> 
-> Second option: I honestly can't find the path.  The closest I got was:
-> /sys/bus/firewire/drivers/sbp2
+Takashi Sakamoto wrote:
+> Actually Fireworks supports severarl clock source, "Internal", "SYT
+> Match", "Word", "S/PDIF", "ADAT1", "ADAT2". Then there is two options,
+> one is for SYT match and another is for the others.
+>
+> SYT match:
+> PC is a clock master to transmit SYT in CIP. So receive stream require
+> transmit stream in advance.
+>
+> The others:
+> Device is a clock master and PC should generate SYT for transmit
+> stream from SYT in receive stream.
+>
+>> (and, of course, the capture packets must be used to determine
+>> when to send packets).
+>
+> To achieve this, we need to change calculate_syt() or add new function
+> to amdtp.c. I think it's enough to generate outgoing SYT from incoming
+> SYT with TRANSFER_DELAY (479.17 micro seconds).
 
-Oh, sorry, the name of firewire-sbp2 which appears under
-/sys/bus/firewire/drivers/ has been changed in the meantime.  (This
-happened in kernel 3.4 in the context of some kernel log related
-changes.)  The rest of the path should still be the same; let's see below.
+We want the playback stream to behave like the capture stream, and the
+SYT is interpreted relative to the frame in which the packet is actually
+transferred, so what the driver has to do is this:
+1) compute the offset between the frame where the capture packet was
+   received and its SYT;
+2) compute the frame where the playback packet will be sent (i.e., add
+   the queue length to the current frame);
+3) add the offset to that frame.
 
-> My original option 0x10 does work, it's not perfect but seems stable.  I did a
-> bit more digging and found the following (if this helps?)
-> 
-> /sys/bus/firewire/devices/fw1/vendor_name
-> Drobo
-> 
-> Doing a bit more digging I was able to dump the directory data of
-> /sys/bus/firewire/devices/fw1:
-> 
-> *** ./uevent
-> MAJOR=252
-> MINOR=1
-> DEVNAME=fw1
-> *** ./dev
-> 252:1
-> *** ./config_rom
-> Q	^D^D4931#M-02^@^Bb^Z^@5^F"^BIM-m^G^@M-@M-^C^@^L^P^A^@	^E^@^@M-^A^@^@^A^Kb^Z^@^C^F^@^@M-^A
+The SYT field wraps around after 2 ms, so the corresponding capture/
+playback SYT values will be identical only if the queue length is
+a multiple of 2 ms.
 
-This is a binary file; could you send this as file attachment?  Or better
-yet, you could produce an annotated hex-dump from it with a python script
-called "crpp" from https://user.in-berlin.de/~s5r6/linux1394/utils/ (i.e.
-"crpp < /sys/bus/firewire/devices/fw1/config_rom") and post this output.
 
-[...]
-> *** ./fw1.0/host4/target4:0:0/4:0:0:0/scsi_disk/4:0:0:0/manage_start_stop
-> 1
+But there is another thing: the driver has to choose whether a packet to
+send contains SYT_INTERVAL samples or is a NO-DATA packet.
 
-There it is.  If this is switched to 0, then the sd driver will not
-generate a START STOP UNIT (with parameters to put the device into stopped
-state) at the next shutdown.  Hence,
-# echo 0 > /sys/bus/firewire/drivers/sbp2/*/*/*/*/scsi_disk/*/manage_start_stop
-(The leftmost asterisk would resolve to fw1.0 if there is only one
-FireWire controller and only one FireWire disk.  The other asterisks
-resolve to different names from session to session, depending on the
-number of present SCSI and SATA devices and order of their discovery.)
--- 
-Stefan Richter
--=====-===-= -==- -=---
-http://arcgraph.de/sr/
+In SYT Match mode, the driver just checks whether enough samples are
+available for that frame.
+
+In the other modes, the driver must copy the packet type from the
+capture stream, i.e., when it receives a NO-DATA packet, it submits
+a NO-DATA packet, and when it receives a data packet, it submits a data
+packet.  This implies that the queueing of playback packets happens not
+in the playback packet completion callback, but in the *capture* packet
+completion callback.
+
+> But I have no idea when playback starts. Do you have any idea?
+
+Playback packets can be submitted only when we already have a running
+capture stream with its packet completion callbacks.  (This is similar
+to starting playback in the SYT Match case, where the driver submits
+a bunch of skip packets so that the playback packet completion
+callbacks arrive with the correct timing.)
+
+
+Regards,
+Clemens
 
 
 
