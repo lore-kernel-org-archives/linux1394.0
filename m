@@ -1,38 +1,78 @@
-Date: Wed, 26 Jun 2013 23:59:43 +0200
-From: Stefan Richter <stefanr@s5r6.in-berlin.de>
-Subject: Re: [Bug 60171] New: firewire camera - DMA ring buffer being
-	read/played twice in YUV422 mode
-Message-ID: <20130626235943.18c9eca3@stein>
-In-Reply-To: <bug-60171-52301@https.bugzilla.kernel.org/>
-References: <bug-60171-52301@https.bugzilla.kernel.org/>
-Mime-Version: 1.0
-Content-Type: text/plain; charset=US-ASCII
-Content-Transfer-Encoding: 7bit
+From: bugzilla-daemon@bugzilla.kernel.org
+Subject: [Bug 60171] New: firewire camera - DMA ring buffer being read/played
+	twice in YUV422 mode
+Message-ID: <bug-60171-52301@https.bugzilla.kernel.org/>
+MIME-Version: 1.0
+Date: Wed, 26 Jun 2013 19:01:37 +0000 (UTC)
+Content-Type: text/plain; charset="UTF-8"
+Content-Transfer-Encoding: 8bit
 List-Id: <linux1394-devel.lists.sourceforge.net>
-To: bugzilla-daemon@bugzilla.kernel.org
-Cc: linux1394-devel@lists.sourceforge.net
+To: linux1394-devel@lists.sourceforge.net
 
-On Jun 26 bugzilla-daemon@bugzilla.kernel.org wrote:
-> https://bugzilla.kernel.org/show_bug.cgi?id=60171
+https://bugzilla.kernel.org/show_bug.cgi?id=60171
 
-I can't reproduce this here with Unibrain Fire-i or Apple iSight on VIA
-VT6306 or TI TSB43AB22A, kernel 3.9 with firewire drivers patched to what
-is released in kernel 3.10.  Using Coriander from an older CVS checkout
-(shows itself as version 2.0.0-rc5) and libdc1394 from a git checkout from
-February.  Furthermore, I don't remember a similar report from
-libdc1394-devel which is where many IIDC-on-Linux developers and users are
-subscribed.
+           Summary: firewire camera - DMA ring buffer being read/played
+                    twice in YUV422 mode
+           Product: Drivers
+           Version: 2.5
+    Kernel Version: 3.9.7, 3.9.6
+          Platform: All
+        OS/Version: Linux
+              Tree: Mainline
+            Status: NEW
+          Severity: normal
+          Priority: P1
+         Component: IEEE1394
+        AssignedTo: drivers_ieee1394@kernel-bugs.osdl.org
+        ReportedBy: stepan.salenikovich@gmail.com
+        Regression: Yes
 
-Would you be able to invest the necessary time to find the exact pair of
-3.n and 3.n+1 kernel versions (alias 3.n.0 and 3.n+1.0) between which the
-regression was introduced?  Compiling the intermediate kernel versions may
-take some time, but if you do this as a bisection search you will need
-to test only a few kernels.  (No need to test 3.n.m kernels with m > 0, nor
-3.n-rc kernels.)
+
+Overview:
+Using a firewire camera (Imagingsource DFK 41BF02.h) and Coriander (or other
+software using the 'libdc1394' library) to get images (video) from the camera.
+This camera has two pixel modes - MONO8 and YUV422.  The issue is that in the
+YUV422 colour mode the DMA ring buffer seems to get read twice. That is, the
+video is played twice. The period of repetition depends on the size of the 'DMA
+ring buffer' which can be set in Coriander.  The problem does not occur in the
+MONO8 colour mode.
+
+I am using Arch  Linux and encountered the issue under kernel 3.9.7 and 3.9.6. 
+Arch Linux also has a 'linux-lts' package with kernel 3.0.83.  The issue goes
+away if I use kernel 3.0.83.
+
+Hardware:
+F/W: VIA FireWire (IEEE 1394) driven by firewire_ohci
+CPU: Intel Core i3-2105
+M/B: Intel DH77DF
+Camera: Imagingsource DFK 41BF02.h
+
+Steps to Reproduce:
+0) Install libraw1394 and Coriander and make sure you have 'video' group
+permissions.
+1) Plug in firewire (non DV) camera.
+2) Launch Coriander and go to 'Services' tab
+3) Set the format to YUV422
+4) Click the 'Display' button so that the camera view window appears.
+
+Actual Result:
+Delayed video from camera with playback at a faster speed and the video
+repeating once every X number of frames, where X seems to be the DMA ring
+buffer size which can be set in Coriander
+
+Expected Result:
+Near real time video display from the camera, same as in the Mono 8bpp mode,
+but in colour.
+
+Additional notes:
+Before trying an older kernel, I also tried downgrading the various libraries
+and packages involved (libdc1394, libraw1394, Coriander, camwire) and that did
+not solve the issue under kernel 3.9.7/6.
+
 -- 
-Stefan Richter
--=====-===-= -==- ==-=-
-http://arcgraph.de/sr/
+Configure bugmail: https://bugzilla.kernel.org/userprefs.cgi?tab=email
+------- You are receiving this mail because: -------
+You are watching the assignee of the bug.
 
 
 
