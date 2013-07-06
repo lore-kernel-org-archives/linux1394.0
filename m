@@ -1,45 +1,30 @@
-Date: Sun, 7 Jul 2013 10:49:25 +0200
-From: Stefan Richter <stefanr@s5r6.in-berlin.de>
-Subject: [git pull] FireWire updates post v3.10
-Message-ID: <20130707104925.5e1fcf5b@stein>
-Mime-Version: 1.0
-Content-Type: text/plain; charset=US-ASCII
+MIME-Version: 1.0
+Date: Sat, 06 Jul 2013 17:12:05 +0200
+From: Stephan Gatzka <stephan.gatzka@gmail.com>
+Subject: Re: [PATCH] Put =?UTF-8?Q?bus=5Freset=5Fwork=20into=20it=27s=20ow?=
+	=?UTF-8?Q?n=20workqueue=2E?=
+In-Reply-To: <20130706165159.76213652@stein>
+References: <1369455723-1584-1-git-send-email-stephan.gatzka@gmail.com>
+	<20130525124405.3fe5247e@stein>
+	<a4fd9cd7b2050f3b46c5359d60bcbe99@gatzka.org>
+	<eae029975306e17265efe1cc539545e1@gatzka.org>
+	<20130706165159.76213652@stein>
+Message-ID: <9c6b6981658d70780871381e97d3ddb0@gatzka.org>
+Reply-To: stephan.gatzka@gmail.com
+Content-Type: text/plain; charset=UTF-8;
+ format=flowed
 Content-Transfer-Encoding: 7bit
 List-Id: <linux1394-devel.lists.sourceforge.net>
-To: Linus Torvalds <torvalds@linux-foundation.org>
-Cc: linux1394-devel@lists.sourceforge.net, linux-kernel@vger.kernel.org
+To: Stefan Richter <stefanr@s5r6.in-berlin.de>
+Cc: linux1394-devel@lists.sourceforge.net
 
-Linus,
+> Yes, as discussed in May, the ohci.c part of fe2af11c220c needs to be
+> reverted in order to add the per-driver workqueue.
 
-please pull from the tag "firewire-updates" at
+O.k., I'll do that in a separate patch, but this will take some time 
+because I'm now on vacation.
 
-    git://git.kernel.org/pub/scm/linux/kernel/git/ieee1394/linux1394.git firewire-updates
-
-to receive the following IEEE 1394 (FireWire) subsystem changes:
-Make struct ieee1394_device_id.driver_data actually avaliable to
-1394 protocol drivers.  This is especially useful to 1394 audio drivers
-for model-specific parameters and methods.
-
-Stefan Richter (2):
-      firewire: introduce fw_driver.probe and .remove methods
-      firewire: remove support of fw_driver.driver.probe and .remove methods
-
- drivers/firewire/core-device.c      |  39 +++++++++++++++-----
- drivers/firewire/net.c              |  50 +++++++++++++-------------
- drivers/firewire/sbp2.c             |  17 ++++-----
- drivers/media/firewire/firedtv-fw.c |  19 +++++-----
- drivers/staging/fwserial/fwserial.c |  14 ++++----
- include/linux/firewire.h            |   2 ++
- sound/firewire/isight.c             |  44 +++++++++++------------
- sound/firewire/scs1x.c              |  39 ++++++++++----------
- sound/firewire/speakers.c           | 106 ++++++++++++++++++++++---------------------------------
- 9 files changed, 160 insertions(+), 170 deletions(-)
-
-Thanks,
--- 
-Stefan Richter
--=====-===-= -=== --===
-http://arcgraph.de/sr/
+Stephan
 
 
 
