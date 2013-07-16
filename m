@@ -1,162 +1,60 @@
-From: Takashi Sakamoto <o-takashi@sakamocchi.jp>
-Subject: [PATCH 4/4] firewire-speakers: add functions to handle payload
-Date: Wed, 17 Jul 2013 20:50:48 +0900
-Message-Id: <1374061848-5851-5-git-send-email-o-takashi@sakamocchi.jp>
-In-Reply-To: <1374061848-5851-1-git-send-email-o-takashi@sakamocchi.jp>
-References: <1374061848-5851-1-git-send-email-o-takashi@sakamocchi.jp>
-Content-Type: text/plain; charset="utf-8"
-Content-Transfer-Encoding: 8bit
+Date: Tue, 16 Jul 2013 15:30:24 +0200
+From: Stefan Richter <stefanr@s5r6.in-berlin.de>
+Subject: Re: [Bug 60171] firewire camera - DMA ring buffer being read/played
+	twice in YUV422 mode
+Message-ID: <20130716153024.65ac1880@stein>
+In-Reply-To: <20130627002614.5ECBD11FA5F@bugzilla.kernel.org>
+References: <bug-60171-52301@https.bugzilla.kernel.org/>
+	<20130627002614.5ECBD11FA5F@bugzilla.kernel.org>
+Mime-Version: 1.0
+Content-Type: text/plain; charset=US-ASCII
+Content-Transfer-Encoding: 7bit
 List-Id: <linux1394-devel.lists.sourceforge.net>
-To: clemens@ladisch.de
-Cc: robert.chamier@googlemail.com, damien@zamaudio.com, linux1394-devel@lists.sourceforge.net, alsa-devel@alsa-project.org
+To: stepan.salenikovich@gmail.com
+Cc: bugzilla-daemon@bugzilla.kernel.org, linux1394-devel@lists.sourceforge.net
 
-From: sakamocchi <o-takashi@sakamocchi.jp>
+On Jun 27 bugzilla-daemon@bugzilla.kernel.org wrote:
+> https://bugzilla.kernel.org/show_bug.cgi?id=60171
+> 
+> --- Comment #3 from Stepan Salenikovich <stepan.salenikovich@gmail.com>  2013-06-27 00:26:14 ---
+> Ok, so the regression seems to happen going from 3.3.8 to 3.4.1
 
-With my previous three patches, each driver can handle payload of AMDTP packet.
-This commit adapts existed firewire-speakers driver to it.
+Here is the shortlog of the OHCI driver changes from 3.3 to 3.4.
+(There was no firewire change from 3.4 to 3.4.1.)
 
-Signed-off-by: Takashi Sakamoto <o-takashi@sakamocchi.jp>
----
- speakers.c |   94 ++++++++++++++++++++++++++++++++++++++++++++++++++++++++----
- 1 file changed, 88 insertions(+), 6 deletions(-)
+Clemens Ladisch (8):
+      firewire: ohci: fix too-early completion of IR multichannel buffers
+      firewire: ohci: copy_iso_headers(): make comment match the code
+      firewire: ohci: remove unused excess_bytes field
+      firewire: ohci: optimize control bit checks
+      firewire: ohci: simplify iso header pointer arithmetic
+      firewire: ohci: factor out iso completion flushing code
+      firewire: prevent dropping of completed iso packet header data
+      firewire: allow explicit flushing of iso packet completions
 
-diff --git a/speakers.c b/speakers.c
-index 2c63865..a0b0b14 100644
---- a/speakers.c
-+++ b/speakers.c
-@@ -50,6 +50,7 @@ struct fwspk {
- 	struct fw_unit *unit;
- 	const struct device_info *device_info;
- 	struct snd_pcm_substream *pcm;
-+	unsigned int pcm_channels;
- 	struct mutex mutex;
- 	struct cmp_connection connection;
- 	struct amdtp_out_stream stream;
-@@ -147,7 +148,7 @@ static int fwspk_open(struct snd_pcm_substream *substream)
- 			SNDRV_PCM_INFO_BATCH |
- 			SNDRV_PCM_INFO_INTERLEAVED |
- 			SNDRV_PCM_INFO_BLOCK_TRANSFER,
--		.formats = AMDTP_OUT_PCM_FORMAT_BITS,
-+		.formats = SNDRV_PCM_FMTBIT_S16 | SNDRV_PCM_FMTBIT_S32,
- 		.channels_min = 2,
- 		.channels_max = 2,
- 		.buffer_bytes_max = 4 * 1024 * 1024,
-@@ -247,11 +248,10 @@ static int fwspk_hw_params(struct snd_pcm_substream *substream,
- 	if (err < 0)
- 		goto error;
- 
-+	fwspk->pcm_channels = params_channels(hw_params);
- 	amdtp_out_stream_set_rate(&fwspk->stream, params_rate(hw_params));
--	amdtp_out_stream_set_pcm(&fwspk->stream, params_channels(hw_params));
--
--	amdtp_out_stream_set_pcm_format(&fwspk->stream,
--					params_format(hw_params));
-+	amdtp_out_stream_set_data_block_quadlets(&fwspk->stream,
-+						 params_channels(hw_params));
- 
- 	err = fwspk_set_rate(fwspk, fwspk->stream.sfc);
- 	if (err < 0)
-@@ -276,6 +276,87 @@ static int fwspk_hw_free(struct snd_pcm_substream *substream)
- 	return snd_pcm_lib_free_vmalloc_buffer(substream);
- }
- 
-+static void write_silence(struct amdtp_out_stream *s,
-+			  __be32 *buffer, unsigned int data_blocks)
-+{
-+	struct fwspk *fwspk = container_of(s, struct fwspk, stream);
-+	unsigned int i, c;
-+
-+	for (i = 0; i < data_blocks; i++) {
-+		for (c = 0; c < fwspk->pcm_channels; c++)
-+			buffer[c] = cpu_to_be32(0x40000000);
-+		buffer += s->data_block_quadlets;
-+	}
-+}
-+
-+static unsigned int write_s32(struct amdtp_out_stream *s,
-+			      struct snd_pcm_runtime *runtime,
-+			      __be32 *buffer, unsigned int data_blocks)
-+{
-+	struct fwspk *fwspk = container_of(s, struct fwspk, stream);
-+	unsigned int remaining_frames, frames, i, c;
-+	const u32 *src;
-+
-+	src = (void *)runtime->dma_area +
-+			bytes_to_frames(runtime, s->pcm_buffer_pointer);
-+	remaining_frames = runtime->buffer_size - s->pcm_buffer_pointer;
-+
-+	frames = 0;
-+	for (i = 0; i < data_blocks; i++) {
-+		for (c = 0; c < fwspk->pcm_channels; c++) {
-+			buffer[c] = cpu_to_be32((*src >> 8) | 0x40000000);
-+			src++;
-+		}
-+		buffer += s->data_block_quadlets;
-+		frames++;
-+		if (--remaining_frames == 0)
-+			src = (void *)runtime->dma_area;
-+	}
-+	return frames;
-+}
-+
-+static unsigned int write_s16(struct amdtp_out_stream *s,
-+			      struct snd_pcm_runtime *runtime,
-+			      __be32 *buffer, unsigned int data_blocks)
-+{
-+	struct fwspk *fwspk = container_of(s, struct fwspk, stream);
-+	unsigned int remaining_frames, frames, i, c;
-+	const u16 *src;
-+
-+	src = (void *)runtime->dma_area +
-+			bytes_to_frames(runtime, s->pcm_buffer_pointer);
-+	remaining_frames = runtime->buffer_size - s->pcm_buffer_pointer;
-+
-+	frames = 0;
-+	for (i = 0; i < data_blocks; i++) {
-+		for (c = 0; c < fwspk->pcm_channels; c++) {
-+			buffer[c] = cpu_to_be32((*src << 8) | 0x400000000);
-+			src++;
-+		}
-+		buffer += s->data_block_quadlets;
-+		frames++;
-+		if (--remaining_frames == 0)
-+			src = (void *)runtime->dma_area;
-+	}
-+	return frames;
-+}
-+
-+static unsigned int write_payload(struct amdtp_out_stream *s,
-+				  struct snd_pcm_substream *pcm,
-+				  __be32 *buffer, unsigned int data_blocks)
-+{
-+	buffer += 2;
-+
-+	if (!pcm) {
-+		write_silence(s, buffer, data_blocks);
-+		return 0;
-+	} else if ((pcm->runtime->format == SNDRV_PCM_FORMAT_S32_LE) ||
-+                   (pcm->runtime->format == SNDRV_PCM_FORMAT_S32_BE))
-+		return write_s32(s, pcm->runtime, buffer, data_blocks);
-+	else
-+		return write_s16(s, pcm->runtime, buffer, data_blocks);
-+}
-+
- static int fwspk_prepare(struct snd_pcm_substream *substream)
- {
- 	struct fwspk *fwspk = substream->private_data;
-@@ -294,7 +375,8 @@ static int fwspk_prepare(struct snd_pcm_substream *substream)
- 
- 		err = amdtp_out_stream_start(&fwspk->stream,
- 					fwspk->connection.resources.channel,
--					fwspk->connection.speed);
-+					fwspk->connection.speed,
-+					write_payload);
- 		if (err < 0)
- 			goto err_connection;
- 
+David Howells (1):
+      Remove all #inclusions of asm/system.h
+
+Stefan Richter (3):
+      firewire: ohci: use dev_printk API
+      firewire: tone down some diagnostic log messages
+      firewire: ohci: move runtime debug facility out of #ifdef
+
+Similar to a currently discussed issue with very large video packets
+(thread "libdc1394 and ladybug3" on libdc1394-devel and linux1394-devel,
+http://marc.info/?t=137179575200003), it seems to me that "firewire:
+prevent dropping of completed iso packet header data" is the most likely
+commit that could be involved in this regression.  But I could be wrong;
+at least I don't quite see the precise trouble spot.  Not sure what to do
+next.
+
+(Stepan, I think it works better if you reply by mail with reply-to-all
+rather than via the bugzilla webform.  That way it is easier to Cc more
+people.)
 -- 
-1.7.10.4
-
+Stefan Richter
+-=====-===-= -=== =----
+http://arcgraph.de/sr/
 
 
 
