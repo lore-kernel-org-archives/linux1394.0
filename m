@@ -1,96 +1,157 @@
-Message-ID: <51E82800.80201@ladisch.de>
-Date: Thu, 18 Jul 2013 19:38:08 +0200
-From: Clemens Ladisch <clemens@ladisch.de>
-MIME-Version: 1.0
-Subject: Re: [alsa-devel] [RFC][PATCH 0/4] firewire-lib: add payload callback
-	function for each driver
-References: <1374061848-5851-1-git-send-email-o-takashi@sakamocchi.jp>
+From: Takashi Sakamoto <o-takashi@sakamocchi.jp>
+Subject: [PATCH 2/4] firewire-lib: add callback function for payload
+Date: Wed, 17 Jul 2013 20:50:46 +0900
+Message-Id: <1374061848-5851-3-git-send-email-o-takashi@sakamocchi.jp>
 In-Reply-To: <1374061848-5851-1-git-send-email-o-takashi@sakamocchi.jp>
-Content-Type: text/plain; charset=ISO-8859-1
-Content-Transfer-Encoding: 7bit
+References: <1374061848-5851-1-git-send-email-o-takashi@sakamocchi.jp>
+Content-Type: text/plain; charset="utf-8"
+Content-Transfer-Encoding: 8bit
 List-Id: <linux1394-devel.lists.sourceforge.net>
-To: Takashi Sakamoto <o-takashi@sakamocchi.jp>
+To: clemens@ladisch.de
 Cc: robert.chamier@googlemail.com, damien@zamaudio.com, linux1394-devel@lists.sourceforge.net, alsa-devel@alsa-project.org
 
-Takashi Sakamoto wrote:
-> Currently snd-firewire-lib handles the contents of data block for AMDTP packet
-> in itself.
->
-> But to implement drivers for Fireworks(Echo Audio)/BeBoB(BridgeCo), there is an
-> inconvinience. Fireworks don't use AM824 label for PCM data.
+From: sakamocchi <o-takashi@sakamocchi.jp>
 
-But Fireworks accepts AM824 labels, and recognizing 0x00 labels is no
-problem.
+This commit allows each driver to register its callback function to handle
+payload. The registered callback is called for each packet so the frequency is
+8,000 times per second.
 
-> BeBoB needs to remap PCM and MIDI channels depending on devices.
->
-> And Dice(TC Applied Technologies) - I think you understand this than me - needs
-> the mode called as "dual wire".
-> Your snd-firewire-lib in alsa-kprivate.git repository manages to solve these
-> issue.
+Inner the callback function, each driver can modify information in header,
+fill data blocks with PCM samples and MIDI messages.
 
-Right now I'm working on merging the playback-only snd-dice driver
-(without the M-Audio code, which doesn't work) into the kernel,
-restricted to Weiss devices (they asked for this).
+I note that each driver must return the number of handled PCM frames. Then
+snd-firewire-lib process pcm buffer correctly.
 
-(Setting the pcm_quadlets/midi_quadlets arrays for dual-wire mode is to
-be moved into snd-dice.)
+Signed-off-by: Takashi Sakamoto <o-takashi@sakamocchi.jp>
+---
+ amdtp.c |   30 +++++++++++++-----------------
+ amdtp.h |   11 ++++++++++-
+ 2 files changed, 23 insertions(+), 18 deletions(-)
 
-> But it has restriction about the PCM format (S32 only)
+diff --git a/amdtp.c b/amdtp.c
+index 19b8a81..e3e055d 100644
+--- a/amdtp.c
++++ b/amdtp.c
+@@ -110,8 +110,8 @@ EXPORT_SYMBOL(amdtp_out_stream_set_rate);
+  * @s: the AMDTP output stream
+  *
+  * This function must not be called before the stream has been configured
+- * with amdtp_out_stream_set_hw_params(), amdtp_out_stream_set_pcm(), and
+- * amdtp_out_stream_set_midi().
++ * with amdtp_out_stream_set_hw_params(),
++ * amdtp_out_stream_set_data_block_quadlets().
+  */
+ unsigned int amdtp_out_stream_get_max_payload(struct amdtp_out_stream *s)
+ {
+@@ -332,7 +332,7 @@ static void amdtp_fill_midi(struct amdtp_out_stream *s,
+ static void queue_out_packet(struct amdtp_out_stream *s, unsigned int cycle)
+ {
+ 	__be32 *buffer;
+-	unsigned int index, data_blocks, syt, ptr;
++	unsigned int index, data_blocks, syt, pcm_frames, ptr;
+ 	struct snd_pcm_substream *pcm;
+ 	struct fw_iso_packet packet;
+ 	int err;
+@@ -350,15 +350,9 @@ static void queue_out_packet(struct amdtp_out_stream *s, unsigned int cycle)
+ 				s->data_block_counter);
+ 	buffer[1] = cpu_to_be32(CIP_EOH | CIP_FMT_AM | AMDTP_FDF_AM824 |
+ 				(s->sfc << AMDTP_FDF_SFC_SHIFT) | syt);
+-	buffer += 2;
+ 
+ 	pcm = ACCESS_ONCE(s->pcm);
+-	if (pcm)
+-		s->transfer_samples(s, pcm, buffer, data_blocks);
+-	else
+-		amdtp_fill_pcm_silence(s, buffer, data_blocks);
+-	if (s->midi_ports)
+-		amdtp_fill_midi(s, buffer, data_blocks);
++	pcm_frames = s->payload_cb(s, pcm, buffer, data_blocks);
+ 
+ 	s->data_block_counter = (s->data_block_counter + data_blocks) & 0xff;
+ 
+@@ -382,13 +376,13 @@ static void queue_out_packet(struct amdtp_out_stream *s, unsigned int cycle)
+ 		index = 0;
+ 	s->packet_index = index;
+ 
+-	if (pcm) {
+-		ptr = s->pcm_buffer_pointer + data_blocks;
++	if (pcm_frames > 0) {
++		ptr = s->pcm_buffer_pointer + pcm_frames;
+ 		if (ptr >= pcm->runtime->buffer_size)
+ 			ptr -= pcm->runtime->buffer_size;
+ 		ACCESS_ONCE(s->pcm_buffer_pointer) = ptr;
+ 
+-		s->pcm_period_pointer += data_blocks;
++		s->pcm_period_pointer += pcm_frames;
+ 		if (s->pcm_period_pointer >= pcm->runtime->period_size) {
+ 			s->pcm_period_pointer -= pcm->runtime->period_size;
+ 			s->pointer_flush = false;
+@@ -450,13 +444,14 @@ static int queue_initial_skip_packets(struct amdtp_out_stream *s)
+  * @s: the AMDTP output stream to start
+  * @channel: the isochronous channel on the bus
+  * @speed: firewire speed code
++ * @payload_cb: the function to handle the content of payload
+  *
+  * The stream cannot be started until it has been configured with
+- * amdtp_out_stream_set_hw_params(), amdtp_out_stream_set_pcm(), and
+- * amdtp_out_stream_set_midi(); and it must be started before any
+- * PCM or MIDI device can be started.
++ * amdtp_out_stream_set_hw_params(), amdtp_out_stream_set_data_block_quadlets()
++ * and it must be started before any PCM or MIDI device can be started.
+  */
+-int amdtp_out_stream_start(struct amdtp_out_stream *s, int channel, int speed)
++int amdtp_out_stream_start(struct amdtp_out_stream *s, int channel, int speed,
++			   amdtp_payload_cb_t payload_cb)
+ {
+ 	static const struct {
+ 		unsigned int data_block;
+@@ -510,6 +505,7 @@ int amdtp_out_stream_start(struct amdtp_out_stream *s, int channel, int speed)
+ 	if (err < 0)
+ 		goto err_context;
+ 
++	s->payload_cb = payload_cb;
+ 	err = fw_iso_context_start(s->context, -1, 0, 0);
+ 	if (err < 0)
+ 		goto err_context;
+diff --git a/amdtp.h b/amdtp.h
+index 977205b..8172ce9 100644
+--- a/amdtp.h
++++ b/amdtp.h
+@@ -35,6 +35,12 @@ enum cip_sfc {
+ struct fw_unit;
+ struct fw_iso_context;
+ struct snd_pcm_substream;
++struct amdtp_out_stream;
++
++typedef unsigned int (*amdtp_payload_cb_t)(struct amdtp_out_stream *s,
++					   struct snd_pcm_substream *pcm,
++					   __be32 *buffer,
++					   unsigned int data_blocks);
+ 
+ struct amdtp_out_stream {
+ 	struct fw_unit *unit;
+@@ -44,6 +50,8 @@ struct amdtp_out_stream {
+ 
+ 	enum cip_sfc sfc;
+ 	unsigned int data_block_quadlets;
++	amdtp_payload_cb_t payload_cb;
++
+ 	unsigned int pcm_channels;
+ 	unsigned int midi_ports;
+ 	void (*transfer_samples)(struct amdtp_out_stream *s,
+@@ -77,7 +85,8 @@ void amdtp_out_stream_destroy(struct amdtp_out_stream *s);
+ void amdtp_out_stream_set_rate(struct amdtp_out_stream *s, unsigned int rate);
+ unsigned int amdtp_out_stream_get_max_payload(struct amdtp_out_stream *s);
+ 
+-int amdtp_out_stream_start(struct amdtp_out_stream *s, int channel, int speed);
++int amdtp_out_stream_start(struct amdtp_out_stream *s, int channel, int speed,
++			   amdtp_payload_cb_t payload_cb);
+ void amdtp_out_stream_update(struct amdtp_out_stream *s);
+ void amdtp_out_stream_stop(struct amdtp_out_stream *s);
+ 
+-- 
+1.7.10.4
 
-I removed S16 because I did not want to duplicate most of the sample
-writing code, and format conversion should be done in userspace.  This
-would be a regression for users of the snd-firewire-speakers driver
-(both of them), so I'm not sure if I should keep this.
-
-Do you have a specific reason for wanting S16 support?
-
-> and for me it seems to be hard to maintain.
-
-Why?  Because many device quirks must be handled in amdtp.c?
-
-Having separate write_samples() implementations would duplicate most of
-the code in those loops, which I do not think would be better for
-maintenance purposes.
-
-> Additionally to implement full duplex with synchronization, I need to restart
-> streams for MIDI. Then current amdtp_out_stream_set_pcm_format() is not
-> convinient. I want to add condition for PCM format into each drivers.
-
-I don't understand; how is this related with the payload processing?
-
-> Furthermore, 003Rack(Digidesign) - I don't work for this - has more issue. The
-> differences related to payload are:
->  - the value of syt field in AMDTP packet is always zero
-
-This does not affect the driver.
-
->  - The data in each channel is encoded by its own way
-> The driver needs to refer to and modify the contents of payload.
-
-I'm not sure if a separate write_samples() function is appropriate for
-this; couldn't this be handled by an additional function that is called
-before or afterwards?
-
-> To solve these device-dependent issues, I want to move the processing
-> of contents in payload from firewire-lib to each devices. This series of
-> patches is for this purpose.
-
-Despite my criticisms above,  if you think that these patches are
-necessary for your driver(s), I'm not against merging them.
-
-> sakamocchi (4):
->   firewire-lib: add helper function to set data block size
->   firewire-lib: add callback function for payload
->   firewire-lib: remove unused members and functions
->   firewire-speakers: add functions to handle payload
-
-These patches are not self-contained, i.e., the driver does not work if
-only some of them are applied (this happens, e.g., when bisecting).
-
-
-Regards,
-Clemens
 
 
 
