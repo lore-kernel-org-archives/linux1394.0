@@ -1,63 +1,79 @@
-Date: Mon, 5 Aug 2013 15:14:36 +0200
+Date: Mon, 5 Aug 2013 15:10:38 +0200
 From: Stefan Richter <stefanr@s5r6.in-berlin.de>
-Subject: [PATCH] firewire: ohci: beautify some macro definitions
-Message-ID: <20130805151436.665f499d@stein>
+Subject: [PATCH] firewire: ohci: change confusing name of a struct member
+Message-ID: <20130805151038.2331d526@stein>
 Mime-Version: 1.0
 Content-Type: text/plain; charset=US-ASCII
 Content-Transfer-Encoding: 7bit
 List-Id: <linux1394-devel.lists.sourceforge.net>
 To: linux1394-devel@lists.sourceforge.net
 
-a) Sort device IDs by vendor -- device -- revision.
+We have got
 
-b) Write quirk flags in hexadecimal.  This affects the user-visible
-output of "modinfo firewire-ohci".  Since more flags have been added
-recently, it is now easier to cope with them in hexadecimal represen-
-tation.  Besides, the device-specific combination of quirk flags is
-shown in hexadecimal in the kernel log too.  (And firewire-sbp2
-presents its own quirk flags in modinfo as hexadecimals as well.)
+	struct descriptor *descriptors;
+	dma_addr_t         descriptors_bus;
+
+	dma_addr_t        buffer_bus;
+	struct descriptor buffer[0];
+
+	void      *misc_buffer;
+	dma_addr_t misc_buffer_bus;
+
+	__be32    *config_rom;
+	dma_addr_t config_rom_bus;
+	__be32    *next_config_rom;
+	dma_addr_t next_config_rom_bus;
+
+But then we have got
+
+	__le32    *self_id_cpu;
+	dma_addr_t self_id_bus;
+
+Better apply the pattern of xyz vs. xyz_bus to self_id vs. self_id_bus
+as well.  The _cpu suffix looks particularly weird in conversions from
+little endian to CPU endian.
 
 Signed-off-by: Stefan Richter <stefanr@s5r6.in-berlin.de>
 ---
- drivers/firewire/ohci.c |   18 +++++++++---------
- 1 file changed, 9 insertions(+), 9 deletions(-)
+ drivers/firewire/ohci.c |   10 +++++-----
+ 1 file changed, 5 insertions(+), 5 deletions(-)
 
 --- a/drivers/firewire/ohci.c
 +++ b/drivers/firewire/ohci.c
-@@ -271,6 +271,7 @@ static inline struct fw_ohci *fw_ohci(st
+@@ -235,7 +235,7 @@ struct fw_ohci {
+ 	dma_addr_t next_config_rom_bus;
+ 	__be32     next_header;
  
- static char ohci_driver_name[] = KBUILD_MODNAME;
+-	__le32    *self_id_cpu;
++	__le32    *self_id;
+ 	dma_addr_t self_id_bus;
+ 	struct work_struct bus_reset_work;
  
-+#define PCI_VENDOR_ID_PINNACLE_SYSTEMS	0x11bd
- #define PCI_DEVICE_ID_AGERE_FW643	0x5901
- #define PCI_DEVICE_ID_CREATIVE_SB1394	0x4001
- #define PCI_DEVICE_ID_JMICRON_JMB38X_FW	0x2380
-@@ -278,17 +279,16 @@ static char ohci_driver_name[] = KBUILD_
- #define PCI_DEVICE_ID_TI_TSB12LV26	0x8020
- #define PCI_DEVICE_ID_TI_TSB82AA2	0x8025
- #define PCI_DEVICE_ID_VIA_VT630X	0x3044
--#define PCI_VENDOR_ID_PINNACLE_SYSTEMS	0x11bd
- #define PCI_REV_ID_VIA_VT6306		0x46
+@@ -1929,12 +1929,12 @@ static void bus_reset_work(struct work_s
+ 		return;
+ 	}
  
--#define QUIRK_CYCLE_TIMER		1
--#define QUIRK_RESET_PACKET		2
--#define QUIRK_BE_HEADERS		4
--#define QUIRK_NO_1394A			8
--#define QUIRK_NO_MSI			16
--#define QUIRK_TI_SLLZ059		32
--#define QUIRK_IR_WAKE			64
--#define QUIRK_PHY_LCTRL_TIMEOUT		128
-+#define QUIRK_CYCLE_TIMER		0x1
-+#define QUIRK_RESET_PACKET		0x2
-+#define QUIRK_BE_HEADERS		0x4
-+#define QUIRK_NO_1394A			0x8
-+#define QUIRK_NO_MSI			0x10
-+#define QUIRK_TI_SLLZ059		0x20
-+#define QUIRK_IR_WAKE			0x40
-+#define QUIRK_PHY_LCTRL_TIMEOUT		0x80
+-	generation = (cond_le32_to_cpu(ohci->self_id_cpu[0]) >> 16) & 0xff;
++	generation = (cond_le32_to_cpu(ohci->self_id[0]) >> 16) & 0xff;
+ 	rmb();
  
- /* In case of multiple matches in ohci_quirks[], only the first one is used. */
- static const struct {
+ 	for (i = 1, j = 0; j < self_id_count; i += 2, j++) {
+-		u32 id  = cond_le32_to_cpu(ohci->self_id_cpu[i]);
+-		u32 id2 = cond_le32_to_cpu(ohci->self_id_cpu[i + 1]);
++		u32 id  = cond_le32_to_cpu(ohci->self_id[i]);
++		u32 id2 = cond_le32_to_cpu(ohci->self_id[i + 1]);
+ 
+ 		if (id != ~id2) {
+ 			/*
+@@ -3692,7 +3692,7 @@ static int pci_probe(struct pci_dev *dev
+ 		goto fail_contexts;
+ 	}
+ 
+-	ohci->self_id_cpu = ohci->misc_buffer     + PAGE_SIZE/2;
++	ohci->self_id     = ohci->misc_buffer     + PAGE_SIZE/2;
+ 	ohci->self_id_bus = ohci->misc_buffer_bus + PAGE_SIZE/2;
+ 
+ 	bus_options = reg_read(ohci, OHCI1394_BusOptions);
 
 
 -- 
