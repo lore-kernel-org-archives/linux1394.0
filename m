@@ -1,48 +1,69 @@
-Date: Sun, 25 Aug 2013 22:35:25 +0930
+Date: Sun, 25 Aug 2013 13:06:16 +0930
 From: Jonathan Woithe <jwoithe@just42.net>
 Subject: Re: jackd+ffado causes kernel lock ups
-Message-ID: <20130825130525.GA10673@marvin.atrad.com.au>
+Message-ID: <20130825033616.GB10015@marvin.atrad.com.au>
 References: <1377118976.933174892@f312.i.mail.ru>
 	<20130824062151.GA20471@marvin.atrad.com.au>
-	<20130824082705.GA20641@marvin.atrad.com.au>
-	<20130824090309.GA20715@marvin.atrad.com.au>
-	<20130824111228.1cb13f06@stein>
+	<1377356321.702529374@f344.i.mail.ru>
 MIME-Version: 1.0
-In-Reply-To: <20130824111228.1cb13f06@stein>
+In-Reply-To: <1377356321.702529374@f344.i.mail.ru>
 Content-Type: text/plain; charset=us-ascii
 Content-Transfer-Encoding: 8bit
 Content-Disposition: inline
 List-Id: <linux1394-devel.lists.sourceforge.net>
-To: Stefan Richter <stefanr@s5r6.in-berlin.de>
-Cc: ???????? <ilia_2s@mail.ru>, linux1394-devel@lists.sourceforge.net, ffado-devel@lists.sourceforge.net, jwoithe@just42.net, Andreas Hehn <ffado@noiseload.de>
+To: ???????? <ilia_2s@mail.ru>
+Cc: jwoithe@just42.net, linux1394-devel@lists.sourceforge.net, Stefan Richter <stefanr@s5r6.in-berlin.de>, ffado-devel <ffado-devel@lists.sourceforge.net>
 
-> On Aug 24 Jonathan Woithe wrote:
-> I have to leave it there for now (possibly until another day).  I plan to do
-> an audit on how much data the RME driver transfers into the packet buffer in
-> the iso callback.  If it overran the buffer passed to it perhaps that could
-> cause troubles elsewhere (in libraw1394 or in other places).  Such a bug may
-> also explain the seemingly random nature of it.
+On Sat, Aug 24, 2013 at 06:58:41PM +0400, ???????? wrote:
+> Hello, now I have a vocation in Europe and can't test smth. on real hardware. 
 
-I have had a chance to look into this.  As far as I can tell the transmit
-packets are not being over run.  The expected packet size is requested when
-iso transmit is being set up, and data is not written beyond the expected
-end point when filling the buffer in the callback.
+Fair enough.  Thanks for the information and please do keep making comments. 
+The more information we have the greater the chance that we'll find the
+culprit.
 
-I'm now wondering whether there is something about the data pattern when a
-Fireface is in use which is triggering this problem.
+> But I can confirm, that since r2379 a kernel become to locks up more frequently.
 
-Next up (possibly tomorrow) I'll try to understand what precisely triggers
-the CTR discrepancy message to see if that sheds any light on things.
+Noted.  I'm not sure what this observation means because I was able to start
+r2379 many times without error 2-3 days ago.  One big puzzle for me at
+present is why suddenly I'm seeing problems when no software changes have
+occured on the system over the time concerned.
 
-Regarding the issue of the kernel running out of memory (which is what
-ultimately causes the freeze), what sort of things would FFADO have to do in
-order to create this situation?  If for example the iso tx callback never
-returned (due to a bug in userspace - FFADO in this case), could this cause
-the firewire kernel driver to continuously allocate memory to store incoming
-data, eventually causing memory exhaustion?  Are any other scenarios known
-or suspected?
+The change in r2379 is, for all intents and purposes, independent of the
+audio streaming code so it's hard to see what it's done which might make the
+problem more likely.  This is why I'm thinking that there might be a subtle
+overflow bug somewhere.  But it's early days.
 
-jonathan
+> >My suspicion at present is that there is a bug in ffado's Fireface driver
+> >relating to sample rates which is causing sync problems at start up. 
+> >However, I wouldn't have thought that this should be sufficient to trip the
+> >kernel up and freeze the machine solid.
+> 
+> All changes in the latest releases linked with sample rate functions and
+> of course I think that you are right.
+
+FYI, as per a follow up message I have pretty much ruled out a direct link
+between these changes and the bug.
+
+> My PC have a 16Gb RAM and 32 GB swap for it, and i7-3520M CPU, I think
+> this is a reason for waiting a lock up appx. for 30 sec and saves all
+> messages to syslog.
+
+Quite possibly.  It would take more time for your system to exhaust its
+memory and therefore there's every likelihood that some messages will be
+flushed to the system log files prior to the freeze.
+
+> Also I can inform that you can escape kernel lock up if you to be in time
+> for disconnect a firewire cable when a "waitForPeriod: wait extended since
+> period not ready..." message will appear.
+
+Basically it's good to exit at any point before memory is completely
+exhausted.  I'm not sure the "waitForPeriod" message is particularly
+significant - I see that at times during normal operation and it's a
+consequence of the course timing information we receive indirectly from the
+fireface.
+
+Regards
+  jonathan
 
 
 
