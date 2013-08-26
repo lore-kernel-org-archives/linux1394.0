@@ -1,7 +1,8 @@
-Date: Tue, 27 Aug 2013 09:15:28 +0930
-From: Jonathan Woithe <jwoithe@just42.net>
+Date: Tue, 27 Aug 2013 00:23:32 +0200
+From: Stefan Richter <stefanr@s5r6.in-berlin.de>
 Subject: Re: [FFADO-devel] jackd+ffado causes kernel lock ups
-Message-ID: <20130826234528.GD13779@marvin.atrad.com.au>
+Message-ID: <20130827002332.613a4c94@stein>
+In-Reply-To: <521B6420.70502@ladisch.de>
 References: <1377118976.933174892@f312.i.mail.ru>
 	<20130824062151.GA20471@marvin.atrad.com.au>
 	<20130824082705.GA20641@marvin.atrad.com.au>
@@ -9,16 +10,14 @@ References: <1377118976.933174892@f312.i.mail.ru>
 	<20130824111228.1cb13f06@stein>
 	<20130825130525.GA10673@marvin.atrad.com.au>
 	<521B6420.70502@ladisch.de>
-MIME-Version: 1.0
-In-Reply-To: <521B6420.70502@ladisch.de>
-Content-Type: text/plain; charset=us-ascii
-Content-Transfer-Encoding: 8bit
-Content-Disposition: inline
+Mime-Version: 1.0
+Content-Type: text/plain; charset=US-ASCII
+Content-Transfer-Encoding: 7bit
 List-Id: <linux1394-devel.lists.sourceforge.net>
-To: Clemens Ladisch <clemens@ladisch.de>
-Cc: ffado-devel@lists.sourceforge.net, Stefan Richter <stefanr@s5r6.in-berlin.de>, linux1394-devel@lists.sourceforge.net, jwoithe@just42.net
+To: ffado-devel@lists.sourceforge.net
+Cc: =?UTF-8?B?0JjQu9GM0Y8=?= <ilia_2s@mail.ru>, linux1394-devel@lists.sourceforge.net, Jonathan Woithe <jwoithe@just42.net>, Andreas Hehn <ffado@noiseload.de>
 
-On Mon, Aug 26, 2013 at 04:20:16PM +0200, Clemens Ladisch wrote:
+On Aug 26 Clemens Ladisch wrote:
 > Jonathan Woithe wrote:
 > > I have had a chance to look into this.  As far as I can tell the transmit
 > > packets are not being over run.  The expected packet size is requested when
@@ -29,15 +28,7 @@ On Mon, Aug 26, 2013 at 04:20:16PM +0200, Clemens Ladisch wrote:
 > iso buffer, and that buffer is independent of any other buffers, so if
 > FFADO were to do anything weird with its packets, the only possible
 > corruption would be in the packets' contents.
-
-If FFADO were to overrun the end of the buffers though I expect it could
-stomp on other memory used either by itself or libraw1394.  It shouldn't
-affect the kernel directly, but if libraw1394 goes off the rails because of
-this the kernel could be told incorrect things.
-
-Having said that, my latest checks indicate that we're not writing beyond
-the end of the buffer, so that's unlikely to be an issue.
-
+> 
 > > I'm now wondering whether there is something about the data pattern when a
 > > Fireface is in use which is triggering this problem.
 > 
@@ -52,36 +43,41 @@ the end of the buffer, so that's unlikely to be an issue.
 > continue to submit packets even though the DMA context is stopped, or it
 > could never read the completion events from the device.
 
-We only ever submit one packet per iso cycle so I don't think we could end
-up submitting too many (unless libraw1394 is calling us too often for some
-other reason).
+Indeed; I too expect such an issue to be caused by an imbalance between
+the application's queuing of new buffers to transmit (or to receive into)
+versus the application's reading of buffer completion events.
 
-What sort of things would cause the DMA context to stop within the kernel
-driver without such a request from libraw1394/ffado?  Is it possible that
-the DMA context could stop but libraw1394 continue to request tx packets via
-callback?
+But FFADO uses libraw1394, and libraw1394 transparently bundles a
+read() to consume FW_CDEV_EVENT_ISO_INTERRUPT and an ioctl() to produce
+FW_CDEV_IOC_QUEUE_ISO, in lockstep.
 
-When libraw1394 is involved, what is responsible for reading the completion
-events?  I think it's libraw1394 itself.  If ffado gets hung up and somehow
-fails to give libraw1394 a chance to read these I guess there's a potential
-mechanism there, but it seems unlikely.
+Could the 3.4...3.10 kernel habit to split up large
+FW_CDEV_EVENT_ISO_INTERRUPT arrays (rather than to drop the overhang of
+large FW_CDEV_EVENT_ISO_INTERRUPT arrays) have an effect here?  I somehow
+doubt that FFADO's IRQ intervals are that large /and/ that libraw1394's
+read--ioctl pair ever queues more than what was completed.
+
+However, to be sure, Jonathan could update his mainline kernel to 3.10.9,
+and Ilia and Andreas could watch for a Ubuntu kernel update which
+incorporates 3.8.13.7 and update to that one (3.8.0-30.44 doesn't contain
+3.8.13.7 yet; I don't know which one will), or install Ubuntu's currently
+available 3.8.13.7-raring or 3.10.9-saucy package from the Ubuntu mainline
+kernel PPA.
 
 > > Next up (possibly tomorrow) I'll try to understand what precisely triggers
 > > the CTR discrepancy message to see if that sheds any light on things.
 > 
 > This happened before the lockups, and I suspect it's an independent
 > problem.
+> 
+> 
+> Regards,
+> Clemens
 
-Yes, could be.  However, I note that when the CTR discrepancy error is not
-seen then everything works just fine.  For example, FFADO r2375 last night
-worked perfectly for me and there was no sign of the CTR error.  Switching
-back to r2383 and the CTR error - and freeze - returned.  There is clearly
-something in the last few FFADO commits which is not right and is causing
-the kernel some distress.  Whether the CTR messages are illustrative of the
-fundamental problem or are just collateral damage remains to be seen.
-
-Regards
-  jonathan
+-- 
+Stefan Richter
+-=====-===-= =--- ==-==
+http://arcgraph.de/sr/
 
 
 
