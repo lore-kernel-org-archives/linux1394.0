@@ -1,49 +1,55 @@
-From: Stephan Gatzka <stephan.gatzka@gmail.com>
-Subject: [PATCH 1/2] firewire: Change module_pci_driver to
-	module_init/module_exit.
-Date: Mon, 26 Aug 2013 20:50:04 +0200
-Message-Id: <1377543005-1255-1-git-send-email-stephan.gatzka@gmail.com>
-Content-Type: text/plain; charset="utf-8"
-Content-Transfer-Encoding: 8bit
+Message-ID: <521B6420.70502@ladisch.de>
+Date: Mon, 26 Aug 2013 16:20:16 +0200
+From: Clemens Ladisch <clemens@ladisch.de>
+MIME-Version: 1.0
+Subject: Re: [FFADO-devel] jackd+ffado causes kernel lock ups
+References: <1377118976.933174892@f312.i.mail.ru>
+	<20130824062151.GA20471@marvin.atrad.com.au>
+	<20130824082705.GA20641@marvin.atrad.com.au>
+	<20130824090309.GA20715@marvin.atrad.com.au>
+	<20130824111228.1cb13f06@stein>
+	<20130825130525.GA10673@marvin.atrad.com.au>
+In-Reply-To: <20130825130525.GA10673@marvin.atrad.com.au>
+Content-Type: text/plain; charset=us-ascii
+Content-Transfer-Encoding: 7bit
 List-Id: <linux1394-devel.lists.sourceforge.net>
-To: linux1394-devel@lists.sourceforge.net
-Cc: stefanr@s5r6.in-berlin.de
+To: Jonathan Woithe <jwoithe@just42.net>
+Cc: ffado-devel@lists.sourceforge.net, Stefan Richter <stefanr@s5r6.in-berlin.de>, linux1394-devel@lists.sourceforge.net
 
-This is a prerequisite to allocate a per driver self_id workqueue.
-This reverts patch fe2af11c220c7bb3a67f7aec0594811e5c59e019
+Jonathan Woithe wrote:
+> I have had a chance to look into this.  As far as I can tell the transmit
+> packets are not being over run.  The expected packet size is requested when
+> iso transmit is being set up, and data is not written beyond the expected
+> end point when filling the buffer in the callback.
 
-Signed-off-by: Stephan Gatzka <stephan.gatzka@gmail.com>
----
- drivers/firewire/ohci.c | 13 ++++++++++++-
- 1 file changed, 12 insertions(+), 1 deletion(-)
+In any case, the kernel checks that packet buffers never go outside the
+iso buffer, and that buffer is independent of any other buffers, so if
+FFADO were to do anything weird with its packets, the only possible
+corruption would be in the packets' contents.
 
-diff --git a/drivers/firewire/ohci.c b/drivers/firewire/ohci.c
-index 04e6eb1..80830d6 100644
---- a/drivers/firewire/ohci.c
-+++ b/drivers/firewire/ohci.c
-@@ -3870,7 +3870,18 @@ static struct pci_driver fw_ohci_pci_driver = {
- #endif
- };
- 
--module_pci_driver(fw_ohci_pci_driver);
-+static int __init fw_ohci_init(void)
-+{
-+	return pci_register_driver(&fw_ohci_pci_driver);
-+}
-+
-+static void __exit fw_ohci_cleanup(void)
-+{
-+	pci_unregister_driver(&fw_ohci_pci_driver);
-+}
-+
-+module_init(fw_ohci_init);
-+module_exit(fw_ohci_cleanup);
- 
- MODULE_AUTHOR("Kristian Hoegsberg <krh@bitplanet.net>");
- MODULE_DESCRIPTION("Driver for PCI OHCI IEEE1394 controllers");
--- 
-1.8.3.4
+> I'm now wondering whether there is something about the data pattern when a
+> Fireface is in use which is triggering this problem.
 
+The pattern in the kernel's memory allocations is quite simple: some
+memory (for an entry in the DMA descriptor queue) gets allocated when
+a packet is submitted.  When that packet is actually transmitted on the
+bus, the DMA entry is freed, and a little bit of memory for the
+completion event is allocated.  That event memory gets freed when
+userspace reads the event.
+
+To exhaust kernel memory, FFADO could either submit too many packets, or
+continue to submit packets even though the DMA context is stopped, or it
+could never read the completion events from the device.
+
+> Next up (possibly tomorrow) I'll try to understand what precisely triggers
+> the CTR discrepancy message to see if that sheds any light on things.
+
+This happened before the lockups, and I suspect it's an independent
+problem.
+
+
+Regards,
+Clemens
 
 
 
