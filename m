@@ -1,55 +1,34 @@
-Message-ID: <521B6420.70502@ladisch.de>
-Date: Mon, 26 Aug 2013 16:20:16 +0200
-From: Clemens Ladisch <clemens@ladisch.de>
-MIME-Version: 1.0
-Subject: Re: [FFADO-devel] jackd+ffado causes kernel lock ups
+Date: Mon, 26 Aug 2013 22:13:23 +0930
+From: Jonathan Woithe <jwoithe@just42.net>
+Subject: Re: jackd+ffado causes kernel lock ups
+Message-ID: <20130826124323.GB28899@marvin.atrad.com.au>
 References: <1377118976.933174892@f312.i.mail.ru>
 	<20130824062151.GA20471@marvin.atrad.com.au>
 	<20130824082705.GA20641@marvin.atrad.com.au>
 	<20130824090309.GA20715@marvin.atrad.com.au>
 	<20130824111228.1cb13f06@stein>
 	<20130825130525.GA10673@marvin.atrad.com.au>
+MIME-Version: 1.0
 In-Reply-To: <20130825130525.GA10673@marvin.atrad.com.au>
 Content-Type: text/plain; charset=us-ascii
-Content-Transfer-Encoding: 7bit
+Content-Transfer-Encoding: 8bit
+Content-Disposition: inline
 List-Id: <linux1394-devel.lists.sourceforge.net>
-To: Jonathan Woithe <jwoithe@just42.net>
-Cc: ffado-devel@lists.sourceforge.net, Stefan Richter <stefanr@s5r6.in-berlin.de>, linux1394-devel@lists.sourceforge.net
+To: Stefan Richter <stefanr@s5r6.in-berlin.de>
+Cc: ???????? <ilia_2s@mail.ru>, linux1394-devel@lists.sourceforge.net, ffado-devel@lists.sourceforge.net, jwoithe@just42.net, Andreas Hehn <ffado@noiseload.de>
 
-Jonathan Woithe wrote:
-> I have had a chance to look into this.  As far as I can tell the transmit
-> packets are not being over run.  The expected packet size is requested when
-> iso transmit is being set up, and data is not written beyond the expected
-> end point when filling the buffer in the callback.
+Another minor data point.  As far as I can tell, ffado r2375 does not
+trigger the kernel problem.  This revision predates the sample rate control
+changes, so it seems that something in there is inexplicably causing the
+trouble.  I will try to do a bisect tomorrow to narrow this down - looking
+at commits after r2375 there is nothing which has an obvious potential to
+mess the streaming system up so dramatically.
 
-In any case, the kernel checks that packet buffers never go outside the
-iso buffer, and that buffer is independent of any other buffers, so if
-FFADO were to do anything weird with its packets, the only possible
-corruption would be in the packets' contents.
+Whatever the userspace problem, I still have no leads as to how this leads
+to the kernel meltdown.
 
-> I'm now wondering whether there is something about the data pattern when a
-> Fireface is in use which is triggering this problem.
-
-The pattern in the kernel's memory allocations is quite simple: some
-memory (for an entry in the DMA descriptor queue) gets allocated when
-a packet is submitted.  When that packet is actually transmitted on the
-bus, the DMA entry is freed, and a little bit of memory for the
-completion event is allocated.  That event memory gets freed when
-userspace reads the event.
-
-To exhaust kernel memory, FFADO could either submit too many packets, or
-continue to submit packets even though the DMA context is stopped, or it
-could never read the completion events from the device.
-
-> Next up (possibly tomorrow) I'll try to understand what precisely triggers
-> the CTR discrepancy message to see if that sheds any light on things.
-
-This happened before the lockups, and I suspect it's an independent
-problem.
-
-
-Regards,
-Clemens
+Regards
+  jonathan
 
 
 
