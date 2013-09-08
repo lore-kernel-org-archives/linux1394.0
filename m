@@ -1,55 +1,78 @@
-Date: Sat, 27 Jul 2013 20:39:26 +0200
+Date: Sun, 8 Sep 2013 17:46:40 +0200
 From: Stefan Richter <stefanr@s5r6.in-berlin.de>
-Subject: Re: [PATCH] firewire: fix libdc1394/FlyCap2 iso event regression
-Message-ID: <20130727203926.03887ab8@stein>
-In-Reply-To: <51ED88B9.1000609@ladisch.de>
-References: <CAMpL_JFUVFuMgkhgo2kjfRgUbM64F+Bd38jcpdNDPZaaiB0QFw@mail.gmail.com>
-	<20130615103958.38e6eaa5@stein>
-	<CAMpL_JGkMZXAoZSPv8FJZV09tyD=2o+yd1Dq_xVsu_48+Sk-Gg@mail.gmail.com>
-	<CAE7CMYqAyo2H9==H9D-cMxnhOW3Wdg2njwAVeu==vE9gssc4Fw@mail.gmail.com>
-	<CAMpL_JGbQDaz01hvyYCzXfPZOjwAfVY+UBUty2gMhCVbtbXjyg@mail.gmail.com>
-	<CAMpL_JFXoEY-pw7XDjBkTTM-RO6g80+P1SQUK6yXXHaoCCTACA@mail.gmail.com>
-	<CAE7CMYqw74sKCpDAqFbB=NNCsXTArFcF0XJUN_hJqRhGuxLjMg@mail.gmail.com>
-	<20130621082040.2ea765f7@stein> <20130621083053.638adc2b@stein>
-	<CAMpL_JEBQO1FGWWTVY2PfCinaxRvfV8GH65CCn3MOkKDxoWvBA@mail.gmail.com>
-	<CAMpL_JGDdSipAignOToOKNdzKD1kzT_GATTPUZqTke7ssREdXQ@mail.gmail.com>
-	<CAMpL_JE2KKkVm+ECVwmBXUGO=BuiEvqJKbRxi6pDBA_xMshrfg@mail.gmail.com>
-	<20130707092614.0476691d@stein>
-	<CAMpL_JE0iZ2ZfBEG45XPdzS=dgBsUF_ERxEYiJ111KX-W7LZxw@mail.gmail.com>
-	<20130716151644.2989163c@stein> <51E556E9.20204@ladisch.de>
-	<51E5AB59.1030107@ladisch.de> <51ED88B9.1000609@ladisch.de>
+Subject: Re: ubuntu 12.04 power management discrepance & crash failure
+Message-ID: <20130908174640.3b4edcdc@stein>
+In-Reply-To: <mailman.0.1378362846.31643.linux1394-devel@lists.sourceforge.net>
+References: <mailman.0.1378362846.31643.linux1394-devel@lists.sourceforge.net>
 Mime-Version: 1.0
 Content-Type: text/plain; charset=US-ASCII
 Content-Transfer-Encoding: 7bit
 List-Id: <linux1394-devel.lists.sf.net>
-To: Clemens Ladisch <clemens@ladisch.de>, Josep Bosch <jep250@gmail.com>, stepan.salenikovich@gmail.com
-Cc: David Moore <david.moore@gmail.com>, linux1394-devel@lists.sf.net, libdc1394-devel <libdc1394-devel@lists.sourceforge.net>
+To: Frej Tulin <frej.tulin@gmail.com>
+Cc: linux1394-devel@lists.sf.net
 
-On Jul 22 Clemens Ladisch wrote:
-> Commit 18d627113b83 (firewire: prevent dropping of completed iso packet
-> header data) was intended to be an obvious bug fix, but libdc1394 and
-> FlyCap2 depend on the old behaviour by ignoring all returned information
-> and thus not noticing that not all packets have been received yet.  The
-> result was that the video frame buffers would be saved before they
-> contained the correct data.
+On Sep 03 Frej Tulin wrote:
+> Hi
 > 
-> Reintroduce the old behaviour for old clients.
+> I'm running ubuntu 12.04 on a dell latitude E5420.
 > 
-> Tested-by: Stepan Salenikovich <stepan.salenikovich@gmail.com>
-> Tested-by: Josep Bosch <jep250@gmail.com>
-> Cc: <stable@vger.kernel.org> # 3.4+
-> Signed-off-by: Clemens Ladisch <clemens@ladisch.de>
-> ---
->  drivers/firewire/core-cdev.c       |  3 +++
->  drivers/firewire/ohci.c            | 10 ++++++++--
->  include/linux/firewire.h           |  1 +
->  include/uapi/linux/firewire-cdev.h |  4 ++--
->  4 files changed, 14 insertions(+), 4 deletions(-)
+> When the computer wakes up from sleep it displays several lines containing
+> "power management discrepancy", e.g.
+> [ 3944.693579] [drm:gem6_sanitize_pm] *ERROR* Power management discrepancy:
+> GEM6_RP_INTERRUPT_LIMITS expected 1a000000, was 12060000"
+> it also tells me to notify linux1394-devel@lists.sf.net, which is why i'm
+> writing here.
+> 
+> The computer also crashes regularly and nothing but a hard reboot helps. I
+> haven't noticed any pattern as to when it typically crashes. It seems to be
+> random.
+> 
+> I'm guessing the error message and the frequent crashing are connected.
+> 
+> Please let me know if you have any insight into this.
+> 
+> I'm attaching a picture I managed to snap of the error message screen. It
+> only ever up for about 1 second or less.
+> 
+> many thanks
+> /frej
 
-Thanks to the three of you.  Patch is committed to linux1394.git, will send
-a pull request upstream on Monday or so.
+Thank you for the report.
+
+Due to the size of the message, it was kept in the moderation queue.  I
+now uploaded your attachment to
+https://bugzilla.kernel.org/attachment.cgi?id=107601 (slightly reduced in
+size).
+
+Here is a transcript of the screenshot:
+[ 3944.6...] [drm:gen6_sanitize_pm] *ERROR* Power management discrepancy: GEN6_RP_INTERRUPT_LIMITS expected 1a000000, was 12060000
+[ 4010.5...] firewire_ohci: Register access failure - please notify linux1394-devel@lists.sf.net
+[21435.6...] [drm:gen6_sanitize_pm] *ERROR* Power management discrepancy: GEN6_RP_INTERRUPT_LIMITS expected 1a000000, was 12060000
+[21798.1...] [drm:gen6_sanitize_pm] *ERROR* Power management discrepancy: GEN6_RP_INTERRUPT_LIMITS expected 1a000000, was 12060000
+(repeated several times with different timestamps)
+[157891.1...] [drm:gen6_sanitize_pm] *ERROR* Power management discrepancy: GEN6_RP_INTERRUPT_LIMITS expected 1a000000, was 12060000
+
+The "Register access failure" is a known unsolved problem with O2Micro
+PCIe OHCI-1394 controllers, especially the ones found in several Dell
+laptop models.  We are tracking it here:
+https://bugzilla.kernel.org/show_bug.cgi?id=43247
+
+If you blacklist the firewire-ohci driver module, i.e. ensure that this
+module is never loaded, do the power management messages and the crashes
+still happen?
+
+Here are brief, generic instructions how to blacklist kernel modules:
+https://ieee1394.wiki.kernel.org/index.php/Juju_Migration#How_to_suppress_auto-loading
+Remove the "# " in front of "blacklist firewire-ohci" when you use this.
+Most Linux distributions keep such blacklist files in /etc/modprobe.d/.
+I.e. the older /etc/modprobe.conf file should probably not be used.
+Some distributions load firewire-ohci already from the initrd (initial
+RAM disk) rather than from the final filesystem.  In that case you also
+need to rebuild the initrd without firewire-ohci, as mentioned at the
+wiki page.  If unsure, please search for instructions how to do this
+specifically on Ubuntu 12.04.
 -- 
 Stefan Richter
--=====-===-= -=== ==-==
+-=====-===-= =--= -=---
 http://arcgraph.de/sr/
 
