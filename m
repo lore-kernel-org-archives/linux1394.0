@@ -1,8 +1,8 @@
-Message-ID: <526580D6.2050803@ladisch.de>
-Date: Mon, 21 Oct 2013 21:30:30 +0200
+Message-ID: <526580B1.7090209@ladisch.de>
+Date: Mon, 21 Oct 2013 21:29:53 +0200
 From: Clemens Ladisch <clemens@ladisch.de>
 MIME-Version: 1.0
-Subject: [PATCH] [17/29] ALSA: dice: remove superfluous field
+Subject: [PATCH] [16/29] ALSA: dice: remove 10s period length limit
 References: <52657E3B.7040205@ladisch.de>
 In-Reply-To: <52657E3B.7040205@ladisch.de>
 Content-Type: text/plain; charset=ISO-8859-1
@@ -11,35 +11,27 @@ List-Id: <linux1394-devel.lists.sourceforge.net>
 To: Takashi Iwai <tiwai@suse.de>
 Cc: alsa-devel@alsa-project.org, linux1394-devel@lists.sourceforge.net
 
-The pcm field was not actually used.
+Since commit f2b3614cefb6 (Don't check DMA time-out too shortly), we
+need no longer to restrict the period length to less than 10 s.
 
 Signed-off-by: Clemens Ladisch <clemens@ladisch.de>
 ---
- sound/firewire/dice.c |    4 +---
- 1 file changed, 1 insertion(+), 3 deletions(-)
+ sound/firewire/dice.c |    2 +-
+ 1 file changed, 1 insertion(+), 1 deletion(-)
 
 diff --git a/sound/firewire/dice.c b/sound/firewire/dice.c
-index 57ceb13..2d198ae 100644
+index cfa98a8..57ceb13 100644
 --- a/sound/firewire/dice.c
 +++ b/sound/firewire/dice.c
-@@ -43,7 +43,6 @@ struct dice {
- 	bool global_enabled;
- 	wait_queue_head_t hwdep_wait;
- 	u32 notification_bits;
--	struct snd_pcm_substream *pcm;
- 	struct fw_iso_resources resources;
- 	struct amdtp_out_stream stream;
- };
-@@ -564,8 +563,7 @@ static int dice_create_pcm(struct dice *dice)
- 		return err;
- 	pcm->private_data = dice;
- 	strcpy(pcm->name, dice->card->shortname);
--	dice->pcm = pcm->streams[SNDRV_PCM_STREAM_PLAYBACK].substream;
--	dice->pcm->ops = &ops;
-+	pcm->streams[SNDRV_PCM_STREAM_PLAYBACK].substream->ops = &ops;
+@@ -350,7 +350,7 @@ static int dice_open(struct snd_pcm_substream *substream)
 
- 	return 0;
- }
+ 	err = snd_pcm_hw_constraint_minmax(runtime,
+ 					   SNDRV_PCM_HW_PARAM_PERIOD_TIME,
+-					   5000, 8192000);
++					   5000, UINT_MAX);
+ 	if (err < 0)
+ 		goto err_lock;
+
 
 
 
