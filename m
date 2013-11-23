@@ -1,7 +1,7 @@
 From: Takashi Sakamoto <o-takashi@sakamocchi.jp>
-Subject: [PATCH 06/13] bebob: Add PCM interface
-Date: Sat, 23 Nov 2013 15:09:18 +0900
-Message-Id: <1385186965-8303-7-git-send-email-o-takashi@sakamocchi.jp>
+Subject: [PATCH 11/13] bebob: Add support for Terratec PHASE series
+Date: Sat, 23 Nov 2013 15:09:23 +0900
+Message-Id: <1385186965-8303-12-git-send-email-o-takashi@sakamocchi.jp>
 In-Reply-To: <1385186965-8303-1-git-send-email-o-takashi@sakamocchi.jp>
 References: <1385186965-8303-1-git-send-email-o-takashi@sakamocchi.jp>
 Content-Type: text/plain; charset="utf-8"
@@ -10,88 +10,109 @@ List-Id: <linux1394-devel.lists.sourceforge.net>
 To: clemens@ladisch.de, tiwai@suse.de, perex@perex.cz
 Cc: alsa-devel@alsa-project.org, linux1394-devel@lists.sourceforge.net, ffado-devel@lists.sourceforge.net
 
-This commit adds the functionality to capture/playback PCM samples.
+This commit allows this driver to support all of models which Terratec produced
+with BeBoB chipset. They are:
+ - PHASE 24 FW
+ - PHASE X24 FW
+ - PHASE 88 Rack FW
 
-PCM samples are multiplexed/demultiplexed into AMDTP stream safely with stream
-helper functions.
+This commit adds Terratec specific operations, quirks for three functionalities.
+
+1. Switching source of clock
+2. Change sampling frequency
+3. Check clock synchronization
+
+The driver uses these functionalities with AV/C vendor specific commands and
+AV/C Audio Subunit commands.
 
 Signed-off-by: Takashi Sakamoto <o-takashi@sakamocchi.jp>
 ---
- sound/firewire/Kconfig           |   1 +
- sound/firewire/bebob/Makefile    |   2 +-
- sound/firewire/bebob/bebob.c     |   4 +
- sound/firewire/bebob/bebob.h     |   4 +
- sound/firewire/bebob/bebob_pcm.c | 411 +++++++++++++++++++++++++++++++++++++++
- 5 files changed, 421 insertions(+), 1 deletion(-)
- create mode 100644 sound/firewire/bebob/bebob_pcm.c
+ sound/firewire/Kconfig                |   1 +
+ sound/firewire/bebob/Makefile         |   2 +-
+ sound/firewire/bebob/bebob.c          |   9 +++
+ sound/firewire/bebob/bebob.h          |   2 +
+ sound/firewire/bebob/bebob_terratec.c | 143 ++++++++++++++++++++++++++++++++++
+ 5 files changed, 156 insertions(+), 1 deletion(-)
+ create mode 100644 sound/firewire/bebob/bebob_terratec.c
 
 diff --git a/sound/firewire/Kconfig b/sound/firewire/Kconfig
-index c7987a0..7641772 100644
+index b8d7fb5..502dce9 100644
 --- a/sound/firewire/Kconfig
 +++ b/sound/firewire/Kconfig
-@@ -64,6 +64,7 @@ config SND_SCS1X
- config SND_BEBOB
- 	tristate "BridgeCo BeBoB chipset support"
- 	select SND_RAWMIDI
-+	select SND_PCM
- 	select SND_FIREWIRE_LIB
-         help
- 	 Say Y here to include support for FireWire devices based
+@@ -83,6 +83,7 @@ config SND_BEBOB
+ 	  * M-Audio Firewire410/AudioPhile/Solo/Ozonic/NRV10
+ 	  * M-Audio Firewire1814/ProjectMix IO/ProfireLightBridge
+ 	  * Focusrite Saffire/Saffire LE/SaffirePro10 IO/SaffirePro26 IO
++	  * TerraTec PHASE 24 FW/PHASE X24 FW/PHASE 88 Rack FW
+ 
+           To compile this driver as a module, choose M here: the module
+           will be called snd-fireworks.
 diff --git a/sound/firewire/bebob/Makefile b/sound/firewire/bebob/Makefile
-index c7aeef7..30e79e6 100644
+index 96f8e92..2fefcec 100644
 --- a/sound/firewire/bebob/Makefile
 +++ b/sound/firewire/bebob/Makefile
-@@ -1,4 +1,4 @@
+@@ -1,5 +1,5 @@
  snd-bebob-objs := bebob_command.o bebob_stream.o bebob_proc.o bebob_control.o \
--		  bebob_midi.o \
-+		  bebob_midi.o bebob_pcm.o \
+ 		  bebob_midi.o bebob_pcm.o bebob_hwdep.o \
+-		  bebob_maudio.o bebob_focusrite.o \
++		  bebob_maudio.o bebob_focusrite.o bebob_terratec.o \
  		  bebob.o
  obj-m += snd-bebob.o
 diff --git a/sound/firewire/bebob/bebob.c b/sound/firewire/bebob/bebob.c
-index 89dc45b..2fdd14b 100644
+index 6382b49..7c5576d 100644
 --- a/sound/firewire/bebob/bebob.c
 +++ b/sound/firewire/bebob/bebob.c
-@@ -177,6 +177,10 @@ snd_bebob_probe(struct fw_unit *unit,
- 	if (err < 0)
- 		goto error;
+@@ -53,6 +53,7 @@ static unsigned int devices_used;
+ #define VEN_MAUDIO1	0x00000d6c
+ #define VEN_MAUDIO2	0x000007f5
+ #define VEN_FOCUSRITE	0x0000130e
++#define VEN_TERRATEC	0x00000aac
  
-+	err = snd_bebob_create_pcm_devices(bebob);
-+	if (err < 0)
-+		goto error;
-+
- 	if ((bebob->midi_input_ports > 0) ||
- 	    (bebob->midi_output_ports > 0)) {
- 		err = snd_bebob_create_midi_devices(bebob);
+ #define MODEL_MAUDIO_AUDIOPHILE_BOTH	0x00010060
+ #define MODEL_MAUDIO_FW1814		0x00010071
+@@ -92,6 +93,8 @@ name_device(struct snd_bebob *bebob, unsigned int vendor_id)
+ 		strcpy(vendor, "Phonic");
+ 	else if ((vendor_id == VEN_MAUDIO1) || (vendor_id == VEN_MAUDIO2))
+ 		strcpy(vendor, "M-Audio");
++	else if (vendor_id == VEN_TERRATEC)
++		strcpy(vendor, "Terratec");
+ 
+ 	/* get model name */
+ 	err = fw_csr_string(bebob->unit->directory, CSR_MODEL,
+@@ -394,6 +397,12 @@ static const struct ieee1394_device_id snd_bebob_id_table[] = {
+ 	/* Focusrite, Saffire(no label and LE) */
+ 	SND_BEBOB_DEV_ENTRY(VEN_FOCUSRITE, MODEL_FOCUSRITE_SAFFIRE_BOTH,
+ 			    saffire_spec),
++	/* TerraTecElectronic GmbH, PHASE 88 Rack FW */
++	SND_BEBOB_DEV_ENTRY(VEN_TERRATEC, 0x00000003, phase88_rack_spec),
++	/* TerraTecElectronic GmbH, PHASE 24 FW */
++	SND_BEBOB_DEV_ENTRY(VEN_TERRATEC, 0x00000004, phase24_series_spec),
++	/* TerraTecElectronic GmbH, Phase X24 FW */
++	SND_BEBOB_DEV_ENTRY(VEN_TERRATEC, 0x00000007, phase24_series_spec),
+ 	{}
+ };
+ MODULE_DEVICE_TABLE(ieee1394, snd_bebob_id_table);
 diff --git a/sound/firewire/bebob/bebob.h b/sound/firewire/bebob/bebob.h
-index 2775a73..04842b2 100644
+index 90b37eb..6a92f43 100644
 --- a/sound/firewire/bebob/bebob.h
 +++ b/sound/firewire/bebob/bebob.h
-@@ -32,6 +32,8 @@
- #include <sound/info.h>
- #include <sound/control.h>
- #include <sound/rawmidi.h>
-+#include <sound/pcm.h>
-+#include <sound/pcm_params.h>
+@@ -238,6 +238,8 @@ extern struct snd_bebob_spec saffirepro_26_spec;
+ extern struct snd_bebob_spec saffirepro_10_spec;
+ extern struct snd_bebob_spec saffire_le_spec;
+ extern struct snd_bebob_spec saffire_spec;
++extern struct snd_bebob_spec phase88_rack_spec;
++extern struct snd_bebob_spec phase24_series_spec;
  
- #include "../packets-buffer.h"
- #include "../iso-resources.h"
-@@ -156,6 +158,8 @@ int snd_bebob_create_control_devices(struct snd_bebob *bebob);
- 
- int snd_bebob_create_midi_devices(struct snd_bebob *bebob);
- 
-+int snd_bebob_create_pcm_devices(struct snd_bebob *bebob);
-+
- #define SND_BEBOB_DEV_ENTRY(vendor, model) \
+ #define SND_BEBOB_DEV_ENTRY(vendor, model, private_data) \
  { \
- 	.match_flags	= IEEE1394_MATCH_VENDOR_ID | \
-diff --git a/sound/firewire/bebob/bebob_pcm.c b/sound/firewire/bebob/bebob_pcm.c
+diff --git a/sound/firewire/bebob/bebob_terratec.c b/sound/firewire/bebob/bebob_terratec.c
 new file mode 100644
-index 0000000..04913b2
+index 0000000..149507a
 --- /dev/null
-+++ b/sound/firewire/bebob/bebob_pcm.c
-@@ -0,0 +1,411 @@
++++ b/sound/firewire/bebob/bebob_terratec.c
+@@ -0,0 +1,143 @@
 +/*
-+ * bebob_pcm.c - a part of driver for BeBoB based devices
++ * bebob_terratec.c - a part of driver for BeBoB based devices
 + *
 + * Copyright (c) 2013 Takashi Sakamoto
 + *
@@ -109,398 +130,130 @@ index 0000000..04913b2
 +
 +#include "./bebob.h"
 +
-+static int
-+hw_rule_rate(struct snd_pcm_hw_params *params, struct snd_pcm_hw_rule *rule,
-+	     struct snd_bebob *bebob,
-+	     struct snd_bebob_stream_formation *formations)
-+{
-+	struct snd_interval *r =
-+			hw_param_interval(params, SNDRV_PCM_HW_PARAM_RATE);
-+	const struct snd_interval *c =
-+			hw_param_interval_c(params, SNDRV_PCM_HW_PARAM_CHANNELS);
-+	struct snd_interval t = {
-+		.min = UINT_MAX, .max = 0, .integer = 1
-+	};
-+	unsigned int i;
-+
-+	for (i = 0; i < SND_BEBOB_STRM_FMT_ENTRIES; i++) {
-+		/* entry is invalid */
-+		if (formations[i].pcm == 0)
-+			continue;
-+
-+		if (!snd_interval_test(c, formations[i].pcm))
-+			continue;
-+
-+		t.min = min(t.min, snd_bebob_rate_table[i]);
-+		t.max = max(t.max, snd_bebob_rate_table[i]);
-+
-+	}
-+	return snd_interval_refine(r, &t);
-+}
-+
-+static int
-+hw_rule_channels(struct snd_pcm_hw_params *params, struct snd_pcm_hw_rule *rule,
-+		 struct snd_bebob *bebob,
-+		 struct snd_bebob_stream_formation *formations)
-+{
-+	struct snd_interval *c =
-+		hw_param_interval(params, SNDRV_PCM_HW_PARAM_CHANNELS);
-+	const struct snd_interval *r =
-+		hw_param_interval_c(params, SNDRV_PCM_HW_PARAM_RATE);
-+	struct snd_interval t = {
-+		.min = UINT_MAX, .max = 0, .integer = 1
-+	};
-+
-+	unsigned int i;
-+
-+	for (i = 0; i < SND_BEBOB_STRM_FMT_ENTRIES; i++) {
-+		/* entry is invalid */
-+		if (formations[i].pcm == 0)
-+			continue;
-+
-+		if (!snd_interval_test(r, snd_bebob_rate_table[i]))
-+			continue;
-+
-+		t.min = min(t.min, formations[i].pcm);
-+		t.max = max(t.max, formations[i].pcm);
-+	}
-+
-+	return snd_interval_refine(c, &t);
-+}
-+
-+static inline int
-+hw_rule_capture_rate(struct snd_pcm_hw_params *params,
-+				struct snd_pcm_hw_rule *rule)
-+{
-+	struct snd_bebob *bebob = rule->private;
-+	return hw_rule_rate(params, rule, bebob,
-+				bebob->tx_stream_formations);
-+}
-+
-+static inline int
-+hw_rule_playback_rate(struct snd_pcm_hw_params *params,
-+				struct snd_pcm_hw_rule *rule)
-+{
-+	struct snd_bebob *bebob = rule->private;
-+	return hw_rule_rate(params, rule, bebob,
-+				bebob->rx_stream_formations);
-+}
-+
-+static inline int
-+hw_rule_capture_channels(struct snd_pcm_hw_params *params,
-+				struct snd_pcm_hw_rule *rule)
-+{
-+	struct snd_bebob *bebob = rule->private;
-+	return hw_rule_channels(params, rule, bebob,
-+				bebob->tx_stream_formations);
-+}
-+
-+static inline int
-+hw_rule_playback_channels(struct snd_pcm_hw_params *params,
-+				struct snd_pcm_hw_rule *rule)
-+{
-+	struct snd_bebob *bebob = rule->private;
-+	return hw_rule_channels(params, rule, bebob,
-+				bebob->rx_stream_formations);
-+}
-+
-+static void
-+prepare_channels(struct snd_pcm_hardware *hw,
-+	  struct snd_bebob_stream_formation *formations)
-+{
-+	unsigned int i;
-+
-+	for (i = 0; i < SND_BEBOB_STRM_FMT_ENTRIES; i++) {
-+		/* entry has no PCM channels */
-+		if (formations[i].pcm == 0)
-+			continue;
-+
-+		hw->channels_min = min(hw->channels_min, formations[i].pcm);
-+		hw->channels_max = max(hw->channels_max, formations[i].pcm);
-+	}
-+
-+	return;
-+}
-+
-+static void
-+prepare_rates(struct snd_pcm_hardware *hw,
-+	  struct snd_bebob_stream_formation *formations)
-+{
-+	unsigned int i;
-+
-+	for (i = 0; i < SND_BEBOB_STRM_FMT_ENTRIES; i++) {
-+		/* entry has no PCM channels */
-+		if (formations[i].pcm == 0)
-+			continue;
-+
-+		hw->rate_min = min(hw->rate_min, snd_bebob_rate_table[i]);
-+		hw->rate_max = max(hw->rate_max, snd_bebob_rate_table[i]);
-+		hw->rates |= snd_pcm_rate_to_rate_bit(snd_bebob_rate_table[i]);
-+	}
-+
-+	return;
-+}
-+
-+static int
-+pcm_init_hw_params(struct snd_bebob *bebob,
-+			struct snd_pcm_substream *substream)
-+{
-+	int err;
-+
-+	static const struct snd_pcm_hardware hw = {
-+		.info = SNDRV_PCM_INFO_MMAP |
-+			SNDRV_PCM_INFO_BATCH |
-+			SNDRV_PCM_INFO_INTERLEAVED |
-+			SNDRV_PCM_INFO_SYNC_START |
-+			SNDRV_PCM_INFO_FIFO_IN_FRAMES |
-+			SNDRV_PCM_INFO_JOINT_DUPLEX |
-+			/* for Open Sound System compatibility */
-+			SNDRV_PCM_INFO_MMAP_VALID |
-+			SNDRV_PCM_INFO_BLOCK_TRANSFER,
-+		/* set up later */
-+		.rates = 0,
-+		.rate_min = UINT_MAX,
-+		.rate_max = 0,
-+		/* set up later */
-+		.channels_min = UINT_MAX,
-+		.channels_max = 0,
-+		.buffer_bytes_max = 1024 * 1024 * 1024,
-+		.period_bytes_min = 256,
-+		.period_bytes_max = 1024 * 1024 * 1024 / 2,
-+		.periods_min = 2,
-+		.periods_max = 32,
-+		.fifo_size = 0,
-+	};
-+
-+	substream->runtime->hw = hw;
-+	substream->runtime->delay = substream->runtime->hw.fifo_size;
-+
-+	/* add rule between channels and sampling rate */
-+	if (substream->stream == SNDRV_PCM_STREAM_CAPTURE) {
-+		prepare_rates(&substream->runtime->hw, bebob->tx_stream_formations);
-+		prepare_channels(&substream->runtime->hw, bebob->tx_stream_formations);
-+		substream->runtime->hw.formats = SNDRV_PCM_FMTBIT_S32_LE;
-+		snd_pcm_hw_rule_add(substream->runtime, 0, SNDRV_PCM_HW_PARAM_CHANNELS,
-+				hw_rule_capture_channels, bebob,
-+				SNDRV_PCM_HW_PARAM_RATE, -1);
-+		snd_pcm_hw_rule_add(substream->runtime, 0, SNDRV_PCM_HW_PARAM_RATE,
-+				hw_rule_capture_rate, bebob,
-+				SNDRV_PCM_HW_PARAM_CHANNELS, -1);
-+	} else {
-+		prepare_rates(&substream->runtime->hw, bebob->rx_stream_formations);
-+		prepare_channels(&substream->runtime->hw, bebob->rx_stream_formations);
-+		substream->runtime->hw.formats = AMDTP_OUT_PCM_FORMAT_BITS;
-+		snd_pcm_hw_rule_add(substream->runtime, 0, SNDRV_PCM_HW_PARAM_CHANNELS,
-+				hw_rule_playback_channels, bebob,
-+				SNDRV_PCM_HW_PARAM_RATE, -1);
-+		snd_pcm_hw_rule_add(substream->runtime, 0, SNDRV_PCM_HW_PARAM_RATE,
-+				hw_rule_playback_rate, bebob,
-+				SNDRV_PCM_HW_PARAM_CHANNELS, -1);
-+	}
-+
-+	/* AM824 in IEC 61883-6 can deliver 24bit data */
-+	err = snd_pcm_hw_constraint_msbits(substream->runtime, 0, 32, 24);
-+	if (err < 0)
-+		goto end;
-+
-+	/* 
-+	 * AMDTP functionality in firewire-lib require periods to be aligned to
-+	 * 16 bit, or 24bit inner 32bit.
-+	 */
-+	err = snd_pcm_hw_constraint_step(substream->runtime, 0,
-+					 SNDRV_PCM_HW_PARAM_PERIOD_BYTES, 32);
-+	if (err < 0)
-+		goto end;
-+
-+	/* time for period constraint */
-+	err = snd_pcm_hw_constraint_minmax(substream->runtime,
-+					SNDRV_PCM_HW_PARAM_PERIOD_TIME,
-+					500, UINT_MAX);
-+	if (err < 0)
-+		goto end;
-+
-+	err = 0;
-+end:
-+	return err;
-+}
-+
-+static int
-+pcm_open(struct snd_pcm_substream *substream)
-+{
-+	struct snd_bebob *bebob = substream->private_data;
-+	unsigned int sampling_rate;
-+	int err;
-+
-+	err = pcm_init_hw_params(bebob, substream);
-+	if (err < 0)
-+		goto end;
-+
-+	if (amdtp_stream_pcm_running(&bebob->tx_stream) ||
-+	    amdtp_stream_pcm_running(&bebob->rx_stream)) {
-+		err = snd_bebob_stream_get_rate(bebob, &sampling_rate);
-+		if (err < 0)
-+			goto end;
-+
-+		substream->runtime->hw.rate_min = sampling_rate;
-+		substream->runtime->hw.rate_max = sampling_rate;
-+	}
-+
-+	snd_pcm_set_sync(substream);
-+
-+end:
-+	return err;
-+}
-+
-+static int
-+pcm_close(struct snd_pcm_substream *substream)
-+{
-+	return 0;
-+}
-+
-+static int
-+pcm_hw_params(struct snd_pcm_substream *substream,
-+	      struct snd_pcm_hw_params *hw_params)
-+{
-+	return snd_pcm_lib_alloc_vmalloc_buffer(substream,
-+						params_buffer_bytes(hw_params));
-+}
-+
-+static int
-+pcm_hw_free(struct snd_pcm_substream *substream)
-+{
-+	struct snd_bebob *bebob = substream->private_data;
-+
-+	snd_bebob_stream_stop_duplex(bebob);
-+
-+	return snd_pcm_lib_free_vmalloc_buffer(substream);
-+}
-+
-+static int
-+pcm_capture_prepare(struct snd_pcm_substream *substream)
-+{
-+	struct snd_bebob *bebob = substream->private_data;
-+	struct snd_pcm_runtime *runtime = substream->runtime;
-+	int err;
-+
-+	err = snd_bebob_stream_start_duplex(bebob, &bebob->tx_stream,
-+					    runtime->rate);
-+	if (err < 0)
-+		goto end;
-+
-+	amdtp_stream_set_pcm_format(&bebob->tx_stream, runtime->format);
-+	amdtp_stream_pcm_prepare(&bebob->tx_stream);
-+end:
-+	return err;
-+}
-+static int
-+pcm_playback_prepare(struct snd_pcm_substream *substream)
-+{
-+	struct snd_bebob *bebob = substream->private_data;
-+	struct snd_pcm_runtime *runtime = substream->runtime;
-+	int err;
-+
-+	err = snd_bebob_stream_start_duplex(bebob, &bebob->rx_stream,
-+					    runtime->rate);
-+	if (err < 0)
-+		goto end;
-+
-+	amdtp_stream_set_pcm_format(&bebob->rx_stream, runtime->format);
-+	amdtp_stream_pcm_prepare(&bebob->rx_stream);
-+end:
-+	return err;
-+}
-+
-+static int
-+pcm_capture_trigger(struct snd_pcm_substream *substream, int cmd)
-+{
-+	struct snd_bebob *bebob = substream->private_data;
-+
-+	switch (cmd) {
-+	case SNDRV_PCM_TRIGGER_START:
-+		amdtp_stream_pcm_trigger(&bebob->tx_stream, substream);
-+		break;
-+	case SNDRV_PCM_TRIGGER_STOP:
-+		amdtp_stream_pcm_trigger(&bebob->tx_stream, NULL);
-+		break;
-+	default:
-+		return -EINVAL;
-+	}
-+
-+	return 0;
-+}
-+static int
-+pcm_playback_trigger(struct snd_pcm_substream *substream, int cmd)
-+{
-+	struct snd_bebob *bebob = substream->private_data;
-+
-+	switch (cmd) {
-+	case SNDRV_PCM_TRIGGER_START:
-+		amdtp_stream_pcm_trigger(&bebob->rx_stream, substream);
-+		break;
-+	case SNDRV_PCM_TRIGGER_STOP:
-+		amdtp_stream_pcm_trigger(&bebob->rx_stream, NULL);
-+		break;
-+	default:
-+		return -EINVAL;
-+	}
-+
-+	return 0;
-+}
-+
-+static snd_pcm_uframes_t
-+pcm_capture_pointer(struct snd_pcm_substream *sbstrm)
-+{
-+	struct snd_bebob *bebob = sbstrm->private_data;
-+	return amdtp_stream_pcm_pointer(&bebob->tx_stream);
-+}
-+static snd_pcm_uframes_t
-+pcm_playback_pointer(struct snd_pcm_substream *sbstrm)
-+{
-+	struct snd_bebob *bebob = sbstrm->private_data;
-+	return amdtp_stream_pcm_pointer(&bebob->rx_stream);
-+}
-+
-+static struct snd_pcm_ops pcm_capture_ops = {
-+	.open		= pcm_open,
-+	.close		= pcm_close,
-+	.ioctl		= snd_pcm_lib_ioctl,
-+	.hw_params	= pcm_hw_params,
-+	.hw_free	= pcm_hw_free,
-+	.prepare	= pcm_capture_prepare,
-+	.trigger	= pcm_capture_trigger,
-+	.pointer	= pcm_capture_pointer,
-+	.page		= snd_pcm_lib_get_vmalloc_page,
++static char *phase88_rack_clk_src_labels[] = {
++	SND_BEBOB_CLOCK_INTERNAL, "Digital In", "Word Clock"
 +};
-+static struct snd_pcm_ops pcm_playback_ops = {
-+	.open		= pcm_open,
-+	.close		= pcm_close,
-+	.ioctl		= snd_pcm_lib_ioctl,
-+	.hw_params	= pcm_hw_params,
-+	.hw_free	= pcm_hw_free,
-+	.prepare	= pcm_playback_prepare,
-+	.trigger	= pcm_playback_trigger,
-+	.pointer	= pcm_playback_pointer,
-+	.page		= snd_pcm_lib_get_vmalloc_page,
-+	.mmap		= snd_pcm_lib_mmap_vmalloc,
++static int
++phase88_rack_clk_src_get(struct snd_bebob *bebob, unsigned int *id)
++{
++	unsigned int enable_ext, enable_word;
++	int err;
++
++	err = avc_audio_get_selector(bebob->unit, 0, 0, &enable_ext);
++	if (err < 0)
++		goto end;
++	err = avc_audio_get_selector(bebob->unit, 0, 0, &enable_word);
++	if (err < 0)
++		goto end;
++
++	*id = (enable_ext & 0x01) || ((enable_word & 0x01) << 1);
++end:
++	return err;
++}
++static int
++phase88_rack_clk_src_set(struct snd_bebob *bebob, unsigned int id)
++{
++	unsigned int enable_ext, enable_word;
++	int err;
++
++	enable_ext = id & 0x01;
++	enable_word = (id >> 1) & 0x01;
++
++	err = avc_audio_set_selector(bebob->unit, 0, 9, enable_ext);
++	if (err < 0)
++		goto end;
++	err = avc_audio_set_selector(bebob->unit, 0, 8, enable_word);
++	if (err < 0)
++		goto end;
++end:
++	return err;
++}
++
++static int
++phase88_rack_clk_synced(struct snd_bebob *bebob, bool *synced)
++{
++	int err;
++	u8 *buf;
++
++	buf = kmalloc(8, GFP_KERNEL);
++	if (buf == NULL)
++		return -ENOMEM;
++
++	buf[0]  = 0x01;	/* STATUS */
++	buf[1]  = 0xff;	/* UNIT */
++	buf[2]  = 0x00;	/* Vendor Dependent */
++	buf[3]  = 0x00; /* Company ID high */
++	buf[4]  = 0x0a;	/* Company ID middle */
++	buf[5]  = 0xac; /* Company ID low */
++	buf[6]  = 0x21;	/* subfunction */
++	buf[7]  = 0xff;	/* the state */
++
++	/* do transaction and check buf[1-6] are the same against command */
++	err = fcp_avc_transaction(bebob->unit, buf, 8, buf, 8,
++				  BIT(1) | BIT(2) | BIT(3) | BIT(4) |
++				  BIT(5) | BIT(6));
++	if (err < 0)
++		goto end;
++	/* IMPLEMENTED/STABLE is OK */
++	if ((err < 6) || (buf[0] != 0x0c)) {
++		dev_err(&bebob->unit->device,
++			"fail to execute Terratek command: %02X\n",
++			buf[0]);
++		err = -EIO;
++		goto end;
++	}
++
++	*synced = (buf[7] = 0x01);
++end:
++	kfree(buf);
++	return err;
++}
++
++static char *phase24_series_clk_src_labels[] = {
++	SND_BEBOB_CLOCK_INTERNAL, "Digital In"
++};
++static int
++phase24_series_clk_src_get(struct snd_bebob *bebob, unsigned int *id)
++{
++	return avc_audio_get_selector(bebob->unit, 0, 4, id);
++}
++static int
++phase24_series_clk_src_set(struct snd_bebob *bebob, unsigned int id)
++{
++	return avc_audio_set_selector(bebob->unit, 0, 4, id);
++}
++
++/* PHASE 88 Rack FW */
++struct snd_bebob_clock_spec phase88_rack_clk = {
++	.num		= ARRAY_SIZE(phase88_rack_clk_src_labels),
++	.labels		= phase88_rack_clk_src_labels,
++	.get_src	= &phase88_rack_clk_src_get,
++	.set_src	= &phase88_rack_clk_src_set,
++	.get_freq	= &snd_bebob_stream_get_rate,
++	.set_freq	= &snd_bebob_stream_set_rate,
++	.synced		= &phase88_rack_clk_synced
++};
++struct snd_bebob_spec phase88_rack_spec = {
++	.load	= NULL,
++	.clock	= &phase88_rack_clk,
++	.meter	= NULL
 +};
 +
-+int snd_bebob_create_pcm_devices(struct snd_bebob *bebob)
-+{
-+	struct snd_pcm *pcm;
-+	int err;
-+
-+	err = snd_pcm_new(bebob->card, bebob->card->driver, 0, 1, 1, &pcm);
-+	if (err < 0)
-+		goto end;
-+
-+	pcm->private_data = bebob;
-+	snprintf(pcm->name, sizeof(pcm->name), "%s PCM", bebob->card->shortname);
-+	snd_pcm_set_ops(pcm, SNDRV_PCM_STREAM_PLAYBACK, &pcm_playback_ops);
-+	snd_pcm_set_ops(pcm, SNDRV_PCM_STREAM_CAPTURE, &pcm_capture_ops);
-+
-+end:
-+	return err;
-+}
++/* 'PHASE 24 FW' and 'PHASE X24 FW' */
++struct snd_bebob_clock_spec phase24_series_clk = {
++	.num		= ARRAY_SIZE(phase24_series_clk_src_labels),
++	.labels		= phase24_series_clk_src_labels,
++	.get_src	= &phase24_series_clk_src_get,
++	.set_src	= &phase24_series_clk_src_set,
++	.get_freq	= &snd_bebob_stream_get_rate,
++	.set_freq	= &snd_bebob_stream_set_rate,
++	.synced		= NULL
++};
++struct snd_bebob_spec phase24_series_spec = {
++	.load	= NULL,
++	.clock	= &phase24_series_clk,
++	.meter	= NULL
++};
 -- 
 1.8.3.2
 
