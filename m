@@ -1,7 +1,7 @@
 From: Takashi Sakamoto <o-takashi@sakamocchi.jp>
-Subject: [PATCH 07/13] bebob: Add hwdep interface to lock/unlock streaming
-Date: Sat, 23 Nov 2013 15:09:19 +0900
-Message-Id: <1385186965-8303-8-git-send-email-o-takashi@sakamocchi.jp>
+Subject: [PATCH 01/13] bebob: Add skelton for BridgeCo BeBoB based devices
+Date: Sat, 23 Nov 2013 15:09:13 +0900
+Message-Id: <1385186965-8303-2-git-send-email-o-takashi@sakamocchi.jp>
 In-Reply-To: <1385186965-8303-1-git-send-email-o-takashi@sakamocchi.jp>
 References: <1385186965-8303-1-git-send-email-o-takashi@sakamocchi.jp>
 Content-Type: text/plain; charset="utf-8"
@@ -10,153 +10,77 @@ List-Id: <linux1394-devel.lists.sourceforge.net>
 To: clemens@ladisch.de, tiwai@suse.de, perex@perex.cz
 Cc: alsa-devel@alsa-project.org, linux1394-devel@lists.sourceforge.net, ffado-devel@lists.sourceforge.net
 
-This is for mixer/control application in user land. The application can
-lock/unlock kernel streaming or get notification at starting kernel streaming
-to use hwdep interface.
+This commit add a new driver with no functionality.
+This driver just reacts to Firewire bus events and create/remove card instance.
 
 Signed-off-by: Takashi Sakamoto <o-takashi@sakamocchi.jp>
 ---
- include/uapi/sound/asound.h         |   3 +-
- include/uapi/sound/firewire.h       |   1 +
- sound/firewire/Kconfig              |   1 +
- sound/firewire/bebob/Makefile       |   2 +-
- sound/firewire/bebob/bebob.c        |   5 +
- sound/firewire/bebob/bebob.h        |  13 +++
- sound/firewire/bebob/bebob_hwdep.c  | 207 ++++++++++++++++++++++++++++++++++++
- sound/firewire/bebob/bebob_midi.c   |  10 ++
- sound/firewire/bebob/bebob_pcm.c    |  14 ++-
- sound/firewire/bebob/bebob_stream.c |  39 +++++++
- 10 files changed, 290 insertions(+), 5 deletions(-)
- create mode 100644 sound/firewire/bebob/bebob_hwdep.c
+ sound/firewire/Kconfig        |  20 +++
+ sound/firewire/Makefile       |   1 +
+ sound/firewire/bebob/Makefile |   2 +
+ sound/firewire/bebob/bebob.c  | 274 ++++++++++++++++++++++++++++++++++++++++++
+ sound/firewire/bebob/bebob.h  |  74 ++++++++++++
+ 5 files changed, 371 insertions(+)
+ create mode 100644 sound/firewire/bebob/Makefile
+ create mode 100644 sound/firewire/bebob/bebob.c
+ create mode 100644 sound/firewire/bebob/bebob.h
 
-diff --git a/include/uapi/sound/asound.h b/include/uapi/sound/asound.h
-index 9fc6219..d8bc723 100644
---- a/include/uapi/sound/asound.h
-+++ b/include/uapi/sound/asound.h
-@@ -94,9 +94,10 @@ enum {
- 	SNDRV_HWDEP_IFACE_HDA,		/* HD-audio */
- 	SNDRV_HWDEP_IFACE_USB_STREAM,	/* direct access to usb stream */
- 	SNDRV_HWDEP_IFACE_FW_DICE,	/* TC DICE FireWire device */
-+	SNDRV_HWDEP_IFACE_FW_BEBOB,	/* BridgeCo BeBoB based Device */
- 
- 	/* Don't forget to change the following: */
--	SNDRV_HWDEP_IFACE_LAST = SNDRV_HWDEP_IFACE_FW_DICE
-+	SNDRV_HWDEP_IFACE_LAST = SNDRV_HWDEP_IFACE_FW_BEBOB
- };
- 
- struct snd_hwdep_info {
-diff --git a/include/uapi/sound/firewire.h b/include/uapi/sound/firewire.h
-index 59f5961..c600b143 100644
---- a/include/uapi/sound/firewire.h
-+++ b/include/uapi/sound/firewire.h
-@@ -34,6 +34,7 @@ union snd_firewire_event {
- #define SNDRV_FIREWIRE_IOCTL_UNLOCK    _IO('H', 0xfa)
- 
- #define SNDRV_FIREWIRE_TYPE_DICE	1
-+#define SNDRV_FIREWIRE_TYPE_BEBOB	2
- /* Fireworks, AV/C, RME, MOTU, ... */
- 
- struct snd_firewire_get_info {
 diff --git a/sound/firewire/Kconfig b/sound/firewire/Kconfig
-index 7641772..c46578e 100644
+index b3e274f..5349652 100644
 --- a/sound/firewire/Kconfig
 +++ b/sound/firewire/Kconfig
-@@ -65,6 +65,7 @@ config SND_BEBOB
- 	tristate "BridgeCo BeBoB chipset support"
- 	select SND_RAWMIDI
- 	select SND_PCM
-+	select SND_HWDEP
- 	select SND_FIREWIRE_LIB
-         help
- 	 Say Y here to include support for FireWire devices based
+@@ -61,4 +61,24 @@ config SND_SCS1X
+ 	  To compile this driver as a module, choose M here: the module
+ 	  will be called snd-scs1x.
+ 
++config SND_BEBOB
++	tristate "BridgeCo BeBoB chipset support"
++	select SND_FIREWIRE_LIB
++        help
++	 Say Y here to include support for FireWire devices based
++	 on BridgeCo BeBoB chipset:
++	  * Edirol FA-66/FA-101
++	  * Mackie OnyxFirewire
++	  * Tascam  IF-FW/DM
++	  * Behringer X32
++	  * Apogee Rosetta200
++	  * ESI Quotafire610
++	  * AcousticReality eARMasterOne
++	  * CME MatrixKFW
++	  * Phonic HB24U
++	  * BridgeCo RDAudio1/Audio5
++
++          To compile this driver as a module, choose M here: the module
++          will be called snd-fireworks.
++
+ endif # SND_FIREWIRE
+diff --git a/sound/firewire/Makefile b/sound/firewire/Makefile
+index 5099550..f2d1c5c 100644
+--- a/sound/firewire/Makefile
++++ b/sound/firewire/Makefile
+@@ -10,3 +10,4 @@ obj-$(CONFIG_SND_DICE) += snd-dice.o
+ obj-$(CONFIG_SND_FIREWIRE_SPEAKERS) += snd-firewire-speakers.o
+ obj-$(CONFIG_SND_ISIGHT) += snd-isight.o
+ obj-$(CONFIG_SND_SCS1X) += snd-scs1x.o
++obj-$(CONFIG_SND_BEBOB) += bebob/
 diff --git a/sound/firewire/bebob/Makefile b/sound/firewire/bebob/Makefile
-index 30e79e6..81e14fa 100644
---- a/sound/firewire/bebob/Makefile
-+++ b/sound/firewire/bebob/Makefile
-@@ -1,4 +1,4 @@
- snd-bebob-objs := bebob_command.o bebob_stream.o bebob_proc.o bebob_control.o \
--		  bebob_midi.o bebob_pcm.o \
-+		  bebob_midi.o bebob_pcm.o bebob_hwdep.o \
- 		  bebob.o
- obj-m += snd-bebob.o
-diff --git a/sound/firewire/bebob/bebob.c b/sound/firewire/bebob/bebob.c
-index 2fdd14b..219eac7 100644
---- a/sound/firewire/bebob/bebob.c
-+++ b/sound/firewire/bebob/bebob.c
-@@ -171,12 +171,17 @@ snd_bebob_probe(struct fw_unit *unit,
- 	bebob->card_index = -1;
- 	mutex_init(&bebob->mutex);
- 	spin_lock_init(&bebob->lock);
-+	init_waitqueue_head(&bebob->hwdep_wait);
- 
- 	/* name device with communication */
- 	err = name_device(bebob, entry->vendor_id);
- 	if (err < 0)
- 		goto error;
- 
-+	err = snd_bebob_create_hwdep_device(bebob);
-+	if (err < 0)
-+		goto error;
-+
- 	err = snd_bebob_create_pcm_devices(bebob);
- 	if (err < 0)
- 		goto error;
-diff --git a/sound/firewire/bebob/bebob.h b/sound/firewire/bebob/bebob.h
-index 04842b2..3950b02 100644
---- a/sound/firewire/bebob/bebob.h
-+++ b/sound/firewire/bebob/bebob.h
-@@ -34,6 +34,8 @@
- #include <sound/rawmidi.h>
- #include <sound/pcm.h>
- #include <sound/pcm_params.h>
-+#include <sound/firewire.h>
-+#include <sound/hwdep.h>
- 
- #include "../packets-buffer.h"
- #include "../iso-resources.h"
-@@ -79,6 +81,11 @@ struct snd_bebob {
- 		rx_stream_formations[SND_BEBOB_STRM_FMT_ENTRIES];
- 
- 	struct snd_ctl_elem_id *ctl_id_freq;
-+
-+        /* for uapi */
-+        int dev_lock_count;
-+        bool dev_lock_changed;
-+        wait_queue_head_t hwdep_wait;
- };
- 
- static inline int
-@@ -152,6 +159,10 @@ int snd_bebob_stream_stop_duplex(struct snd_bebob *bebob);
- void snd_bebob_stream_update_duplex(struct snd_bebob *bebob);
- void snd_bebob_stream_destroy_duplex(struct snd_bebob *bebob);
- 
-+void snd_bebob_stream_lock_changed(struct snd_bebob *bebob);
-+int snd_bebob_stream_lock_try(struct snd_bebob *bebob);
-+void snd_bebob_stream_lock_release(struct snd_bebob *bebob);
-+
- void snd_bebob_proc_init(struct snd_bebob *bebob);
- 
- int snd_bebob_create_control_devices(struct snd_bebob *bebob);
-@@ -160,6 +171,8 @@ int snd_bebob_create_midi_devices(struct snd_bebob *bebob);
- 
- int snd_bebob_create_pcm_devices(struct snd_bebob *bebob);
- 
-+int snd_bebob_create_hwdep_device(struct snd_bebob *bebob);
-+
- #define SND_BEBOB_DEV_ENTRY(vendor, model) \
- { \
- 	.match_flags	= IEEE1394_MATCH_VENDOR_ID | \
-diff --git a/sound/firewire/bebob/bebob_hwdep.c b/sound/firewire/bebob/bebob_hwdep.c
 new file mode 100644
-index 0000000..be423b7
+index 0000000..c6f0141
 --- /dev/null
-+++ b/sound/firewire/bebob/bebob_hwdep.c
-@@ -0,0 +1,207 @@
++++ b/sound/firewire/bebob/Makefile
+@@ -0,0 +1,2 @@
++snd-bebob-objs := bebob.o
++obj-m += snd-bebob.o
+diff --git a/sound/firewire/bebob/bebob.c b/sound/firewire/bebob/bebob.c
+new file mode 100644
+index 0000000..bec4b6f
+--- /dev/null
++++ b/sound/firewire/bebob/bebob.c
+@@ -0,0 +1,274 @@
 +/*
-+ * fireworks_hwdep.c - a part of driver for Fireworks based devices
++ * bebob.c - a part of driver for BeBoB based devices
 + *
 + * Copyright (c) 2013 Takashi Sakamoto
-+ *
 + *
 + * This driver is free software; you can redistribute it and/or modify
 + * it under the terms of the GNU General Public License, version 2.
@@ -170,329 +94,343 @@ index 0000000..be423b7
 + * along with this driver; if not, see <http://www.gnu.org/licenses/>.
 + */
 +
-+/*
-+ * This codes give three functionality.
-+ * 
-+ * 1.get firewire node reference
-+ * 2.lock/unlock stream
-+ *  dice driver implements the same functionality.
-+ */
-+
 +#include "bebob.h"
 +
-+static long
-+hwdep_read(struct snd_hwdep *hwdep, char __user *buf,  long count,
-+	   loff_t *offset)
-+{
-+	struct snd_bebob *bebob = hwdep->private_data;
-+	DEFINE_WAIT(wait);
-+	union snd_firewire_event event;
++MODULE_DESCRIPTION("bridgeCo BeBoB driver");
++MODULE_AUTHOR("Takashi Sakamoto <o-takashi@sakamocchi.jp>");
++MODULE_LICENSE("GPL v2");
 +
-+	spin_lock_irq(&bebob->lock);
++static int index[SNDRV_CARDS]	= SNDRV_DEFAULT_IDX;
++static char *id[SNDRV_CARDS]	= SNDRV_DEFAULT_STR;
++static bool enable[SNDRV_CARDS]	= SNDRV_DEFAULT_ENABLE_PNP;
 +
-+	while (!bebob->dev_lock_changed) {
-+		prepare_to_wait(&bebob->hwdep_wait, &wait, TASK_INTERRUPTIBLE);
-+		spin_unlock_irq(&bebob->lock);
-+		schedule();
-+		finish_wait(&bebob->hwdep_wait, &wait);
-+		if (signal_pending(current))
-+			return -ERESTARTSYS;
-+		spin_lock_irq(&bebob->lock);
-+	}
++module_param_array(index, int, NULL, 0444);
++MODULE_PARM_DESC(index, "card index");
++module_param_array(id, charp, NULL, 0444);
++MODULE_PARM_DESC(id, "ID string");
++module_param_array(enable, bool, NULL, 0444);
++MODULE_PARM_DESC(enable, "enable BeBoB sound card");
 +
-+	memset(&event, 0, sizeof(event));
-+	if (bebob->dev_lock_changed) {
-+		event.lock_status.type = SNDRV_FIREWIRE_EVENT_LOCK_STATUS;
-+		event.lock_status.status = (bebob->dev_lock_count > 0);
-+		bebob->dev_lock_changed = false;
++static DEFINE_MUTEX(devices_mutex);
++static unsigned int devices_used;
 +
-+		count = min(count, (long)sizeof(event.lock_status));
-+	} 
++/* Offsets from information register. */
++#define INFO_OFFSET_GUID		0x10
++#define INFO_OFFSET_HW_MODEL_ID		0x18
++#define INFO_OFFSET_HW_MODEL_REVISION	0x1c
 +
-+	spin_unlock_irq(&bebob->lock);
-+
-+	if (copy_to_user(buf, &event, count))
-+		return -EFAULT;
-+
-+	return count;
-+}
-+
-+static unsigned int
-+hwdep_poll(struct snd_hwdep *hwdep, struct file *file, poll_table *wait)
-+{
-+	struct snd_bebob *bebob = hwdep->private_data;
-+	unsigned int events;
-+
-+	poll_wait(file, &bebob->hwdep_wait, wait);
-+
-+	spin_lock_irq(&bebob->lock);
-+	if (bebob->dev_lock_changed)
-+		events = POLLIN | POLLRDNORM;
-+	else
-+		events = 0;
-+	spin_unlock_irq(&bebob->lock);
-+
-+	return events;
-+}
++#define VEN_EDIROL	0x000040ab
++#define VEN_BRIDGECO	0x000007f5
++#define VEN_MACKIE	0x0000000f
++#define VEN_TASCOM	0x0000022e
++#define VEN_BEHRINGER	0x00001564
++#define VEN_APOGEE	0x000003db
++#define VEN_ESI		0x00000f1b
++#define VEN_ACOUSTIC	0x00000002
++#define VEN_CME		0x0000000a
++#define VEN_PHONIC	0x00001496
 +
 +static int
-+hwdep_get_info(struct snd_bebob *bebob, void __user *arg)
++name_device(struct snd_bebob *bebob, unsigned int vendor_id)
 +{
-+	struct fw_device *dev = fw_parent_device(bebob->unit);
-+	struct snd_firewire_get_info info;
-+
-+	memset(&info, 0, sizeof(info));
-+	info.type = SNDRV_FIREWIRE_TYPE_BEBOB;
-+	info.card = dev->card->index;
-+	*(__be32 *)&info.guid[0] = cpu_to_be32(dev->config_rom[3]);
-+	*(__be32 *)&info.guid[4] = cpu_to_be32(dev->config_rom[4]);
-+	strlcpy(info.device_name, dev_name(&dev->device),
-+		sizeof(info.device_name));
-+
-+	if (copy_to_user(arg, &info, sizeof(info)))
-+		return -EFAULT;
-+
-+	return 0;
-+}
-+
-+static int
-+hwdep_lock(struct snd_bebob *bebob)
-+{
++	char vendor[24] = {};
++	char model[24] = {};
++	u32 id;
++	u32 data[2] = {};
++	u32 revision;
 +	int err;
 +
-+	spin_lock_irq(&bebob->lock);
++	/* get vendor name */
++	if (vendor_id == VEN_EDIROL)
++		strcpy(vendor, "Edirol");
++	else if (vendor_id == VEN_BRIDGECO)
++		strcpy(vendor, "BridgeCo");
++	else if (vendor_id == VEN_MACKIE)
++		strcpy(vendor, "Mackie");
++	else if (vendor_id == VEN_TASCOM)
++		strcpy(vendor, "Tacsom");
++	else if (vendor_id == VEN_BEHRINGER)
++		strcpy(vendor, "Behringer");
++	else if (vendor_id == VEN_APOGEE)
++		strcpy(vendor, "Apogee");
++	else if (vendor_id == VEN_ESI)
++		strcpy(vendor, "ESI");
++	else if (vendor_id == VEN_ACOUSTIC)
++		strcpy(vendor, "AcousticReality");
++	else if (vendor_id == VEN_CME)
++		strcpy(vendor, "CME");
++	else if (vendor_id == VEN_PHONIC)
++		strcpy(vendor, "Phonic");
 +
-+	if (bebob->dev_lock_count == 0) {
-+		bebob->dev_lock_count = -1;
-+		err = 0;
-+	} else
-+		err = -EBUSY;
-+
-+	spin_unlock_irq(&bebob->lock);
-+
-+	return err;
-+}
-+
-+static int
-+hwdep_unlock(struct snd_bebob *bebob)
-+{
-+	int err;
-+
-+	spin_lock_irq(&bebob->lock);
-+
-+	if (bebob->dev_lock_count == -1) {
-+		bebob->dev_lock_count = 0;
-+		err = 0;
-+	} else
-+		err = -EBADFD;
-+
-+	spin_unlock_irq(&bebob->lock);
-+
-+	return err;
-+}
-+
-+static int
-+hwdep_release(struct snd_hwdep *hwdep, struct file *file)
-+{
-+	struct snd_bebob *bebob = hwdep->private_data;
-+
-+	spin_lock_irq(&bebob->lock);
-+	if (bebob->dev_lock_count == -1)
-+		bebob->dev_lock_count = 0;
-+	spin_unlock_irq(&bebob->lock);
-+
-+	return 0;
-+}
-+
-+static int
-+hwdep_ioctl(struct snd_hwdep *hwdep, struct file *file,
-+	    unsigned int cmd, unsigned long arg)
-+{
-+	struct snd_bebob *bebob = hwdep->private_data;
-+
-+	switch (cmd) {
-+	case SNDRV_FIREWIRE_IOCTL_GET_INFO:
-+		return hwdep_get_info(bebob, (void __user *)arg);
-+	case SNDRV_FIREWIRE_IOCTL_LOCK:
-+		return hwdep_lock(bebob);
-+	case SNDRV_FIREWIRE_IOCTL_UNLOCK:
-+		return hwdep_unlock(bebob);
-+	default:
-+		return -ENOIOCTLCMD;
-+	}
-+}
-+
-+#ifdef CONFIG_COMPAT
-+static int
-+hwdep_compat_ioctl(struct snd_hwdep *hwdep, struct file *file,
-+		   unsigned int cmd, unsigned long arg)
-+{
-+	return hwdep_ioctl(hwdep, file, cmd,
-+			   (unsigned long)compat_ptr(arg));
-+}
-+#else
-+#define hwdep_compat_ioctl NULL
-+#endif
-+
-+static const struct snd_hwdep_ops hwdep_ops = {
-+	.read		= hwdep_read,
-+	.release	= hwdep_release,
-+	.poll		= hwdep_poll,
-+	.ioctl		= hwdep_ioctl,
-+	.ioctl_compat	= hwdep_compat_ioctl,
-+};
-+
-+int snd_bebob_create_hwdep_device(struct snd_bebob *bebob)
-+{
-+	struct snd_hwdep *hwdep;
-+	int err;
-+
-+	err = snd_hwdep_new(bebob->card, "BeBoB", 0, &hwdep);
++	/* get model name */
++	err = fw_csr_string(bebob->unit->directory, CSR_MODEL,
++			    model, sizeof(model));
 +	if (err < 0)
 +		goto end;
-+	strcpy(hwdep->name, "BeBoB");
-+	hwdep->iface = SNDRV_HWDEP_IFACE_FW_BEBOB;
-+	hwdep->ops = hwdep_ops;
-+	hwdep->private_data = bebob;
-+	hwdep->exclusive = true;
++
++	/* get hardware id */
++	err = snd_bebob_read_quad(bebob, INFO_OFFSET_HW_MODEL_ID,
++				  &id, sizeof(id));
++	if (err < 0)
++		goto end;
++
++	/* get hardware revision */
++	err = snd_bebob_read_quad(bebob, INFO_OFFSET_HW_MODEL_REVISION,
++				  &revision, sizeof(revision));
++	if (err < 0)
++		goto end;
++
++	/* get GUID */
++	err = snd_bebob_read_block(bebob, INFO_OFFSET_GUID,
++				   data, sizeof(data));
++	if (err < 0)
++		goto end;
++
++	strcpy(bebob->card->driver, "BeBoB");
++	strcpy(bebob->card->shortname, model);
++	snprintf(bebob->card->longname, sizeof(bebob->card->longname),
++		 "%s %s (id:%d, rev:%d), GUID %08x%08x at %s, S%d",
++		 vendor, model, id, revision,
++		 data[0], data[1],
++		 dev_name(&bebob->unit->device),
++		 100 << bebob->device->max_speed);
 +end:
 +	return err;
 +}
 +
-diff --git a/sound/firewire/bebob/bebob_midi.c b/sound/firewire/bebob/bebob_midi.c
-index 56c7115..a5a4028 100644
---- a/sound/firewire/bebob/bebob_midi.c
-+++ b/sound/firewire/bebob/bebob_midi.c
-@@ -26,6 +26,10 @@ static int midi_capture_open(struct snd_rawmidi_substream *substream)
- 	struct snd_bebob *bebob = substream->rmidi->private_data;
- 	int err;
- 
-+	err = snd_bebob_stream_lock_try(bebob);
-+	if (err < 0)
-+		goto end;
-+
- 	err = snd_bebob_stream_start_duplex(bebob, &bebob->tx_stream, 0);
- 	if (err < 0)
- 		goto end;
-@@ -40,6 +44,10 @@ static int midi_playback_open(struct snd_rawmidi_substream *substream)
- 	struct snd_bebob *bebob = substream->rmidi->private_data;
- 	int err;
- 
-+	err = snd_bebob_stream_lock_try(bebob);
-+	if (err < 0)
-+		goto end;
-+
- 	err = snd_bebob_stream_start_duplex(bebob, &bebob->rx_stream, 0);
- 	if (err < 0)
- 		goto end;
-@@ -55,6 +63,7 @@ static int midi_capture_close(struct snd_rawmidi_substream *substream)
- 
- 	amdtp_stream_midi_remove(&bebob->tx_stream, substream);
- 	snd_bebob_stream_stop_duplex(bebob);
-+	snd_bebob_stream_lock_release(bebob);
- 
- 	return 0;
- }
-@@ -65,6 +74,7 @@ static int midi_playback_close(struct snd_rawmidi_substream *substream)
- 
- 	amdtp_stream_midi_remove(&bebob->rx_stream, substream);
- 	snd_bebob_stream_stop_duplex(bebob);
-+	snd_bebob_stream_lock_release(bebob);
- 
- 	return 0;
- }
-diff --git a/sound/firewire/bebob/bebob_pcm.c b/sound/firewire/bebob/bebob_pcm.c
-index 04913b2..c7cca80 100644
---- a/sound/firewire/bebob/bebob_pcm.c
-+++ b/sound/firewire/bebob/bebob_pcm.c
-@@ -239,29 +239,37 @@ pcm_open(struct snd_pcm_substream *substream)
- 	unsigned int sampling_rate;
- 	int err;
- 
--	err = pcm_init_hw_params(bebob, substream);
-+	err = snd_bebob_stream_lock_try(bebob);
- 	if (err < 0)
- 		goto end;
- 
-+	err = pcm_init_hw_params(bebob, substream);
-+	if (err < 0)
-+		goto err_locked;
-+
- 	if (amdtp_stream_pcm_running(&bebob->tx_stream) ||
- 	    amdtp_stream_pcm_running(&bebob->rx_stream)) {
- 		err = snd_bebob_stream_get_rate(bebob, &sampling_rate);
- 		if (err < 0)
--			goto end;
-+			goto err_locked;
- 
- 		substream->runtime->hw.rate_min = sampling_rate;
- 		substream->runtime->hw.rate_max = sampling_rate;
- 	}
- 
- 	snd_pcm_set_sync(substream);
--
- end:
- 	return err;
-+err_locked:
-+	snd_bebob_stream_lock_release(bebob);
-+	return err;
- }
- 
- static int
- pcm_close(struct snd_pcm_substream *substream)
- {
-+	struct snd_bebob *bebob = substream->private_data;
-+	snd_bebob_stream_lock_release(bebob);
- 	return 0;
- }
- 
-diff --git a/sound/firewire/bebob/bebob_stream.c b/sound/firewire/bebob/bebob_stream.c
-index 773dffb..f2527bf 100644
---- a/sound/firewire/bebob/bebob_stream.c
-+++ b/sound/firewire/bebob/bebob_stream.c
-@@ -666,3 +666,42 @@ int snd_bebob_stream_discover(struct snd_bebob *bebob)
- end:
- 	return err;
- }
-+
-+void snd_bebob_stream_lock_changed(struct snd_bebob *bebob)
++static void
++snd_bebob_card_free(struct snd_card *card)
 +{
-+	bebob->dev_lock_changed = true;
-+	wake_up(&bebob->hwdep_wait);
++	struct snd_bebob *bebob = card->private_data;
++
++	if (bebob->card_index >= 0) {
++		mutex_lock(&devices_mutex);
++		devices_used &= ~BIT(bebob->card_index);
++		mutex_unlock(&devices_mutex);
++	}
++
++	mutex_destroy(&bebob->mutex);
++
++	return;
 +}
 +
-+int snd_bebob_stream_lock_try(struct snd_bebob *bebob)
++static int
++snd_bebob_probe(struct fw_unit *unit,
++		const struct ieee1394_device_id *entry)
 +{
++	struct snd_card *card;
++	struct snd_bebob *bebob;
++	unsigned int card_index;
 +	int err;
 +
-+	spin_lock_irq(&bebob->lock);
++	mutex_lock(&devices_mutex);
 +
-+	/* user land lock this */
-+	if (bebob->dev_lock_count < 0) {
-+		err = -EBUSY;
++	/* check registered cards */
++	for (card_index = 0; card_index < SNDRV_CARDS; card_index++) {
++		if (!(devices_used & BIT(card_index)) && enable[card_index])
++			break;
++	}
++	if (card_index >= SNDRV_CARDS) {
++		err = -ENOENT;
 +		goto end;
 +	}
 +
-+	/* this is the first time */
-+	if (bebob->dev_lock_count++ == 0)
-+		snd_bebob_stream_lock_changed(bebob);
++	/* create card */
++	err = snd_card_create(index[card_index], id[card_index],
++			THIS_MODULE, sizeof(struct snd_bebob), &card);
++	if (err < 0)
++		goto end;
++	card->private_free = snd_bebob_card_free;
++
++	/* initialize myself */
++	bebob = card->private_data;
++	bebob->card = card;
++	bebob->device = fw_parent_device(unit);
++	bebob->unit = unit;
++	bebob->card_index = -1;
++	mutex_init(&bebob->mutex);
++	spin_lock_init(&bebob->lock);
++
++	/* name device with communication */
++	err = name_device(bebob, entry->vendor_id);
++	if (err < 0)
++		goto error;
++
++	/* register card and device */
++	snd_card_set_dev(card, &unit->device);
++	err = snd_card_register(card);
++	if (err < 0) {
++		snd_card_free(card);
++		goto error;
++	}
++	dev_set_drvdata(&unit->device, bebob);
++	devices_used |= BIT(card_index);
++	bebob->card_index = card_index;
++
++	/* proved */
 +	err = 0;
 +end:
-+	spin_unlock_irq(&bebob->lock);
++	mutex_unlock(&devices_mutex);
++	return err;
++error:
++	snd_card_free(card);
++	mutex_unlock(&devices_mutex);
 +	return err;
 +}
 +
-+void snd_bebob_stream_lock_release(struct snd_bebob *bebob)
++static void
++snd_bebob_update(struct fw_unit *unit)
 +{
-+	spin_lock_irq(&bebob->lock);
-+
-+	if (WARN_ON(bebob->dev_lock_count <= 0))
-+		goto end;
-+	if (--bebob->dev_lock_count == 0)
-+		snd_bebob_stream_lock_changed(bebob);
-+end:
-+	spin_unlock_irq(&bebob->lock);
++	struct snd_bebob *bebob = dev_get_drvdata(&unit->device);
++	fcp_bus_reset(bebob->unit);
 +}
++
++
++static void snd_bebob_remove(struct fw_unit *unit)
++{
++	struct snd_bebob *bebob = dev_get_drvdata(&unit->device);
++	snd_card_disconnect(bebob->card);
++	snd_card_free_when_closed(bebob->card);
++}
++
++static const struct ieee1394_device_id snd_bebob_id_table[] = {
++	/* Edirol, FA-66 */
++	SND_BEBOB_DEV_ENTRY(VEN_EDIROL, 0x00010049),
++	/* Edirol, FA-101 */
++	SND_BEBOB_DEV_ENTRY(VEN_EDIROL, 0x00010048),
++	/* BridgeCo, RDAudio1 */
++	SND_BEBOB_DEV_ENTRY(VEN_BRIDGECO, 0x00010048),
++	/* BridgeCo, Audio5 */
++	SND_BEBOB_DEV_ENTRY(VEN_BRIDGECO, 0x00010049),
++	/* Mackie, OnyxFirewire */
++	SND_BEBOB_DEV_ENTRY(VEN_MACKIE, 0x00010065),
++	/* Mackie, OnyxFirewire */
++	SND_BEBOB_DEV_ENTRY(VEN_MACKIE, 0x00010067),
++	/* Tascam, IF-FW/DM */
++	SND_BEBOB_DEV_ENTRY(VEN_TASCOM, 0x00010067),
++	/* Behringer, X32 */
++	SND_BEBOB_DEV_ENTRY(VEN_BEHRINGER, 0x00000006),
++	/* ApogeeElectronics, Rosetta200 */
++	SND_BEBOB_DEV_ENTRY(VEN_APOGEE, 0x00010048),
++	/* ESI, Quatafire610 */
++	SND_BEBOB_DEV_ENTRY(VEN_ESI, 0x00010064),
++	/* AcousticReality, eARMasterOne */
++	SND_BEBOB_DEV_ENTRY(VEN_ACOUSTIC, 0x00000002),
++	/* CME, MatrixKFW */
++	SND_BEBOB_DEV_ENTRY(VEN_CME, 0x00030000),
++	/* Phonic, HB24U */
++	SND_BEBOB_DEV_ENTRY(VEN_PHONIC, 0x00000000),
++	{}
++};
++MODULE_DEVICE_TABLE(ieee1394, snd_bebob_id_table);
++
++static struct fw_driver snd_bebob_driver = {
++	.driver = {
++		.owner	= THIS_MODULE,
++		.name	= "snd-bebob",
++		.bus	= &fw_bus_type,
++	},
++	.probe    = snd_bebob_probe,
++	.update	  = snd_bebob_update,
++	.remove   = snd_bebob_remove,
++	.id_table = snd_bebob_id_table,
++};
++
++static int __init
++snd_bebob_init(void)
++{
++	return driver_register(&snd_bebob_driver.driver);
++}
++
++static void __exit
++snd_bebob_exit(void)
++{
++	driver_unregister(&snd_bebob_driver.driver);
++	mutex_destroy(&devices_mutex);
++}
++
++module_init(snd_bebob_init);
++module_exit(snd_bebob_exit);
+diff --git a/sound/firewire/bebob/bebob.h b/sound/firewire/bebob/bebob.h
+new file mode 100644
+index 0000000..60d875e
+--- /dev/null
++++ b/sound/firewire/bebob/bebob.h
+@@ -0,0 +1,74 @@
++/*
++ * bebob.h - a part of driver for BeBoB based devices
++ *
++ * Copyright (c) 2013 Takashi Sakamoto
++ *
++ * This driver is free software; you can redistribute it and/or modify
++ * it under the terms of the GNU General Public License, version 2.
++ *
++ * This driver is distributed in the hope that it will be useful,
++ * but WITHOUT ANY WARRANTY; without even the implied warranty of
++ * MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the
++ * GNU General Public License for more details.
++ *
++ * You should have received a copy of the GNU General Public License
++ * along with this driver; if not, see <http://www.gnu.org/licenses/>.
++ */
++
++#ifndef SOUND_BEBOB_H_INCLUDED
++#define SOUND_BEBOB_H_INCLUDED
++
++#include <linux/compat.h>
++#include <linux/device.h>
++#include <linux/firewire.h>
++#include <linux/firewire-constants.h>
++#include <linux/module.h>
++#include <linux/mod_devicetable.h>
++#include <linux/delay.h>
++#include <linux/slab.h>
++
++#include <sound/core.h>
++#include <sound/initval.h>
++
++#include "../lib.h"
++#include "../fcp.h"
++
++/* basic register addresses on bebob chip */
++#define BEBOB_ADDR_REG_INFO	0xffffc8020000
++#define BEBOB_ADDR_REG_REQ	0xffffc8021000
++
++struct snd_bebob {
++        struct snd_card *card;
++        struct fw_device *device;
++        struct fw_unit *unit;
++        int card_index;
++
++        struct mutex mutex;
++        spinlock_t lock;
++};
++
++static inline int
++snd_bebob_read_block(struct snd_bebob *bebob, u64 addr, void *buf, int size)
++{
++	return snd_fw_transaction(bebob->unit, TCODE_READ_BLOCK_REQUEST,
++				  BEBOB_ADDR_REG_INFO + addr,
++				  buf, size, 0);
++}
++
++static inline int
++snd_bebob_read_quad(struct snd_bebob *bebob, u64 addr, void *buf, int size)
++{
++	return snd_fw_transaction(bebob->unit, TCODE_READ_QUADLET_REQUEST,
++				  BEBOB_ADDR_REG_INFO + addr,
++				  buf, size, 0);
++}
++
++#define SND_BEBOB_DEV_ENTRY(vendor, model) \
++{ \
++	.match_flags	= IEEE1394_MATCH_VENDOR_ID | \
++			  IEEE1394_MATCH_MODEL_ID, \
++	.vendor_id	= vendor, \
++	.model_id	= model, \
++}
++
++#endif
 -- 
 1.8.3.2
 
