@@ -1,8 +1,7 @@
 From: Takashi Sakamoto <o-takashi@sakamocchi.jp>
-Subject: [PATCH 04/13] bebob: Add functionality to change sampling rate and
-	control interface
-Date: Sat, 23 Nov 2013 15:09:16 +0900
-Message-Id: <1385186965-8303-5-git-send-email-o-takashi@sakamocchi.jp>
+Subject: [PATCH 12/13] bebob: Add support for Yamaha GO series
+Date: Sat, 23 Nov 2013 15:09:24 +0900
+Message-Id: <1385186965-8303-13-git-send-email-o-takashi@sakamocchi.jp>
 In-Reply-To: <1385186965-8303-1-git-send-email-o-takashi@sakamocchi.jp>
 References: <1385186965-8303-1-git-send-email-o-takashi@sakamocchi.jp>
 Content-Type: text/plain; charset="utf-8"
@@ -11,81 +10,105 @@ List-Id: <linux1394-devel.lists.sourceforge.net>
 To: clemens@ladisch.de, tiwai@suse.de, perex@perex.cz
 Cc: alsa-devel@alsa-project.org, linux1394-devel@lists.sourceforge.net, ffado-devel@lists.sourceforge.net
 
-This commit adds the functionality to change sampling rate. To debug this,
-this commit also adds control interface. I plan to extend this control
-interface for the other functionality.
+This commit allows this driver to support all of models which Yamaha produced
+with BeBoB chipset. They are:
+ - GO44
+ - GO46
+
+This commit adds Yamaha specific operations, quirks for three functionalities.
+
+1. Switching source of clock
+2. Detecting signal in digital input
+3. Check clock synchronization
+
+The driver uses these functionalities with AV/C vendor specific commands and
+AV/C Audio Subunit commands.
 
 Signed-off-by: Takashi Sakamoto <o-takashi@sakamocchi.jp>
 ---
- sound/firewire/bebob/Makefile        |   2 +-
- sound/firewire/bebob/bebob.c         |   4 +
- sound/firewire/bebob/bebob.h         |   4 +
- sound/firewire/bebob/bebob_control.c | 148 +++++++++++++++++++++++++++++++++++
- sound/firewire/bebob/bebob_stream.c  |   2 +
- 5 files changed, 159 insertions(+), 1 deletion(-)
- create mode 100644 sound/firewire/bebob/bebob_control.c
+ sound/firewire/Kconfig              |   1 +
+ sound/firewire/bebob/Makefile       |   1 +
+ sound/firewire/bebob/bebob.c        |   7 ++
+ sound/firewire/bebob/bebob.h        |   1 +
+ sound/firewire/bebob/bebob_yamaha.c | 176 ++++++++++++++++++++++++++++++++++++
+ 5 files changed, 186 insertions(+)
+ create mode 100644 sound/firewire/bebob/bebob_yamaha.c
 
+diff --git a/sound/firewire/Kconfig b/sound/firewire/Kconfig
+index 502dce9..08ecc18 100644
+--- a/sound/firewire/Kconfig
++++ b/sound/firewire/Kconfig
+@@ -84,6 +84,7 @@ config SND_BEBOB
+ 	  * M-Audio Firewire1814/ProjectMix IO/ProfireLightBridge
+ 	  * Focusrite Saffire/Saffire LE/SaffirePro10 IO/SaffirePro26 IO
+ 	  * TerraTec PHASE 24 FW/PHASE X24 FW/PHASE 88 Rack FW
++	  * Yamaha GO44/GO46
+ 
+           To compile this driver as a module, choose M here: the module
+           will be called snd-fireworks.
 diff --git a/sound/firewire/bebob/Makefile b/sound/firewire/bebob/Makefile
-index 6e44fa0..bec01cd 100644
+index 2fefcec..a81540b 100644
 --- a/sound/firewire/bebob/Makefile
 +++ b/sound/firewire/bebob/Makefile
-@@ -1,3 +1,3 @@
--snd-bebob-objs := bebob_command.o bebob_stream.o bebob_proc.o \
-+snd-bebob-objs := bebob_command.o bebob_stream.o bebob_proc.o bebob_control.o \
+@@ -1,5 +1,6 @@
+ snd-bebob-objs := bebob_command.o bebob_stream.o bebob_proc.o bebob_control.o \
+ 		  bebob_midi.o bebob_pcm.o bebob_hwdep.o \
+ 		  bebob_maudio.o bebob_focusrite.o bebob_terratec.o \
++		  bebob_yamaha.o \
  		  bebob.o
  obj-m += snd-bebob.o
 diff --git a/sound/firewire/bebob/bebob.c b/sound/firewire/bebob/bebob.c
-index e5aa96e..71a3896 100644
+index 7c5576d..d871fae 100644
 --- a/sound/firewire/bebob/bebob.c
 +++ b/sound/firewire/bebob/bebob.c
-@@ -177,6 +177,10 @@ snd_bebob_probe(struct fw_unit *unit,
- 	if (err < 0)
- 		goto error;
+@@ -54,6 +54,7 @@ static unsigned int devices_used;
+ #define VEN_MAUDIO2	0x000007f5
+ #define VEN_FOCUSRITE	0x0000130e
+ #define VEN_TERRATEC	0x00000aac
++#define VEN_YAMAHA	0x0000a0de
  
-+	err = snd_bebob_create_control_devices(bebob);
-+	if (err < 0)
-+		goto error;
-+
- 	snd_bebob_proc_init(bebob);
+ #define MODEL_MAUDIO_AUDIOPHILE_BOTH	0x00010060
+ #define MODEL_MAUDIO_FW1814		0x00010071
+@@ -95,6 +96,8 @@ name_device(struct snd_bebob *bebob, unsigned int vendor_id)
+ 		strcpy(vendor, "M-Audio");
+ 	else if (vendor_id == VEN_TERRATEC)
+ 		strcpy(vendor, "Terratec");
++	else if (vendor_id == VEN_YAMAHA)
++		strcpy(vendor, "YAMAHA");
  
- 	err = snd_bebob_stream_discover(bebob);
+ 	/* get model name */
+ 	err = fw_csr_string(bebob->unit->directory, CSR_MODEL,
+@@ -403,6 +406,10 @@ static const struct ieee1394_device_id snd_bebob_id_table[] = {
+ 	SND_BEBOB_DEV_ENTRY(VEN_TERRATEC, 0x00000004, phase24_series_spec),
+ 	/* TerraTecElectronic GmbH, Phase X24 FW */
+ 	SND_BEBOB_DEV_ENTRY(VEN_TERRATEC, 0x00000007, phase24_series_spec),
++	/* Yamaha, GO44 */
++	SND_BEBOB_DEV_ENTRY(VEN_YAMAHA, 0x0010000b, yamaha_go_spec),
++	/* YAMAHA, GO46 */
++	SND_BEBOB_DEV_ENTRY(VEN_YAMAHA, 0x0010000c, yamaha_go_spec),
+ 	{}
+ };
+ MODULE_DEVICE_TABLE(ieee1394, snd_bebob_id_table);
 diff --git a/sound/firewire/bebob/bebob.h b/sound/firewire/bebob/bebob.h
-index 2d60165..d87999e 100644
+index 6a92f43..b3211b6 100644
 --- a/sound/firewire/bebob/bebob.h
 +++ b/sound/firewire/bebob/bebob.h
-@@ -30,6 +30,7 @@
- #include <sound/core.h>
- #include <sound/initval.h>
- #include <sound/info.h>
-+#include <sound/control.h>
+@@ -240,6 +240,7 @@ extern struct snd_bebob_spec saffire_le_spec;
+ extern struct snd_bebob_spec saffire_spec;
+ extern struct snd_bebob_spec phase88_rack_spec;
+ extern struct snd_bebob_spec phase24_series_spec;
++extern struct snd_bebob_spec yamaha_go_spec;
  
- #include "../packets-buffer.h"
- #include "../iso-resources.h"
-@@ -74,6 +75,7 @@ struct snd_bebob {
- 	struct snd_bebob_stream_formation
- 		rx_stream_formations[SND_BEBOB_STRM_FMT_ENTRIES];
- 
-+	struct snd_ctl_elem_id *ctl_id_freq;
- };
- 
- static inline int
-@@ -149,6 +151,8 @@ void snd_bebob_stream_destroy_duplex(struct snd_bebob *bebob);
- 
- void snd_bebob_proc_init(struct snd_bebob *bebob);
- 
-+int snd_bebob_create_control_devices(struct snd_bebob *bebob);
-+
- #define SND_BEBOB_DEV_ENTRY(vendor, model) \
+ #define SND_BEBOB_DEV_ENTRY(vendor, model, private_data) \
  { \
- 	.match_flags	= IEEE1394_MATCH_VENDOR_ID | \
-diff --git a/sound/firewire/bebob/bebob_control.c b/sound/firewire/bebob/bebob_control.c
+diff --git a/sound/firewire/bebob/bebob_yamaha.c b/sound/firewire/bebob/bebob_yamaha.c
 new file mode 100644
-index 0000000..f9a9229
+index 0000000..fc8a44f
 --- /dev/null
-+++ b/sound/firewire/bebob/bebob_control.c
-@@ -0,0 +1,148 @@
++++ b/sound/firewire/bebob/bebob_yamaha.c
+@@ -0,0 +1,176 @@
 +/*
-+ * bebob_control.c - a part of driver for BeBoB based devices
++ * bebob_yamaha.c - a part of driver for BeBoB based devices
 + *
 + * Copyright (c) 2013 Takashi Sakamoto
 + *
@@ -101,150 +124,165 @@ index 0000000..f9a9229
 + * along with this driver; if not, see <http://www.gnu.org/licenses/>.
 + */
 +
-+#include "bebob.h"
-+
++#include "./bebob.h"
 +
 +/*
-+ * Global Control: Sampling Rate Control
++ * NOTE:
++ * Yamaha GO44 is not considered to be used as stand-alone mixer. So any streams
++ * must be accompanied. If changing the state, a LED on the device starts to
++ * blink and its sync status is false. In this state, the device sounds nothing
++ * even if streaming. To start streaming at the current sampling rate is only
++ * way to revocer this state. GO46 is better for stand-alone mixer.
 + *
-+ * refer to snd_bebob_rate_table.
++ * Both of them have a capability to change its sampling rate up to 192.0kHz.
++ * At 192.0kHz, the device reports 4 PCM-in, 1 MIDI-in, 6 PCM-out, 1 MIDI-out.
++ * But Yamaha's driver reduce 2 PCM-in, 1 MIDI-in, 2 PCM-out, 1 MIDI-out to use
++ * 'Extended Stream Format Information Command - Single Request' in 'Additional
++ * AVC commands' defined by BridgeCo.
++ * This ALSA driver don't do this because a bit tiresome. Then isochronous
++ * streaming with many asynchronous transactions brings sounds with noises.
++ * Unfortunately current 'ffado-mixer' generated many asynchronous transaction
++ * to observe device's state, mainly check cmp connection and signal format. I
++ * reccomend users to close ffado-mixer at 192.0kHz if mixer is needless.
 + */
++
 +static int
-+control_sampling_rate_info(struct snd_kcontrol *kctl,
-+			   struct snd_ctl_elem_info *einf)
++detect_dig_in(struct snd_bebob *bebob, unsigned int *detect)
 +{
-+	struct snd_bebob *bebob = snd_kcontrol_chip(kctl);
-+	unsigned int i, value;
++	int err;
++	u8 *buf;
 +
-+	/* maximum value for user */
-+	einf->value.enumerated.items = 0;
-+	for (i = 0; i < ARRAY_SIZE(snd_bebob_rate_table); i++)
-+		if ((bebob->tx_stream_formations[i].pcm > 0) &&
-+		    (bebob->rx_stream_formations[i].pcm > 0))
-+			einf->value.enumerated.items++;
++	buf = kmalloc(12, GFP_KERNEL);
++	if (buf == NULL)
++		return -ENOMEM;
 +
-+	einf->type = SNDRV_CTL_ELEM_TYPE_ENUMERATED;
-+	einf->count = 1;
++	/* This is a vendor dependent command */
++	buf[0]  = 0x01;	/* STATUS */
++	buf[1]  = 0xff;	/* UNIT */
++	buf[2]  = 0x00;	/* Vendor Dependent command */
++	buf[3]  = 0x00;	/* Company ID high */
++	buf[4]  = 0x07;	/* Company ID middle */
++	buf[5]  = 0xf5;	/* Company ID low */
++	buf[6]  = 0x00;	/* Unknown Subfunction*/
++	buf[7]  = 0x00;	/* Unknown */
++	buf[8]  = 0x01; /* Unknown */
++	buf[9]  = 0x00;	/* Unknown */
++	buf[10] = 0x00;	/* Unknown */
++	buf[11] = 0x00;	/* Unknown */
 +
-+	if (einf->value.enumerated.item >= einf->value.enumerated.items)
-+		einf->value.enumerated.item = einf->value.enumerated.items - 1;
-+
-+	/* skip unsupported sampling rates */
-+	value = einf->value.enumerated.item;
-+	for (i = 0; i < ARRAY_SIZE(snd_bebob_rate_table); i++) {
-+		if ((bebob->tx_stream_formations[i].pcm == 0) ||
-+		    (bebob->rx_stream_formations[i].pcm == 0))
-+			continue;
-+		else if (value == 0)
-+			break;
-+		else
-+			value--;
++	/* do transaction and check buf[1-6] are the same against command */
++	err = fcp_avc_transaction(bebob->unit, buf, 12, buf, 12,
++				  BIT(1) | BIT(2) | BIT(3) | BIT(4) |
++				  BIT(5) | BIT(6));
++	if (err < 0)
++		goto end;
++	/* IMPLEMENTED/STABLE is OK */
++	if ((err < 6) || (buf[0] != 0x0c)){
++		dev_err(&bebob->unit->device,
++			"failed to detect clock source 0x%02X\n",
++			buf[0]);
++		err = -EIO;
++		goto end;
 +	}
 +
-+	sprintf(einf->value.enumerated.name, "%dHz", snd_bebob_rate_table[i]);
-+
-+	return 0;
++	/* when digital clock input exists, 10th byte is 0x01 */
++	*detect = (buf[9] > 0);
++	err = 0;
++end:
++	return err;
 +}
++
 +static int
-+control_sampling_rate_get(struct snd_kcontrol *kctl,
-+			  struct snd_ctl_elem_value *uval)
++get_sync_status(struct snd_bebob *bebob, bool *sync)
 +{
-+	struct snd_bebob *bebob = snd_kcontrol_chip(kctl);
-+	unsigned int i, sampling_rate, index;
++	u8 *buf;
 +	int err;
 +
-+	mutex_lock(&bebob->mutex);
++	buf = kmalloc(8, GFP_KERNEL);
++	if (buf == NULL)
++		return -ENOMEM;
 +
-+	err = snd_bebob_stream_get_rate(bebob, &sampling_rate);
++	buf[0] = 0x01;  /* AV/C STATUS */
++	buf[1] = 0xFF;  /* UNIT */
++	buf[2] = 0x00;  /* Vendor Specific Command */
++	buf[3] = 0x01;	/* Company ID high */
++	buf[4] = 0x02;	/* Company ID middle */
++	buf[5] = 0x03;	/* Company ID low */
++	buf[6] = 0x21;	/* unknown subfunction */
++	buf[7] = 0xff;  /* status */
++
++	err = fcp_avc_transaction(bebob->unit, buf, 8, buf, 8,
++				  BIT(1) | BIT(2) | BIT(3) | BIT(4) |
++				  BIT(5) | BIT(6));
++	if (err < 0)
++		goto end;
++	if ((err < 6) || (buf[0] != 0x0c)) {
++		dev_err(&bebob->unit->device,
++			"failed to get sync status\n");
++		err = -EIO;
++		goto end;
++	}
++
++	/* 0x00 if losing sync */
++	*sync = (buf[7] != 0x00);
++	err = 0;
++end:
++	kfree(buf);
++	return err;
++}
++
++static char *clk_src_labels[] = {SND_BEBOB_CLOCK_INTERNAL, "SPDIF"};
++static int
++clk_src_set(struct snd_bebob *bebob, unsigned int id)
++{
++	int err;
++	unsigned int detect;
++
++	if (id > 0) {
++		err = detect_dig_in(bebob, &detect);
++		if ((err < 0) || (detect == 0))
++			return -EIO;
++	}
++
++	err = avc_audio_set_selector(bebob->unit, 0, 4, id);
 +	if (err < 0)
 +		goto end;
 +
-+	for (index = 0; index < ARRAY_SIZE(snd_bebob_rate_table); index++)
-+		if (snd_bebob_rate_table[index] == sampling_rate)
-+			break;
-+
-+	uval->value.enumerated.item[0] = 0;
-+	for (i = 0; i < index; i++)
-+		if ((bebob->tx_stream_formations[i].pcm != 0) ||
-+		    (bebob->rx_stream_formations[i].pcm != 0))
-+			uval->value.enumerated.item[0]++;
++	/*
++	 * Yamaha BeBob returns 'IN TRANSITION' status just after returning to
++	 * internal clock
++	 */
++	if (id == 0)
++		msleep(1500);
 +
 +end:
-+	mutex_unlock(&bebob->mutex);
 +	return err;
 +}
 +static int
-+control_sampling_rate_put(struct snd_kcontrol *kctl,
-+			  struct snd_ctl_elem_value *uval)
++clk_src_get(struct snd_bebob *bebob, unsigned int *id)
 +{
-+	struct snd_bebob *bebob = snd_kcontrol_chip(kctl);
-+	unsigned int index, sampling_rate;
-+	int value, changed = 0;
-+
-+	/* get index from user value*/
-+	value = uval->value.enumerated.item[0];
-+	for (index = 0; index < ARRAY_SIZE(snd_bebob_rate_table); index++) {
-+		if ((bebob->tx_stream_formations[index].pcm == 0) ||
-+		    (bebob->rx_stream_formations[index].pcm == 0))
-+			continue;
-+		else if (value == 0)
-+			break;
-+		else
-+			value--;
-+	}
-+
-+	sampling_rate = snd_bebob_rate_table[index];
-+
-+	mutex_lock(&bebob->mutex);
-+	if (snd_bebob_stream_set_rate(bebob, sampling_rate) < 0)
-+		goto end;
-+
-+	/* prevent from failure of getting command just after setting */
-+	msleep(100);
-+	changed = 1;
-+
-+	snd_ctl_notify(bebob->card, SNDRV_CTL_EVENT_MASK_VALUE,
-+		       bebob->ctl_id_freq);
-+end:
-+	mutex_unlock(&bebob->mutex);
-+	return changed;
++	return avc_audio_get_selector(bebob->unit, 0, 4, id);
++}
++static int
++clk_synced(struct snd_bebob *bebob, bool *synced)
++{
++	return get_sync_status(bebob, synced);
 +}
 +
-+static struct snd_kcontrol_new global_sampling_rate_control = {
-+	.name	= "Sampling Rate",
-+	.iface	= SNDRV_CTL_ELEM_IFACE_MIXER,
-+	.access	= SNDRV_CTL_ELEM_ACCESS_READWRITE,
-+	.info	= control_sampling_rate_info,
-+	.get	= control_sampling_rate_get,
-+	.put	= control_sampling_rate_put
++static struct snd_bebob_clock_spec clock_spec = {
++	.num		= ARRAY_SIZE(clk_src_labels),
++	.labels		= clk_src_labels,
++	.get_src	= &clk_src_get,
++	.set_src	= &clk_src_set,
++	.get_freq	= &snd_bebob_stream_get_rate,
++	.set_freq	= &snd_bebob_stream_set_rate,
++	.synced		= &clk_synced
 +};
-+
-+int snd_bebob_create_control_devices(struct snd_bebob *bebob)
-+{
-+	int err = 0;
-+	struct snd_kcontrol *kctl;
-+
-+	kctl = snd_ctl_new1(&global_sampling_rate_control, bebob);
-+	err = snd_ctl_add(bebob->card, kctl);
-+	if (err < 0)
-+		goto end;
-+	bebob->ctl_id_freq = &kctl->id;
-+end:
-+	return err;
-+}
-diff --git a/sound/firewire/bebob/bebob_stream.c b/sound/firewire/bebob/bebob_stream.c
-index 6852945..773dffb 100644
---- a/sound/firewire/bebob/bebob_stream.c
-+++ b/sound/firewire/bebob/bebob_stream.c
-@@ -368,6 +368,8 @@ int snd_bebob_stream_start_duplex(struct snd_bebob *bebob,
- 		err = snd_bebob_stream_set_rate(bebob, rate);
- 		if (err < 0)
- 			goto end;
-+		snd_ctl_notify(bebob->card, SNDRV_CTL_EVENT_MASK_VALUE,
-+			       bebob->ctl_id_freq);
- 
- 		err = make_both_connections(bebob, rate);
- 		if (err < 0)
++struct snd_bebob_spec yamaha_go_spec = {
++	.load	= NULL,
++	.clock	= &clock_spec,
++	.meter	= NULL
++};
 -- 
 1.8.3.2
 
