@@ -1,7 +1,8 @@
 From: Takashi Sakamoto <o-takashi@sakamocchi.jp>
-Subject: [PATCH 07/17] firewire-lib: give syt value to handle_out_packet()
-Date: Sat, 23 Nov 2013 15:07:54 +0900
-Message-Id: <1385186884-8259-8-git-send-email-o-takashi@sakamocchi.jp>
+Subject: [PATCH 13/17] firewire-lib: Add 'direction' member to
+	'cmp_connection' structure
+Date: Sat, 23 Nov 2013 15:08:00 +0900
+Message-Id: <1385186884-8259-14-git-send-email-o-takashi@sakamocchi.jp>
 In-Reply-To: <1385186884-8259-1-git-send-email-o-takashi@sakamocchi.jp>
 References: <1385186884-8259-1-git-send-email-o-takashi@sakamocchi.jp>
 Content-Type: text/plain; charset="utf-8"
@@ -10,81 +11,76 @@ List-Id: <linux1394-devel.lists.sourceforge.net>
 To: clemens@ladisch.de, tiwai@suse.de, perex@perex.cz
 Cc: alsa-devel@alsa-project.org, linux1394-devel@lists.sourceforge.net, ffado-devel@lists.sourceforge.net
 
-For duplex streams with synchronization, this driver should pass 'presentation
-timestamp' from transmit packets to out packets. This commit is preparation for
-this.
+This patch adds 'direction' member to 'cmp_connection' structure to indicate
+the direction of connection. This patch also adds 'direction' argument to
+cmp_connection_init() function to determine the direction.
+
+The cmp_connection_init() function is exported and used in snd-firewire-speakers
+so this patch also affect it.
+
+This patch just add them. Actual implementation will be done by followed
+patches.
 
 Signed-off-by: Takashi Sakamoto <o-takashi@sakamocchi.jp>
 ---
- sound/firewire/amdtp.c | 22 +++++++++++-----------
- 1 file changed, 11 insertions(+), 11 deletions(-)
+ sound/firewire/cmp.c      | 1 +
+ sound/firewire/cmp.h      | 7 +++++++
+ sound/firewire/speakers.c | 2 +-
+ 3 files changed, 9 insertions(+), 1 deletion(-)
 
-diff --git a/sound/firewire/amdtp.c b/sound/firewire/amdtp.c
-index ebdaf76..292403d 100644
---- a/sound/firewire/amdtp.c
-+++ b/sound/firewire/amdtp.c
-@@ -260,7 +260,9 @@ static unsigned int calculate_data_blocks(struct amdtp_stream *s)
+diff --git a/sound/firewire/cmp.c b/sound/firewire/cmp.c
+index 17ad4f2..1430fec 100644
+--- a/sound/firewire/cmp.c
++++ b/sound/firewire/cmp.c
+@@ -94,6 +94,7 @@ static int pcr_modify(struct cmp_connection *c,
+  */
+ int cmp_connection_init(struct cmp_connection *c,
+ 			struct fw_unit *unit,
++			enum cmp_direction direction,
+ 			unsigned int pcr_index)
  {
- 	unsigned int phase, data_blocks;
+ 	__be32 mpr_be;
+diff --git a/sound/firewire/cmp.h b/sound/firewire/cmp.h
+index 2320cd4..9b58448 100644
+--- a/sound/firewire/cmp.h
++++ b/sound/firewire/cmp.h
+@@ -7,6 +7,11 @@
  
--	if (!cip_sfc_is_base_44100(s->sfc)) {
-+	if (s->flags & CIP_BLOCKING)
-+		data_blocks = s->syt_interval;
-+	else if (!cip_sfc_is_base_44100(s->sfc)) {
- 		/* Sample_rate / 8000 is an integer, and precomputed. */
- 		data_blocks = s->data_block_state;
- 	} else {
-@@ -692,26 +694,22 @@ static inline int queue_in_packet(struct amdtp_stream *s)
- 			    amdtp_stream_get_max_payload(s), false);
- }
+ struct fw_unit;
  
--static void handle_out_packet(struct amdtp_stream *s, unsigned int cycle)
-+static void handle_out_packet(struct amdtp_stream *s, unsigned int syt)
- {
- 	__be32 *buffer;
--	unsigned int index, data_blocks, syt, payload_length;
-+	unsigned int data_blocks, payload_length;
- 	struct snd_pcm_substream *pcm;
++enum cmp_direction {
++	CMP_INPUT = 0,
++	CMP_OUTPUT,
++};
++
+ /**
+  * struct cmp_connection - manages an isochronous connection to a device
+  * @speed: the connection's actual speed
+@@ -26,10 +31,12 @@ struct cmp_connection {
+ 	__be32 last_pcr_value;
+ 	unsigned int pcr_index;
+ 	unsigned int max_speed;
++	enum cmp_direction direction;
+ };
  
- 	if (s->packet_index < 0)
- 		return;
--	index = s->packet_index;
+ int cmp_connection_init(struct cmp_connection *connection,
+ 			struct fw_unit *unit,
++			enum cmp_direction direction,
+ 			unsigned int pcr_index);
+ void cmp_connection_destroy(struct cmp_connection *connection);
  
- 	/* this module generate empty packet for 'no data' */
--	syt = calculate_syt(s, cycle);
--	if (!(s->flags & CIP_BLOCKING))
-+	if (!(s->flags & CIP_BLOCKING) || (syt != CIP_SYT_NO_INFO))
- 		data_blocks = calculate_data_blocks(s);
--	else if (syt != CIP_SYT_NO_INFO)
--		data_blocks = s->syt_interval;
- 	else
- 		data_blocks = 0;
+diff --git a/sound/firewire/speakers.c b/sound/firewire/speakers.c
+index 8f0257e..d548376 100644
+--- a/sound/firewire/speakers.c
++++ b/sound/firewire/speakers.c
+@@ -680,7 +680,7 @@ static int fwspk_probe(struct fw_unit *unit,
+ 	fwspk->unit = fw_unit_get(unit);
+ 	fwspk->device_info = (const struct device_info *)id->driver_data;
  
--	buffer = s->buffer.packets[index].buffer;
-+	buffer = s->buffer.packets[s->packet_index].buffer;
- 	buffer[0] = cpu_to_be32(ACCESS_ONCE(s->source_node_id_field) |
- 				(s->data_block_quadlets << AMDTP_DBS_SHIFT) |
- 				s->data_block_counter);
-@@ -808,7 +806,7 @@ static void out_stream_callback(struct fw_iso_context *context, u32 cycle,
- 				void *private_data)
- {
- 	struct amdtp_stream *s = private_data;
--	unsigned int i, packets = header_length / 4;
-+	unsigned int i, syt, packets = header_length / 4;
- 
- 	/*
- 	 * Compute the cycle of the last queued packet.
-@@ -817,8 +815,10 @@ static void out_stream_callback(struct fw_iso_context *context, u32 cycle,
- 	 */
- 	cycle += QUEUE_LENGTH - packets;
- 
--	for (i = 0; i < packets; ++i)
-+	for (i = 0; i < packets; ++i) {
-+		syt = calculate_syt(s, ++cycle);
- 		handle_out_packet(s, ++cycle);
-+	}
- 	fw_iso_context_queue_flush(s->context);
- }
+-	err = cmp_connection_init(&fwspk->connection, unit, 0);
++	err = cmp_connection_init(&fwspk->connection, unit, CMP_INPUT, 0);
+ 	if (err < 0)
+ 		goto err_unit;
  
 -- 
 1.8.3.2
