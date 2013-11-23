@@ -1,8 +1,7 @@
 From: Takashi Sakamoto <o-takashi@sakamocchi.jp>
-Subject: [PATCH 04/17] firewire-lib: Split some codes into functions to reuse
-	in future
-Date: Sat, 23 Nov 2013 15:07:51 +0900
-Message-Id: <1385186884-8259-5-git-send-email-o-takashi@sakamocchi.jp>
+Subject: [PATCH 06/17] firewire-lib: Add support for MIDI capture/playback
+Date: Sat, 23 Nov 2013 15:07:53 +0900
+Message-Id: <1385186884-8259-7-git-send-email-o-takashi@sakamocchi.jp>
 In-Reply-To: <1385186884-8259-1-git-send-email-o-takashi@sakamocchi.jp>
 References: <1385186884-8259-1-git-send-email-o-takashi@sakamocchi.jp>
 Content-Type: text/plain; charset="utf-8"
@@ -11,239 +10,232 @@ List-Id: <linux1394-devel.lists.sourceforge.net>
 To: clemens@ladisch.de, tiwai@suse.de, perex@perex.cz
 Cc: alsa-devel@alsa-project.org, linux1394-devel@lists.sourceforge.net, ffado-devel@lists.sourceforge.net
 
-Some codes can be reused in handling transmitted stream. This commit adds new
-functions. This commit also renames some functions to keep naming consistency.
+For capturing/playbacking MIDI message, this commit adds the functionality to
+multiplex/demultiplex MIDI messages into AMDTP sream in IEC 61883-6. As a
+result, the number of MIDI ports is limited by 16 ports, for my convinience.
+
+And this commit allows to set PCM format even if AMDTP stream already starts.
+I suppose the case that PCM data starts to be multiplexed/demultiplexed after
+AMDTP stream is already started for MIDI. To distinguish whether PCM or MIDI
+functionality starts AMDTP stream, this commit adds amdtp_stream_pcm_running()
+and amdtp_stream_midi_running(). I think this is better than reference-counter.
+
+IEC 61883-6 refers to AMEI/MMA RP-027 for implementation of MIDI conformant
+data. This module implement 'MIDI1.0-1x-SPEED' mode. In the specification,
+'MIDI1.0-2x/3x-SPEED' mode is defined with 'negotiation procedure' and
+'encapsulation details'. But I cannot find specifications about them.
 
 Signed-off-by: Takashi Sakamoto <o-takashi@sakamocchi.jp>
 ---
- sound/firewire/amdtp.c | 158 ++++++++++++++++++++++++++-----------------------
- 1 file changed, 83 insertions(+), 75 deletions(-)
+ sound/firewire/amdtp.c | 76 ++++++++++++++++++++++++++++++++++++++++++--------
+ sound/firewire/amdtp.h | 30 +++++++++++++++++++-
+ 2 files changed, 94 insertions(+), 12 deletions(-)
 
 diff --git a/sound/firewire/amdtp.c b/sound/firewire/amdtp.c
-index 5d94252..c32d75d 100644
+index 456eb64..ebdaf76 100644
 --- a/sound/firewire/amdtp.c
 +++ b/sound/firewire/amdtp.c
-@@ -47,6 +47,8 @@
- #define INTERRUPT_INTERVAL	16
- #define QUEUE_LENGTH		48
+@@ -12,6 +12,7 @@
+ #include <linux/module.h>
+ #include <linux/slab.h>
+ #include <sound/pcm.h>
++#include <sound/rawmidi.h>
+ #include "amdtp.h"
  
-+#define TRANSMIT_PACKET_HEADER_SIZE	4
+ #define TICKS_PER_CYCLE		3072
+@@ -122,9 +123,11 @@ void amdtp_stream_set_parameters(struct amdtp_stream *s,
+ 		[CIP_SFC_176400] = 176400,
+ 		[CIP_SFC_192000] = 192000,
+ 	};
+-	unsigned int sfc;
++	unsigned int sfc, midi_channels;
+ 
+-	if (WARN_ON(amdtp_stream_running(s)))
++	midi_channels = DIV_ROUND_UP(midi_ports, 8);
++	if (WARN_ON(amdtp_stream_running(s)) ||
++	    WARN_ON(midi_channels > AMDTP_MAX_CHANNELS_FOR_MIDI))
+ 		return;
+ 
+ 	for (sfc = 0; sfc < CIP_SFC_COUNT; ++sfc)
+@@ -143,7 +146,7 @@ sfc_found:
+ 	s->sfc = sfc;
+ 	s->data_block_quadlets = pcm_channels + DIV_ROUND_UP(midi_ports, 8);
+ 	s->pcm_channels = pcm_channels;
+-	s->midi_ports = midi_ports;
++	s->midi_channels = midi_channels;
+ 
+ 	s->syt_interval = amdtp_syt_intervals[sfc];
+ 
+@@ -205,7 +208,7 @@ static void amdtp_read_s32_dualwire(struct amdtp_stream *s,
+ void amdtp_stream_set_pcm_format(struct amdtp_stream *s,
+ 				 snd_pcm_format_t format)
+ {
+-	if (WARN_ON(amdtp_stream_running(s)))
++	if (WARN_ON(amdtp_stream_pcm_running(s)))
+ 		return;
+ 
+ 	switch (format) {
+@@ -566,11 +569,58 @@ static void amdtp_fill_pcm_silence(struct amdtp_stream *s,
+ static void amdtp_fill_midi(struct amdtp_stream *s,
+ 			    __be32 *buffer, unsigned int frames)
+ {
+-	unsigned int i;
++	unsigned int m, f, c, port;
++	int len;
++	u8 b[2];
 +
- static void pcm_period_tasklet(unsigned long data);
++	for (f = 0; f < frames; f++) {
++		m = (s->data_block_counter + f) % 8;
++		for (c = 0; c < s->midi_channels; c++) {
++			b[0] = 0x80;
++			b[1] = 0x00;
++			len = 0;
++
++			port = c * 8 + m;
++			if ((s->midi[port] != NULL) &&
++			    test_bit(port, &s->midi_triggered)) {
++				len = snd_rawmidi_transmit(s->midi[port],
++								b + 1, 1);
++				if (len <= 0)
++					b[1] = 0x00;
++				else
++					b[0] = 0x81;
++			}
++			buffer[s->pcm_channels + c] =
++				be32_to_cpu((b[0] << 24) | (b[1] << 16));
++		}
++		buffer += s->data_block_quadlets;
++	}
++}
  
- /**
-@@ -440,13 +442,74 @@ static void amdtp_fill_midi(struct amdtp_stream *s,
- 						cpu_to_be32(0x80000000);
+-	for (i = 0; i < frames; ++i)
+-		buffer[s->pcm_channels + i * s->data_block_quadlets] =
+-						cpu_to_be32(0x80000000);
++static void amdtp_pull_midi(struct amdtp_stream *s,
++			    __be32 *buffer, unsigned int frames)
++{
++	unsigned int m, f, c, port;
++	int len;
++	u8 *b;
++
++	for (f = 0; f < frames; f++) {
++		m = (s->data_block_counter + f) % 8;
++		for (c = 0; c < s->midi_channels; c++) {
++			b = (u8 *)&buffer[s->pcm_channels + c];
++			if (b[0] < 0x81 || 0x83 < b[0])
++				continue;
++
++			port = c * 8 + m;
++			if ((s->midi[port] == NULL) ||
++			    !test_bit(port, &s->midi_triggered))
++				continue;
++
++			len = b[0] - 0x80;
++			snd_rawmidi_receive(s->midi[port], b + 1, len);
++		}
++		buffer += s->data_block_quadlets;
++	}
  }
  
--static void queue_out_packet(struct amdtp_stream *s, unsigned int cycle)
-+static void check_pcm_pointer(struct amdtp_stream *s,
-+			      struct snd_pcm_substream *pcm,
-+			      unsigned int frames)
-+{	unsigned int ptr;
-+
-+	if (s->dual_wire)
-+		frames *= 2;
-+
-+	ptr = s->pcm_buffer_pointer + frames;
-+	if (ptr >= pcm->runtime->buffer_size)
-+		ptr -= pcm->runtime->buffer_size;
-+	ACCESS_ONCE(s->pcm_buffer_pointer) = ptr;
-+
-+	s->pcm_period_pointer += frames;
-+	if (s->pcm_period_pointer >= pcm->runtime->period_size) {
-+		s->pcm_period_pointer -= pcm->runtime->period_size;
-+		s->pointer_flush = false;
-+		tasklet_hi_schedule(&s->period_tasklet);
-+	}
-+}
-+
-+static void pcm_period_tasklet(unsigned long data)
-+{
-+	struct amdtp_stream *s = (void *)data;
-+	struct snd_pcm_substream *pcm = ACCESS_ONCE(s->pcm);
-+
-+	if (pcm)
-+		snd_pcm_period_elapsed(pcm);
-+}
-+
-+static int queue_packet(struct amdtp_stream *s,
-+			unsigned int header_length,
-+			unsigned int payload_length, bool skip)
-+{
-+	struct fw_iso_packet p = {0};
-+	int err;
-+
-+	p.interrupt = IS_ALIGNED(s->packet_index + 1, INTERRUPT_INTERVAL);
-+	p.tag = TAG_CIP;
-+	p.header_length = header_length;
-+	p.payload_length = (!skip) ? payload_length : 0;
-+	p.skip = (!skip) ? 0: 1;
-+	err = fw_iso_context_queue(s->context, &p, &s->buffer.iso_buffer,
-+				   s->buffer.packets[s->packet_index].offset);
-+	if (err < 0) {
-+		dev_err(&s->unit->device, "queueing error: %d\n", err);
-+		s->packet_index = -1;
-+		goto end;
-+	}
-+
-+	if (++s->packet_index >= QUEUE_LENGTH)
-+		s->packet_index = 0;
-+end:
-+	return err;
-+}
-+
-+static inline int queue_out_packet(struct amdtp_stream *s,
-+				   unsigned int payload_length, bool skip)
-+{
-+	return queue_packet(s, RECEIVE_PACKET_HEADER_SIZE,
-+			    payload_length, skip);
-+}
-+
-+static void handle_out_packet(struct amdtp_stream *s, unsigned int cycle)
- {
- 	__be32 *buffer;
--	unsigned int index, data_blocks, syt, ptr;
-+	unsigned int index, data_blocks, syt, payload_length;
- 	struct snd_pcm_substream *pcm;
--	struct fw_iso_packet packet;
--	int err;
- 
- 	if (s->packet_index < 0)
- 		return;
-@@ -479,55 +542,19 @@ static void queue_out_packet(struct amdtp_stream *s, unsigned int cycle)
+ static void check_pcm_pointer(struct amdtp_stream *s,
+@@ -674,7 +724,7 @@ static void handle_out_packet(struct amdtp_stream *s, unsigned int cycle)
+ 		s->transfer_samples(s, pcm, buffer, data_blocks);
+ 	else
+ 		amdtp_fill_pcm_silence(s, buffer, data_blocks);
+-	if (s->midi_ports)
++	if (s->midi_channels)
+ 		amdtp_fill_midi(s, buffer, data_blocks);
  
  	s->data_block_counter = (s->data_block_counter + data_blocks) & 0xff;
+@@ -743,10 +793,14 @@ static void handle_in_packet(struct amdtp_stream *s,
+ 	buffer += 2;
  
--	packet.payload_length = 8 + data_blocks * 4 * s->data_block_quadlets;
--	packet.interrupt = IS_ALIGNED(index + 1, INTERRUPT_INTERVAL);
--	packet.skip = 0;
--	packet.tag = TAG_CIP;
--	packet.sy = 0;
--	packet.header_length = 0;
--
--	err = fw_iso_context_queue(s->context, &packet, &s->buffer.iso_buffer,
--				   s->buffer.packets[index].offset);
--	if (err < 0) {
--		dev_err(&s->unit->device, "queueing error: %d\n", err);
--		s->packet_index = -1;
-+	payload_length = 8 + data_blocks * 4 * s->data_block_quadlets;
-+	if (queue_out_packet(s, payload_length, false) < 0) {
- 		amdtp_stream_pcm_abort(s);
- 		return;
- 	}
- 
--	if (++index >= QUEUE_LENGTH)
--		index = 0;
--	s->packet_index = index;
--
+ 	pcm = ACCESS_ONCE(s->pcm);
 -	if (pcm) {
--		if (s->dual_wire)
--			data_blocks *= 2;
--
--		ptr = s->pcm_buffer_pointer + data_blocks;
--		if (ptr >= pcm->runtime->buffer_size)
--			ptr -= pcm->runtime->buffer_size;
--		ACCESS_ONCE(s->pcm_buffer_pointer) = ptr;
--
--		s->pcm_period_pointer += data_blocks;
--		if (s->pcm_period_pointer >= pcm->runtime->period_size) {
--			s->pcm_period_pointer -= pcm->runtime->period_size;
--			s->pointer_flush = false;
--			tasklet_hi_schedule(&s->period_tasklet);
--		}
++	if (pcm)
+ 		s->transfer_samples(s, pcm, buffer, data_blocks);
++
++	if (s->midi_channels)
++		amdtp_pull_midi(s, buffer, data_blocks);
++
++	if (pcm)
+ 		check_pcm_pointer(s, pcm, data_blocks);
 -	}
--}
--
--static void pcm_period_tasklet(unsigned long data)
--{
--	struct amdtp_stream *s = (void *)data;
--	struct snd_pcm_substream *pcm = ACCESS_ONCE(s->pcm);
--
- 	if (pcm)
--		snd_pcm_period_elapsed(pcm);
-+		check_pcm_pointer(s, pcm, data_blocks);
  }
  
--static void out_packet_callback(struct fw_iso_context *context, u32 cycle,
--			size_t header_length, void *header, void *private_data)
-+static void out_stream_callback(struct fw_iso_context *context, u32 cycle,
-+				size_t header_length, void *header,
-+				void *private_data)
- {
- 	struct amdtp_stream *s = private_data;
- 	unsigned int i, packets = header_length / 4;
-@@ -540,31 +567,10 @@ static void out_packet_callback(struct fw_iso_context *context, u32 cycle,
- 	cycle += QUEUE_LENGTH - packets;
+ static void out_stream_callback(struct fw_iso_context *context, u32 cycle,
+diff --git a/sound/firewire/amdtp.h b/sound/firewire/amdtp.h
+index 6d7aa36..93489d8 100644
+--- a/sound/firewire/amdtp.h
++++ b/sound/firewire/amdtp.h
+@@ -44,9 +44,17 @@ enum cip_sfc {
+ #define AMDTP_OUT_PCM_FORMAT_BITS	(SNDRV_PCM_FMTBIT_S16 | \
+ 					 SNDRV_PCM_FMTBIT_S32)
  
- 	for (i = 0; i < packets; ++i)
--		queue_out_packet(s, ++cycle);
-+		handle_out_packet(s, ++cycle);
- 	fw_iso_context_queue_flush(s->context);
++/*
++ * This module supports maximum 2 MIDI channels.
++ * Then AMDTP packets include maximum 16 MIDI streams multiplexed.
++ * This is for our convinience.
++ */
++#define AMDTP_MAX_CHANNELS_FOR_MIDI	2
++
+ struct fw_unit;
+ struct fw_iso_context;
+ struct snd_pcm_substream;
++struct snd_rawmidi_substream;
+ 
+ enum amdtp_stream_direction {
+ 	AMDTP_RECEIVE_STREAM = 0,
+@@ -64,7 +72,7 @@ struct amdtp_stream {
+ 	bool dual_wire;
+ 	unsigned int data_block_quadlets;
+ 	unsigned int pcm_channels;
+-	unsigned int midi_ports;
++	unsigned int midi_channels;
+ 	void (*transfer_samples)(struct amdtp_stream *s,
+ 				 struct snd_pcm_substream *pcm,
+ 				 __be32 *buffer, unsigned int frames);
+@@ -88,6 +96,9 @@ struct amdtp_stream {
+ 	unsigned int pcm_buffer_pointer;
+ 	unsigned int pcm_period_pointer;
+ 	bool pointer_flush;
++
++	struct snd_rawmidi_substream *midi[AMDTP_MAX_CHANNELS_FOR_MIDI * 8];
++	unsigned long midi_triggered;
+ };
+ 
+ int amdtp_stream_init(struct amdtp_stream *s, struct fw_unit *unit,
+@@ -124,6 +135,12 @@ static inline bool amdtp_stream_running(struct amdtp_stream *s)
+ 	return !IS_ERR(s->context);
  }
  
--static int queue_initial_skip_packets(struct amdtp_stream *s)
--{
--	struct fw_iso_packet skip_packet = {
--		.skip = 1,
--	};
--	unsigned int i;
--	int err;
--
--	for (i = 0; i < QUEUE_LENGTH; ++i) {
--		skip_packet.interrupt = IS_ALIGNED(s->packet_index + 1,
--						   INTERRUPT_INTERVAL);
--		err = fw_iso_context_queue(s->context, &skip_packet, NULL, 0);
--		if (err < 0)
--			return err;
--		if (++s->packet_index >= QUEUE_LENGTH)
--			s->packet_index = 0;
--	}
--
--	return 0;
--}
--
++void amdtp_stream_midi_add(struct amdtp_stream *s,
++			   struct snd_rawmidi_substream *substream);
++void amdtp_stream_midi_remove(struct amdtp_stream *s,
++			      struct snd_rawmidi_substream *substream);
++bool amdtp_stream_midi_running(struct amdtp_stream *s);
++
  /**
-  * amdtp_stream_start - start sending packets
-  * @s: the AMDTP stream to start
-@@ -594,7 +600,7 @@ int amdtp_stream_start(struct amdtp_stream *s, int channel, int speed)
- 	mutex_lock(&s->mutex);
+  * amdtp_stream_set_pcm - configure format of PCM samples
+  * @s: the AMDTP stream to be configured
+@@ -151,6 +168,17 @@ static inline bool amdtp_streaming_error(struct amdtp_stream *s)
+ }
  
- 	if (WARN_ON(amdtp_stream_running(s) ||
--		    (!s->pcm_channels && !s->midi_ports))) {
-+		    (s->data_block_quadlets < 1))) {
- 		err = -EBADFD;
- 		goto err_unlock;
- 	}
-@@ -612,8 +618,8 @@ int amdtp_stream_start(struct amdtp_stream *s, int channel, int speed)
- 	s->context = fw_iso_context_create(fw_parent_device(s->unit)->card,
- 					   FW_ISO_CONTEXT_TRANSMIT,
- 					   channel, speed, 0,
--					   out_packet_callback, s);
--	if (IS_ERR(s->context)) {
-+					   out_stream_callback, s);
-+	if (!amdtp_stream_running(s)) {
- 		err = PTR_ERR(s->context);
- 		if (err == -EBUSY)
- 			dev_err(&s->unit->device,
-@@ -624,11 +630,13 @@ int amdtp_stream_start(struct amdtp_stream *s, int channel, int speed)
- 	amdtp_stream_update(s);
- 
- 	s->packet_index = 0;
--	s->data_block_counter = 0;
--	err = queue_initial_skip_packets(s);
--	if (err < 0)
--		goto err_context;
-+	do {
-+		err = queue_out_packet(s, 0, true);
-+		if (err < 0)
-+			goto err_context;
-+	} while (s->packet_index > 0);
- 
-+	s->data_block_counter = 0;
- 	err = fw_iso_context_start(s->context, -1, 0, 0);
- 	if (err < 0)
- 		goto err_context;
+ /**
++ * amdtp_stream_pcm_running - check PCM stream is running or not
++ * @s: the AMDTP stream
++ *
++ * If this function returns true, PCM stream in the stream is running.
++ */
++static inline bool amdtp_stream_pcm_running(struct amdtp_stream *s)
++{
++	return !IS_ERR_OR_NULL(s->pcm);
++}
++
++/**
+  * amdtp_stream_pcm_trigger - start/stop playback from a PCM device
+  * @s: the AMDTP stream
+  * @pcm: the PCM device to be started, or %NULL to stop the current device
 -- 
 1.8.3.2
 
