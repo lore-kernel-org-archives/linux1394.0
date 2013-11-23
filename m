@@ -1,53 +1,109 @@
 From: Takashi Sakamoto <o-takashi@sakamocchi.jp>
-Subject: [RFC][PATCH 00/17] Enhancement for firewire-lib
-Date: Sat, 23 Nov 2013 15:07:47 +0900
-Message-Id: <1385186884-8259-1-git-send-email-o-takashi@sakamocchi.jp>
+Subject: [PATCH 03/17] firewire-lib: Add 'direction' member to 'amdtp_stream'
+	structure
+Date: Sat, 23 Nov 2013 15:07:50 +0900
+Message-Id: <1385186884-8259-4-git-send-email-o-takashi@sakamocchi.jp>
+In-Reply-To: <1385186884-8259-1-git-send-email-o-takashi@sakamocchi.jp>
+References: <1385186884-8259-1-git-send-email-o-takashi@sakamocchi.jp>
 Content-Type: text/plain; charset="utf-8"
 Content-Transfer-Encoding: 8bit
 List-Id: <linux1394-devel.lists.sourceforge.net>
 To: clemens@ladisch.de, tiwai@suse.de, perex@perex.cz
 Cc: alsa-devel@alsa-project.org, linux1394-devel@lists.sourceforge.net, ffado-devel@lists.sourceforge.net
 
-This series of patch extend functionalities of current firewire-lib:
- - support for both in/out AMDTP stream
- - support for duplex stream synchronization (blocking mode only)
- - support for both MIDI/PCM stream
- - support for both in/out CMP
- - support for some AV/C general commands
+This patch adds 'direction' member to amdtp_stream structure to indicate its
+direction. This patch also adds 'direction' argument to amdtp_stream_init()
+function to determine its direction.
 
-Additionally, at the last of this series, some quirks for Fireworks are added.
+The amdtp_stream_init() function is exported and used by firewire-speakers and
+dice so this patch also affects them.
 
-I'm happy to receive your comments, especially for sort processing.
+This patch just add them. Actual implementation will be done by followed
+patches.
 
-Takashi Sakamoto (17):
-  firewire-lib: Rename functions, structure, member for both direction
-  firewire-lib: Add macros instead of fixed value for AMDTP
-  firewire-lib: Add 'direction' member to 'amdtp_stream' structure
-  firewire-lib: Split some codes into functions to reuse in future
-  firewire-lib: Add support for AMDTP transmit stream and PCM capture
-  firewire-lib: Add support for MIDI capture/playback
-  firewire-lib: give syt value to handle_out_packet()
-  firewire-lib: Add support for duplex streams with synchronization
-  firewire-lib: Add sort function for transmitted packet
-  firewire-lib: Add transfer delay to synchronized duplex streams
-  firewire-lib: Add support for channel mapping
-  firewire-lib: Rename macros, variables and functions for CMP
-  firewire-lib: Add 'direction' member to 'cmp_connection' structure
-  firewire-lib: Add handling output connection by CMP
-  firewire-lib: Add a new function to check others' connection
-  firewire-lib: Add some AV/C general commands
-  firewire-lib: Add quirks for Fireworks chipset
+Signed-off-by: Takashi Sakamoto <o-takashi@sakamocchi.jp>
+---
+ sound/firewire/amdtp.c    | 4 +++-
+ sound/firewire/amdtp.h    | 7 +++++++
+ sound/firewire/dice.c     | 2 +-
+ sound/firewire/speakers.c | 3 ++-
+ 4 files changed, 13 insertions(+), 3 deletions(-)
 
- sound/firewire/amdtp.c    | 1014 +++++++++++++++++++++++++++++++++++----------
- sound/firewire/amdtp.h    |  161 +++++--
- sound/firewire/cmp.c      |  217 +++++++---
- sound/firewire/cmp.h      |   14 +-
- sound/firewire/dice.c     |   46 +-
- sound/firewire/fcp.c      |  149 +++++++
- sound/firewire/fcp.h      |   16 +
- sound/firewire/speakers.c |   94 ++---
- 8 files changed, 1319 insertions(+), 392 deletions(-)
-
+diff --git a/sound/firewire/amdtp.c b/sound/firewire/amdtp.c
+index fbd24db..5d94252 100644
+--- a/sound/firewire/amdtp.c
++++ b/sound/firewire/amdtp.c
+@@ -53,12 +53,14 @@ static void pcm_period_tasklet(unsigned long data);
+  * amdtp_stream_init - initialize an AMDTP stream structure
+  * @s: the AMDTP stream to initialize
+  * @unit: the target of the stream
++ * @dir: the direction of stream
+  * @flags: the packet transmission method to use
+  */
+ int amdtp_stream_init(struct amdtp_stream *s, struct fw_unit *unit,
+-		      enum cip_flags flags)
++		      enum amdtp_stream_direction dir, enum cip_flags flags)
+ {
+ 	s->unit = fw_unit_get(unit);
++	s->direction = dir;
+ 	s->flags = flags;
+ 	s->context = ERR_PTR(-1);
+ 	mutex_init(&s->mutex);
+diff --git a/sound/firewire/amdtp.h b/sound/firewire/amdtp.h
+index 757ea6c..6d7aa36 100644
+--- a/sound/firewire/amdtp.h
++++ b/sound/firewire/amdtp.h
+@@ -48,9 +48,15 @@ struct fw_unit;
+ struct fw_iso_context;
+ struct snd_pcm_substream;
+ 
++enum amdtp_stream_direction {
++	AMDTP_RECEIVE_STREAM = 0,
++	AMDTP_TRANSMIT_STREAM
++};
++
+ struct amdtp_stream {
+ 	struct fw_unit *unit;
+ 	enum cip_flags flags;
++	enum amdtp_stream_direction direction;
+ 	struct fw_iso_context *context;
+ 	struct mutex mutex;
+ 
+@@ -85,6 +91,7 @@ struct amdtp_stream {
+ };
+ 
+ int amdtp_stream_init(struct amdtp_stream *s, struct fw_unit *unit,
++		      enum amdtp_stream_direction dir,
+ 		      enum cip_flags flags);
+ void amdtp_stream_destroy(struct amdtp_stream *s);
+ 
+diff --git a/sound/firewire/dice.c b/sound/firewire/dice.c
+index c76c519..d5b01e2 100644
+--- a/sound/firewire/dice.c
++++ b/sound/firewire/dice.c
+@@ -1360,7 +1360,7 @@ static int dice_probe(struct fw_unit *unit, const struct ieee1394_device_id *id)
+ 		goto err_owner;
+ 	dice->resources.channels_mask = 0x00000000ffffffffuLL;
+ 
+-	err = amdtp_stream_init(&dice->stream, unit,
++	err = amdtp_stream_init(&dice->stream, unit, AMDTP_RECEIVE_STREAM,
+ 				CIP_BLOCKING | CIP_HI_DUALWIRE);
+ 	if (err < 0)
+ 		goto err_resources;
+diff --git a/sound/firewire/speakers.c b/sound/firewire/speakers.c
+index fc11c0f..8f0257e 100644
+--- a/sound/firewire/speakers.c
++++ b/sound/firewire/speakers.c
+@@ -684,7 +684,8 @@ static int fwspk_probe(struct fw_unit *unit,
+ 	if (err < 0)
+ 		goto err_unit;
+ 
+-	err = amdtp_stream_init(&fwspk->stream, unit, CIP_NONBLOCKING);
++	err = amdtp_stream_init(&fwspk->stream, unit, AMDTP_RECEIVE_STREAM,
++				CIP_NONBLOCKING);
+ 	if (err < 0)
+ 		goto err_connection;
+ 
 -- 
 1.8.3.2
 
