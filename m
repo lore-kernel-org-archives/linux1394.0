@@ -1,7 +1,7 @@
 From: Takashi Sakamoto <o-takashi@sakamocchi.jp>
-Subject: [PATCH 11/13] bebob: Add support for Terratec PHASE series
-Date: Sat, 23 Nov 2013 15:09:23 +0900
-Message-Id: <1385186965-8303-12-git-send-email-o-takashi@sakamocchi.jp>
+Subject: [PATCH 05/13] bebob: Add MIDI interface
+Date: Sat, 23 Nov 2013 15:09:17 +0900
+Message-Id: <1385186965-8303-6-git-send-email-o-takashi@sakamocchi.jp>
 In-Reply-To: <1385186965-8303-1-git-send-email-o-takashi@sakamocchi.jp>
 References: <1385186965-8303-1-git-send-email-o-takashi@sakamocchi.jp>
 Content-Type: text/plain; charset="utf-8"
@@ -10,110 +10,87 @@ List-Id: <linux1394-devel.lists.sourceforge.net>
 To: clemens@ladisch.de, tiwai@suse.de, perex@perex.cz
 Cc: alsa-devel@alsa-project.org, linux1394-devel@lists.sourceforge.net, ffado-devel@lists.sourceforge.net
 
-This commit allows this driver to support all of models which Terratec produced
-with BeBoB chipset. They are:
- - PHASE 24 FW
- - PHASE X24 FW
- - PHASE 88 Rack FW
-
-This commit adds Terratec specific operations, quirks for three functionalities.
-
-1. Switching source of clock
-2. Change sampling frequency
-3. Check clock synchronization
-
-The driver uses these functionalities with AV/C vendor specific commands and
-AV/C Audio Subunit commands.
+This commit adds the functionality to capture/playback MIDI message. MIDI
+message is multiplexed/demultiplexed into AMDTP stream.
 
 Signed-off-by: Takashi Sakamoto <o-takashi@sakamocchi.jp>
 ---
- sound/firewire/Kconfig                |   1 +
- sound/firewire/bebob/Makefile         |   2 +-
- sound/firewire/bebob/bebob.c          |   9 +++
- sound/firewire/bebob/bebob.h          |   2 +
- sound/firewire/bebob/bebob_terratec.c | 143 ++++++++++++++++++++++++++++++++++
- 5 files changed, 156 insertions(+), 1 deletion(-)
- create mode 100644 sound/firewire/bebob/bebob_terratec.c
+ sound/firewire/Kconfig            |   1 +
+ sound/firewire/bebob/Makefile     |   1 +
+ sound/firewire/bebob/bebob.c      |   7 ++
+ sound/firewire/bebob/bebob.h      |   3 +
+ sound/firewire/bebob/bebob_midi.c | 172 ++++++++++++++++++++++++++++++++++++++
+ 5 files changed, 184 insertions(+)
+ create mode 100644 sound/firewire/bebob/bebob_midi.c
 
 diff --git a/sound/firewire/Kconfig b/sound/firewire/Kconfig
-index b8d7fb5..502dce9 100644
+index 5349652..c7987a0 100644
 --- a/sound/firewire/Kconfig
 +++ b/sound/firewire/Kconfig
-@@ -83,6 +83,7 @@ config SND_BEBOB
- 	  * M-Audio Firewire410/AudioPhile/Solo/Ozonic/NRV10
- 	  * M-Audio Firewire1814/ProjectMix IO/ProfireLightBridge
- 	  * Focusrite Saffire/Saffire LE/SaffirePro10 IO/SaffirePro26 IO
-+	  * TerraTec PHASE 24 FW/PHASE X24 FW/PHASE 88 Rack FW
+@@ -63,6 +63,7 @@ config SND_SCS1X
  
-           To compile this driver as a module, choose M here: the module
-           will be called snd-fireworks.
+ config SND_BEBOB
+ 	tristate "BridgeCo BeBoB chipset support"
++	select SND_RAWMIDI
+ 	select SND_FIREWIRE_LIB
+         help
+ 	 Say Y here to include support for FireWire devices based
 diff --git a/sound/firewire/bebob/Makefile b/sound/firewire/bebob/Makefile
-index 96f8e92..2fefcec 100644
+index bec01cd..c7aeef7 100644
 --- a/sound/firewire/bebob/Makefile
 +++ b/sound/firewire/bebob/Makefile
-@@ -1,5 +1,5 @@
+@@ -1,3 +1,4 @@
  snd-bebob-objs := bebob_command.o bebob_stream.o bebob_proc.o bebob_control.o \
- 		  bebob_midi.o bebob_pcm.o bebob_hwdep.o \
--		  bebob_maudio.o bebob_focusrite.o \
-+		  bebob_maudio.o bebob_focusrite.o bebob_terratec.o \
++		  bebob_midi.o \
  		  bebob.o
  obj-m += snd-bebob.o
 diff --git a/sound/firewire/bebob/bebob.c b/sound/firewire/bebob/bebob.c
-index 6382b49..7c5576d 100644
+index 71a3896..89dc45b 100644
 --- a/sound/firewire/bebob/bebob.c
 +++ b/sound/firewire/bebob/bebob.c
-@@ -53,6 +53,7 @@ static unsigned int devices_used;
- #define VEN_MAUDIO1	0x00000d6c
- #define VEN_MAUDIO2	0x000007f5
- #define VEN_FOCUSRITE	0x0000130e
-+#define VEN_TERRATEC	0x00000aac
+@@ -177,6 +177,13 @@ snd_bebob_probe(struct fw_unit *unit,
+ 	if (err < 0)
+ 		goto error;
  
- #define MODEL_MAUDIO_AUDIOPHILE_BOTH	0x00010060
- #define MODEL_MAUDIO_FW1814		0x00010071
-@@ -92,6 +93,8 @@ name_device(struct snd_bebob *bebob, unsigned int vendor_id)
- 		strcpy(vendor, "Phonic");
- 	else if ((vendor_id == VEN_MAUDIO1) || (vendor_id == VEN_MAUDIO2))
- 		strcpy(vendor, "M-Audio");
-+	else if (vendor_id == VEN_TERRATEC)
-+		strcpy(vendor, "Terratec");
- 
- 	/* get model name */
- 	err = fw_csr_string(bebob->unit->directory, CSR_MODEL,
-@@ -394,6 +397,12 @@ static const struct ieee1394_device_id snd_bebob_id_table[] = {
- 	/* Focusrite, Saffire(no label and LE) */
- 	SND_BEBOB_DEV_ENTRY(VEN_FOCUSRITE, MODEL_FOCUSRITE_SAFFIRE_BOTH,
- 			    saffire_spec),
-+	/* TerraTecElectronic GmbH, PHASE 88 Rack FW */
-+	SND_BEBOB_DEV_ENTRY(VEN_TERRATEC, 0x00000003, phase88_rack_spec),
-+	/* TerraTecElectronic GmbH, PHASE 24 FW */
-+	SND_BEBOB_DEV_ENTRY(VEN_TERRATEC, 0x00000004, phase24_series_spec),
-+	/* TerraTecElectronic GmbH, Phase X24 FW */
-+	SND_BEBOB_DEV_ENTRY(VEN_TERRATEC, 0x00000007, phase24_series_spec),
- 	{}
- };
- MODULE_DEVICE_TABLE(ieee1394, snd_bebob_id_table);
++	if ((bebob->midi_input_ports > 0) ||
++	    (bebob->midi_output_ports > 0)) {
++		err = snd_bebob_create_midi_devices(bebob);
++		if (err < 0)
++			goto error;
++	}
++
+ 	err = snd_bebob_create_control_devices(bebob);
+ 	if (err < 0)
+ 		goto error;
 diff --git a/sound/firewire/bebob/bebob.h b/sound/firewire/bebob/bebob.h
-index 90b37eb..6a92f43 100644
+index d87999e..2775a73 100644
 --- a/sound/firewire/bebob/bebob.h
 +++ b/sound/firewire/bebob/bebob.h
-@@ -238,6 +238,8 @@ extern struct snd_bebob_spec saffirepro_26_spec;
- extern struct snd_bebob_spec saffirepro_10_spec;
- extern struct snd_bebob_spec saffire_le_spec;
- extern struct snd_bebob_spec saffire_spec;
-+extern struct snd_bebob_spec phase88_rack_spec;
-+extern struct snd_bebob_spec phase24_series_spec;
+@@ -31,6 +31,7 @@
+ #include <sound/initval.h>
+ #include <sound/info.h>
+ #include <sound/control.h>
++#include <sound/rawmidi.h>
  
- #define SND_BEBOB_DEV_ENTRY(vendor, model, private_data) \
+ #include "../packets-buffer.h"
+ #include "../iso-resources.h"
+@@ -153,6 +154,8 @@ void snd_bebob_proc_init(struct snd_bebob *bebob);
+ 
+ int snd_bebob_create_control_devices(struct snd_bebob *bebob);
+ 
++int snd_bebob_create_midi_devices(struct snd_bebob *bebob);
++
+ #define SND_BEBOB_DEV_ENTRY(vendor, model) \
  { \
-diff --git a/sound/firewire/bebob/bebob_terratec.c b/sound/firewire/bebob/bebob_terratec.c
+ 	.match_flags	= IEEE1394_MATCH_VENDOR_ID | \
+diff --git a/sound/firewire/bebob/bebob_midi.c b/sound/firewire/bebob/bebob_midi.c
 new file mode 100644
-index 0000000..149507a
+index 0000000..56c7115
 --- /dev/null
-+++ b/sound/firewire/bebob/bebob_terratec.c
-@@ -0,0 +1,143 @@
++++ b/sound/firewire/bebob/bebob_midi.c
+@@ -0,0 +1,172 @@
 +/*
-+ * bebob_terratec.c - a part of driver for BeBoB based devices
-+ *
++ * bebob_midi.c - a part of driver for BeBoB based devices
 + * Copyright (c) 2013 Takashi Sakamoto
 + *
 + * This driver is free software; you can redistribute it and/or modify
@@ -128,132 +105,162 @@ index 0000000..149507a
 + * along with this driver; if not, see <http://www.gnu.org/licenses/>.
 + */
 +
-+#include "./bebob.h"
++#include "bebob.h"
 +
-+static char *phase88_rack_clk_src_labels[] = {
-+	SND_BEBOB_CLOCK_INTERNAL, "Digital In", "Word Clock"
++/*
++ * According to MMA/AMEI-027, MIDI stream is multiplexed with PCM stream in
++ * AMDTP packet. The data rate of MIDI message is much less than PCM so there
++ * is a little problem to suspend MIDI streams.
++ */
++static int midi_capture_open(struct snd_rawmidi_substream *substream)
++{
++	struct snd_bebob *bebob = substream->rmidi->private_data;
++	int err;
++
++	err = snd_bebob_stream_start_duplex(bebob, &bebob->tx_stream, 0);
++	if (err < 0)
++		goto end;
++
++	amdtp_stream_midi_add(&bebob->tx_stream, substream);
++end:
++	return err;
++}
++
++static int midi_playback_open(struct snd_rawmidi_substream *substream)
++{
++	struct snd_bebob *bebob = substream->rmidi->private_data;
++	int err;
++
++	err = snd_bebob_stream_start_duplex(bebob, &bebob->rx_stream, 0);
++	if (err < 0)
++		goto end;
++
++	amdtp_stream_midi_add(&bebob->rx_stream, substream);
++end:
++	return err;
++}
++
++static int midi_capture_close(struct snd_rawmidi_substream *substream)
++{
++	struct snd_bebob *bebob = substream->rmidi->private_data;
++
++	amdtp_stream_midi_remove(&bebob->tx_stream, substream);
++	snd_bebob_stream_stop_duplex(bebob);
++
++	return 0;
++}
++
++static int midi_playback_close(struct snd_rawmidi_substream *substream)
++{
++	struct snd_bebob *bebob = substream->rmidi->private_data;
++
++	amdtp_stream_midi_remove(&bebob->rx_stream, substream);
++	snd_bebob_stream_stop_duplex(bebob);
++
++	return 0;
++}
++
++static void midi_capture_trigger(struct snd_rawmidi_substream *substrm, int up)
++{
++	struct snd_bebob *bebob = substrm->rmidi->private_data;
++	unsigned long flags;
++
++	spin_lock_irqsave(&bebob->lock, flags);
++
++	if (up)
++		__set_bit(substrm->number, &bebob->tx_stream.midi_triggered);
++	else
++		__clear_bit(substrm->number, &bebob->tx_stream.midi_triggered);
++
++	spin_unlock_irqrestore(&bebob->lock, flags);
++
++	return;
++}
++
++static void midi_playback_trigger(struct snd_rawmidi_substream *substrm, int up)
++{
++	struct snd_bebob *bebob = substrm->rmidi->private_data;
++	unsigned long flags;
++
++	spin_lock_irqsave(&bebob->lock, flags);
++
++	if (up)
++		__set_bit(substrm->number, &bebob->rx_stream.midi_triggered);
++	else
++		__clear_bit(substrm->number, &bebob->rx_stream.midi_triggered);
++
++	spin_unlock_irqrestore(&bebob->lock, flags);
++
++	return;
++}
++
++static struct snd_rawmidi_ops midi_capture_ops = {
++	.open		= midi_capture_open,
++	.close		= midi_capture_close,
++	.trigger	= midi_capture_trigger,
 +};
-+static int
-+phase88_rack_clk_src_get(struct snd_bebob *bebob, unsigned int *id)
++
++static struct snd_rawmidi_ops midi_playback_ops = {
++	.open		= midi_playback_open,
++	.close		= midi_playback_close,
++	.trigger	= midi_playback_trigger,
++};
++
++static void set_midi_substream_names(struct snd_bebob *bebob,
++				     struct snd_rawmidi_str *str)
 +{
-+	unsigned int enable_ext, enable_word;
-+	int err;
++	struct snd_rawmidi_substream *subs;
 +
-+	err = avc_audio_get_selector(bebob->unit, 0, 0, &enable_ext);
-+	if (err < 0)
-+		goto end;
-+	err = avc_audio_get_selector(bebob->unit, 0, 0, &enable_word);
-+	if (err < 0)
-+		goto end;
-+
-+	*id = (enable_ext & 0x01) || ((enable_word & 0x01) << 1);
-+end:
-+	return err;
-+}
-+static int
-+phase88_rack_clk_src_set(struct snd_bebob *bebob, unsigned int id)
-+{
-+	unsigned int enable_ext, enable_word;
-+	int err;
-+
-+	enable_ext = id & 0x01;
-+	enable_word = (id >> 1) & 0x01;
-+
-+	err = avc_audio_set_selector(bebob->unit, 0, 9, enable_ext);
-+	if (err < 0)
-+		goto end;
-+	err = avc_audio_set_selector(bebob->unit, 0, 8, enable_word);
-+	if (err < 0)
-+		goto end;
-+end:
-+	return err;
++	list_for_each_entry(subs, &str->substreams, list) {
++		snprintf(subs->name, sizeof(subs->name),
++			 "%s MIDI %d", bebob->card->shortname, subs->number + 1);
++	}
 +}
 +
-+static int
-+phase88_rack_clk_synced(struct snd_bebob *bebob, bool *synced)
++int snd_bebob_create_midi_devices(struct snd_bebob *bebob)
 +{
++	struct snd_rawmidi *rmidi;
++	struct snd_rawmidi_str *str;
 +	int err;
-+	u8 *buf;
 +
-+	buf = kmalloc(8, GFP_KERNEL);
-+	if (buf == NULL)
-+		return -ENOMEM;
-+
-+	buf[0]  = 0x01;	/* STATUS */
-+	buf[1]  = 0xff;	/* UNIT */
-+	buf[2]  = 0x00;	/* Vendor Dependent */
-+	buf[3]  = 0x00; /* Company ID high */
-+	buf[4]  = 0x0a;	/* Company ID middle */
-+	buf[5]  = 0xac; /* Company ID low */
-+	buf[6]  = 0x21;	/* subfunction */
-+	buf[7]  = 0xff;	/* the state */
-+
-+	/* do transaction and check buf[1-6] are the same against command */
-+	err = fcp_avc_transaction(bebob->unit, buf, 8, buf, 8,
-+				  BIT(1) | BIT(2) | BIT(3) | BIT(4) |
-+				  BIT(5) | BIT(6));
++	/* create midi ports */
++	err = snd_rawmidi_new(bebob->card, bebob->card->driver, 0,
++			      bebob->midi_output_ports, bebob->midi_input_ports,
++			      &rmidi);
 +	if (err < 0)
-+		goto end;
-+	/* IMPLEMENTED/STABLE is OK */
-+	if ((err < 6) || (buf[0] != 0x0c)) {
-+		dev_err(&bebob->unit->device,
-+			"fail to execute Terratek command: %02X\n",
-+			buf[0]);
-+		err = -EIO;
-+		goto end;
++		return err;
++
++	snprintf(rmidi->name, sizeof(rmidi->name),
++			"%s MIDI", bebob->card->shortname);
++	rmidi->private_data = bebob;
++
++	if (bebob->midi_input_ports > 0) {
++		rmidi->info_flags |= SNDRV_RAWMIDI_INFO_INPUT;
++
++		snd_rawmidi_set_ops(rmidi, SNDRV_RAWMIDI_STREAM_INPUT,
++					&midi_capture_ops);
++
++		str = &rmidi->streams[SNDRV_RAWMIDI_STREAM_INPUT];
++
++		set_midi_substream_names(bebob, str);
 +	}
 +
-+	*synced = (buf[7] = 0x01);
-+end:
-+	kfree(buf);
-+	return err;
-+}
++	if (bebob->midi_output_ports > 0) {
++		rmidi->info_flags |= SNDRV_RAWMIDI_INFO_OUTPUT;
 +
-+static char *phase24_series_clk_src_labels[] = {
-+	SND_BEBOB_CLOCK_INTERNAL, "Digital In"
-+};
-+static int
-+phase24_series_clk_src_get(struct snd_bebob *bebob, unsigned int *id)
-+{
-+	return avc_audio_get_selector(bebob->unit, 0, 4, id);
-+}
-+static int
-+phase24_series_clk_src_set(struct snd_bebob *bebob, unsigned int id)
-+{
-+	return avc_audio_set_selector(bebob->unit, 0, 4, id);
-+}
++		snd_rawmidi_set_ops(rmidi, SNDRV_RAWMIDI_STREAM_OUTPUT,
++					&midi_playback_ops);
 +
-+/* PHASE 88 Rack FW */
-+struct snd_bebob_clock_spec phase88_rack_clk = {
-+	.num		= ARRAY_SIZE(phase88_rack_clk_src_labels),
-+	.labels		= phase88_rack_clk_src_labels,
-+	.get_src	= &phase88_rack_clk_src_get,
-+	.set_src	= &phase88_rack_clk_src_set,
-+	.get_freq	= &snd_bebob_stream_get_rate,
-+	.set_freq	= &snd_bebob_stream_set_rate,
-+	.synced		= &phase88_rack_clk_synced
-+};
-+struct snd_bebob_spec phase88_rack_spec = {
-+	.load	= NULL,
-+	.clock	= &phase88_rack_clk,
-+	.meter	= NULL
-+};
++		str = &rmidi->streams[SNDRV_RAWMIDI_STREAM_OUTPUT];
 +
-+/* 'PHASE 24 FW' and 'PHASE X24 FW' */
-+struct snd_bebob_clock_spec phase24_series_clk = {
-+	.num		= ARRAY_SIZE(phase24_series_clk_src_labels),
-+	.labels		= phase24_series_clk_src_labels,
-+	.get_src	= &phase24_series_clk_src_get,
-+	.set_src	= &phase24_series_clk_src_set,
-+	.get_freq	= &snd_bebob_stream_get_rate,
-+	.set_freq	= &snd_bebob_stream_set_rate,
-+	.synced		= NULL
-+};
-+struct snd_bebob_spec phase24_series_spec = {
-+	.load	= NULL,
-+	.clock	= &phase24_series_clk,
-+	.meter	= NULL
-+};
++		set_midi_substream_names(bebob, str);
++	}
++
++	if ((bebob->midi_output_ports > 0) && (bebob->midi_input_ports > 0))
++		rmidi->info_flags |= SNDRV_RAWMIDI_INFO_DUPLEX;
++
++	return 0;
++}
 -- 
 1.8.3.2
 
