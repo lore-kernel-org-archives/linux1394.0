@@ -1,12 +1,12 @@
-Message-ID: <52936C6F.1030200@ladisch.de>
-Date: Mon, 25 Nov 2013 16:27:43 +0100
+Message-ID: <52936C65.9020602@ladisch.de>
+Date: Mon, 25 Nov 2013 16:27:33 +0100
 From: Clemens Ladisch <clemens@ladisch.de>
 MIME-Version: 1.0
-Subject: Re: [alsa-devel] [PATCH 06/17] firewire-lib: Add support for MIDI
-	capture/playback
+Subject: Re: [alsa-devel] [PATCH 05/17] firewire-lib: Add support for AMDTP
+	transmit stream and PCM capture
 References: <1385186884-8259-1-git-send-email-o-takashi@sakamocchi.jp>
-	<1385186884-8259-7-git-send-email-o-takashi@sakamocchi.jp>
-In-Reply-To: <1385186884-8259-7-git-send-email-o-takashi@sakamocchi.jp>
+	<1385186884-8259-6-git-send-email-o-takashi@sakamocchi.jp>
+In-Reply-To: <1385186884-8259-6-git-send-email-o-takashi@sakamocchi.jp>
 Content-Type: text/plain; charset=us-ascii
 Content-Transfer-Encoding: 7bit
 List-Id: <linux1394-devel.lists.sourceforge.net>
@@ -14,50 +14,98 @@ To: Takashi Sakamoto <o-takashi@sakamocchi.jp>, tiwai@suse.de, perex@perex.cz
 Cc: alsa-devel@alsa-project.org, linux1394-devel@lists.sourceforge.net, ffado-devel@lists.sourceforge.net
 
 Takashi Sakamoto wrote:
-> For capturing/playbacking MIDI message, this commit adds the functionality to
-> multiplex/demultiplex MIDI messages into AMDTP sream in IEC 61883-6. As a
-> result, the number of MIDI ports is limited by 16 ports, for my convinience.
+> For capturing PCM, this commit adds the functionality to handle transmitted
+> stream. This is also applied for dual-wire mode.
 
-> +++ b/sound/firewire/amdtp.h
-> +/*
-> + * This module supports maximum 2 MIDI channels.
-> + * Then AMDTP packets include maximum 16 MIDI streams multiplexed.
-> + * This is for our convinience.
-> + */
-> +#define AMDTP_MAX_CHANNELS_FOR_MIDI	2
+> -		if (s->dual_wire)
+> +		if (s->direction == AMDTP_TRANSMIT_STREAM) {
+> +			if (s->dual_wire)
+> +				s->transfer_samples = amdtp_read_s16_dualwire;
+> +			else
+> +				s->transfer_samples = amdtp_read_s16;
+> +		} else if (s->dual_wire)
+>  			s->transfer_samples = amdtp_write_s16_dualwire;
+>  		else
+>  			s->transfer_samples = amdtp_write_s16;
 
-This does not look like 16 ports ...
+It's inconsistent to have braces around the if branch but not around the
+else branch.
 
-> -	unsigned int midi_ports;
-> +	unsigned int midi_channels;
+> +static void amdtp_read_s16(struct amdtp_stream *s,
+> +			   struct snd_pcm_substream *pcm,
+> +			   __be32 *buffer, unsigned int frames)
+> +{
 
-... and "MIDI channels" means something different.  The RP-027 document
-defines things like "MIDI data stream", "MIDI Conformant Data Channel",
-and "MPX-MIDI Data Channel"; please clarify which one you mean.
+> +			*dst = be32_to_cpu(buffer[c]) << 8;
 
-> IEC 61883-6 refers to AMEI/MMA RP-027 for implementation of MIDI conformant
-> data. This module implement 'MIDI1.0-1x-SPEED' mode. In the specification,
-> 'MIDI1.0-2x/3x-SPEED' mode is defined with 'negotiation procedure' and
-> 'encapsulation details'. But I cannot find specifications about them.
+                                                      >> 8
+(also in _dualwire)
 
-The 2x/3x speed modes are not specified.
+It might be a good idea to completely drop S16 support.
 
->  static void amdtp_fill_midi(struct amdtp_stream *s,
->  			    __be32 *buffer, unsigned int frames)
+> +static void amdtp_read_s32_dualwire(struct amdtp_stream *s,
+> +				     struct snd_pcm_substream *pcm,
+> +				     __be32 *buffer, unsigned int frames)
+> +{
 
-> +			if ((s->midi[port] != NULL) &&
-> +			    test_bit(port, &s->midi_triggered)) {
+> +	for (i = 0; i < frames; ++i) {
+> +		for (c = 0; c < channels; ++c) {
+> +			*dst =
+> +			     be32_to_cpu(buffer[c]) << 8;
+> +			dst++;
+> +		}
+> +		buffer += 1;
+> +		for (c = 0; c < channels; ++c) {
+> +			*dst =
+> +			     be32_to_cpu(buffer[c]) << 8;
+> +			dst++;
+> +		}
+> +		buffer += s->data_block_quadlets - 1;
 
-The stream pointer (s->midi[]) is not needed when the stream is not
-active (triggered).  So you could drop the midi_triggered field and
-just update the stream pointer when triggering (like s->pcm).
+This is not correct.
 
-> +			buffer[s->pcm_channels + c] =
-> +				be32_to_cpu((b[0] << 24) | (b[1] << 16));
+If we assume SYT_INTERVAL = 4, two channels at 192 kHz, and MIDI, the
+samples L1 R1 L2 R2 L3 R3 ... L8 R8 would be arranged in the data
+block's quadlets like four channels at 96 kHz, like this:
 
-Endian conversions are required only for values that occupy more than
-one byte.  You should make 'buffer' a byte pointer so that you can copy
-b[] directly.
+  L1 L4 R1 R4 L2 L5 R2 R5 L3 L6 R3 R6 L4 L7 R4 R8 MIDI
+
+> +static void handle_in_packet(struct amdtp_stream *s,
+> +			     unsigned int payload_quadlets,
+> +			     __be32 *buffer)
+
+> +	if (((cip_header[0] & CIP_EOH_MASK) == CIP_EOH) ||
+> +	    ((cip_header[1] & CIP_EOH_MASK) != CIP_EOH) ||
+> +	    ((cip_header[1] & CIP_FMT_MASK) != CIP_FMT_AM)) {
+> +		dev_info(&s->unit->device,
+> +			 "Invalid CIP header for AMDTP: %08X:%08X\n",
+> +			 cip_header[0], cip_header[1]);
+
+If some device sends 'wrong' values for all packets, the log will
+overflow with these messages.  Please use printk_ratelimit().
+
+> +	if ((payload_quadlets < 3) ||
+> +	     ((s->flags & CIP_BLOCKING) &&
+> +	      ((cip_header[1] & CIP_SYT_MASK) == CIP_SYT_NO_INFO)))
+
+In the general case, we do not know if the stream is blocking or non-
+blocking, so the driver should always be able to handle (=ignore) no-
+data packets.
+
+> +	data_block_counter = (cip_header[1] & AMDTP_DBC_MASK);
+
+These parentheses are not needed.
+
+> +	s->data_block_counter = (s->data_block_counter + data_blocks) & 0xff;
+> +	if (s->data_block_counter != data_block_counter) {
+> +		dev_err(&s->unit->device,
+> +			"Detect uncontinuity of CIP packets\n");
+> +		s->data_block_counter = data_block_counter;
+> +		return;
+> +	}
+
+The correct thing to do would be to insert the missing samples, or to
+stop the stream.
 
 
 Regards,
