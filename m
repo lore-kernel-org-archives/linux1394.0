@@ -1,50 +1,36 @@
-Message-ID: <52946ED0.8090203@sakamocchi.jp>
-Date: Tue, 26 Nov 2013 18:50:08 +0900
-From: Takashi Sakamoto <o-takashi@sakamocchi.jp>
+Message-ID: <52936C78.1050204@ladisch.de>
+Date: Mon, 25 Nov 2013 16:27:52 +0100
+From: Clemens Ladisch <clemens@ladisch.de>
 MIME-Version: 1.0
-Subject: Re: [PATCH 02/17] firewire-lib: Add macros instead of fixed value
-	for AMDTP
+Subject: Re: [alsa-devel] [PATCH 07/17] firewire-lib: give syt value to
+	handle_out_packet()
 References: <1385186884-8259-1-git-send-email-o-takashi@sakamocchi.jp>
-	<1385186884-8259-3-git-send-email-o-takashi@sakamocchi.jp>
-	<52936C44.7070606@ladisch.de>
-In-Reply-To: <52936C44.7070606@ladisch.de>
-Content-Type: text/plain; charset=ISO-8859-1; format=flowed
+	<1385186884-8259-8-git-send-email-o-takashi@sakamocchi.jp>
+In-Reply-To: <1385186884-8259-8-git-send-email-o-takashi@sakamocchi.jp>
+Content-Type: text/plain; charset=us-ascii
 Content-Transfer-Encoding: 7bit
 List-Id: <linux1394-devel.lists.sourceforge.net>
-To: Clemens Ladisch <clemens@ladisch.de>, tiwai@suse.de, perex@perex.cz
+To: Takashi Sakamoto <o-takashi@sakamocchi.jp>, tiwai@suse.de, perex@perex.cz
 Cc: alsa-devel@alsa-project.org, linux1394-devel@lists.sourceforge.net, ffado-devel@lists.sourceforge.net
 
-Hi Clemens,
+Takashi Sakamoto wrote:
+> For duplex streams with synchronization, this driver should pass 'presentation
+> timestamp' from transmit packets to out packets. This commit is preparation for
+> this.
 
-(Nov 26 2013 00:27), Clemens Ladisch wrote:
-> Takashi Sakamoto wrote:
->> This patch adds some macros instead of fixed value for AMDTP in IEC 61883-6.
->> These macros will also be used by followed patches.
->
->> +++ b/sound/firewire/amdtp.c
->
->> +/*
->> + * Audio and Music transfer protocol specific parameters
->> + * only "Clock-based rate controll mode" is supported
->                               ^^^^^^^^
->                               control
+> +	for (i = 0; i < packets; ++i) {
+> +		syt = calculate_syt(s, ++cycle);
+>  		handle_out_packet(s, ++cycle);
+> +	}
 
-OK. It's my typo.
-
->> -		return 0xffff; /* no info */
->> +		return CIP_SYT_NO_INFO; /* no info */
->
-> The comment is now superfluous.
-
-Oops. I forget to remove it when I applied git-rebase to include my 
-patch about empty packet...
-
-Thank you.
+The syt is thrown away, and cycle is incremented twice.
 
 
-Takashi Sakamoto
-o-takashi@sakamocchi.jp
+... I'll review the other patches later.
 
+
+Regards,
+Clemens
 
 
 
