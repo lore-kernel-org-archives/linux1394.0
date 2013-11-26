@@ -1,37 +1,47 @@
-Message-ID: <5294DF48.6000804@ladisch.de>
-Date: Tue, 26 Nov 2013 18:50:00 +0100
-From: Clemens Ladisch <clemens@ladisch.de>
+Message-ID: <5294D616.9020000@sakamocchi.jp>
+Date: Wed, 27 Nov 2013 02:10:46 +0900
+From: Takashi Sakamoto <o-takashi@sakamocchi.jp>
 MIME-Version: 1.0
-Subject: Re: [alsa-devel] [PATCH 06/17] firewire-lib: Add support for MIDI
-	capture/playback
+Subject: Re: [PATCH 06/17] firewire-lib: Add support for MIDI capture/playback
 References: <1385186884-8259-1-git-send-email-o-takashi@sakamocchi.jp>
 	<1385186884-8259-7-git-send-email-o-takashi@sakamocchi.jp>
 	<52936C6F.1030200@ladisch.de> <52948E38.4090601@sakamocchi.jp>
-	<52949BD5.6010601@ladisch.de> <5294D616.9020000@sakamocchi.jp>
-In-Reply-To: <5294D616.9020000@sakamocchi.jp>
-Content-Type: text/plain; charset=ISO-8859-1
+	<52949BD5.6010601@ladisch.de>
+In-Reply-To: <52949BD5.6010601@ladisch.de>
+Content-Type: text/plain; charset=ISO-8859-1; format=flowed
 Content-Transfer-Encoding: 7bit
 List-Id: <linux1394-devel.lists.sourceforge.net>
-To: Takashi Sakamoto <o-takashi@sakamocchi.jp>
-Cc: tiwai@suse.de, alsa-devel@alsa-project.org, linux1394-devel@lists.sourceforge.net, ffado-devel@lists.sourceforge.net, perex@perex.cz
+To: Clemens Ladisch <clemens@ladisch.de>, tiwai@suse.de, perex@perex.cz
+Cc: alsa-devel@alsa-project.org, linux1394-devel@lists.sourceforge.net, ffado-devel@lists.sourceforge.net
 
-Takashi Sakamoto wrote:
-> (Nov 26 2013 22:02), Clemens Ladisch wrote:
->> Takashi Sakamoto wrote:
->>> /*
->>>   * This module supports maximum 2 MIDI comformant data channels.
->>
->> Are there devices that use more than one?
+(Nov 26 2013 22:02), Clemens Ladisch wrote:
+> Takashi Sakamoto wrote:
+>> In my understanding of RP-027:
+>> 'MIDI data stream' is a data stream to/from each MIDI ports
+>> 'MPX-MIDI data channel' is a data channel for each 'MIDI data stream'
+>> 'MIDI comformant data channel' has multiplexed 8 'MPX-MIDI data channel's
 >
-> I know nothing. As long as I know, in BeBoB and Fireworks models, maximum number of 'MIDI comformant data channel' is 1 and 'maximum number of MPX-MIDI data channel' is 2.
+> Yes.
+
+OK. Here I use 'midi_channels' as 'MIDI comformant data channels' for 
+struct amdtp_stream.
+
+>> /*
+>>   * This module supports maximum 2 MIDI comformant data channels.
 >
-> Should I limit the number of MIDI comformant data channel by 1?
+> Are there devices that use more than one?
 
-If it makes the code simpler.
+I know nothing. As long as I know, in BeBoB and Fireworks models, 
+maximum number of 'MIDI comformant data channel' is 1 and 'maximum 
+number of MPX-MIDI data channel' is 2.
+
+Should I limit the number of MIDI comformant data channel by 1?
 
 
-Regards,
-Clemens
+Thank you
+
+Takashi Sakamoto
+
 
 
 
