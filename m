@@ -1,93 +1,124 @@
-Date: Sun, 15 Dec 2013 15:52:38 +0100
-From: Stefan Richter <stefanr@s5r6.in-berlin.de>
-Subject: Re: [PATCH] firewire: sbp2: allow WRITE SAME and REPORT SUPPORTED
-	OPERATION CODES
-Message-ID: <20131215155238.6016b038@stein>
-In-Reply-To: <20121202191654.59117ac2@stein>
-References: <20121125184525.0b7967c4@stein>
-	<yq18v9nsz3q.fsf@sermon.lab.mkp.net>
-	<20121202191654.59117ac2@stein>
-Mime-Version: 1.0
-Content-Type: text/plain; charset=US-ASCII
-Content-Transfer-Encoding: 7bit
+Message-ID: <52A873DF.6020500@sakamocchi.jp>
+Date: Wed, 11 Dec 2013 23:17:03 +0900
+From: Takashi Sakamoto <o-takashi@sakamocchi.jp>
+MIME-Version: 1.0
+Subject: Re: [RFC][PATCH 00/13] bebob: a new driver for BridgeCo BeBoB based
+	device
+References: <1385186965-8303-1-git-send-email-o-takashi@sakamocchi.jp>
+	<529A2691.4000401@monom.org> <529ABE4F.6070406@sakamocchi.jp>
+	<52A0EB5F.9090003@monom.org> <52A8553C.3050205@sakamocchi.jp>
+In-Reply-To: <52A8553C.3050205@sakamocchi.jp>
+Content-Type: text/plain; charset="UTF-8"; format=flowed
+Content-Transfer-Encoding: quoted-printable
 List-Id: <linux1394-devel.lists.sourceforge.net>
-To: linux1394-devel@lists.sourceforge.net
-Cc: linux-scsi@vger.kernel.org, "Martin K. Petersen" <martin.petersen@oracle.com>
+To: Daniel Wagner <wagi@monom.org>
+Cc: alsa-devel@alsa-project.org, linux1394-devel@lists.sourceforge.net, ffado-devel@lists.sourceforge.net
 
-On Dec 02 2012 Stefan Richter wrote:
-> On Nov 26 Martin K. Petersen wrote:
-> > >>>>> "Stefan" == Stefan Richter <stefanr@s5r6.in-berlin.de> writes:
-> > Stefan> I did not try "sg_write_same" on any of the devices; but since
-> > Stefan> the two SPC-3 devices are correctly identified as "fully
-> > Stefan> provisioned", won't issue WRITE SAME to them either.
->                        ^[the kernel]
-> > 
-> > What if you have an SSD behind one of them?
-> 
-> At the moment I only have a single old SSD available which does not
-> implement ATA TRIM as far as I recall.
-> 
-> And the two mentioned OXUF936QSE based SPC-3 devices are four-bay SATA disk
-> enclosures whose firmwares only support various RAID modes and require at
-> least two bays to be populated.  I.e. I can't test them with the SSD for
-> now.  But I suspect that they don't implement thin provisioning anyway,
-> particularly translation of WRITE SAME with UNMAP to ATA TRIM.
-> 
-> But now I found another SPC-3 compliant device in my stash; a dual SATA
-> bridge based on OXUF934DSB which supports JBOD with 1...2 disks
-> alternatively to striping/ spanning/ mirroring over 2 disks.  I attached
-> the old SSD to it, and its thin_provisioning sysfs attribute was shown as
-> 0 as well.  "sg_write_same -U ..." on this device in the 10 and 16 byte
-> variants ended with Illegal Request/ Invalid command operation code, but
-> otherwise without discernible malfunction.
-> 
-> > Stefan> Hence let's remove the no_report_opcodes and no_write_same
-> > Stefan> blacklist flags so that these commands can be used on
-> > Stefan> respectively capable targets.  
-> > 
-> > I just erred on the side of caution. If you are happy without belt and
-> > suspenders that's perfectly ok with me :)
-> 
-> Blacklisting at first was definitely the right approach.  But now that I
-> looked at a variety of older and newer devices, I am confident that the
-> general Inquiry_Data.Version >= SPC-3 test keeps the wackier among the
-> SBP-2 devices safe enough.
+Hi Daniel,
 
-(I followed up with https://git.kernel.org/linus/b0ea5f19d3d8.)
+ > This function return false when snd-bebob cannot receive AMDTP
+ > in-packets within 100 msec after establishing connection.
 
-> Of course it remains to be seen what happens with ATA TRIM enabled SSDs
-> behind the newer SPC-3 compliant bridges, but at this time the risk with
-> those seems low.
+I'm sorry but this is wrong. It's not after establishing connection.=20
+It's after starting isochronous receive context on OHCI1394 controller.
 
-I now tested
-  - ONNTO dataTale RSM4QO (OXUF936QSE) with two Samsung 840 Pro in RAID 0,
-  - ONNTO dataTale RSM4QO (OXUF936QSE) with two Samsung 840 Pro in RAID 1,
-  - IOI FWBU2-DSATA12 (OXUF934DSB) with one Samsung 840 Pro
-and kernel 3.9.
 
-$ grep . /sys/class/scsi_disk/42\:0\:0\:0/*prov*
-/sys/class/scsi_disk/42:0:0:0/provisioning_mode:full
-/sys/class/scsi_disk/42:0:0:0/thin_provisioning:0
-# sg_opcodes /dev/sdg
-  Ext Hard   Disk  
-  Peripheral device type: disk
-Report supported operation codes: operation not supported
-# sg_write_same --10 --lba=1 /dev/sdg
-Write same(10) command not supported
-# sg_write_same --16 --lba=1 /dev/sdg
-Write same(16) command not supported
-# sg_write_same --32 --lba=1 /dev/sdg
-Write same: pass through os error: Invalid argument
-Write same(32) command failed
+Regards
 
-I will send a patch which reverts the drivers/firewire/sbp2.c hunk of
-https://git.kernel.org/linus/54b2b50c20a6 "[SCSI] Disable WRITE SAME for
-RAID and virtual host adapter drivers".  (As an aside, sbp2.c implements a
-transport, not a virtual host adapter.)
--- 
-Stefan Richter
--=====-===-= ==-- -====
-http://arcgraph.de/sr/
+Takashi Sakamoto
+
+(2013=E5=B9=B412=E6=9C=8811=E6=97=A5 21:06), Takashi Sakamoto wrote:
+> Hi Daniel,
+>
+> I'm sorry to be late for reply but I was hard to prepare series of patch
+> for Fireworks driver.
+>
+>> I have uploaded some two logs. The first one is for the fa-66
+>> (fw-fa66.txt) and the second one is for the Audio5 (fw-a5.txt).
+>>
+>> There seems to be an issue with the Audio5, though I haven't
+>> looked into it yet (quite busy, sorry) For that device I
+>> even got a serial console to it) Maybe you see the problem
+>> already from the log.
+>
+> In the log of Audio5, there were much lock transaction for
+> iPCR[0]/oPCR[0]. This means that snd-bebob tried to establish connection
+> several times to start transmitting/receiving streams.
+>
+> I guess that the module-alsa-sink of PulseAudio retried
+> snd_pcm_prepare() several times due to get err. When snd_pcm_prepare()
+> failed, snd_bebob_stream_start_duplex() is failed inner snd-bebob.
+> Establishing connections is done by make_both_connections() so we should
+> notice the codes after this function.
+>
+> There are four possibilities, two of them are related to start_stream()
+> and the others are related to amdtp_stream_wait_callback(). But the
+> former generates log output. So amdtp_stream_wait_callback() causes this
+> issue;
+>
+> This function return false when snd-bebob cannot receive AMDTP
+> in-packets within 100 msec after establishing connection. Please see
+> amdtp.c in detail. I programmed this to prevent snd-bebob from waiting
+> forever to receive in-packets.
+>
+> So I guess you can playback/capture with your device when you expand the
+> time (200 msec or more). Or there are some bugs of snd-bebob to handle
+> your device.
+>
+> Would you test and get logs again after expand waiting time? Then please
+> use aplay/arecord to test. I believe simple tools help our investigating.
+>
+>
+> And I hope you to give me an advice for my headache. As long as I
+> investigated, snd-bebob can support 64 device and models (I count the
+> devices to which the same expansion card can apply). But there are some
+> devices which I can't identify its vendor_id/model_id.
+>
+> [Identified devices and models]
+> * Edirol FA-66/FA-101
+> * PreSonus FIREBOX/FIREPOD
+> * BridgeCo RDAudio1/Audio5
+> * Mackie Onyx 820/1220/1620/1640 (Firewire I/O Card)
+> * Mackie d.2 (Firewire Option)
+> * Stanton FinalScratch 2 (ScratchAmp)
+> * Tascam  IF-FW DM
+> * Apogee Rosetta 200/400 (X-FireWire card)
+> * Apogee DA/AD/DD-16X (X-FireWire card)
+> * ESI Quotafire610
+> * AcousticReality eARMasterOne
+> * CME MatrixKFW
+> * Phonic HB 12/12 MkII/12 Universal
+> * Phonic HB 18/18 MkII/18 Universal
+> * Phonic HB 24/24 MkII/24 Universal
+> * Phonic FireFly 202/302
+> * Lynx Aurora 8/16 (LT-FW)
+> * ICON FireXon
+> * PrismSound Orpheus/ADA-8XR
+> * Yamaha GO44/GO46
+> * TerraTec PHASE 24 FW/PHASE X24 FW/PHASE 88 Rack FW
+> * Terratec EWS MIC2/EWS MIC4
+> * Terratec Aureon 7.1 Firewire
+> * Focusrite Saffire/Saffire LE/SaffirePro10 IO/SaffirePro26 IO
+> * M-Audio Firewire410/AudioPhile/Solo/Ozonic/NRV10
+> * M-Audio Firewire1814/ProjectMix IO/ProfireLightBridge
+>
+> [Unidentified devices and models]
+> * PreSonus, Inspire 1394
+> * Mackie, Digital X Bus x.200
+> * Mackie, Digital X Bus x.400
+> * CME, UF400e
+> * Infrasonic, DewX
+> * Infrasonic, Windy6
+> * Rolf Spuler, Firewire Guitar
+>
+> Do you have any idea to identify them?
+>
+> Thank you
+>
+>
+> Takashi Sakamoto
+> o-takashi@sakamocchi.jp
+
 
 
 
