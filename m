@@ -1,11 +1,12 @@
-Date: Sun, 15 Dec 2013 16:40:43 +0100
+Date: Sun, 15 Dec 2013 15:52:38 +0100
 From: Stefan Richter <stefanr@s5r6.in-berlin.de>
-Subject: [PATCH v3.13-rc3]  firewire: sbp2: bring back WRITE SAME support
-Message-ID: <20131215164043.0e341695@stein>
-In-Reply-To: <20131215155238.6016b038@stein>
+Subject: Re: [PATCH] firewire: sbp2: allow WRITE SAME and REPORT SUPPORTED
+	OPERATION CODES
+Message-ID: <20131215155238.6016b038@stein>
+In-Reply-To: <20121202191654.59117ac2@stein>
 References: <20121125184525.0b7967c4@stein>
 	<yq18v9nsz3q.fsf@sermon.lab.mkp.net>
-	<20121202191654.59117ac2@stein> <20131215155238.6016b038@stein>
+	<20121202191654.59117ac2@stein>
 Mime-Version: 1.0
 Content-Type: text/plain; charset=US-ASCII
 Content-Transfer-Encoding: 7bit
@@ -13,32 +14,76 @@ List-Id: <linux1394-devel.lists.sourceforge.net>
 To: linux1394-devel@lists.sourceforge.net
 Cc: linux-scsi@vger.kernel.org, "Martin K. Petersen" <martin.petersen@oracle.com>
 
-Commit 54b2b50c20a6 "[SCSI] Disable WRITE SAME for RAID and virtual
-host adapter drivers" disabled WRITE SAME support for all SBP-2 attached
-targets.  But as described in the changelog of commit b0ea5f19d3d8
-"firewire: sbp2: allow WRITE SAME and REPORT SUPPORTED OPERATION CODES",
-it is not required to blacklist WRITE SAME.
+On Dec 02 2012 Stefan Richter wrote:
+> On Nov 26 Martin K. Petersen wrote:
+> > >>>>> "Stefan" == Stefan Richter <stefanr@s5r6.in-berlin.de> writes:
+> > Stefan> I did not try "sg_write_same" on any of the devices; but since
+> > Stefan> the two SPC-3 devices are correctly identified as "fully
+> > Stefan> provisioned", won't issue WRITE SAME to them either.
+>                        ^[the kernel]
+> > 
+> > What if you have an SSD behind one of them?
+> 
+> At the moment I only have a single old SSD available which does not
+> implement ATA TRIM as far as I recall.
+> 
+> And the two mentioned OXUF936QSE based SPC-3 devices are four-bay SATA disk
+> enclosures whose firmwares only support various RAID modes and require at
+> least two bays to be populated.  I.e. I can't test them with the SSD for
+> now.  But I suspect that they don't implement thin provisioning anyway,
+> particularly translation of WRITE SAME with UNMAP to ATA TRIM.
+> 
+> But now I found another SPC-3 compliant device in my stash; a dual SATA
+> bridge based on OXUF934DSB which supports JBOD with 1...2 disks
+> alternatively to striping/ spanning/ mirroring over 2 disks.  I attached
+> the old SSD to it, and its thin_provisioning sysfs attribute was shown as
+> 0 as well.  "sg_write_same -U ..." on this device in the 10 and 16 byte
+> variants ended with Illegal Request/ Invalid command operation code, but
+> otherwise without discernible malfunction.
+> 
+> > Stefan> Hence let's remove the no_report_opcodes and no_write_same
+> > Stefan> blacklist flags so that these commands can be used on
+> > Stefan> respectively capable targets.  
+> > 
+> > I just erred on the side of caution. If you are happy without belt and
+> > suspenders that's perfectly ok with me :)
+> 
+> Blacklisting at first was definitely the right approach.  But now that I
+> looked at a variety of older and newer devices, I am confident that the
+> general Inquiry_Data.Version >= SPC-3 test keeps the wackier among the
+> SBP-2 devices safe enough.
 
-Bring the feature back by reverting the sbp2.c hunk of commit 54b2b50c20a6.
+(I followed up with https://git.kernel.org/linus/b0ea5f19d3d8.)
 
-Signed-off-by: Stefan Richter <stefanr@s5r6.in-berlin.de>
-Cc: stable@kernel.org
----
- drivers/firewire/sbp2.c | 1 -
- 1 file changed, 1 deletion(-)
+> Of course it remains to be seen what happens with ATA TRIM enabled SSDs
+> behind the newer SPC-3 compliant bridges, but at this time the risk with
+> those seems low.
 
---- a/drivers/firewire/sbp2.c
-+++ b/drivers/firewire/sbp2.c
-@@ -1623,7 +1623,6 @@ static struct scsi_host_template scsi_driver_template = {
- 	.cmd_per_lun		= 1,
- 	.can_queue		= 1,
- 	.sdev_attrs		= sbp2_scsi_sysfs_attrs,
--	.no_write_same		= 1,
- };
- 
- MODULE_AUTHOR("Kristian Hoegsberg <krh@bitplanet.net>");
+I now tested
+  - ONNTO dataTale RSM4QO (OXUF936QSE) with two Samsung 840 Pro in RAID 0,
+  - ONNTO dataTale RSM4QO (OXUF936QSE) with two Samsung 840 Pro in RAID 1,
+  - IOI FWBU2-DSATA12 (OXUF934DSB) with one Samsung 840 Pro
+and kernel 3.9.
 
+$ grep . /sys/class/scsi_disk/42\:0\:0\:0/*prov*
+/sys/class/scsi_disk/42:0:0:0/provisioning_mode:full
+/sys/class/scsi_disk/42:0:0:0/thin_provisioning:0
+# sg_opcodes /dev/sdg
+  Ext Hard   Disk  
+  Peripheral device type: disk
+Report supported operation codes: operation not supported
+# sg_write_same --10 --lba=1 /dev/sdg
+Write same(10) command not supported
+# sg_write_same --16 --lba=1 /dev/sdg
+Write same(16) command not supported
+# sg_write_same --32 --lba=1 /dev/sdg
+Write same: pass through os error: Invalid argument
+Write same(32) command failed
 
+I will send a patch which reverts the drivers/firewire/sbp2.c hunk of
+https://git.kernel.org/linus/54b2b50c20a6 "[SCSI] Disable WRITE SAME for
+RAID and virtual host adapter drivers".  (As an aside, sbp2.c implements a
+transport, not a virtual host adapter.)
 -- 
 Stefan Richter
 -=====-===-= ==-- -====
