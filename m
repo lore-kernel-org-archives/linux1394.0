@@ -1,35 +1,70 @@
-Message-ID: <52B19532.8090208@sakamocchi.jp>
-Date: Wed, 18 Dec 2013 21:29:38 +0900
-From: Takashi Sakamoto <o-takashi@sakamocchi.jp>
 MIME-Version: 1.0
-Subject: Re: [PATCH 07/17] firewire-lib: give syt value to handle_out_packet()
-References: <1385186884-8259-1-git-send-email-o-takashi@sakamocchi.jp>
-	<1385186884-8259-8-git-send-email-o-takashi@sakamocchi.jp>
-	<52936C78.1050204@ladisch.de>
-In-Reply-To: <52936C78.1050204@ladisch.de>
-Content-Type: text/plain; charset=ISO-8859-1; format=flowed
+Date: Wed, 18 Dec 2013 13:20:12 +0100
+From: Stephan Gatzka <stephan.gatzka@gmail.com>
+Subject: Race condition between =?UTF-8?Q?fw=5Fdevice=5Finit/fw=5Fdevice?=
+	=?UTF-8?Q?=5Fshutdown?=
+Message-ID: <c664e63df60d2716b9757f6c771865e6@gatzka.org>
+Reply-To: stephan.gatzka@gmail.com
+Content-Type: text/plain; charset=UTF-8;
+ format=flowed
 Content-Transfer-Encoding: 7bit
 List-Id: <linux1394-devel.lists.sourceforge.net>
-To: Clemens Ladisch <clemens@ladisch.de>, tiwai@suse.de, perex@perex.cz
-Cc: alsa-devel@alsa-project.org, linux1394-devel@lists.sourceforge.net, ffado-devel@lists.sourceforge.net
+To: linux1394-devel@lists.sourceforge.net, Stefan Richter <stefanr@s5r6.in-berlin.de>
 
-Clemens,
+I discovered a new race condition in core-device between 
+fw_device_shutdown and fw_device_init.
 
-(Dec 26 2013 00:27), Clemens Ladisch wrote:
-> ... I'll review the other patches later.
+In case of an bus reset storm (bus resets > 100 ), 
+fw_core_handle_bus_reset() calls fw_destroy_nodes() if the bus reset 
+generation is not just one above the previous bus reset generation. This 
+leads to a call to fw_node_event(card, node, FW_NODE_DESTROYED), which 
+schedules fw_device_shutdown() after a certain delay.
 
-If you don't mind, I want to post updateed patches for 
-firewire-lib/fireworks/bebob. I didn't post them in one time because 
-it's a lot (38 patches). But now they depends each other (firewire-lib 
-<-> each driver, asound.h/firewire.h <-> each drivers).
+Meanwhile, a lot of FW_NODE_CREATED events are generated due to the bus 
+reset storm, leading to a minimal device initialization and a delayed 
+schedule of fw_device_init(). The queuing of this fw_device_init always 
+succeeds, because it is always a new work.
 
-Is it OK?
+Typically, fw_device_init() gives up after some retries because it's not 
+able to access the config ROM due to the bus reset storm. Nevertheless, 
+after the bus reset storm ceases, there are 2-3 calls to 
+fw_device_init() that successfully can read the config ROM.
 
+The first one revives the device that was scheduled for shutdown. The 
+second and third erroneously create new devices because the revive code 
+in lookup_existing_devices() only checks if the previous state in 
+FW_DEVICE_GONE. But due to the first successful revive the state in now 
+FW_DEVICE_RUNNING.
 
-Regards
+Of course I can simply change the atomic_cmpxchg(&old->state, 
+FW_DEVICE_GONE, FW_DEVICE_RUNNING) == FW_DEVICE_GONE) to also check if 
+the previous state is FW_DEVICE_RUNNING. But this feels a bit ugly to 
+me.
 
-Takashi Sakamoto
+In my opinion a lot of complexity in this device code comes from 
+reviving "nearly dead" devices. What is the reason for this reviving? Is 
+a device shutdown followed by a new creation of a device really that 
+costly?
 
+For some time I was puzzled that I haven't seen a fw_device_shutdown 
+running to the end because I've seen it successfully queued into the 
+fw_work_queue. This is due to the fact that lookup_existing_devices() 
+just calls PREPARE_DELAYED_WORK(&old->work, fw_device_update) and then 
+tries to schedule this new work. In my case this queuing never succeeds, 
+but because we changed the pointer of the work to fw_device_update(), 
+this will be executed later because we originally scheduled 
+fw_device_shutdown(). Hopefully this "function pointer exchange" happens 
+atomically...
+
+Nevertheless, any advice how to resolve this race in a clean manner 
+would be really appreciated.
+
+Please note that I'm still working on kernel 3.4.28, but I haven't seen 
+any differences int the linux1394 git regarding theses pieces of code.
+
+Regards,
+
+Stephan
 
 
 
