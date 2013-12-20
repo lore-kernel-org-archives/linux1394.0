@@ -1,7 +1,8 @@
 From: Takashi Sakamoto <o-takashi@sakamocchi.jp>
-Subject: [PATCH 09/38] firewire-lib: Add sort function for transmitted packet
-Date: Fri, 20 Dec 2013 22:14:00 +0900
-Message-Id: <1387545269-3875-10-git-send-email-o-takashi@sakamocchi.jp>
+Subject: [PATCH 12/38] firewire-lib: Rename macros,
+	variables and functions for CMP
+Date: Fri, 20 Dec 2013 22:14:03 +0900
+Message-Id: <1387545269-3875-13-git-send-email-o-takashi@sakamocchi.jp>
 In-Reply-To: <1387545269-3875-1-git-send-email-o-takashi@sakamocchi.jp>
 References: <1387545269-3875-1-git-send-email-o-takashi@sakamocchi.jp>
 Content-Type: text/plain; charset="utf-8"
@@ -10,258 +11,233 @@ List-Id: <linux1394-devel.lists.sourceforge.net>
 To: clemens@ladisch.de, tiwai@suse.de, perex@perex.cz
 Cc: alsa-devel@alsa-project.org, linux1394-devel@lists.sourceforge.net, ffado-devel@lists.sf.net
 
-The aim of this commit is to assure the continuity of timestamp in in-packets
-transmitted by the device.
-
-When callback of receive-context is processed, the parameters of in-packets are
-stored in sort table and sorted by its value of data block counter. The sort
-algorism works faster in ordered sequence than in messy sequence. This is
-convinient for this purpose because the sequence is assumed not to be so messy.
-After sorting, packets are processed except for a last few packets in sort
-table. These packets are stored in buffer once and used in next cycle.
-
-Fireworks with firmware version 5.5 or former is a type of device which
-transmits packets with a bit disorder. For example,
-
-Index  Payload	CIP header 1  CIP header 2
-023    210      3F1100F8      900478E9
-024    002      3F1100F8      90FFFFFF
-025    210      3F110000      900490E9
-026    210      3F110008      9004A4E9
-027    210      3F110010      9004B8E9
-028    002      3F110010      90FFFFFF
-029    210      3F110020      9004E4E8 <-
-030    210      3F110018      9004D0E8 <-
-031    210      3F110028      9004F8E8
-032    002      3F110028      90FFFFFF
-033    210      3F110030      900410E8
-034    210      3F110038      900424E8
-035    210      3F110040      900438E8
-036    002      3F110040      90FFFFFF
-037    210      3F110050      900464E8 <-
-038    210      3F110048      900450E8 <-
-039    210      3F110058      900478E8
-040    002      3F110058      90FFFFFF
-041    210      3F110068      9004A4E8 <-
-042    210      3F110060      900490E8 <-
-043    210      3F110070      9004B8E8
-044    002      3F110070      90FFFFFF
-045    210      3F110080      9004E4E7 <-
-046    210      3F110078      9004D0E8 <-
+Referring to IEC 61883-1, oMPR and iMPR, oPCR and iPCR have some fields with
+the same role in the same position. This patch renames some macros, variables
+and function arguments with "i" in its prefix to reuse them between oMPR and
+iMPR, oPCR and iPCR.
 
 Signed-off-by: Takashi Sakamoto <o-takashi@sakamocchi.jp>
 ---
- sound/firewire/amdtp.c | 130 +++++++++++++++++++++++++++++++++++++++++++------
- sound/firewire/amdtp.h |   4 ++
- 2 files changed, 119 insertions(+), 15 deletions(-)
+ sound/firewire/cmp.c | 91 ++++++++++++++++++++++++++--------------------------
+ sound/firewire/cmp.h |  6 ++--
+ 2 files changed, 49 insertions(+), 48 deletions(-)
 
-diff --git a/sound/firewire/amdtp.c b/sound/firewire/amdtp.c
-index 03dd9b3..b17ec9b 100644
---- a/sound/firewire/amdtp.c
-+++ b/sound/firewire/amdtp.c
-@@ -45,6 +45,7 @@
- #define AMDTP_DBS_MASK		0x00ff0000
- #define AMDTP_DBS_SHIFT		16
- #define AMDTP_DBC_MASK		0x000000ff
-+#define DBC_THRESHOLD		(AMDTP_DBC_MASK / 2)
+diff --git a/sound/firewire/cmp.c b/sound/firewire/cmp.c
+index efdbf58..17ad4f2 100644
+--- a/sound/firewire/cmp.c
++++ b/sound/firewire/cmp.c
+@@ -14,18 +14,20 @@
+ #include "iso-resources.h"
+ #include "cmp.h"
  
- /* TODO: make these configurable */
- #define INTERRUPT_INTERVAL	16
-@@ -54,6 +55,13 @@
- #define IN_PACKET_HEADER_SIZE	4
- #define OUT_PACKET_HEADER_SIZE	0
- 
-+/* for re-ordering receive packets */
-+struct sort_table {
-+	unsigned int id;
-+	unsigned int dbc;
-+	unsigned int payload_size;
-+};
+-#define IMPR_SPEED_MASK		0xc0000000
+-#define IMPR_SPEED_SHIFT	30
+-#define IMPR_XSPEED_MASK	0x00000060
+-#define IMPR_XSPEED_SHIFT	5
+-#define IMPR_PLUGS_MASK		0x0000001f
+-
+-#define IPCR_ONLINE		0x80000000
+-#define IPCR_BCAST_CONN		0x40000000
+-#define IPCR_P2P_CONN_MASK	0x3f000000
+-#define IPCR_P2P_CONN_SHIFT	24
+-#define IPCR_CHANNEL_MASK	0x003f0000
+-#define IPCR_CHANNEL_SHIFT	16
++/* MPR common fields */
++#define MPR_SPEED_MASK		0xc0000000
++#define MPR_SPEED_SHIFT		30
++#define MPR_XSPEED_MASK		0x00000060
++#define MPR_XSPEED_SHIFT	5
++#define MPR_PLUGS_MASK		0x0000001f
 +
- static void pcm_period_tasklet(unsigned long data);
++/* PCR common fields */
++#define PCR_ONLINE		0x80000000
++#define PCR_BCAST_CONN		0x40000000
++#define PCR_P2P_CONN_MASK	0x3f000000
++#define PCR_P2P_CONN_SHIFT	24
++#define PCR_CHANNEL_MASK	0x003f0000
++#define PCR_CHANNEL_SHIFT	16
  
- /**
-@@ -78,6 +86,9 @@ int amdtp_stream_init(struct amdtp_stream *s, struct fw_unit *unit,
- 	s->callbacked = false;
- 	s->sync_slave = ERR_PTR(-1);
+ enum bus_reset_handling {
+ 	ABORT_ON_BUS_RESET,
+@@ -88,24 +90,24 @@ static int pcr_modify(struct cmp_connection *c,
+  * cmp_connection_init - initializes a connection manager
+  * @c: the connection manager to initialize
+  * @unit: a unit of the target device
+- * @ipcr_index: the index of the iPCR on the target device
++ * @pcr_index: the index of the iPCR/oPCR on the target device
+  */
+ int cmp_connection_init(struct cmp_connection *c,
+ 			struct fw_unit *unit,
+-			unsigned int ipcr_index)
++			unsigned int pcr_index)
+ {
+-	__be32 impr_be;
+-	u32 impr;
++	__be32 mpr_be;
++	u32 mpr;
+ 	int err;
  
-+	s->sort_table = NULL;
-+	s->left_packets = NULL;
-+
+ 	err = snd_fw_transaction(unit, TCODE_READ_QUADLET_REQUEST,
+ 				 CSR_REGISTER_BASE + CSR_IMPR,
+-				 &impr_be, 4, 0);
++				 &mpr_be, 4, 0);
+ 	if (err < 0)
+ 		return err;
+-	impr = be32_to_cpu(impr_be);
++	mpr = be32_to_cpu(mpr_be);
+ 
+-	if (ipcr_index >= (impr & IMPR_PLUGS_MASK))
++	if (pcr_index >= (mpr & MPR_PLUGS_MASK))
+ 		return -EINVAL;
+ 
+ 	err = fw_iso_resources_init(&c->resources, unit);
+@@ -115,10 +117,10 @@ int cmp_connection_init(struct cmp_connection *c,
+ 	c->connected = false;
+ 	mutex_init(&c->mutex);
+ 	c->last_pcr_value = cpu_to_be32(0x80000000);
+-	c->pcr_index = ipcr_index;
+-	c->max_speed = (impr & IMPR_SPEED_MASK) >> IMPR_SPEED_SHIFT;
++	c->pcr_index = pcr_index;
++	c->max_speed = (mpr & MPR_SPEED_MASK) >> MPR_SPEED_SHIFT;
+ 	if (c->max_speed == SCODE_BETA)
+-		c->max_speed += (impr & IMPR_XSPEED_MASK) >> IMPR_XSPEED_SHIFT;
++		c->max_speed += (mpr & MPR_XSPEED_MASK) >> MPR_XSPEED_SHIFT;
+ 
  	return 0;
  }
- EXPORT_SYMBOL(amdtp_stream_init);
-@@ -736,6 +747,44 @@ static void handle_in_packet(struct amdtp_stream *s,
- 		update_pcm_pointers(s, pcm, data_blocks);
+@@ -139,23 +141,23 @@ EXPORT_SYMBOL(cmp_connection_destroy);
+ 
+ static __be32 ipcr_set_modify(struct cmp_connection *c, __be32 ipcr)
+ {
+-	ipcr &= ~cpu_to_be32(IPCR_BCAST_CONN |
+-			     IPCR_P2P_CONN_MASK |
+-			     IPCR_CHANNEL_MASK);
+-	ipcr |= cpu_to_be32(1 << IPCR_P2P_CONN_SHIFT);
+-	ipcr |= cpu_to_be32(c->resources.channel << IPCR_CHANNEL_SHIFT);
++	ipcr &= ~cpu_to_be32(PCR_BCAST_CONN |
++			     PCR_P2P_CONN_MASK |
++			     PCR_CHANNEL_MASK);
++	ipcr |= cpu_to_be32(1 << PCR_P2P_CONN_SHIFT);
++	ipcr |= cpu_to_be32(c->resources.channel << PCR_CHANNEL_SHIFT);
+ 
+ 	return ipcr;
  }
  
-+#define SWAP(tbl, m, n) \
-+	t = tbl[n].id; \
-+	tbl[n].id = tbl[m].id; \
-+	tbl[m].id = t; \
-+	t = tbl[n].dbc; \
-+	tbl[n].dbc = tbl[m].dbc; \
-+	tbl[m].dbc = t; \
-+	t = tbl[n].payload_size; \
-+	tbl[n].payload_size = tbl[m].payload_size; \
-+	tbl[m].payload_size = t;
-+static void packet_sort(struct sort_table *tbl, unsigned int len)
-+{
-+	unsigned int i, j, k, t;
-+
-+	i = 0;
-+	do {
-+		for (j = i + 1; j < len; j++) {
-+			if (((tbl[i].dbc > tbl[j].dbc) &&
-+			     (tbl[i].dbc - tbl[j].dbc < DBC_THRESHOLD))) {
-+				SWAP(tbl, i, j);
-+			} else if ((tbl[j].dbc > tbl[i].dbc) &&
-+				   (tbl[j].dbc - tbl[i].dbc >
-+							DBC_THRESHOLD)) {
-+				for (k = i; k > 0; k--) {
-+					if ((tbl[k].dbc > tbl[j].dbc) ||
-+					    (tbl[j].dbc - tbl[k].dbc >
-+							DBC_THRESHOLD)) {
-+						SWAP(tbl, j, k);
-+					}
-+					break;
-+				}
-+			}
-+			break;
-+		}
-+		i = j;
-+	} while (i < len);
-+}
-+
- static void out_stream_callback(struct fw_iso_context *context, u32 cycle,
- 				size_t header_length, void *header,
- 				void *private_data)
-@@ -762,30 +811,65 @@ static void in_stream_callback(struct fw_iso_context *context, u32 cycle,
- 			       void *private_data)
+-static int ipcr_set_check(struct cmp_connection *c, __be32 ipcr)
++static int pcr_set_check(struct cmp_connection *c, __be32 pcr)
  {
- 	struct amdtp_stream *s = private_data;
--	unsigned int p, packets, syt, data_quadlets;
-+	struct sort_table *entry, *tbl = s->sort_table;
-+	unsigned int i, j, k, index, packets, syt, remain_packets;
- 	__be32 *buffer, *headers = header;
- 
- 	/* The number of packets in buffer */
- 	packets = header_length / IN_PACKET_HEADER_SIZE;
- 
--	for (p = 0; p < packets; p++) {
--		buffer = s->buffer.packets[s->packet_index].buffer;
-+	/* Store into sort table and sort. */
-+	for (i = 0; i < packets; i++) {
-+		entry = &tbl[s->remain_packets + i];
-+		entry->id = i;
- 
--		/* The number of quadlets in this packet */
--		data_quadlets =
--			(be32_to_cpu(headers[p]) >> ISO_DATA_LENGTH_SHIFT) / 4;
-+		index = s->packet_index + i;
-+		if (index >= QUEUE_LENGTH)
-+			index -= QUEUE_LENGTH;
-+		buffer = s->buffer.packets[index].buffer;
-+		entry->dbc = be32_to_cpu(buffer[0]) & AMDTP_DBC_MASK;
- 
--		/* Process sync slave stream */
--		if ((s->flags & CIP_BLOCKING) &&
--		    (s->flags & CIP_SYNC_TO_DEVICE) &&
--		    s->sync_slave->callbacked) {
--			syt = be32_to_cpu(buffer[1]) & CIP_SYT_MASK;
--			handle_out_packet(s->sync_slave, syt);
--		}
-+		entry->payload_size = be32_to_cpu(headers[i]) >>
-+				      ISO_DATA_LENGTH_SHIFT;
-+	}
-+	packet_sort(tbl, packets + s->remain_packets);
- 
--		/* handle each packet data */
--		handle_in_packet(s, data_quadlets, buffer);
-+	/*
-+	 * for convinience, tbl[i].id >= QUEUE_LENGTH is a label to identify
-+	 * previous packets in buffer.
-+	 */
-+	remain_packets = s->remain_packets;
-+	s->remain_packets = packets / 4;
-+	for (i = 0, j = 0, k = 0; i < remain_packets + packets; i++) {
-+		if (tbl[i].id < QUEUE_LENGTH) {
-+			index = s->packet_index + tbl[i].id;
-+			if (index >= QUEUE_LENGTH)
-+				index -= QUEUE_LENGTH;
-+			buffer = s->buffer.packets[index].buffer;
-+		} else
-+			buffer = s->left_packets +
-+				 amdtp_stream_get_max_payload(s) * j++;
-+
-+		if (i < remain_packets + packets - s->remain_packets) {
-+			/* Process sync slave stream */
-+			if ((s->flags & CIP_BLOCKING) &&
-+			    (s->flags & CIP_SYNC_TO_DEVICE) &&
-+			    s->sync_slave->callbacked) {
-+				syt = be32_to_cpu(buffer[1]) & CIP_SYT_MASK;
-+				handle_out_packet(s->sync_slave, syt);
-+			}
-+			handle_in_packet(s, tbl[i].payload_size / 4, buffer);
-+		} else {
-+			tbl[k].id = tbl[i].id + QUEUE_LENGTH;
-+			tbl[k].dbc = tbl[i].dbc;
-+			tbl[k].payload_size = tbl[i].payload_size;
-+			memcpy(s->left_packets +
-+					amdtp_stream_get_max_payload(s) * k++,
-+			       buffer, tbl[i].payload_size);
-+		}
-+	}
- 
-+	for (i = 0; i < packets; i++) {
- 		if (queue_in_packet(s) < 0) {
- 			amdtp_stream_pcm_abort(s);
- 			return;
-@@ -884,6 +968,17 @@ int amdtp_stream_start(struct amdtp_stream *s, int channel, int speed)
+-	if (ipcr & cpu_to_be32(IPCR_BCAST_CONN |
+-			       IPCR_P2P_CONN_MASK)) {
++	if (pcr & cpu_to_be32(PCR_BCAST_CONN |
++			       PCR_P2P_CONN_MASK)) {
+ 		cmp_error(c, "plug is already in use\n");
+ 		return -EBUSY;
+ 	}
+-	if (!(ipcr & cpu_to_be32(IPCR_ONLINE))) {
++	if (!(pcr & cpu_to_be32(PCR_ONLINE))) {
+ 		cmp_error(c, "plug is not on-line\n");
+ 		return -ECONNREFUSED;
+ 	}
+@@ -170,9 +172,9 @@ static int ipcr_set_check(struct cmp_connection *c, __be32 ipcr)
+  *
+  * This function establishes a point-to-point connection from the local
+  * computer to the target by allocating isochronous resources (channel and
+- * bandwidth) and setting the target's input plug control register.  When this
+- * function succeeds, the caller is responsible for starting transmitting
+- * packets.
++ * bandwidth) and setting the target's input/output plug control register.
++ * When this function succeeds, the caller is responsible for starting
++ * transmitting packets.
+  */
+ int cmp_connection_establish(struct cmp_connection *c,
+ 			     unsigned int max_payload_bytes)
+@@ -193,7 +195,7 @@ retry_after_bus_reset:
  	if (err < 0)
- 		goto err_unlock;
+ 		goto err_mutex;
  
-+	/* for sorting transmitted packets */
-+	if (s->direction == AMDTP_IN_STREAM) {
-+		s->remain_packets = 0;
-+		s->sort_table = kzalloc(sizeof(struct sort_table) *
-+					QUEUE_LENGTH, GFP_KERNEL);
-+		if (s->sort_table == NULL)
-+			return -ENOMEM;
-+		s->left_packets = kzalloc(amdtp_stream_get_max_payload(s) *
-+					  QUEUE_LENGTH / 4, GFP_KERNEL);
-+	}
-+
- 	s->context = fw_iso_context_create(fw_parent_device(s->unit)->card,
- 					   type, channel, speed, header_size,
- 					   amdtp_stream_callback, s);
-@@ -982,6 +1077,11 @@ void amdtp_stream_stop(struct amdtp_stream *s)
- 	s->context = ERR_PTR(-1);
- 	iso_packets_buffer_destroy(&s->buffer, s->unit);
+-	err = pcr_modify(c, ipcr_set_modify, ipcr_set_check,
++	err = pcr_modify(c, ipcr_set_modify, pcr_set_check,
+ 			 ABORT_ON_BUS_RESET);
+ 	if (err == -EAGAIN) {
+ 		fw_iso_resources_free(&c->resources);
+@@ -221,8 +223,8 @@ EXPORT_SYMBOL(cmp_connection_establish);
+  * cmp_connection_update - update the connection after a bus reset
+  * @c: the connection manager
+  *
+- * This function must be called from the driver's .update handler to reestablish
+- * any connection that might have been active.
++ * This function must be called from the driver's .update handler to
++ * reestablish any connection that might have been active.
+  *
+  * Returns zero on success, or a negative error code.  On an error, the
+  * connection is broken and the caller must stop transmitting iso packets.
+@@ -242,7 +244,7 @@ int cmp_connection_update(struct cmp_connection *c)
+ 	if (err < 0)
+ 		goto err_unconnect;
  
-+	if (s->sort_table != NULL)
-+		kfree(s->sort_table);
-+	if (s->left_packets != NULL)
-+		kfree(s->left_packets);
-+
- 	s->callbacked = false;
+-	err = pcr_modify(c, ipcr_set_modify, ipcr_set_check,
++	err = pcr_modify(c, ipcr_set_modify, pcr_set_check,
+ 			 SUCCEED_ON_BUS_RESET);
+ 	if (err < 0)
+ 		goto err_resources;
+@@ -261,19 +263,18 @@ err_unconnect:
+ }
+ EXPORT_SYMBOL(cmp_connection_update);
  
- 	mutex_unlock(&s->mutex);
-diff --git a/sound/firewire/amdtp.h b/sound/firewire/amdtp.h
-index e5d5999..4f57c9e 100644
---- a/sound/firewire/amdtp.h
-+++ b/sound/firewire/amdtp.h
-@@ -109,6 +109,10 @@ struct amdtp_stream {
- 	bool callbacked;
- 	wait_queue_head_t callback_wait;
- 	struct amdtp_stream *sync_slave;
-+
-+	void *sort_table;
-+	void *left_packets;
-+	unsigned int remain_packets;
- };
+-
+-static __be32 ipcr_break_modify(struct cmp_connection *c, __be32 ipcr)
++static __be32 pcr_break_modify(struct cmp_connection *c, __be32 pcr)
+ {
+-	return ipcr & ~cpu_to_be32(IPCR_BCAST_CONN | IPCR_P2P_CONN_MASK);
++	return pcr & ~cpu_to_be32(PCR_BCAST_CONN | PCR_P2P_CONN_MASK);
+ }
  
- int amdtp_stream_init(struct amdtp_stream *s, struct fw_unit *unit,
+ /**
+  * cmp_connection_break - break the connection to the target
+  * @c: the connection manager
+  *
+- * This function deactives the connection in the target's input plug control
+- * register, and frees the isochronous resources of the connection.  Before
+- * calling this function, the caller should cease transmitting packets.
++ * This function deactives the connection in the target's input/output plug
++ * control register, and frees the isochronous resources of the connection.
++ * Before calling this function, the caller should cease transmitting packets.
+  */
+ void cmp_connection_break(struct cmp_connection *c)
+ {
+@@ -286,7 +287,7 @@ void cmp_connection_break(struct cmp_connection *c)
+ 		return;
+ 	}
+ 
+-	err = pcr_modify(c, ipcr_break_modify, NULL, SUCCEED_ON_BUS_RESET);
++	err = pcr_modify(c, pcr_break_modify, NULL, SUCCEED_ON_BUS_RESET);
+ 	if (err < 0)
+ 		cmp_error(c, "plug is still connected\n");
+ 
+diff --git a/sound/firewire/cmp.h b/sound/firewire/cmp.h
+index f47de08..2320cd4 100644
+--- a/sound/firewire/cmp.h
++++ b/sound/firewire/cmp.h
+@@ -11,8 +11,8 @@ struct fw_unit;
+  * struct cmp_connection - manages an isochronous connection to a device
+  * @speed: the connection's actual speed
+  *
+- * This structure manages (using CMP) an isochronous stream from the local
+- * computer to a device's input plug (iPCR).
++ * This structure manages (using CMP) an isochronous stream between the local
++ * computer and a device's input plug (iPCR) and output plug (oPCR).
+  *
+  * There is no corresponding oPCR created on the local computer, so it is not
+  * possible to overlay connections on top of this one.
+@@ -30,7 +30,7 @@ struct cmp_connection {
+ 
+ int cmp_connection_init(struct cmp_connection *connection,
+ 			struct fw_unit *unit,
+-			unsigned int ipcr_index);
++			unsigned int pcr_index);
+ void cmp_connection_destroy(struct cmp_connection *connection);
+ 
+ int cmp_connection_establish(struct cmp_connection *connection,
 -- 
 1.8.3.2
 
