@@ -1,7 +1,7 @@
 From: Takashi Sakamoto <o-takashi@sakamocchi.jp>
-Subject: [PATCH 30/38] bebob: Add PCM interface
-Date: Fri, 20 Dec 2013 22:14:21 +0900
-Message-Id: <1387545269-3875-31-git-send-email-o-takashi@sakamocchi.jp>
+Subject: [PATCH 26/38] bebob: Add skelton for BeBoB based devices
+Date: Fri, 20 Dec 2013 22:14:17 +0900
+Message-Id: <1387545269-3875-27-git-send-email-o-takashi@sakamocchi.jp>
 In-Reply-To: <1387545269-3875-1-git-send-email-o-takashi@sakamocchi.jp>
 References: <1387545269-3875-1-git-send-email-o-takashi@sakamocchi.jp>
 Content-Type: text/plain; charset="utf-8"
@@ -10,506 +10,463 @@ List-Id: <linux1394-devel.lists.sourceforge.net>
 To: clemens@ladisch.de, tiwai@suse.de, perex@perex.cz
 Cc: alsa-devel@alsa-project.org, linux1394-devel@lists.sourceforge.net, ffado-devel@lists.sf.net
 
-This commit adds a functionality to capture/playback PCM samples.
+This commit add a new driver for BeBoB based devices with no functionality. This
+driver just create/remove card instance according to callbacks.
 
-When AMDTP stream is already running for PCM or the source of clock is not
-internal, available sampling rate is limited at current one.
+BeBoB is 'BridgeCo enhanced Breakout Box'. This is installed to firewire
+devices with DM1000/1000E/1100/1500 chipset. It gives common way for host
+system to handle BeBoB based devices.
+
+Current supported devices:
+ - Edirol FA-66/FA-101
+ - PreSonus FIREBOX/FIREPOD/Inspire1394
+ - BridgeCo RDAudio1/Audio5
+ - Mackie Onyx 820/1220/1620/1640 (Firewire I/O Card)
+ - Mackie d.2 (Firewire Option)
+ - Stanton FinalScratch 2 (ScratchAmp)
+ - Tascam  IF-FW DM
+ - Apogee Rosetta 200/Rosetta 400 (X-FireWire card)
+ - Apogee DA-16X/AD-16X/DD-16X (X-FireWire card)
+ - ESI Quotafire610
+ - AcousticReality eARMasterOne
+ - CME MatrixKFW
+ - Phonic HB12/12 MkII/12 Universal
+ - Phonic HB18/18 MkII/18 Universal
+ - Phonic HB24/24 MkII/24 Universal
+ - Phonic FireFly 202/302
+ - Lynx Aurora 8/16 (LT-FW)
+ - ICON FireXon
+ - PrismSound Orpheus/ADA-8XR
+
+Devices possible to be supported if identifying IDs:
+ - Mackie Digital X Bus x.200/400
+ - CME UF400e
+ - Infrasonic DewX/Windy6
+ - Rolf Spuler Firewire Guitar
 
 Signed-off-by: Takashi Sakamoto <o-takashi@sakamocchi.jp>
 ---
- sound/firewire/Kconfig           |   1 +
- sound/firewire/bebob/Makefile    |   1 +
- sound/firewire/bebob/bebob.c     |   4 +
- sound/firewire/bebob/bebob.h     |   4 +
- sound/firewire/bebob/bebob_pcm.c | 421 +++++++++++++++++++++++++++++++++++++++
- 5 files changed, 431 insertions(+)
- create mode 100644 sound/firewire/bebob/bebob_pcm.c
+ sound/firewire/Kconfig        |  29 +++++
+ sound/firewire/Makefile       |   1 +
+ sound/firewire/bebob/Makefile |   2 +
+ sound/firewire/bebob/bebob.c  | 279 ++++++++++++++++++++++++++++++++++++++++++
+ sound/firewire/bebob/bebob.h  |  65 ++++++++++
+ 5 files changed, 376 insertions(+)
+ create mode 100644 sound/firewire/bebob/Makefile
+ create mode 100644 sound/firewire/bebob/bebob.c
+ create mode 100644 sound/firewire/bebob/bebob.h
 
 diff --git a/sound/firewire/Kconfig b/sound/firewire/Kconfig
-index ba3ae4e..3da4b60 100644
+index 0b85ebd..a2bf0cf 100644
 --- a/sound/firewire/Kconfig
 +++ b/sound/firewire/Kconfig
-@@ -80,6 +80,7 @@ config SND_BEBOB
- 	tristate "BridgeCo DM1000/1500 with BeBoB firmware"
- 	select SND_FIREWIRE_LIB
- 	select SND_RAWMIDI
-+	select SND_PCM
-         help
- 	 Say Y here to include support for FireWire devices based
- 	 on BridgeCo DM1000/1500 with BeBoB firmware:
+@@ -76,4 +76,33 @@ config SND_FIREWORKS
+ 	  To compile this driver as a module, choose M here: the module
+ 	  will be called snd-fireworks.
+ 
++config SND_BEBOB
++	tristate "BridgeCo DM1000/1500 with BeBoB firmware"
++	select SND_FIREWIRE_LIB
++        help
++	 Say Y here to include support for FireWire devices based
++	 on BridgeCo DM1000/1500 with BeBoB firmware:
++	  * Edirol FA-66/FA-101
++	  * PreSonus FIREBOX/FIREPOD/Inspire1394
++	  * BridgeCo RDAudio1/Audio5
++	  * Mackie Onyx 820/1220/1620/1640 (Firewire I/O Card)
++	  * Mackie d.2 (Firewire Option)
++	  * Stanton FinalScratch 2 (ScratchAmp)
++	  * Tascam  IF-FW/DM
++	  * Apogee Rosetta 200/400 (X-FireWire card)
++	  * Apogee DA/AD/DD-16X (X-FireWire card)
++	  * ESI Quotafire610
++	  * AcousticReality eARMasterOne
++	  * CME MatrixKFW
++	  * Phonic HB 12/12 MkII/12 Universal
++	  * Phonic HB 18/18 MkII/18 Universal
++	  * Phonic HB 24/24 MkII/24 Universal
++	  * Phonic FireFly 202/302
++	  * Lynx Aurora 8/16 (LT-FW)
++	  * ICON FireXon
++	  * PrismSound Orpheus/ADA-8XR
++
++          To compile this driver as a module, choose M here: the module
++          will be called snd-bebob.
++
+ endif # SND_FIREWIRE
+diff --git a/sound/firewire/Makefile b/sound/firewire/Makefile
+index 5cd39dc..fad8d49 100644
+--- a/sound/firewire/Makefile
++++ b/sound/firewire/Makefile
+@@ -11,3 +11,4 @@ obj-$(CONFIG_SND_FIREWIRE_SPEAKERS) += snd-firewire-speakers.o
+ obj-$(CONFIG_SND_ISIGHT) += snd-isight.o
+ obj-$(CONFIG_SND_SCS1X) += snd-scs1x.o
+ obj-$(CONFIG_SND_FIREWORKS) += fireworks/
++obj-$(CONFIG_SND_BEBOB) += bebob/
 diff --git a/sound/firewire/bebob/Makefile b/sound/firewire/bebob/Makefile
-index 1e39e59..533718a 100644
---- a/sound/firewire/bebob/Makefile
-+++ b/sound/firewire/bebob/Makefile
-@@ -1,3 +1,4 @@
- snd-bebob-objs := bebob_command.o bebob_stream.o bebob_proc.o bebob_midi.o \
-+		  bebob_pcm.o \
- 		  bebob.o
- obj-m += snd-bebob.o
-diff --git a/sound/firewire/bebob/bebob.c b/sound/firewire/bebob/bebob.c
-index 0802732..f7c8a73 100644
---- a/sound/firewire/bebob/bebob.c
-+++ b/sound/firewire/bebob/bebob.c
-@@ -177,6 +177,10 @@ bebob_probe(struct fw_unit *unit,
- 			goto error;
- 	}
- 
-+	err = snd_bebob_create_pcm_devices(bebob);
-+	if (err < 0)
-+		goto error;
-+
- 	snd_card_set_dev(card, &unit->device);
- 	err = snd_card_register(card);
- 	if (err < 0) {
-diff --git a/sound/firewire/bebob/bebob.h b/sound/firewire/bebob/bebob.h
-index 6efc048..c16230e 100644
---- a/sound/firewire/bebob/bebob.h
-+++ b/sound/firewire/bebob/bebob.h
-@@ -22,6 +22,8 @@
- #include <sound/initval.h>
- #include <sound/info.h>
- #include <sound/rawmidi.h>
-+#include <sound/pcm.h>
-+#include <sound/pcm_params.h>
- 
- #include "../lib.h"
- #include "../fcp.h"
-@@ -180,6 +182,8 @@ void snd_bebob_proc_init(struct snd_bebob *bebob);
- 
- int snd_bebob_create_midi_devices(struct snd_bebob *bebob);
- 
-+int snd_bebob_create_pcm_devices(struct snd_bebob *bebob);
-+
- #define SND_BEBOB_DEV_ENTRY(vendor, model) \
- { \
- 	.match_flags	= IEEE1394_MATCH_VENDOR_ID | \
-diff --git a/sound/firewire/bebob/bebob_pcm.c b/sound/firewire/bebob/bebob_pcm.c
 new file mode 100644
-index 0000000..f6a2b5b
+index 0000000..c6f0141
 --- /dev/null
-+++ b/sound/firewire/bebob/bebob_pcm.c
-@@ -0,0 +1,421 @@
++++ b/sound/firewire/bebob/Makefile
+@@ -0,0 +1,2 @@
++snd-bebob-objs := bebob.o
++obj-m += snd-bebob.o
+diff --git a/sound/firewire/bebob/bebob.c b/sound/firewire/bebob/bebob.c
+new file mode 100644
+index 0000000..83916ad
+--- /dev/null
++++ b/sound/firewire/bebob/bebob.c
+@@ -0,0 +1,279 @@
 +/*
-+ * bebob_pcm.c - a part of driver for BeBoB based devices
++ * bebob.c - a part of driver for BeBoB based devices
 + *
 + * Copyright (c) 2013 Takashi Sakamoto
 + *
 + * Licensed under the terms of the GNU General Public License, version 2.
 + */
 +
-+#include "./bebob.h"
++/*
++ * BeBoB is 'BridgeCo enhanced Breakout Box'. This is installed to firewire
++ * devices with DM1000/1000E/1100/1500 chipset. It gives common way for host
++ * system to handle BeBoB based devices.
++ */
++
++#include "bebob.h"
++
++MODULE_DESCRIPTION("BridgeCo BeBoB driver");
++MODULE_AUTHOR("Takashi Sakamoto <o-takashi@sakamocchi.jp>");
++MODULE_LICENSE("GPL v2");
++
++static int index[SNDRV_CARDS]	= SNDRV_DEFAULT_IDX;
++static char *id[SNDRV_CARDS]	= SNDRV_DEFAULT_STR;
++static bool enable[SNDRV_CARDS]	= SNDRV_DEFAULT_ENABLE_PNP;
++
++module_param_array(index, int, NULL, 0444);
++MODULE_PARM_DESC(index, "card index");
++module_param_array(id, charp, NULL, 0444);
++MODULE_PARM_DESC(id, "ID string");
++module_param_array(enable, bool, NULL, 0444);
++MODULE_PARM_DESC(enable, "enable BeBoB sound card");
++
++static DEFINE_MUTEX(devices_mutex);
++static unsigned int devices_used;
++
++/* Offsets from information register. */
++#define INFO_OFFSET_GUID		0x10
++#define INFO_OFFSET_HW_MODEL_ID		0x18
++#define INFO_OFFSET_HW_MODEL_REVISION	0x1c
++
++#define VEN_EDIROL	0x000040ab
++#define VEN_PRESONUS	0x00000a92
++#define VEN_BRIDGECO	0x000007f5
++#define VEN_MACKIE	0x0000000f
++#define VEN_STANTON	0x00001260
++#define VEN_TASCAM	0x0000022e
++#define VEN_BEHRINGER	0x00001564
++#define VEN_APOGEE	0x000003db
++#define VEN_ESI		0x00000f1b
++#define VEN_ACOUSTIC	0x00000002
++#define VEN_CME		0x0000000a
++#define VEN_PHONIC	0x00001496
++#define VEN_LYNX	0x000019e5
++#define VEN_ICON	0x00001a9e
++#define VEN_PRISMSOUND	0x00001198
 +
 +static int
-+hw_rule_rate(struct snd_pcm_hw_params *params, struct snd_pcm_hw_rule *rule,
-+	     struct snd_bebob *bebob,
-+	     struct snd_bebob_stream_formation *formations)
++name_device(struct snd_bebob *bebob, unsigned int vendor_id)
 +{
-+	struct snd_interval *r =
-+		hw_param_interval(params, SNDRV_PCM_HW_PARAM_RATE);
-+	const struct snd_interval *c =
-+		hw_param_interval_c(params, SNDRV_PCM_HW_PARAM_CHANNELS);
-+	struct snd_interval t = {
-+		.min = UINT_MAX, .max = 0, .integer = 1
-+	};
-+	unsigned int i;
++	char vendor[24] = {0};
++	char model[24] = {0};
++	u32 id;
++	u32 data[2] = {0};
++	u32 revision;
++	int err;
 +
-+	for (i = 0; i < SND_BEBOB_STRM_FMT_ENTRIES; i++) {
-+		/* entry is invalid */
-+		if (formations[i].pcm == 0)
-+			continue;
++	/* get vendor name from root directory */
++	err = fw_csr_string(bebob->device->config_rom + 5, CSR_VENDOR,
++			    vendor, sizeof(vendor));
++	if (err < 0)
++		goto end;
 +
-+		if (!snd_interval_test(c, formations[i].pcm))
-+			continue;
++	/* get model name from unit directory */
++	err = fw_csr_string(bebob->unit->directory, CSR_MODEL,
++			    model, sizeof(model));
++	if (err < 0)
++		goto end;
 +
-+		t.min = min(t.min, snd_bebob_rate_table[i]);
-+		t.max = max(t.max, snd_bebob_rate_table[i]);
++	/* get hardware id */
++	err = snd_bebob_read_quad(bebob->unit, INFO_OFFSET_HW_MODEL_ID,
++				  &id);
++	if (err < 0)
++		goto end;
 +
-+	}
-+	return snd_interval_refine(r, &t);
-+}
++	/* get hardware revision */
++	err = snd_bebob_read_quad(bebob->unit, INFO_OFFSET_HW_MODEL_REVISION,
++				  &revision);
++	if (err < 0)
++		goto end;
 +
-+static int
-+hw_rule_channels(struct snd_pcm_hw_params *params, struct snd_pcm_hw_rule *rule,
-+		 struct snd_bebob *bebob,
-+		 struct snd_bebob_stream_formation *formations)
-+{
-+	struct snd_interval *c =
-+		hw_param_interval(params, SNDRV_PCM_HW_PARAM_CHANNELS);
-+	const struct snd_interval *r =
-+		hw_param_interval_c(params, SNDRV_PCM_HW_PARAM_RATE);
-+	struct snd_interval t = {
-+		.min = UINT_MAX, .max = 0, .integer = 1
-+	};
++	/* get GUID */
++	err = snd_bebob_read_block(bebob->unit, INFO_OFFSET_GUID,
++				   data, sizeof(data));
++	if (err < 0)
++		goto end;
 +
-+	unsigned int i;
-+
-+	for (i = 0; i < SND_BEBOB_STRM_FMT_ENTRIES; i++) {
-+		/* entry is invalid */
-+		if (formations[i].pcm == 0)
-+			continue;
-+
-+		if (!snd_interval_test(r, snd_bebob_rate_table[i]))
-+			continue;
-+
-+		t.min = min(t.min, formations[i].pcm);
-+		t.max = max(t.max, formations[i].pcm);
-+	}
-+
-+	return snd_interval_refine(c, &t);
-+}
-+
-+static inline int
-+hw_rule_capture_rate(struct snd_pcm_hw_params *params,
-+				struct snd_pcm_hw_rule *rule)
-+{
-+	struct snd_bebob *bebob = rule->private;
-+	return hw_rule_rate(params, rule, bebob,
-+				bebob->tx_stream_formations);
-+}
-+
-+static inline int
-+hw_rule_playback_rate(struct snd_pcm_hw_params *params,
-+				struct snd_pcm_hw_rule *rule)
-+{
-+	struct snd_bebob *bebob = rule->private;
-+	return hw_rule_rate(params, rule, bebob,
-+				bebob->rx_stream_formations);
-+}
-+
-+static inline int
-+hw_rule_capture_channels(struct snd_pcm_hw_params *params,
-+				struct snd_pcm_hw_rule *rule)
-+{
-+	struct snd_bebob *bebob = rule->private;
-+	return hw_rule_channels(params, rule, bebob,
-+				bebob->tx_stream_formations);
-+}
-+
-+static inline int
-+hw_rule_playback_channels(struct snd_pcm_hw_params *params,
-+				struct snd_pcm_hw_rule *rule)
-+{
-+	struct snd_bebob *bebob = rule->private;
-+	return hw_rule_channels(params, rule, bebob,
-+				bebob->rx_stream_formations);
++	strcpy(bebob->card->driver, "BeBoB");
++	strcpy(bebob->card->shortname, model);
++	snprintf(bebob->card->longname, sizeof(bebob->card->longname),
++		 "%s %s (id:%d, rev:%d), GUID %08x%08x at %s, S%d",
++		 vendor, model, id, revision,
++		 data[0], data[1],
++		 dev_name(&bebob->unit->device),
++		 100 << bebob->device->max_speed);
++	strcpy(bebob->card->mixername, model);
++end:
++	return err;
 +}
 +
 +static void
-+prepare_channels(struct snd_pcm_hardware *hw,
-+	  struct snd_bebob_stream_formation *formations)
++bebob_card_free(struct snd_card *card)
 +{
-+	unsigned int i;
++	struct snd_bebob *bebob = card->private_data;
 +
-+	for (i = 0; i < SND_BEBOB_STRM_FMT_ENTRIES; i++) {
-+		/* entry has no PCM channels */
-+		if (formations[i].pcm == 0)
-+			continue;
-+
-+		hw->channels_min = min(hw->channels_min, formations[i].pcm);
-+		hw->channels_max = max(hw->channels_max, formations[i].pcm);
++	if (bebob->card_index >= 0) {
++		mutex_lock(&devices_mutex);
++		devices_used &= ~BIT(bebob->card_index);
++		mutex_unlock(&devices_mutex);
 +	}
 +
-+	return;
-+}
-+
-+static void
-+prepare_rates(struct snd_pcm_hardware *hw,
-+	  struct snd_bebob_stream_formation *formations)
-+{
-+	unsigned int i;
-+
-+	for (i = 0; i < SND_BEBOB_STRM_FMT_ENTRIES; i++) {
-+		/* entry has no PCM channels */
-+		if (formations[i].pcm == 0)
-+			continue;
-+
-+		hw->rate_min = min(hw->rate_min, snd_bebob_rate_table[i]);
-+		hw->rate_max = max(hw->rate_max, snd_bebob_rate_table[i]);
-+		hw->rates |= snd_pcm_rate_to_rate_bit(snd_bebob_rate_table[i]);
-+	}
++	mutex_destroy(&bebob->mutex);
 +
 +	return;
 +}
 +
 +static int
-+pcm_init_hw_params(struct snd_bebob *bebob,
-+			struct snd_pcm_substream *substream)
++bebob_probe(struct fw_unit *unit,
++	    const struct ieee1394_device_id *entry)
 +{
++	struct snd_card *card;
++	struct snd_bebob *bebob;
++	unsigned int card_index;
 +	int err;
 +
-+	static const struct snd_pcm_hardware hw = {
-+		.info = SNDRV_PCM_INFO_MMAP |
-+			SNDRV_PCM_INFO_BATCH |
-+			SNDRV_PCM_INFO_INTERLEAVED |
-+			SNDRV_PCM_INFO_SYNC_START |
-+			SNDRV_PCM_INFO_FIFO_IN_FRAMES |
-+			SNDRV_PCM_INFO_JOINT_DUPLEX |
-+			/* for Open Sound System compatibility */
-+			SNDRV_PCM_INFO_MMAP_VALID |
-+			SNDRV_PCM_INFO_BLOCK_TRANSFER,
-+		/* set up later */
-+		.rates = 0,
-+		.rate_min = UINT_MAX,
-+		.rate_max = 0,
-+		/* set up later */
-+		.channels_min = UINT_MAX,
-+		.channels_max = 0,
-+		.buffer_bytes_max = 1024 * 1024 * 1024,
-+		.period_bytes_min = 256,
-+		.period_bytes_max = 1024 * 1024 * 1024 / 2,
-+		.periods_min = 2,
-+		.periods_max = 32,
-+		.fifo_size = 0,
-+	};
++	mutex_lock(&devices_mutex);
 +
-+	substream->runtime->hw = hw;
-+	substream->runtime->delay = substream->runtime->hw.fifo_size;
-+
-+	/* add rule between channels and sampling rate */
-+	if (substream->stream == SNDRV_PCM_STREAM_CAPTURE) {
-+		prepare_rates(&substream->runtime->hw,
-+			      bebob->tx_stream_formations);
-+		prepare_channels(&substream->runtime->hw,
-+				 bebob->tx_stream_formations);
-+		substream->runtime->hw.formats = SNDRV_PCM_FMTBIT_S32_LE;
-+		snd_pcm_hw_rule_add(substream->runtime, 0,
-+				SNDRV_PCM_HW_PARAM_CHANNELS,
-+				hw_rule_capture_channels, bebob,
-+				SNDRV_PCM_HW_PARAM_RATE, -1);
-+		snd_pcm_hw_rule_add(substream->runtime, 0,
-+				SNDRV_PCM_HW_PARAM_RATE,
-+				hw_rule_capture_rate, bebob,
-+				SNDRV_PCM_HW_PARAM_CHANNELS, -1);
-+	} else {
-+		prepare_rates(&substream->runtime->hw,
-+			      bebob->rx_stream_formations);
-+		prepare_channels(&substream->runtime->hw,
-+				 bebob->rx_stream_formations);
-+		substream->runtime->hw.formats = AMDTP_OUT_PCM_FORMAT_BITS;
-+		snd_pcm_hw_rule_add(substream->runtime, 0,
-+				SNDRV_PCM_HW_PARAM_CHANNELS,
-+				hw_rule_playback_channels, bebob,
-+				SNDRV_PCM_HW_PARAM_RATE, -1);
-+		snd_pcm_hw_rule_add(substream->runtime, 0,
-+				SNDRV_PCM_HW_PARAM_RATE,
-+				hw_rule_playback_rate, bebob,
-+				SNDRV_PCM_HW_PARAM_CHANNELS, -1);
++	for (card_index = 0; card_index < SNDRV_CARDS; card_index++) {
++		if (!(devices_used & BIT(card_index)) && enable[card_index])
++			break;
++	}
++	if (card_index >= SNDRV_CARDS) {
++		err = -ENOENT;
++		goto end;
 +	}
 +
-+	/* AM824 in IEC 61883-6 can deliver 24bit data */
-+	err = snd_pcm_hw_constraint_msbits(substream->runtime, 0, 32, 24);
++	err = snd_card_create(index[card_index], id[card_index],
++			THIS_MODULE, sizeof(struct snd_bebob), &card);
 +	if (err < 0)
 +		goto end;
++	card->private_free = bebob_card_free;
 +
-+	/*
-+	 * AMDTP functionality in firewire-lib require periods to be aligned to
-+	 * 16 bit, or 24bit inner 32bit.
-+	 */
-+	err = snd_pcm_hw_constraint_step(substream->runtime, 0,
-+					 SNDRV_PCM_HW_PARAM_PERIOD_BYTES, 32);
++	bebob = card->private_data;
++	bebob->card = card;
++	bebob->device = fw_parent_device(unit);
++	bebob->unit = unit;
++	bebob->card_index = -1;
++	mutex_init(&bebob->mutex);
++	spin_lock_init(&bebob->lock);
++
++	err = name_device(bebob, entry->vendor_id);
 +	if (err < 0)
-+		goto end;
++		goto error;
 +
-+	/* time for period constraint */
-+	err = snd_pcm_hw_constraint_minmax(substream->runtime,
-+					SNDRV_PCM_HW_PARAM_PERIOD_TIME,
-+					500, UINT_MAX);
-+	if (err < 0)
-+		goto end;
-+
-+	err = 0;
++	snd_card_set_dev(card, &unit->device);
++	err = snd_card_register(card);
++	if (err < 0) {
++		snd_card_free(card);
++		goto error;
++	}
++	dev_set_drvdata(&unit->device, bebob);
++	devices_used |= BIT(card_index);
++	bebob->card_index = card_index;
 +end:
++	mutex_unlock(&devices_mutex);
++	return err;
++error:
++	snd_card_free(card);
++	mutex_unlock(&devices_mutex);
 +	return err;
 +}
 +
-+static int
-+pcm_open(struct snd_pcm_substream *substream)
++static void
++bebob_update(struct fw_unit *unit)
 +{
-+	struct snd_bebob *bebob = substream->private_data;
-+	unsigned int sampling_rate;
-+	bool internal;
-+	int err;
-+
-+	err = pcm_init_hw_params(bebob, substream);
-+	if (err < 0)
-+		goto end;
-+
-+	err = snd_bebob_stream_check_internal_clock(bebob, &internal);
-+	if (err < 0)
-+		goto end;
-+
-+	/*
-+	 * When source of clock is internal or any PCM stream are running,
-+	 * the available sampling rate is limited at current sampling rate.
-+	 */
-+	if (!internal ||
-+	    amdtp_stream_pcm_running(&bebob->tx_stream) ||
-+	    amdtp_stream_pcm_running(&bebob->rx_stream)) {
-+		err = snd_bebob_stream_get_rate(bebob, &sampling_rate);
-+		if (err < 0)
-+			goto end;
-+
-+		substream->runtime->hw.rate_min = sampling_rate;
-+		substream->runtime->hw.rate_max = sampling_rate;
-+	}
-+
-+	snd_pcm_set_sync(substream);
-+
-+end:
-+	return err;
++	struct snd_bebob *bebob = dev_get_drvdata(&unit->device);
++	fcp_bus_reset(bebob->unit);
 +}
 +
-+static int
-+pcm_close(struct snd_pcm_substream *substream)
++
++static void bebob_remove(struct fw_unit *unit)
 +{
-+	return 0;
++	struct snd_bebob *bebob = dev_get_drvdata(&unit->device);
++	snd_card_disconnect(bebob->card);
++	snd_card_free_when_closed(bebob->card);
 +}
 +
-+static int
-+pcm_hw_params(struct snd_pcm_substream *substream,
-+	      struct snd_pcm_hw_params *hw_params)
-+{
-+	return snd_pcm_lib_alloc_vmalloc_buffer(substream,
-+						params_buffer_bytes(hw_params));
-+}
-+
-+static int
-+pcm_hw_free(struct snd_pcm_substream *substream)
-+{
-+	struct snd_bebob *bebob = substream->private_data;
-+
-+	snd_bebob_stream_stop_duplex(bebob);
-+
-+	return snd_pcm_lib_free_vmalloc_buffer(substream);
-+}
-+
-+static int
-+pcm_capture_prepare(struct snd_pcm_substream *substream)
-+{
-+	struct snd_bebob *bebob = substream->private_data;
-+	struct snd_pcm_runtime *runtime = substream->runtime;
-+	int err;
-+
-+	err = snd_bebob_stream_start_duplex(bebob, &bebob->tx_stream,
-+					    runtime->rate);
-+	if (err < 0)
-+		goto end;
-+
-+	amdtp_stream_set_pcm_format(&bebob->tx_stream, runtime->format);
-+	amdtp_stream_pcm_prepare(&bebob->tx_stream);
-+end:
-+	return err;
-+}
-+static int
-+pcm_playback_prepare(struct snd_pcm_substream *substream)
-+{
-+	struct snd_bebob *bebob = substream->private_data;
-+	struct snd_pcm_runtime *runtime = substream->runtime;
-+	int err;
-+
-+	err = snd_bebob_stream_start_duplex(bebob, &bebob->rx_stream,
-+					    runtime->rate);
-+	if (err < 0)
-+		goto end;
-+
-+	amdtp_stream_set_pcm_format(&bebob->rx_stream, runtime->format);
-+	amdtp_stream_pcm_prepare(&bebob->rx_stream);
-+end:
-+	return err;
-+}
-+
-+static int
-+pcm_capture_trigger(struct snd_pcm_substream *substream, int cmd)
-+{
-+	struct snd_bebob *bebob = substream->private_data;
-+
-+	switch (cmd) {
-+	case SNDRV_PCM_TRIGGER_START:
-+		amdtp_stream_pcm_trigger(&bebob->tx_stream, substream);
-+		break;
-+	case SNDRV_PCM_TRIGGER_STOP:
-+		amdtp_stream_pcm_trigger(&bebob->tx_stream, NULL);
-+		break;
-+	default:
-+		return -EINVAL;
-+	}
-+
-+	return 0;
-+}
-+static int
-+pcm_playback_trigger(struct snd_pcm_substream *substream, int cmd)
-+{
-+	struct snd_bebob *bebob = substream->private_data;
-+
-+	switch (cmd) {
-+	case SNDRV_PCM_TRIGGER_START:
-+		amdtp_stream_pcm_trigger(&bebob->rx_stream, substream);
-+		break;
-+	case SNDRV_PCM_TRIGGER_STOP:
-+		amdtp_stream_pcm_trigger(&bebob->rx_stream, NULL);
-+		break;
-+	default:
-+		return -EINVAL;
-+	}
-+
-+	return 0;
-+}
-+
-+static snd_pcm_uframes_t
-+pcm_capture_pointer(struct snd_pcm_substream *sbstrm)
-+{
-+	struct snd_bebob *bebob = sbstrm->private_data;
-+	return amdtp_stream_pcm_pointer(&bebob->tx_stream);
-+}
-+static snd_pcm_uframes_t
-+pcm_playback_pointer(struct snd_pcm_substream *sbstrm)
-+{
-+	struct snd_bebob *bebob = sbstrm->private_data;
-+	return amdtp_stream_pcm_pointer(&bebob->rx_stream);
-+}
-+
-+static struct snd_pcm_ops pcm_capture_ops = {
-+	.open		= pcm_open,
-+	.close		= pcm_close,
-+	.ioctl		= snd_pcm_lib_ioctl,
-+	.hw_params	= pcm_hw_params,
-+	.hw_free	= pcm_hw_free,
-+	.prepare	= pcm_capture_prepare,
-+	.trigger	= pcm_capture_trigger,
-+	.pointer	= pcm_capture_pointer,
-+	.page		= snd_pcm_lib_get_vmalloc_page,
++static const struct ieee1394_device_id bebob_id_table[] = {
++	/* Edirol, FA-66 */
++	SND_BEBOB_DEV_ENTRY(VEN_EDIROL, 0x00010049),
++	/* Edirol, FA-101 */
++	SND_BEBOB_DEV_ENTRY(VEN_EDIROL, 0x00010048),
++	/* Presonus, FIREBOX */
++	SND_BEBOB_DEV_ENTRY(VEN_PRESONUS, 0x00010000),
++	/* PreSonus, FIREPOD */
++	SND_BEBOB_DEV_ENTRY(VEN_PRESONUS, 0x00010066),
++	/* PreSonus, Inspire1394 */
++	SND_BEBOB_DEV_ENTRY(VEN_PRESONUS, 0x00010001),
++	/* BridgeCo, RDAudio1 */
++	SND_BEBOB_DEV_ENTRY(VEN_BRIDGECO, 0x00010048),
++	/* BridgeCo, Audio5 */
++	SND_BEBOB_DEV_ENTRY(VEN_BRIDGECO, 0x00010049),
++	/* Mackie, Onyx 820/1220/1620/1640 (Firewire I/O Card) */
++	SND_BEBOB_DEV_ENTRY(VEN_MACKIE, 0x00010065),
++	SND_BEBOB_DEV_ENTRY(VEN_MACKIE, 0x00010067),
++	/* Mackie, d.2 (Firewire Option) */
++	SND_BEBOB_DEV_ENTRY(VEN_MACKIE, 0x00010067),
++	/* Stanton, ScratchAmp */
++	SND_BEBOB_DEV_ENTRY(VEN_STANTON, 0x00000001),
++	/* Tascam, IF-FW DM */
++	SND_BEBOB_DEV_ENTRY(VEN_TASCAM, 0x00010067),
++	/* ApogeeElectronics, Rosetta 200/400 (X-FireWire card) */
++	/* ApogeeElectronics, DA/AD/DD-16X (X-FireWire card) */
++	SND_BEBOB_DEV_ENTRY(VEN_APOGEE, 0x00010048),
++	/* ESI, Quatafire610 */
++	SND_BEBOB_DEV_ENTRY(VEN_ESI, 0x00010064),
++	/* AcousticReality, eARMasterOne */
++	SND_BEBOB_DEV_ENTRY(VEN_ACOUSTIC, 0x00000002),
++	/* CME, MatrixKFW */
++	SND_BEBOB_DEV_ENTRY(VEN_CME, 0x00030000),
++	/* Phonic, HB 12/12 MkII/12 Universal */
++	/* Phonic, HB 18/18 MkII/18 Universal */
++	/* Phonic, HB 24/24 MkII/24 Universal */
++	/* Phonic, FireFly 202/302 */
++	SND_BEBOB_DEV_ENTRY(VEN_PHONIC, 0x00000000),
++	/* Lynx, Aurora 8/16 (LT-FW) */
++	SND_BEBOB_DEV_ENTRY(VEN_LYNX, 0x00000001),
++	/* ICON, FireXon */
++	SND_BEBOB_DEV_ENTRY(VEN_ICON, 0x00000001),
++	/* PrismSound, Orpheus */
++	SND_BEBOB_DEV_ENTRY(VEN_PRISMSOUND, 0x00010048),
++	/* PrismSound, ADA-8XR */
++	SND_BEBOB_DEV_ENTRY(VEN_PRISMSOUND, 0x0000ada8),
++	/* Ids are unknown but able to be supported */
++	/*  Mackie, Digital X Bus x.200 */
++	/*  Mackie, Digital X Bus x.400 */
++	/*  CME, UF400e */
++	/*  Infrasonic, DewX */
++	/*  Infrasonic, Windy6 */
++	/*  Rolf Spuler, Firewire Guitar */
++	{}
 +};
-+static struct snd_pcm_ops pcm_playback_ops = {
-+	.open		= pcm_open,
-+	.close		= pcm_close,
-+	.ioctl		= snd_pcm_lib_ioctl,
-+	.hw_params	= pcm_hw_params,
-+	.hw_free	= pcm_hw_free,
-+	.prepare	= pcm_playback_prepare,
-+	.trigger	= pcm_playback_trigger,
-+	.pointer	= pcm_playback_pointer,
-+	.page		= snd_pcm_lib_get_vmalloc_page,
-+	.mmap		= snd_pcm_lib_mmap_vmalloc,
++MODULE_DEVICE_TABLE(ieee1394, bebob_id_table);
++
++static struct fw_driver bebob_driver = {
++	.driver = {
++		.owner	= THIS_MODULE,
++		.name	= "snd-bebob",
++		.bus	= &fw_bus_type,
++	},
++	.probe    = bebob_probe,
++	.update	  = bebob_update,
++	.remove   = bebob_remove,
++	.id_table = bebob_id_table,
 +};
 +
-+int snd_bebob_create_pcm_devices(struct snd_bebob *bebob)
++static int __init
++snd_bebob_init(void)
 +{
-+	struct snd_pcm *pcm;
-+	int err;
-+
-+	err = snd_pcm_new(bebob->card, bebob->card->driver, 0, 1, 1, &pcm);
-+	if (err < 0)
-+		goto end;
-+
-+	pcm->private_data = bebob;
-+	snprintf(pcm->name, sizeof(pcm->name),
-+		 "%s PCM", bebob->card->shortname);
-+	snd_pcm_set_ops(pcm, SNDRV_PCM_STREAM_PLAYBACK, &pcm_playback_ops);
-+	snd_pcm_set_ops(pcm, SNDRV_PCM_STREAM_CAPTURE, &pcm_capture_ops);
-+
-+end:
-+	return err;
++	return driver_register(&bebob_driver.driver);
 +}
++
++static void __exit
++snd_bebob_exit(void)
++{
++	driver_unregister(&bebob_driver.driver);
++	mutex_destroy(&devices_mutex);
++}
++
++module_init(snd_bebob_init);
++module_exit(snd_bebob_exit);
+diff --git a/sound/firewire/bebob/bebob.h b/sound/firewire/bebob/bebob.h
+new file mode 100644
+index 0000000..a321c43
+--- /dev/null
++++ b/sound/firewire/bebob/bebob.h
+@@ -0,0 +1,65 @@
++/*
++ * bebob.h - a part of driver for BeBoB based devices
++ *
++ * Copyright (c) 2013 Takashi Sakamoto
++ *
++ * Licensed under the terms of the GNU General Public License, version 2.
++ */
++
++#ifndef SOUND_BEBOB_H_INCLUDED
++#define SOUND_BEBOB_H_INCLUDED
++
++#include <linux/compat.h>
++#include <linux/device.h>
++#include <linux/firewire.h>
++#include <linux/firewire-constants.h>
++#include <linux/module.h>
++#include <linux/mod_devicetable.h>
++#include <linux/delay.h>
++#include <linux/slab.h>
++
++#include <sound/core.h>
++#include <sound/initval.h>
++
++#include "../lib.h"
++#include "../fcp.h"
++
++/* basic register addresses on DM1000 */
++#define BEBOB_ADDR_REG_INFO	0xffffc8020000
++#define BEBOB_ADDR_REG_REQ	0xffffc8021000
++
++struct snd_bebob {
++	struct snd_card *card;
++	struct fw_device *device;
++	struct fw_unit *unit;
++	int card_index;
++
++	struct mutex mutex;
++	spinlock_t lock;
++};
++
++static inline int
++snd_bebob_read_block(struct fw_unit *unit, u64 addr, void *buf, int size)
++{
++	return snd_fw_transaction(unit, TCODE_READ_BLOCK_REQUEST,
++				  BEBOB_ADDR_REG_INFO + addr,
++				  buf, size, 0);
++}
++
++static inline int
++snd_bebob_read_quad(struct fw_unit *unit, u64 addr, u32 *buf)
++{
++	return snd_fw_transaction(unit, TCODE_READ_QUADLET_REQUEST,
++				  BEBOB_ADDR_REG_INFO + addr,
++				  (void *)buf, sizeof(u32), 0);
++}
++
++#define SND_BEBOB_DEV_ENTRY(vendor, model) \
++{ \
++	.match_flags	= IEEE1394_MATCH_VENDOR_ID | \
++			  IEEE1394_MATCH_MODEL_ID, \
++	.vendor_id	= vendor, \
++	.model_id	= model, \
++}
++
++#endif
 -- 
 1.8.3.2
 
