@@ -1,8 +1,8 @@
 From: Takashi Sakamoto <o-takashi@sakamocchi.jp>
-Subject: [PATCH 13/38] firewire-lib: Add 'direction' member to
-	'cmp_connection' structure
-Date: Fri, 20 Dec 2013 22:14:04 +0900
-Message-Id: <1387545269-3875-14-git-send-email-o-takashi@sakamocchi.jp>
+Subject: [PATCH 10/38] firewire-lib: Add transfer delay to synchronized duplex
+	streams
+Date: Fri, 20 Dec 2013 22:14:01 +0900
+Message-Id: <1387545269-3875-11-git-send-email-o-takashi@sakamocchi.jp>
 In-Reply-To: <1387545269-3875-1-git-send-email-o-takashi@sakamocchi.jp>
 References: <1387545269-3875-1-git-send-email-o-takashi@sakamocchi.jp>
 Content-Type: text/plain; charset="utf-8"
@@ -11,77 +11,47 @@ List-Id: <linux1394-devel.lists.sourceforge.net>
 To: clemens@ladisch.de, tiwai@suse.de, perex@perex.cz
 Cc: alsa-devel@alsa-project.org, linux1394-devel@lists.sourceforge.net, ffado-devel@lists.sf.net
 
-This patch adds 'direction' member to 'cmp_connection' structure to indicate
-the direction of connection. This patch also adds 'direction' argument to
-cmp_connection_init() function to determine the direction.
+Currently, when duplex streams with synchronization mode, this module just pass
+'presentation timestamp' from in-packets to out-packets. This is enough to
+handle actual device but logically the timestamp should include
+'transfer delay' and 'processing time'. This means the timestamp in out-packet
+should be at future.
 
-The cmp_connection_init() function is exported and used in snd-firewire-speakers
-so this patch also affect it.
-
-This patch just add them. Actual implementation will be done by followed
-patches.
+To be simple, this commit add only 'transfer delay'.
 
 Signed-off-by: Takashi Sakamoto <o-takashi@sakamocchi.jp>
 ---
- sound/firewire/cmp.c      | 1 +
- sound/firewire/cmp.h      | 7 +++++++
- sound/firewire/speakers.c | 2 +-
- 3 files changed, 9 insertions(+), 1 deletion(-)
+ sound/firewire/amdtp.c | 10 ++++++++++
+ 1 file changed, 10 insertions(+)
 
-diff --git a/sound/firewire/cmp.c b/sound/firewire/cmp.c
-index 17ad4f2..1430fec 100644
---- a/sound/firewire/cmp.c
-+++ b/sound/firewire/cmp.c
-@@ -94,6 +94,7 @@ static int pcr_modify(struct cmp_connection *c,
-  */
- int cmp_connection_init(struct cmp_connection *c,
- 			struct fw_unit *unit,
-+			enum cmp_direction direction,
- 			unsigned int pcr_index)
- {
- 	__be32 mpr_be;
-diff --git a/sound/firewire/cmp.h b/sound/firewire/cmp.h
-index 2320cd4..9b58448 100644
---- a/sound/firewire/cmp.h
-+++ b/sound/firewire/cmp.h
-@@ -7,6 +7,11 @@
+diff --git a/sound/firewire/amdtp.c b/sound/firewire/amdtp.c
+index b17ec9b..00d4485 100644
+--- a/sound/firewire/amdtp.c
++++ b/sound/firewire/amdtp.c
+@@ -785,6 +785,15 @@ static void packet_sort(struct sort_table *tbl, unsigned int len)
+ 	} while (i < len);
+ }
  
- struct fw_unit;
- 
-+enum cmp_direction {
-+	CMP_INPUT = 0,
-+	CMP_OUTPUT,
-+};
++static inline void add_transfer_delay(struct amdtp_stream *s, unsigned int *syt)
++{
++	if (*syt != CIP_SYT_NO_INFO) {
++		*syt += (s->transfer_delay / TICKS_PER_CYCLE) << 12;
++		*syt += s->transfer_delay % TICKS_PER_CYCLE;
++		*syt &= CIP_SYT_MASK;
++	}
++}
 +
- /**
-  * struct cmp_connection - manages an isochronous connection to a device
-  * @speed: the connection's actual speed
-@@ -26,10 +31,12 @@ struct cmp_connection {
- 	__be32 last_pcr_value;
- 	unsigned int pcr_index;
- 	unsigned int max_speed;
-+	enum cmp_direction direction;
- };
- 
- int cmp_connection_init(struct cmp_connection *connection,
- 			struct fw_unit *unit,
-+			enum cmp_direction direction,
- 			unsigned int pcr_index);
- void cmp_connection_destroy(struct cmp_connection *connection);
- 
-diff --git a/sound/firewire/speakers.c b/sound/firewire/speakers.c
-index 28147ef..afbaa55 100644
---- a/sound/firewire/speakers.c
-+++ b/sound/firewire/speakers.c
-@@ -680,7 +680,7 @@ static int fwspk_probe(struct fw_unit *unit,
- 	fwspk->unit = fw_unit_get(unit);
- 	fwspk->device_info = (const struct device_info *)id->driver_data;
- 
--	err = cmp_connection_init(&fwspk->connection, unit, 0);
-+	err = cmp_connection_init(&fwspk->connection, unit, CMP_INPUT, 0);
- 	if (err < 0)
- 		goto err_unit;
- 
+ static void out_stream_callback(struct fw_iso_context *context, u32 cycle,
+ 				size_t header_length, void *header,
+ 				void *private_data)
+@@ -856,6 +865,7 @@ static void in_stream_callback(struct fw_iso_context *context, u32 cycle,
+ 			    (s->flags & CIP_SYNC_TO_DEVICE) &&
+ 			    s->sync_slave->callbacked) {
+ 				syt = be32_to_cpu(buffer[1]) & CIP_SYT_MASK;
++				add_transfer_delay(s, &syt);
+ 				handle_out_packet(s->sync_slave, syt);
+ 			}
+ 			handle_in_packet(s, tbl[i].payload_size / 4, buffer);
 -- 
 1.8.3.2
 
