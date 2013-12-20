@@ -1,7 +1,8 @@
 From: Takashi Sakamoto <o-takashi@sakamocchi.jp>
-Subject: [PATCH 06/38] firewire-lib: Add support for MIDI capture/playback
-Date: Fri, 20 Dec 2013 22:13:57 +0900
-Message-Id: <1387545269-3875-7-git-send-email-o-takashi@sakamocchi.jp>
+Subject: [PATCH 05/38] firewire-lib: Add support for AMDTP in-stream and PCM
+	capture
+Date: Fri, 20 Dec 2013 22:13:56 +0900
+Message-Id: <1387545269-3875-6-git-send-email-o-takashi@sakamocchi.jp>
 In-Reply-To: <1387545269-3875-1-git-send-email-o-takashi@sakamocchi.jp>
 References: <1387545269-3875-1-git-send-email-o-takashi@sakamocchi.jp>
 Content-Type: text/plain; charset="utf-8"
@@ -10,247 +11,326 @@ List-Id: <linux1394-devel.lists.sourceforge.net>
 To: clemens@ladisch.de, tiwai@suse.de, perex@perex.cz
 Cc: alsa-devel@alsa-project.org, linux1394-devel@lists.sourceforge.net, ffado-devel@lists.sf.net
 
-For capturing/playbacking MIDI messages, this commit adds one MIDI conformant
-data channel. This channel supports 8 MPX-MIDI data streams then maximum number
-of supported MIDI ports is limited by 8.
+For capturing PCM, this commit adds the functionality to handle in-stream.
+This is also applied for dual-wire mode.
 
-And this commit allows to set PCM format even if AMDTP stream already starts.
-I suppose the case that PCM data starts to be joined into AMDTP streams after
-AMDTP stream is already started for MIDI. To distinguish whether PCM or MIDI
-functionality starts AMDTP stream, this commit adds amdtp_stream_pcm_running()
-and amdtp_stream_midi_running(). I think this is better than reference-counter.
-
-IEC 61883-6 refers to AMEI/MMA RP-027 for implementation of MIDI conformant
-data. In the specification, 'MIDI1.0-2x/3x-SPEED' mode are described with
-'negotiation procedure' and 'encapsulation details'. But there is no
-specifications to define them. This module implement 'MIDI1.0-1x-SPEED' mode.
+Currently, capturing 32bit samples are supported.
 
 Signed-off-by: Takashi Sakamoto <o-takashi@sakamocchi.jp>
 ---
- sound/firewire/amdtp.c | 79 +++++++++++++++++++++++++++++++++++++++++++-------
- sound/firewire/amdtp.h | 45 ++++++++++++++++++++++++++++
- 2 files changed, 114 insertions(+), 10 deletions(-)
+ sound/firewire/amdtp.c | 218 +++++++++++++++++++++++++++++++++++++++++++++----
+ 1 file changed, 201 insertions(+), 17 deletions(-)
 
 diff --git a/sound/firewire/amdtp.c b/sound/firewire/amdtp.c
-index 4ebfd67..7ed8d49 100644
+index ca79cb4..4ebfd67 100644
 --- a/sound/firewire/amdtp.c
 +++ b/sound/firewire/amdtp.c
-@@ -12,6 +12,7 @@
- #include <linux/module.h>
- #include <linux/slab.h>
- #include <sound/pcm.h>
-+#include <sound/rawmidi.h>
- #include "amdtp.h"
+@@ -39,6 +39,7 @@
+  * only "Clock-based rate control mode" is supported
+  */
+ #define AMDTP_FDF_AM824		(0 << (CIP_FDF_SFC_SHIFT + 3))
++#define AMDTP_FDF_NO_DATA	0xff
+ #define AMDTP_DBS_MASK		0x00ff0000
+ #define AMDTP_DBS_SHIFT		16
+ #define AMDTP_DBC_MASK		0x000000ff
+@@ -47,6 +48,7 @@
+ #define INTERRUPT_INTERVAL	16
+ #define QUEUE_LENGTH		48
  
- #define TICKS_PER_CYCLE		3072
-@@ -123,9 +124,12 @@ void amdtp_stream_set_parameters(struct amdtp_stream *s,
- 		[CIP_SFC_176400] = 176400,
- 		[CIP_SFC_192000] = 192000,
- 	};
--	unsigned int sfc;
-+	unsigned int sfc, midi_channels;
++#define IN_PACKET_HEADER_SIZE	4
+ #define OUT_PACKET_HEADER_SIZE	0
  
--	if (WARN_ON(amdtp_stream_running(s)))
-+	midi_channels = DIV_ROUND_UP(midi_ports, 8);
-+
-+	if (WARN_ON(amdtp_stream_running(s)) ||
-+	    WARN_ON(midi_channels > AMDTP_MAX_CHANNELS_FOR_MIDI))
- 		return;
+ static void pcm_period_tasklet(unsigned long data);
+@@ -179,6 +181,12 @@ static void amdtp_write_s16_dualwire(struct amdtp_stream *s,
+ static void amdtp_write_s32_dualwire(struct amdtp_stream *s,
+ 				     struct snd_pcm_substream *pcm,
+ 				     __be32 *buffer, unsigned int frames);
++static void amdtp_read_s32(struct amdtp_stream *s,
++			   struct snd_pcm_substream *pcm,
++			   __be32 *buffer, unsigned int frames);
++static void amdtp_read_s32_dualwire(struct amdtp_stream *s,
++				    struct snd_pcm_substream *pcm,
++				    __be32 *buffer, unsigned int frames);
  
- 	for (sfc = 0; sfc < CIP_SFC_COUNT; ++sfc)
-@@ -142,7 +146,7 @@ sfc_found:
- 		pcm_channels *= 2;
- 	}
- 	s->sfc = sfc;
--	s->data_block_quadlets = pcm_channels + DIV_ROUND_UP(midi_ports, 8);
-+	s->data_block_quadlets = pcm_channels + midi_channels;
- 	s->pcm_channels = pcm_channels;
- 	s->midi_ports = midi_ports;
- 
-@@ -200,7 +204,7 @@ static void amdtp_read_s32_dualwire(struct amdtp_stream *s,
- void amdtp_stream_set_pcm_format(struct amdtp_stream *s,
- 				 snd_pcm_format_t format)
- {
--	if (WARN_ON(amdtp_stream_running(s)))
-+	if (WARN_ON(amdtp_stream_pcm_running(s)))
- 		return;
- 
- 	switch (format) {
-@@ -505,11 +509,46 @@ static void amdtp_fill_pcm_silence(struct amdtp_stream *s,
- static void amdtp_fill_midi(struct amdtp_stream *s,
- 			    __be32 *buffer, unsigned int frames)
- {
--	unsigned int i;
-+	unsigned int f, port;
-+	u8 *b;
-+
-+	for (f = 0; f < frames; f++) {
-+		buffer[s->pcm_channels + 1] = 0x00;
-+		b = (u8 *)&buffer[s->pcm_channels + 1];
-+
-+		port = (s->data_block_counter + f) % 8;
-+		if ((s->midi[port] == NULL) ||
-+		    (snd_rawmidi_transmit(s->midi[port], b + 1, 1) <= 0)) {
-+			b[0] = 0x80;
-+			b[1] = 0x00;	/* confirm to be zero */
+ /**
+  * amdtp_stream_set_pcm_format - set the PCM format
+@@ -200,16 +208,26 @@ void amdtp_stream_set_pcm_format(struct amdtp_stream *s,
+ 		WARN_ON(1);
+ 		/* fall through */
+ 	case SNDRV_PCM_FORMAT_S16:
+-		if (s->dual_wire)
+-			s->transfer_samples = amdtp_write_s16_dualwire;
+-		else
+-			s->transfer_samples = amdtp_write_s16;
+-		break;
++		if (s->direction == AMDTP_OUT_STREAM) {
++			if (s->dual_wire)
++				s->transfer_samples = amdtp_write_s16_dualwire;
++			else
++				s->transfer_samples = amdtp_write_s16;
++			break;
++		}
++		WARN_ON(1);
++		/* fall through */
+ 	case SNDRV_PCM_FORMAT_S32:
+-		if (s->dual_wire)
+-			s->transfer_samples = amdtp_write_s32_dualwire;
+-		else
+-			s->transfer_samples = amdtp_write_s32;
++		if (s->direction == AMDTP_OUT_STREAM) {
++			if (s->dual_wire)
++				s->transfer_samples = amdtp_write_s32_dualwire;
++			else
++				s->transfer_samples = amdtp_write_s32;
++		} else if (s->dual_wire) {
++			s->transfer_samples = amdtp_read_s32_dualwire;
 +		} else {
-+			b[0] = 0x81;
++			s->transfer_samples = amdtp_read_s32;
++		}
+ 		break;
+ 	}
+ }
+@@ -420,6 +438,58 @@ static void amdtp_write_s16_dualwire(struct amdtp_stream *s,
+ 	}
+ }
+ 
++static void amdtp_read_s32(struct amdtp_stream *s,
++			   struct snd_pcm_substream *pcm,
++			   __be32 *buffer, unsigned int frames)
++{
++	struct snd_pcm_runtime *runtime = pcm->runtime;
++	unsigned int remaining_frames, i, c;
++	u32 *dst;
++
++	dst  = (void *)runtime->dma_area +
++			frames_to_bytes(runtime, s->pcm_buffer_pointer);
++	remaining_frames = runtime->buffer_size - s->pcm_buffer_pointer;
++
++	for (i = 0; i < frames; ++i) {
++		for (c = 0; c < s->pcm_channels; ++c) {
++			*dst = be32_to_cpu(buffer[c]) << 8;
++			dst++;
 +		}
 +		buffer += s->data_block_quadlets;
++		if (--remaining_frames == 0)
++			dst = (void *)runtime->dma_area;
 +	}
 +}
 +
-+static void amdtp_pull_midi(struct amdtp_stream *s,
-+			    __be32 *buffer, unsigned int frames)
++static void amdtp_read_s32_dualwire(struct amdtp_stream *s,
++				    struct snd_pcm_substream *pcm,
++				    __be32 *buffer, unsigned int frames)
 +{
-+	unsigned int f, port;
-+	int len;
-+	u8 *b;
++	struct snd_pcm_runtime *runtime = pcm->runtime;
++	unsigned int channels, remaining_frames, i, c;
++	u32 *dst;
 +
-+	for (f = 0; f < frames; f++) {
-+		port = (s->data_block_counter + f) % 8;
-+		b = (u8 *)&buffer[s->pcm_channels + 1];
++	dst = (void *)runtime->dma_area +
++			frames_to_bytes(runtime, s->pcm_buffer_pointer);
++	remaining_frames = runtime->buffer_size - s->pcm_buffer_pointer;
++	channels = s->pcm_channels / 2;
 +
-+		len = b[0] - 0x80;
-+		if (len < 1 || 3 < len)
-+			continue;
- 
--	for (i = 0; i < frames; ++i)
--		buffer[s->pcm_channels + i * s->data_block_quadlets] =
--						cpu_to_be32(0x80000000);
-+		if (s->midi[port] == NULL)
-+			continue;
-+
-+		snd_rawmidi_receive(s->midi[port], b + 1, len);
-+		buffer += s->data_block_quadlets;
++	for (i = 0; i < frames; ++i) {
++		for (c = 0; c < channels; ++c) {
++			*dst = be32_to_cpu(buffer[c * 2]) << 8;
++			dst++;
++		}
++		buffer += 1;
++		for (c = 0; c < channels; ++c) {
++			*dst = be32_to_cpu(buffer[c * 2]) << 8;
++			dst++;
++		}
++		buffer += s->data_block_quadlets - 1;
++		if (--remaining_frames == 0)
++			dst = (void *)runtime->dma_area;
 +	}
- }
- 
- static void update_pcm_pointers(struct amdtp_stream *s,
-@@ -683,10 +722,14 @@ static void handle_in_packet(struct amdtp_stream *s,
- 	buffer += 2;
- 
- 	pcm = ACCESS_ONCE(s->pcm);
--	if (pcm) {
-+	if (pcm)
- 		s->transfer_samples(s, pcm, buffer, data_blocks);
-+
-+	if (s->midi_ports)
-+		amdtp_pull_midi(s, buffer, data_blocks);
-+
-+	if (pcm)
- 		update_pcm_pointers(s, pcm, data_blocks);
--	}
- }
- 
- static void out_stream_callback(struct fw_iso_context *context, u32 cycle,
-@@ -916,3 +959,19 @@ void amdtp_stream_pcm_abort(struct amdtp_stream *s)
- 	}
- }
- EXPORT_SYMBOL(amdtp_stream_pcm_abort);
-+
-+/**
-+ * amdtp_stream_midi_running - check any MIDI streams are running or not
-+ * @s: the AMDTP stream
-+ *
-+ * If this function returns true, any MIDI streams are running.
-+ */
-+bool amdtp_stream_midi_running(struct amdtp_stream *s)
-+{
-+	int i;
-+	for (i = 0; i < AMDTP_MAX_CHANNELS_FOR_MIDI * 8; i++)
-+		if (!IS_ERR_OR_NULL(s->midi[i]))
-+			return true;
-+	return false;
-+}
-+EXPORT_SYMBOL(amdtp_stream_midi_running);
-diff --git a/sound/firewire/amdtp.h b/sound/firewire/amdtp.h
-index 019134e..6e8081c 100644
---- a/sound/firewire/amdtp.h
-+++ b/sound/firewire/amdtp.h
-@@ -44,9 +44,21 @@ enum cip_sfc {
- #define AMDTP_OUT_PCM_FORMAT_BITS	(SNDRV_PCM_FMTBIT_S16 | \
- 					 SNDRV_PCM_FMTBIT_S32)
- 
-+
-+/*
-+ * AMDTP packet can include channels for MIDI conformant data.
-+ * Each MIDI conformant data channel includes 8 MPX-MIDI data stream.
-+ * Each MPX-MIDI data stream includes one data stream from/to MIDI ports.
-+ *
-+ * This module supports maximum 1 MIDI conformant data channels.
-+ * Then this AMDTP packets can transfer maximum 8 MIDI data streams.
-+ */
-+#define AMDTP_MAX_CHANNELS_FOR_MIDI	1
-+
- struct fw_unit;
- struct fw_iso_context;
- struct snd_pcm_substream;
-+struct snd_rawmidi_substream;
- 
- enum amdtp_stream_direction {
- 	AMDTP_OUT_STREAM = 0,
-@@ -88,6 +100,8 @@ struct amdtp_stream {
- 	unsigned int pcm_buffer_pointer;
- 	unsigned int pcm_period_pointer;
- 	bool pointer_flush;
-+
-+	struct snd_rawmidi_substream *midi[AMDTP_MAX_CHANNELS_FOR_MIDI * 8];
- };
- 
- int amdtp_stream_init(struct amdtp_stream *s, struct fw_unit *unit,
-@@ -124,6 +138,8 @@ static inline bool amdtp_stream_running(struct amdtp_stream *s)
- 	return !IS_ERR(s->context);
- }
- 
-+bool amdtp_stream_midi_running(struct amdtp_stream *s);
-+
- /**
-  * amdtp_streaming_error - check for streaming error
-  * @s: the AMDTP stream
-@@ -137,6 +153,17 @@ static inline bool amdtp_streaming_error(struct amdtp_stream *s)
- }
- 
- /**
-+ * amdtp_stream_pcm_running - check PCM stream is running or not
-+ * @s: the AMDTP stream
-+ *
-+ * If this function returns true, PCM stream in the stream is running.
-+ */
-+static inline bool amdtp_stream_pcm_running(struct amdtp_stream *s)
-+{
-+	return !IS_ERR_OR_NULL(s->pcm);
 +}
 +
-+/**
-  * amdtp_stream_pcm_trigger - start/stop playback from a PCM device
-  * @s: the AMDTP stream
-  * @pcm: the PCM device to be started, or %NULL to stop the current device
-@@ -151,6 +178,24 @@ static inline void amdtp_stream_pcm_trigger(struct amdtp_stream *s,
- 	ACCESS_ONCE(s->pcm) = pcm;
- }
- 
-+/**
-+ * amdtp_stream_midi_trigger - start/stop playback/capture with a MIDI device
-+ * @s: the AMDTP stream
-+ * @port: index of MIDI port
-+ * @midi: the MIDI device to be started, or %NULL to stop the current device
-+ *
-+ * Call this function on a running isochronous stream to enable the actual
-+ * transmission of MIDI data.  This function should be called from the MIDI
-+ * device's .trigger callback.
-+ */
-+static inline void amdtp_stream_midi_trigger(struct amdtp_stream *s,
-+					     unsigned int port,
-+					     struct snd_rawmidi_substream *midi)
-+{
-+	if (port < s->midi_ports)
-+		ACCESS_ONCE(s->midi[port]) = midi;
-+}
-+
- static inline bool cip_sfc_is_base_44100(enum cip_sfc sfc)
+ static void amdtp_fill_pcm_silence(struct amdtp_stream *s,
+ 				   __be32 *buffer, unsigned int frames)
  {
- 	return sfc & 1;
+@@ -505,6 +575,12 @@ static inline int queue_out_packet(struct amdtp_stream *s,
+ 			    payload_length, skip);
+ }
+ 
++static inline int queue_in_packet(struct amdtp_stream *s)
++{
++	return queue_packet(s, IN_PACKET_HEADER_SIZE,
++			    amdtp_stream_get_max_payload(s), false);
++}
++
+ static void handle_out_packet(struct amdtp_stream *s, unsigned int cycle)
+ {
+ 	__be32 *buffer;
+@@ -552,6 +628,67 @@ static void handle_out_packet(struct amdtp_stream *s, unsigned int cycle)
+ 		update_pcm_pointers(s, pcm, data_blocks);
+ }
+ 
++static void handle_in_packet(struct amdtp_stream *s,
++			     unsigned int payload_quadlets,
++			     __be32 *buffer)
++{
++	u32 cip_header[2];
++	unsigned int data_block_quadlets, data_blocks, data_block_counter;
++	struct snd_pcm_substream *pcm;
++
++	cip_header[0] = be32_to_cpu(buffer[0]);
++	cip_header[1] = be32_to_cpu(buffer[1]);
++
++	/*
++	 * This module supports 'Two-quadlet CIP header with SYT field'.
++	 * For convinience, also check FMT field is AM824 or not.
++	 */
++	if (((cip_header[0] & CIP_EOH_MASK) == CIP_EOH) ||
++	    ((cip_header[1] & CIP_EOH_MASK) != CIP_EOH) ||
++	    ((cip_header[1] & CIP_FMT_MASK) != CIP_FMT_AM)) {
++		dev_info_ratelimited(&s->unit->device,
++				"Invalid CIP header for AMDTP: %08X:%08X\n",
++				cip_header[0], cip_header[1]);
++		return;
++	}
++
++	/* ignore empty CIP packet or NO-DATA AMDTP packet */
++	if ((payload_quadlets < 3) ||
++	    (((cip_header[1] & CIP_FDF_MASK) >> CIP_FDF_SFC_SHIFT) ==
++							AMDTP_FDF_NO_DATA))
++		return;
++
++	data_block_quadlets =
++			(cip_header[1] & AMDTP_DBS_MASK) >> AMDTP_DBS_SHIFT;
++	/* avoid division by zero */
++	if (data_block_quadlets == 0) {
++		dev_info_ratelimited(&s->unit->device,
++				 "Detect invalid value in dbs field: %08X\n",
++				 data_block_quadlets);
++		return;
++	}
++
++	data_blocks = (payload_quadlets - 2) / data_block_quadlets;
++	data_block_counter = cip_header[1] & AMDTP_DBC_MASK;
++
++	/* check packet continuity */
++	s->data_block_counter = (s->data_block_counter + data_blocks) & 0xff;
++	if (s->data_block_counter != data_block_counter) {
++		dev_info_ratelimited(&s->unit->device,
++				     "Detect uncontinuity of CIP packets\n");
++		s->data_block_counter = data_block_counter;
++		return;
++	}
++
++	buffer += 2;
++
++	pcm = ACCESS_ONCE(s->pcm);
++	if (pcm) {
++		s->transfer_samples(s, pcm, buffer, data_blocks);
++		update_pcm_pointers(s, pcm, data_blocks);
++	}
++}
++
+ static void out_stream_callback(struct fw_iso_context *context, u32 cycle,
+ 				size_t header_length, void *header,
+ 				void *private_data)
+@@ -571,6 +708,35 @@ static void out_stream_callback(struct fw_iso_context *context, u32 cycle,
+ 	fw_iso_context_queue_flush(s->context);
+ }
+ 
++static void in_stream_callback(struct fw_iso_context *context, u32 cycle,
++			       size_t header_length, void *header,
++			       void *private_data)
++{
++	struct amdtp_stream *s = private_data;
++	unsigned int p, packets, data_quadlets;
++	__be32 *buffer, *headers = header;
++
++	/* The number of packets in buffer */
++	packets = header_length / IN_PACKET_HEADER_SIZE;
++
++	for (p = 0; p < packets; p++) {
++		buffer = s->buffer.packets[s->packet_index].buffer;
++
++		/* The number of quadlets in this packet */
++		data_quadlets =
++			(be32_to_cpu(headers[p]) >> ISO_DATA_LENGTH_SHIFT) / 4;
++		/* handle each packet data */
++		handle_in_packet(s, data_quadlets, buffer);
++
++		if (queue_in_packet(s) < 0) {
++			amdtp_stream_pcm_abort(s);
++			return;
++		}
++	}
++
++	fw_iso_context_queue_flush(s->context);
++}
++
+ /**
+  * amdtp_stream_start - start transferring packets
+  * @s: the AMDTP stream to start
+@@ -595,7 +761,10 @@ int amdtp_stream_start(struct amdtp_stream *s, int channel, int speed)
+ 		[CIP_SFC_88200]  = {  0,   67 },
+ 		[CIP_SFC_176400] = {  0,   67 },
+ 	};
+-	int err;
++	unsigned int header_size;
++	enum dma_data_direction dir;
++	fw_iso_callback_t cb;
++	int type, err;
+ 
+ 	mutex_lock(&s->mutex);
+ 
+@@ -609,16 +778,26 @@ int amdtp_stream_start(struct amdtp_stream *s, int channel, int speed)
+ 	s->syt_offset_state = initial_state[s->sfc].syt_offset;
+ 	s->last_syt_offset = TICKS_PER_CYCLE;
+ 
++	/* initialize packet buffer */
++	if (s->direction == AMDTP_IN_STREAM) {
++		dir = DMA_FROM_DEVICE;
++		type = FW_ISO_CONTEXT_RECEIVE;
++		header_size = IN_PACKET_HEADER_SIZE;
++		cb = in_stream_callback;
++	} else {
++		dir = DMA_TO_DEVICE;
++		type = FW_ISO_CONTEXT_TRANSMIT;
++		header_size = OUT_PACKET_HEADER_SIZE;
++		cb = out_stream_callback;
++	}
+ 	err = iso_packets_buffer_init(&s->buffer, s->unit, QUEUE_LENGTH,
+-				      amdtp_stream_get_max_payload(s),
+-				      DMA_TO_DEVICE);
++				      amdtp_stream_get_max_payload(s), dir);
+ 	if (err < 0)
+ 		goto err_unlock;
+ 
+ 	s->context = fw_iso_context_create(fw_parent_device(s->unit)->card,
+-					   FW_ISO_CONTEXT_TRANSMIT,
+-					   channel, speed, 0,
+-					   out_stream_callback, s);
++					   type, channel, speed, header_size,
++					   cb, s);
+ 	if (IS_ERR(s->context)) {
+ 		err = PTR_ERR(s->context);
+ 		if (err == -EBUSY)
+@@ -631,13 +810,18 @@ int amdtp_stream_start(struct amdtp_stream *s, int channel, int speed)
+ 
+ 	s->packet_index = 0;
+ 	do {
+-		err = queue_out_packet(s, 0, true);
++		if (s->direction == AMDTP_IN_STREAM)
++			err = queue_in_packet(s);
++		else
++			err = queue_out_packet(s, 0, true);
+ 		if (err < 0)
+ 			goto err_context;
+ 	} while (s->packet_index > 0);
+ 
++	/* NOTE: TAG1 matches CIP. This just affects in stream */
+ 	s->data_block_counter = 0;
+-	err = fw_iso_context_start(s->context, -1, 0, 0);
++	err = fw_iso_context_start(s->context, -1, 0,
++				   FW_ISO_CONTEXT_MATCH_TAG1);
+ 	if (err < 0)
+ 		goto err_context;
+ 
 -- 
 1.8.3.2
 
