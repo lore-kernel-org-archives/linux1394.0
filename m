@@ -1,7 +1,7 @@
 From: Takashi Sakamoto <o-takashi@sakamocchi.jp>
-Subject: [PATCH 36/38] bebob: Add support for M-Audio usual Firewire series
-Date: Fri, 20 Dec 2013 22:14:27 +0900
-Message-Id: <1387545269-3875-37-git-send-email-o-takashi@sakamocchi.jp>
+Subject: [PATCH 37/38] bebob: Add support for M-Audio special Firewire series
+Date: Fri, 20 Dec 2013 22:14:28 +0900
+Message-Id: <1387545269-3875-38-git-send-email-o-takashi@sakamocchi.jp>
 In-Reply-To: <1387545269-3875-1-git-send-email-o-takashi@sakamocchi.jp>
 References: <1387545269-3875-1-git-send-email-o-takashi@sakamocchi.jp>
 Content-Type: text/plain; charset="utf-8"
@@ -11,503 +11,695 @@ To: clemens@ladisch.de, tiwai@suse.de, perex@perex.cz
 Cc: alsa-devel@alsa-project.org, linux1394-devel@lists.sourceforge.net, ffado-devel@lists.sf.net
 
 This commit allows this driver to support some models which M-Audio produces
-with DM1000/DM1000E with usual firmware. They are:
- - Firewire 410
- - Firewire AudioPhile
- - Firewire Solo
- - Ozonic
- - NRV10
- - FirewireLightBridge
+with DM1000 but its firmware is special. They are:
+ - Firewire 1814
+ - ProjectMix I/O
 
-According to person of BridgeCo, Some models are produced with 'Pre-BeBoB'. This
-means that these products were released before BeBoB was officially produced. So
-these models have some quirks.
+They have heavily customized firmware. The usual operations can't be applied to
+them. For this reason, this commit adds some model specific members in 'struct
+snd_bebob' and model specific functions. Some parameters are write-only so this
+commit also adds control interface for them.
 
-M-Audio usual firmware quirks:
- - Just after powering on, 'Firewire 410' waits to download firmware. This
-   state is changed when receiving cue. Then bus reset is generated and the
-   device is recognized as a different model with the uploaded firmware.
- - 'Firewire Audiophile' also waits to download firmware but its
-   vendor id/model id is the same as the one after loading firmware.
- - The information of channel mapping for MIDI conformant data channel is
-   invalid against BridgeCo specification.
+M-Audio special firmware quirks:
+ - Just after powering on, they wait to download firmware. This state is
+   changed when receiving cue. Then bus reset is generated and the device is
+   recognized as a different model with the uploaded firmware.
+ - They don't respond against BridgeCo AV/C extension commands. So drivers
+   can't get their stream formations and so on.
+ - They do not start to transmit packets only by establishing connection but
+   also by receiving SIGNAL FORMAT command.
+ - They can't handle frequent transactions. In this reason, this driver often
+   fail to handle them.
 
-This commit adds some codes for these quirks but don't support to upload
-firmware.
-
-This commit also adds specific operations to get metering information. The
-metering information also includes status of clock synchronization if the model
-supports to switch source of clock.
-
-The specification of FirewireLightBridge is unknown. So in this time, normal
-operations are applied for this model.
+This module don't support to upload firmware.
 
 Signed-off-by: Takashi Sakamoto <o-takashi@sakamocchi.jp>
 ---
- sound/firewire/Kconfig              |   2 +
- sound/firewire/bebob/Makefile       |   2 +-
- sound/firewire/bebob/bebob.c        |  45 +++++-
- sound/firewire/bebob/bebob.h        |   5 +
- sound/firewire/bebob/bebob_maudio.c | 295 ++++++++++++++++++++++++++++++++++++
- sound/firewire/bebob/bebob_stream.c |   9 ++
- 6 files changed, 355 insertions(+), 3 deletions(-)
- create mode 100644 sound/firewire/bebob/bebob_maudio.c
+ sound/firewire/Kconfig              |   1 +
+ sound/firewire/bebob/bebob.c        |  17 +-
+ sound/firewire/bebob/bebob.h        |  13 +
+ sound/firewire/bebob/bebob_maudio.c | 492 +++++++++++++++++++++++++++++++++++-
+ sound/firewire/bebob/bebob_stream.c |  22 +-
+ 5 files changed, 539 insertions(+), 6 deletions(-)
 
 diff --git a/sound/firewire/Kconfig b/sound/firewire/Kconfig
-index 608547c..d71faf6 100644
+index d71faf6..1149997 100644
 --- a/sound/firewire/Kconfig
 +++ b/sound/firewire/Kconfig
-@@ -109,6 +109,8 @@ config SND_BEBOB
- 	  * Terratec Aureon 7.1 Firewire
- 	  * Yamaha GO44/GO46
+@@ -111,6 +111,7 @@ config SND_BEBOB
  	  * Focusrite Saffire/Saffire LE/SaffirePro10 IO/SaffirePro26 IO
-+	  * M-Audio Firewire410/AudioPhile/Solo
-+	  * M-Audio Ozonic/NRV10/ProfireLightBridge
+ 	  * M-Audio Firewire410/AudioPhile/Solo
+ 	  * M-Audio Ozonic/NRV10/ProfireLightBridge
++	  * M-Audio Firewire 1814/ProjectMix IO
  
            To compile this driver as a module, choose M here: the module
            will be called snd-bebob.
-diff --git a/sound/firewire/bebob/Makefile b/sound/firewire/bebob/Makefile
-index 6565420..6cf470c 100644
---- a/sound/firewire/bebob/Makefile
-+++ b/sound/firewire/bebob/Makefile
-@@ -1,4 +1,4 @@
- snd-bebob-objs := bebob_command.o bebob_stream.o bebob_proc.o bebob_midi.o \
- 		  bebob_pcm.o bebob_hwdep.o bebob_terratec.o bebob_yamaha.o \
--		  bebob_focusrite.o bebob.o
-+		  bebob_focusrite.o bebob_maudio.o bebob.o
- obj-m += snd-bebob.o
 diff --git a/sound/firewire/bebob/bebob.c b/sound/firewire/bebob/bebob.c
-index d02686e..65554ef 100644
+index 65554ef..65e856e 100644
 --- a/sound/firewire/bebob/bebob.c
 +++ b/sound/firewire/bebob/bebob.c
-@@ -55,8 +55,11 @@ static unsigned int devices_used;
- #define VEN_TERRATEC	0x00000aac
- #define VEN_YAMAHA	0x0000a0de
- #define VEN_FOCUSRITE	0x0000130e
-+#define VEN_MAUDIO1	0x00000d6c
-+#define VEN_MAUDIO2	0x000007f5
+@@ -60,6 +60,8 @@ static unsigned int devices_used;
  
  #define MODEL_FOCUSRITE_SAFFIRE_BOTH	0x00000000
-+#define MODEL_MAUDIO_AUDIOPHILE_BOTH	0x00010060
+ #define MODEL_MAUDIO_AUDIOPHILE_BOTH	0x00010060
++#define MODEL_MAUDIO_FW1814		0x00010071
++#define MODEL_MAUDIO_PROJECTMIX		0x00010091
  
  static int
  name_device(struct snd_bebob *bebob, unsigned int vendor_id)
-@@ -141,6 +144,17 @@ get_saffire_spec(struct fw_unit *unit)
- 		return &saffire_spec;
- }
+@@ -212,7 +214,14 @@ bebob_probe(struct fw_unit *unit,
+ 	if (err < 0)
+ 		goto error;
  
-+static bool
-+check_audiophile_booted(struct fw_unit *unit)
-+{
-+	char name[24] = {0};
-+
-+	if (fw_csr_string(unit->directory, CSR_MODEL, name, sizeof(name)) < 0)
-+		return false;
-+
-+	return strncmp(name, "FW Audiophile Bootloader", 15) != 0;
-+}
-+
- static int
- bebob_probe(struct fw_unit *unit,
- 	    const struct ieee1394_device_id *entry)
-@@ -163,10 +177,16 @@ bebob_probe(struct fw_unit *unit,
- 	}
+-	err = snd_bebob_stream_discover(bebob);
++	if ((entry->vendor_id == VEN_MAUDIO1) &&
++	    (entry->model_id == MODEL_MAUDIO_FW1814))
++		err = snd_bebob_maudio_special_discover(bebob, true);
++	else if ((entry->vendor_id == VEN_MAUDIO1) &&
++		 (entry->model_id == MODEL_MAUDIO_PROJECTMIX))
++		err = snd_bebob_maudio_special_discover(bebob, false);
++	else
++		err = snd_bebob_stream_discover(bebob);
+ 	if (err < 0)
+ 		goto error;
  
- 	if ((entry->vendor_id == VEN_FOCUSRITE) &&
--	    (entry->model_id == MODEL_FOCUSRITE_SAFFIRE_BOTH))
-+	    (entry->model_id == MODEL_FOCUSRITE_SAFFIRE_BOTH)) {
- 		spec = get_saffire_spec(unit);
--	else
-+	} else if ((entry->vendor_id == VEN_MAUDIO1) &&
-+		   (entry->model_id == MODEL_MAUDIO_AUDIOPHILE_BOTH) &&
-+		   !check_audiophile_booted(unit)) {
-+			err = 0;
-+			goto end;
-+	} else {
- 		spec = (const struct snd_bebob_spec *)entry->driver_data;
-+	}
- 	if (spec == NULL) {
- 		err = -ENOSYS;
- 		goto end;
-@@ -239,6 +259,10 @@ static void
- bebob_update(struct fw_unit *unit)
- {
- 	struct snd_bebob *bebob = dev_get_drvdata(&unit->device);
-+
-+	if (bebob == NULL)
-+		return;
-+
- 	fcp_bus_reset(bebob->unit);
- 	snd_bebob_stream_update_duplex(bebob);
- }
-@@ -247,6 +271,10 @@ bebob_update(struct fw_unit *unit)
- static void bebob_remove(struct fw_unit *unit)
- {
- 	struct snd_bebob *bebob = dev_get_drvdata(&unit->device);
-+
-+	if (bebob == NULL)
-+		return;
-+
- 	snd_bebob_stream_destroy_duplex(bebob);
- 	snd_card_disconnect(bebob->card);
- 	snd_card_free_when_closed(bebob->card);
-@@ -329,6 +357,19 @@ static const struct ieee1394_device_id bebob_id_table[] = {
- 	/* Focusrite, Saffire(no label and LE) */
- 	SND_BEBOB_DEV_ENTRY(VEN_FOCUSRITE, MODEL_FOCUSRITE_SAFFIRE_BOTH,
- 			    &saffire_spec),
-+	/* M-Audio, Firewire 410 */
-+	SND_BEBOB_DEV_ENTRY(VEN_MAUDIO2, 0x00010046, &maudio_fw410_spec),
-+	/* M-Audio, Firewire Audiophile */
-+	SND_BEBOB_DEV_ENTRY(VEN_MAUDIO1, MODEL_MAUDIO_AUDIOPHILE_BOTH,
-+			    &maudio_audiophile_spec),
-+	/* M-Audio, Firewire Solo */
-+	SND_BEBOB_DEV_ENTRY(VEN_MAUDIO1, 0x00010062, &maudio_solo_spec),
-+	/* M-Audio, Ozonic */
-+	SND_BEBOB_DEV_ENTRY(VEN_MAUDIO1, 0x0000000a, &maudio_ozonic_spec),
-+	/* M-Audio NRV10 */
-+	SND_BEBOB_DEV_ENTRY(VEN_MAUDIO1, 0x00010081, &maudio_nrv10_spec),
-+	/* M-Audio, ProFireLightbridge */
-+	SND_BEBOB_DEV_ENTRY(VEN_MAUDIO1, 0x000100a1, &spec_normal),
+@@ -370,6 +379,12 @@ static const struct ieee1394_device_id bebob_id_table[] = {
+ 	SND_BEBOB_DEV_ENTRY(VEN_MAUDIO1, 0x00010081, &maudio_nrv10_spec),
+ 	/* M-Audio, ProFireLightbridge */
+ 	SND_BEBOB_DEV_ENTRY(VEN_MAUDIO1, 0x000100a1, &spec_normal),
++	/* Firewire 1814 */
++	SND_BEBOB_DEV_ENTRY(VEN_MAUDIO1, MODEL_MAUDIO_FW1814,
++			    &maudio_special_spec),
++	/* M-Audio ProjectMix */
++	SND_BEBOB_DEV_ENTRY(VEN_MAUDIO1, MODEL_MAUDIO_PROJECTMIX,
++			    &maudio_special_spec),
  	/* Ids are unknown but able to be supported */
  	/*  Mackie, Digital X Bus x.200 */
  	/*  Mackie, Digital X Bus x.400 */
 diff --git a/sound/firewire/bebob/bebob.h b/sound/firewire/bebob/bebob.h
-index 7dc5e55..c67d5e5 100644
+index c67d5e5..c65e7b3 100644
 --- a/sound/firewire/bebob/bebob.h
 +++ b/sound/firewire/bebob/bebob.h
-@@ -235,6 +235,11 @@ extern struct snd_bebob_spec saffirepro_26_spec;
- extern struct snd_bebob_spec saffirepro_10_spec;
- extern struct snd_bebob_spec saffire_le_spec;
- extern struct snd_bebob_spec saffire_spec;
-+extern struct snd_bebob_spec maudio_fw410_spec;
-+extern struct snd_bebob_spec maudio_audiophile_spec;
-+extern struct snd_bebob_spec maudio_solo_spec;
-+extern struct snd_bebob_spec maudio_ozonic_spec;
-+extern struct snd_bebob_spec maudio_nrv10_spec;
+@@ -100,6 +100,16 @@ struct snd_bebob {
+ 	int dev_lock_count;
+ 	bool dev_lock_changed;
+ 	wait_queue_head_t hwdep_wait;
++
++	/* for M-Audio special devices */
++	bool maudio_special_quirk;
++	bool maudio_is1814;
++	unsigned int clk_src;
++	unsigned int dig_in_iface;
++	unsigned int dig_in_fmt;
++	unsigned int dig_out_fmt;
++	unsigned int clk_lock;
++	struct snd_ctl_elem_id *ctl_id_sync;
+ };
  
+ static inline int
+@@ -241,6 +251,9 @@ extern struct snd_bebob_spec maudio_solo_spec;
+ extern struct snd_bebob_spec maudio_ozonic_spec;
+ extern struct snd_bebob_spec maudio_nrv10_spec;
+ 
++extern struct snd_bebob_spec maudio_special_spec;
++int snd_bebob_maudio_special_discover(struct snd_bebob *bebob, bool is1814);
++
  #define SND_BEBOB_DEV_ENTRY(vendor, model, data) \
  { \
+ 	.match_flags	= IEEE1394_MATCH_VENDOR_ID | \
 diff --git a/sound/firewire/bebob/bebob_maudio.c b/sound/firewire/bebob/bebob_maudio.c
-new file mode 100644
-index 0000000..715cf34
---- /dev/null
+index 715cf34..b941042 100644
+--- a/sound/firewire/bebob/bebob_maudio.c
 +++ b/sound/firewire/bebob/bebob_maudio.c
-@@ -0,0 +1,295 @@
+@@ -7,9 +7,10 @@
+  */
+ 
+ #include "./bebob.h"
++#include <sound/control.h>
+ 
+ /*
+- * Just powering on, Firewire 410/Audiophile wait to
++ * Just powering on, Firewire 410/Audiophile/1814 and ProjectMix I/O wait to
+  * download firmware blob. To enable these devices, drivers should upload
+  * firmware blob and send a command to initialize configuration to factory
+  * settings when completing uploading. Then these devices generate bus reset
+@@ -22,6 +23,12 @@
+  * Without streaming, the devices except for Firewire Audiophile can mix any
+  * input and output. For this reason, Audiophile cannot be used as standalone
+  * mixer.
++ *
++ * Firewire 1814 and ProjectMix I/O uses special firmware. It will be freezed
++ * when receiving any commands which the firmware can't understand. These
++ * devices utilize completely different system to control. It is some
++ * write-transaction directly into a certain address. All of addresses for mixer
++ * functionality is between 0xffc700700000 to 0xffc70070009c.
+  */
+ 
+ #define MAUDIO_SPECIFIC_ADDRESS	0xffc700000000
+@@ -29,6 +36,7 @@
+ #define METER_OFFSET		0x00600000
+ 
+ /* some device has sync info after metering data */
++#define METER_SIZE_SPECIAL	84	/* with sync info */
+ #define METER_SIZE_FW410	76	/* with sync info */
+ #define METER_SIZE_AUDIOPHILE	60	/* with sync info */
+ #define METER_SIZE_SOLO		52	/* with sync info */
+@@ -79,7 +87,466 @@ end:
+ 	return err;
+ }
+ 
+-/* Firewire 410 specific operation */
 +/*
-+ * bebob_maudio.c - a part of driver for BeBoB based devices
-+ *
-+ * Copyright (c) 2013 Takashi Sakamoto
-+ *
-+ * Licensed under the terms of the GNU General Public License, version 2.
++ * dig_fmt: 0x00:S/PDIF, 0x01:ADAT
++ * clk_lock: 0x00:unlock, 0x01:lock
 + */
-+
-+#include "./bebob.h"
-+
-+/*
-+ * Just powering on, Firewire 410/Audiophile wait to
-+ * download firmware blob. To enable these devices, drivers should upload
-+ * firmware blob and send a command to initialize configuration to factory
-+ * settings when completing uploading. Then these devices generate bus reset
-+ * and are recognized as new devices with the firmware.
-+ *
-+ * For streaming, both of output and input streams are needed for Firewire 410
-+ * and Ozonic. The single stream is OK for the other devices even if the clock
-+ * source is not SYT-Match (I note no devices use SYT-Match).
-+ *
-+ * Without streaming, the devices except for Firewire Audiophile can mix any
-+ * input and output. For this reason, Audiophile cannot be used as standalone
-+ * mixer.
-+ */
-+
-+#define MAUDIO_SPECIFIC_ADDRESS	0xffc700000000
-+
-+#define METER_OFFSET		0x00600000
-+
-+/* some device has sync info after metering data */
-+#define METER_SIZE_FW410	76	/* with sync info */
-+#define METER_SIZE_AUDIOPHILE	60	/* with sync info */
-+#define METER_SIZE_SOLO		52	/* with sync info */
-+#define METER_SIZE_OZONIC	48
-+#define METER_SIZE_NRV10	80
-+
-+/* labels for metering */
-+#define ANA_IN		"Analog In"
-+#define ANA_OUT		"Analog Out"
-+#define DIG_IN		"Digital In"
-+#define SPDIF_IN	"S/PDIF In"
-+#define ADAT_IN		"ADAT In"
-+#define DIG_OUT		"Digital Out"
-+#define SPDIF_OUT	"S/PDIF Out"
-+#define ADAT_OUT	"ADAT Out"
-+#define STRM_IN		"Stream In"
-+#define AUX_OUT		"Aux Out"
-+#define HP_OUT		"HP Out"
-+/* for NRV */
-+#define UNKNOWN_METER	"Unknown"
-+
-+static inline int
-+get_meter(struct snd_bebob *bebob, void *buf, unsigned int size)
-+{
-+	return snd_fw_transaction(bebob->unit, TCODE_READ_BLOCK_REQUEST,
-+				  MAUDIO_SPECIFIC_ADDRESS + METER_OFFSET,
-+				  buf, size, 0);
-+}
-+
 +static int
-+check_clk_sync(struct snd_bebob *bebob, unsigned int size, bool *sync)
++special_clk_set_params(struct snd_bebob *bebob, unsigned int clk_src,
++		       unsigned int dig_in_fmt, unsigned int dig_out_fmt,
++		       unsigned int clk_lock)
 +{
 +	int err;
 +	u8 *buf;
 +
-+	buf = kmalloc(size, GFP_KERNEL);
++	if (amdtp_stream_running(&bebob->rx_stream) ||
++	    amdtp_stream_running(&bebob->tx_stream))
++		return -EBUSY;
++
++	buf = kmalloc(12, GFP_KERNEL);
 +	if (buf == NULL)
 +		return -ENOMEM;
 +
-+	err = get_meter(bebob, buf, size);
++	buf[0]  = 0x00;		/* CONTROL */
++	buf[1]  = 0xff;		/* UNIT */
++	buf[2]  = 0x00;		/* vendor dependent */
++	buf[3]  = 0x04;		/* company ID high */
++	buf[4]  = 0x00;		/* company ID middle */
++	buf[5]  = 0x04;		/* company ID low */
++	buf[6]  = 0xff & clk_src;	/* clock source */
++	buf[7]  = 0xff & dig_in_fmt;	/* input digital format */
++	buf[8]  = 0xff & dig_out_fmt;	/* output digital format */
++	buf[9]  = 0xff & clk_lock;	/* lock these settings */
++	buf[10] = 0x00;		/* padding  */
++	buf[11] = 0x00;		/* padding */
++
++	/* do transaction and check buf[1-9] are the same against command */
++	err = fcp_avc_transaction(bebob->unit, buf, 12, buf, 12,
++				  BIT(1) | BIT(2) | BIT(3) | BIT(4) |
++				  BIT(5) | BIT(6) | BIT(7) | BIT(8) |
++				  BIT(9));
++	if (err < 0)
++		goto end;
++	if ((err < 6) || (buf[0] != 0x09)) {
++		dev_err(&bebob->unit->device,
++			"failed to set clock params\n");
++		err = -EIO;
++		goto end;
++	}
++
++	bebob->clk_src		= buf[6];
++	bebob->dig_in_fmt	= buf[7];
++	bebob->dig_out_fmt	= buf[8];
++	bebob->clk_lock		= buf[9];
++
++	snd_ctl_notify(bebob->card, SNDRV_CTL_EVENT_MASK_VALUE,
++		       bebob->ctl_id_sync);
++end:
++	kfree(buf);
++	return err;
++}
++static void
++special_stream_formation_set(struct snd_bebob *bebob)
++{
++	unsigned int i;
++
++	/*
++	 * the stream formation is different depending on digital interface
++	 */
++	if (bebob->dig_in_fmt == 0x01) {
++		bebob->tx_stream_formations[3].pcm = 16;
++		bebob->tx_stream_formations[4].pcm = 16;
++		bebob->tx_stream_formations[5].pcm = 12;
++		bebob->tx_stream_formations[6].pcm = 12;
++		if (bebob->maudio_is1814) {
++			bebob->tx_stream_formations[7].pcm = 2;
++			bebob->tx_stream_formations[8].pcm = 2;
++		}
++	} else {
++		bebob->tx_stream_formations[3].pcm = 10;
++		bebob->tx_stream_formations[4].pcm = 10;
++		bebob->tx_stream_formations[5].pcm = 10;
++		bebob->tx_stream_formations[6].pcm = 10;
++		if (bebob->maudio_is1814) {
++			bebob->tx_stream_formations[7].pcm = 2;
++			bebob->tx_stream_formations[8].pcm = 2;
++		}
++	}
++
++	if (bebob->dig_out_fmt == 0x01) {
++		bebob->rx_stream_formations[3].pcm = 12;
++		bebob->rx_stream_formations[4].pcm = 12;
++		bebob->rx_stream_formations[5].pcm = 8;
++		bebob->rx_stream_formations[6].pcm = 8;
++		if (bebob->maudio_is1814) {
++			bebob->rx_stream_formations[7].pcm = 4;
++			bebob->rx_stream_formations[8].pcm = 4;
++		}
++	} else {
++		bebob->rx_stream_formations[3].pcm = 6;
++		bebob->rx_stream_formations[4].pcm = 6;
++		bebob->rx_stream_formations[5].pcm = 6;
++		bebob->rx_stream_formations[6].pcm = 6;
++		if (bebob->maudio_is1814) {
++			bebob->rx_stream_formations[7].pcm = 4;
++			bebob->rx_stream_formations[8].pcm = 4;
++		}
++	}
++
++	for (i = 3; i < SND_BEBOB_STRM_FMT_ENTRIES; i++) {
++		bebob->tx_stream_formations[i].midi = 1;
++		bebob->rx_stream_formations[i].midi = 1;
++		if ((i > 7) && !bebob->maudio_is1814)
++			break;
++	}
++}
++
++static int snd_bebob_maudio_special_add_controls(struct snd_bebob *bebob);
++int
++snd_bebob_maudio_special_discover(struct snd_bebob *bebob, bool is1814)
++{
++	int err;
++
++	bebob->maudio_is1814 = is1814;
++
++	/* initialize these parameters because driver is not allowed to ask */
++	err = special_clk_set_params(bebob, 0x03, 0x00, 0x00, 0x00);
++	if (err < 0)
++		dev_err(&bebob->unit->device,
++			"failed to initialize clock params\n");
++
++	err = avc_audio_get_selector(bebob->unit, 0x00, 0x04,
++				     &bebob->dig_in_iface);
++	if (err < 0)
++		dev_err(&bebob->unit->device,
++			"failed to get current dig iface.");
++
++	err = snd_bebob_maudio_special_add_controls(bebob);
++	if (err < 0)
++		return -EIO;
++
++	special_stream_formation_set(bebob);
++
++	if (bebob->maudio_is1814) {
++		bebob->midi_input_ports = 1;
++		bebob->midi_output_ports = 1;
++	} else {
++		bebob->midi_input_ports = 2;
++		bebob->midi_output_ports = 2;
++	}
++
++	bebob->maudio_special_quirk = true;
++
++	return 0;
++}
++
++/* Input plug shows actual rate. Output plug is needless for this purpose. */
++static int special_get_rate(struct snd_bebob *bebob, unsigned int *rate)
++{
++	return snd_bebob_get_rate(bebob, rate, AVC_GENERAL_PLUG_DIR_IN);
++}
++static int special_set_rate(struct snd_bebob *bebob, unsigned int rate)
++{
++	int err = snd_bebob_set_rate(bebob, rate, AVC_GENERAL_PLUG_DIR_OUT);
++	msleep(100);
 +	if (err < 0)
 +		goto end;
 +
-+	/* if synced, this value is the same of SFC of FDF in CIP header */
-+	*sync = (buf[size - 2] != 0xff);
++	err = snd_bebob_set_rate(bebob, rate, AVC_GENERAL_PLUG_DIR_IN);
++	msleep(100);
++	if (err >= 0)
++		snd_ctl_notify(bebob->card, SNDRV_CTL_EVENT_MASK_VALUE,
++			       bebob->ctl_id_sync);
++end:
++	return err;
++}
++
++/* Clock source control for special firmware */
++static char *special_clk_labels[] = {
++	SND_BEBOB_CLOCK_INTERNAL " with Digital Mute", "Digital",
++	"Word Clock", SND_BEBOB_CLOCK_INTERNAL};
++static int special_clk_get(struct snd_bebob *bebob,
++			   unsigned int *id)
++{
++	*id = bebob->clk_src;
++	return 0;
++}
++static int special_clk_ctl_info(struct snd_kcontrol *kctl,
++				struct snd_ctl_elem_info *einf)
++{
++	einf->type = SNDRV_CTL_ELEM_TYPE_ENUMERATED;
++	einf->count = 1;
++	einf->value.enumerated.items = ARRAY_SIZE(special_clk_labels);
++
++	if (einf->value.enumerated.item >= einf->value.enumerated.items)
++		einf->value.enumerated.item = einf->value.enumerated.items - 1;
++
++	strcpy(einf->value.enumerated.name,
++	       special_clk_labels[einf->value.enumerated.item]);
++
++	return 0;
++}
++static int special_clk_ctl_get(struct snd_kcontrol *kctl,
++			       struct snd_ctl_elem_value *uval)
++{
++	struct snd_bebob *bebob = snd_kcontrol_chip(kctl);
++
++	spin_lock(&bebob->lock);
++	uval->value.enumerated.item[0] = bebob->clk_src;
++	spin_unlock(&bebob->lock);
++
++	return 0;
++}
++static int special_clk_ctl_put(struct snd_kcontrol *kctl,
++			       struct snd_ctl_elem_value *uval)
++{
++	struct snd_bebob *bebob = snd_kcontrol_chip(kctl);
++	int err, id, changed = 0;
++
++	id = uval->value.enumerated.item[0];
++	if (id >= ARRAY_SIZE(special_clk_labels))
++		return 0;
++
++	spin_lock(&bebob->lock);
++	err = special_clk_set_params(bebob, id,
++				     bebob->dig_in_fmt,
++				     bebob->dig_out_fmt,
++				     bebob->clk_lock);
++	changed = (err >= 0);
++	spin_unlock(&bebob->lock);
++
++	return changed;
++}
++static struct snd_kcontrol_new special_clk_ctl = {
++	.name	= "Clock Source",
++	.iface	= SNDRV_CTL_ELEM_IFACE_MIXER,
++	.access	= SNDRV_CTL_ELEM_ACCESS_READWRITE,
++	.info	= special_clk_ctl_info,
++	.get	= special_clk_ctl_get,
++	.put	= special_clk_ctl_put
++};
++
++/* Clock synchronization control for special firmware */
++static int special_sync_ctl_info(struct snd_kcontrol *kctl,
++				 struct snd_ctl_elem_info *einf)
++{
++	einf->type = SNDRV_CTL_ELEM_TYPE_BOOLEAN;
++	einf->count = 1;
++	einf->value.integer.min = 0;
++	einf->value.integer.max = 1;
++
++	return 0;
++}
++static int special_sync_ctl_get(struct snd_kcontrol *kctl,
++				struct snd_ctl_elem_value *uval)
++{
++	struct snd_bebob *bebob = snd_kcontrol_chip(kctl);
++	int err;
++	bool synced = 0;
++
++	mutex_lock(&bebob->mutex);
++	err = check_clk_sync(bebob, METER_SIZE_SPECIAL, &synced);
++	if (err >= 0)
++		uval->value.integer.value[0] = synced;
++	mutex_unlock(&bebob->mutex);
++
++	return 0;
++}
++static struct snd_kcontrol_new special_sync_ctl = {
++	.name	= "Sync Status",
++	.iface	= SNDRV_CTL_ELEM_IFACE_MIXER,
++	.access	= SNDRV_CTL_ELEM_ACCESS_READ,
++	.info	= special_sync_ctl_info,
++	.get	= special_sync_ctl_get,
++};
++
++/* Digital interface control for special firmware */
++static char *special_dig_iface_labels[] = {
++	"S/PDIF Optical", "S/PDIF Coaxial", "ADAT Optical"
++};
++static int special_dig_in_iface_ctl_info(struct snd_kcontrol *kctl,
++					 struct snd_ctl_elem_info *einf)
++{
++	einf->type = SNDRV_CTL_ELEM_TYPE_ENUMERATED;
++	einf->count = 1;
++	einf->value.enumerated.items = ARRAY_SIZE(special_dig_iface_labels);
++
++	if (einf->value.enumerated.item >= einf->value.enumerated.items)
++		einf->value.enumerated.item = einf->value.enumerated.items - 1;
++
++	strcpy(einf->value.enumerated.name,
++	       special_dig_iface_labels[einf->value.enumerated.item]);
++
++	return 0;
++}
++static int special_dig_in_iface_ctl_get(struct snd_kcontrol *kctl,
++					struct snd_ctl_elem_value *uval)
++{
++	struct snd_bebob *bebob = snd_kcontrol_chip(kctl);
++	int val;
++
++	/* encoded id for user value */
++	val = (bebob->dig_in_fmt << 1) | (bebob->dig_in_iface & 0x01);
++
++	/* for ADAT Optical */
++	if (val > 2)
++		val = 2;
++
++	uval->value.enumerated.item[0] = val;
++
++	return 0;
++}
++static int special_dig_in_iface_ctl_set(struct snd_kcontrol *kctl,
++					struct snd_ctl_elem_value *uval)
++{
++	struct snd_bebob *bebob = snd_kcontrol_chip(kctl);
++	unsigned int id, dig_in_fmt, dig_in_iface;
++	int err;
++
++	id = uval->value.enumerated.item[0];
++
++	/* decode user value */
++	dig_in_fmt = (id >> 1) & 0x01;
++	dig_in_iface = id & 0x01;
++
++	err = special_clk_set_params(bebob, bebob->clk_src, dig_in_fmt,
++				     bebob->dig_out_fmt, bebob->clk_lock);
++	if ((err < 0) || (bebob->dig_in_fmt > 0)) /* ADAT */
++		goto end;
++
++	err = avc_audio_set_selector(bebob->unit, 0x00, 0x04, dig_in_iface);
++	if (err < 0)
++		goto end;
++
++	bebob->dig_in_iface = dig_in_iface;
++end:
++	special_stream_formation_set(bebob);
++	return err;
++}
++static struct snd_kcontrol_new special_dig_in_iface_ctl = {
++	.name	= "Digital Input Interface",
++	.iface	= SNDRV_CTL_ELEM_IFACE_MIXER,
++	.access	= SNDRV_CTL_ELEM_ACCESS_READWRITE,
++	.info	= special_dig_in_iface_ctl_info,
++	.get	= special_dig_in_iface_ctl_get,
++	.put	= special_dig_in_iface_ctl_set
++};
++
++static int special_dig_out_iface_ctl_info(struct snd_kcontrol *kctl,
++					  struct snd_ctl_elem_info *einf)
++{
++	einf->type = SNDRV_CTL_ELEM_TYPE_ENUMERATED;
++	einf->count = 1;
++	einf->value.enumerated.items = ARRAY_SIZE(special_dig_iface_labels) - 1;
++
++	if (einf->value.enumerated.item >= einf->value.enumerated.items)
++		einf->value.enumerated.item = einf->value.enumerated.items - 1;
++
++	strcpy(einf->value.enumerated.name,
++	       special_dig_iface_labels[einf->value.enumerated.item + 1]);
++
++	return 0;
++}
++static int special_dig_out_iface_ctl_get(struct snd_kcontrol *kctl,
++					 struct snd_ctl_elem_value *uval)
++{
++	struct snd_bebob *bebob = snd_kcontrol_chip(kctl);
++	uval->value.enumerated.item[0] = bebob->dig_out_fmt;
++	return 0;
++}
++static int special_dig_out_iface_ctl_set(struct snd_kcontrol *kctl,
++					 struct snd_ctl_elem_value *uval)
++{
++	struct snd_bebob *bebob = snd_kcontrol_chip(kctl);
++	unsigned int id;
++	int err;
++
++	id = uval->value.enumerated.item[0];
++
++	err = special_clk_set_params(bebob, bebob->clk_src, bebob->dig_in_fmt,
++				     id, bebob->clk_lock);
++	if (err >= 0)
++		special_stream_formation_set(bebob);
++
++	return err;
++}
++static struct snd_kcontrol_new special_dig_out_iface_ctl = {
++	.name	= "Digital Output Interface",
++	.iface	= SNDRV_CTL_ELEM_IFACE_MIXER,
++	.access	= SNDRV_CTL_ELEM_ACCESS_READWRITE,
++	.info	= special_dig_out_iface_ctl_info,
++	.get	= special_dig_out_iface_ctl_get,
++	.put	= special_dig_out_iface_ctl_set
++};
++
++static int snd_bebob_maudio_special_add_controls(struct snd_bebob *bebob)
++{
++	struct snd_kcontrol *kctl;
++	int err;
++
++	kctl = snd_ctl_new1(&special_clk_ctl, bebob);
++	err = snd_ctl_add(bebob->card, kctl);
++	if (err < 0)
++		goto end;
++
++	kctl = snd_ctl_new1(&special_sync_ctl, bebob);
++	err = snd_ctl_add(bebob->card, kctl);
++	if (err < 0)
++		goto end;
++	bebob->ctl_id_sync = &kctl->id;
++
++	kctl = snd_ctl_new1(&special_dig_in_iface_ctl, bebob);
++	err = snd_ctl_add(bebob->card, kctl);
++	if (err < 0)
++		goto end;
++
++	kctl = snd_ctl_new1(&special_dig_out_iface_ctl, bebob);
++	err = snd_ctl_add(bebob->card, kctl);
++end:
++	return err;
++}
++
++/* Hardware metering for special firmware */
++static char *special_meter_labels[] = {
++	ANA_IN, ANA_IN, ANA_IN, ANA_IN,
++	SPDIF_IN,
++	ADAT_IN, ADAT_IN, ADAT_IN, ADAT_IN,
++	ANA_OUT, ANA_OUT,
++	SPDIF_OUT,
++	ADAT_OUT, ADAT_OUT, ADAT_OUT, ADAT_OUT,
++	HP_OUT, HP_OUT,
++	AUX_OUT
++};
++static int
++special_meter_get(struct snd_bebob *bebob, u32 *target, unsigned int size)
++{
++	u16 *buf;
++	unsigned int i, c, channels;
++	int err;
++
++	channels = ARRAY_SIZE(special_meter_labels) * 2;
++	if (size < channels * sizeof(u32))
++		return -EINVAL;
++
++	/* omit last 4 bytes because it's clock info. */
++	buf = kmalloc(METER_SIZE_SPECIAL - 4, GFP_KERNEL);
++	if (buf == NULL)
++		return -ENOMEM;
++
++	err = get_meter(bebob, (void *)buf, METER_SIZE_SPECIAL - 4);
++	if (err < 0)
++		goto end;
++
++	/* some channels are not used, and format is u16 */
++	i = 0;
++	for (c = 2; c < channels + 2; c++)
++		target[i++] = be16_to_cpu(buf[c]) << 16;
 +end:
 +	kfree(buf);
 +	return err;
 +}
 +
-+/* Firewire 410 specific operation */
-+static char *fw410_meter_labels[] = {
-+	ANA_IN, DIG_IN,
-+	ANA_OUT, ANA_OUT, ANA_OUT, ANA_OUT, DIG_OUT,
-+	HP_OUT
++/* Firewire 410 specific operations */
+ static char *fw410_meter_labels[] = {
+ 	ANA_IN, DIG_IN,
+ 	ANA_OUT, ANA_OUT, ANA_OUT, ANA_OUT, DIG_OUT,
+@@ -230,6 +697,27 @@ end:
+ 	return err;
+ }
+ 
++/* for special customized devices */
++static struct snd_bebob_rate_spec special_rate_spec = {
++	.get	= &special_get_rate,
++	.set	= &special_set_rate,
 +};
-+static int
-+fw410_meter_get(struct snd_bebob *bebob, u32 *buf, unsigned int size)
-+{
-+
-+	unsigned int c, channels;
-+	int err;
-+
-+	/* last 4 bytes are omitted because it's clock info. */
-+	channels = ARRAY_SIZE(fw410_meter_labels) * 2;
-+	if (size < channels * sizeof(u32))
-+		return -EINVAL;
-+
-+	err = get_meter(bebob, (void *)buf, size);
-+	if (err < 0)
-+		goto end;
-+
-+	for (c = 0; c < channels; c++)
-+		be32_to_cpus(&buf[c]);
-+end:
-+	return err;
-+}
-+
-+/* Firewire Audiophile specific operation */
-+static char *audiophile_meter_labels[] = {
-+	ANA_IN, DIG_IN,
-+	ANA_OUT, ANA_OUT, DIG_OUT,
-+	HP_OUT, AUX_OUT,
++static struct snd_bebob_clock_spec special_clk_spec = {
++	.num	= ARRAY_SIZE(special_clk_labels),
++	.labels	= special_clk_labels,
++	.get	= &special_clk_get,
 +};
-+static int
-+audiophile_meter_get(struct snd_bebob *bebob, u32 *buf, unsigned int size)
-+{
-+	unsigned int c, channels;
-+	int err;
-+
-+	/* last 4 bytes are omitted because it's clock info. */
-+	channels = ARRAY_SIZE(audiophile_meter_labels) * 2;
-+	if (size < channels * sizeof(u32))
-+		return -EINVAL;
-+
-+	err = get_meter(bebob, (void *)buf, size);
-+	if (err < 0)
-+		goto end;
-+
-+	for (c = 0; c < channels; c++)
-+		be32_to_cpus(&buf[c]);
-+end:
-+	return err;
-+}
-+
-+/* Firewire Solo specific operation */
-+static char *solo_meter_labels[] = {
-+	ANA_IN, DIG_IN,
-+	STRM_IN, STRM_IN,
-+	ANA_OUT, DIG_OUT
++static struct snd_bebob_meter_spec special_meter_spec = {
++	.num	= ARRAY_SIZE(special_meter_labels),
++	.labels	= special_meter_labels,
++	.get	= &special_meter_get
 +};
-+static int
-+solo_meter_get(struct snd_bebob *bebob, u32 *buf, unsigned int size)
-+{
-+	unsigned int c;
-+	int err;
-+	u32 tmp;
-+
-+	/* last 4 bytes are omitted because it's clock info. */
-+	if (size < ARRAY_SIZE(solo_meter_labels) * 2 * sizeof(u32))
-+		return -EINVAL;
-+
-+	err = get_meter(bebob, (void *)buf, size);
-+	if (err < 0)
-+		goto end;
-+
-+	c = 0;
-+	do
-+		buf[c] = be32_to_cpu(buf[c]);
-+	while (++c < 4);
-+
-+	/* swap stream channels because inverted */
-+	tmp = be32_to_cpu(buf[c]);
-+	buf[c] = be32_to_cpu(buf[c + 2]);
-+	buf[c + 2] = tmp;
-+	tmp = be32_to_cpu(buf[c + 1]);
-+	buf[c + 1] = be32_to_cpu(buf[c + 3]);
-+	buf[c + 3] = tmp;
-+
-+	c += 4;
-+	do
-+		be32_to_cpus(&buf[c]);
-+	while (++c < 12);
-+end:
-+	return err;
-+}
-+
-+/* Ozonic specific operation */
-+static char *ozonic_meter_labels[] = {
-+	ANA_IN, ANA_IN,
-+	STRM_IN, STRM_IN,
-+	ANA_OUT, ANA_OUT
-+};
-+static int
-+ozonic_meter_get(struct snd_bebob *bebob, u32 *buf, unsigned int size)
-+{
-+	unsigned int c, channels;
-+	int err;
-+
-+	channels = ARRAY_SIZE(ozonic_meter_labels) * 2;
-+	if (size < channels * sizeof(u32))
-+		return -EINVAL;
-+
-+	err = get_meter(bebob, (void *)buf, size);
-+	if (err < 0)
-+		goto end;
-+
-+	for (c = 0; c < channels; c++)
-+		be32_to_cpus(&buf[c]);
-+end:
-+	return err;
-+}
-+
-+/* NRV10 specific operation */
-+/* TODO: need testers. these positions are based on my assumption */
-+static char *nrv10_meter_labels[] = {
-+	ANA_IN, ANA_IN, ANA_IN, ANA_IN,
-+	DIG_IN,
-+	ANA_OUT, ANA_OUT, ANA_OUT, ANA_OUT,
-+	DIG_IN
-+};
-+static int
-+nrv10_meter_get(struct snd_bebob *bebob, u32 *buf, unsigned int size)
-+{
-+	unsigned int c, channels;
-+	int err;
-+
-+	channels = ARRAY_SIZE(nrv10_meter_labels) * 2;
-+	if (size < channels * sizeof(u32))
-+		return -EINVAL;
-+
-+	err = get_meter(bebob, (void *)buf, size);
-+	if (err < 0)
-+		goto end;
-+
-+	for (c = 0; c < channels; c++)
-+		be32_to_cpus(&buf[c]);
-+end:
-+	return err;
-+}
-+
-+/* Firewire 410 specification */
-+static struct snd_bebob_rate_spec usual_rate_spec = {
-+	.get	= &snd_bebob_stream_get_rate,
-+	.set	= &snd_bebob_stream_set_rate,
-+};
-+static struct snd_bebob_meter_spec fw410_meter_spec = {
-+	.num	= ARRAY_SIZE(fw410_meter_labels),
-+	.labels	= fw410_meter_labels,
-+	.get	= &fw410_meter_get
-+};
-+struct snd_bebob_spec maudio_fw410_spec = {
-+	.clock	= NULL,
-+	.rate	= &usual_rate_spec,
-+	.meter	= &fw410_meter_spec
++struct snd_bebob_spec maudio_special_spec = {
++	.clock	= &special_clk_spec,
++	.rate	= &special_rate_spec,
++	.meter	= &special_meter_spec
 +};
 +
-+/* Firewire Audiophile specification */
-+static struct snd_bebob_meter_spec audiophile_meter_spec = {
-+	.num	= ARRAY_SIZE(audiophile_meter_labels),
-+	.labels	= audiophile_meter_labels,
-+	.get	= &audiophile_meter_get
-+};
-+struct snd_bebob_spec maudio_audiophile_spec = {
-+	.clock	= NULL,
-+	.rate	= &usual_rate_spec,
-+	.meter	= &audiophile_meter_spec
-+};
-+
-+/* Firewire Solo specification */
-+static struct snd_bebob_meter_spec solo_meter_spec = {
-+	.num	= ARRAY_SIZE(solo_meter_labels),
-+	.labels	= solo_meter_labels,
-+	.get	= &solo_meter_get
-+};
-+struct snd_bebob_spec maudio_solo_spec = {
-+	.clock	= NULL,
-+	.rate	= &usual_rate_spec,
-+	.meter	= &solo_meter_spec
-+};
-+
-+/* Ozonic specification */
-+static struct snd_bebob_meter_spec ozonic_meter_spec = {
-+	.num	= ARRAY_SIZE(ozonic_meter_labels),
-+	.labels	= ozonic_meter_labels,
-+	.get	= &ozonic_meter_get
-+};
-+struct snd_bebob_spec maudio_ozonic_spec = {
-+	.clock	= NULL,
-+	.rate	= &usual_rate_spec,
-+	.meter	= &ozonic_meter_spec
-+};
-+
-+/* NRV10 specification */
-+static struct snd_bebob_meter_spec nrv10_meter_spec = {
-+	.num	= ARRAY_SIZE(nrv10_meter_labels),
-+	.labels	= nrv10_meter_labels,
-+	.get	= &nrv10_meter_get
-+};
-+struct snd_bebob_spec maudio_nrv10_spec = {
-+	.clock	= NULL,
-+	.rate	= &usual_rate_spec,
-+	.meter	= &nrv10_meter_spec
-+};
+ /* Firewire 410 specification */
+ static struct snd_bebob_rate_spec usual_rate_spec = {
+ 	.get	= &snd_bebob_stream_get_rate,
 diff --git a/sound/firewire/bebob/bebob_stream.c b/sound/firewire/bebob/bebob_stream.c
-index 76be74b..5865fed 100644
+index 5865fed..9a5bd58 100644
 --- a/sound/firewire/bebob/bebob_stream.c
 +++ b/sound/firewire/bebob/bebob_stream.c
-@@ -198,6 +198,15 @@ map_stream(struct snd_bebob *bebob, struct amdtp_stream *s)
- 			/* location of this channel in this section */
- 			sec_loc = buf[pos++] - 1;
+@@ -361,9 +361,11 @@ start_stream(struct snd_bebob *bebob, struct amdtp_stream *stream,
+ 		conn = &bebob->out_conn;
  
-+			/*
-+			 * Basically the number of location is within the
-+			 * number of channels in this section. But some models
-+			 * of M-Audio don't follow this. Its location for MIDI
-+			 * is the position of MIDI channels in AMDTP packet.
-+			 */
-+			if (sec_loc >= channels)
-+				sec_loc = ch;
+ 	/* channel mapping */
+-	err = map_stream(bebob, stream);
+-	if (err < 0)
+-		goto end;
++	if (!bebob->maudio_special_quirk) {
++		err = map_stream(bebob, stream);
++		if (err < 0)
++			goto end;
++	}
+ 
+ 	/* start amdtp stream */
+ 	err = amdtp_stream_start(stream,
+@@ -482,6 +484,20 @@ int snd_bebob_stream_start_duplex(struct snd_bebob *bebob,
+ 			goto end;
+ 		}
+ 
++		/*
++		 * NOTE:
++		 * The firmware customized by M-Audio uses this cue to start
++		 * transmit stream. This is not usual way.
++		 */
++		if (bebob->maudio_special_quirk) {
++			err = rate_spec->set(bebob, rate);
++			if (err < 0) {
++				amdtp_stream_stop(master);
++				break_both_connections(bebob);
++				goto end;
++			}
++		}
 +
- 			switch (type) {
- 			/* for MIDI conformant data channel */
- 			case 0x0a:
+ 		/* wait first callback */
+ 		if (!amdtp_stream_wait_callback(master)) {
+ 			amdtp_stream_stop(master);
 -- 
 1.8.3.2
 
