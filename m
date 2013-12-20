@@ -1,8 +1,7 @@
 From: Takashi Sakamoto <o-takashi@sakamocchi.jp>
-Subject: [PATCH 35/38] bebob: Add support for Focusrite Saffire/SaffirePro
-	series
-Date: Fri, 20 Dec 2013 22:14:26 +0900
-Message-Id: <1387545269-3875-36-git-send-email-o-takashi@sakamocchi.jp>
+Subject: [PATCH 27/38] bebob: Add commands and connections/streams management
+Date: Fri, 20 Dec 2013 22:14:18 +0900
+Message-Id: <1387545269-3875-28-git-send-email-o-takashi@sakamocchi.jp>
 In-Reply-To: <1387545269-3875-1-git-send-email-o-takashi@sakamocchi.jp>
 References: <1387545269-3875-1-git-send-email-o-takashi@sakamocchi.jp>
 Content-Type: text/plain; charset="utf-8"
@@ -11,138 +10,236 @@ List-Id: <linux1394-devel.lists.sourceforge.net>
 To: clemens@ladisch.de, tiwai@suse.de, perex@perex.cz
 Cc: alsa-devel@alsa-project.org, linux1394-devel@lists.sourceforge.net, ffado-devel@lists.sf.net
 
-This commit allows this driver to support all of models which Focusrite
-produces with DM1000/BeBoB. They are:
- - Saffire
- - Saffire LE
- - SaffirePro 10 I/O
- - SaffirePro 26 I/O
+This commit adds management functionality for connections and streams.
+DM1000/BeBob uses CMP to manage connections and uses AMDTP for streams.
 
-This commit adds Focusrite specific operations:
-1. Get source of clock
-2. Get/Set sampling frequency
-3. Get metering information
+This commit also adds some BridgeCo's AV/C extension commands. There are many
+BridgeCo's AV/C extension commands but this commit adds below commands to get
+device's capability and status:
 
-The driver uses these functionalities to read/write specific address by async
-transaction.
+ 1.Extended Plug Info commands
+  - Plug Channel Position Specific Data
+  - Plug Type Specific Data
+  - Cluster(Section) Info Specific Data
+  - Plug Input Specific Data
+ 2.Extended Stream Format Information commands
+  - Extended Stream Format Information Command - Single Request
+
+For Extended Plug Info commands for Cluster Info Specific Data, I pick up
+'section' instead of 'cluster' from document to prevent from misunderstanding
+because 'cluster' is also used in IEC 61883-6.
 
 Signed-off-by: Takashi Sakamoto <o-takashi@sakamocchi.jp>
 ---
- sound/firewire/Kconfig                 |   1 +
- sound/firewire/bebob/Makefile          |   2 +-
- sound/firewire/bebob/bebob.c           |  30 +++-
- sound/firewire/bebob/bebob.h           |   4 +
- sound/firewire/bebob/bebob_focusrite.c | 289 +++++++++++++++++++++++++++++++++
- 5 files changed, 324 insertions(+), 2 deletions(-)
- create mode 100644 sound/firewire/bebob/bebob_focusrite.c
+ sound/firewire/bebob/Makefile        |   2 +-
+ sound/firewire/bebob/bebob.c         |  10 +
+ sound/firewire/bebob/bebob.h         | 120 ++++++
+ sound/firewire/bebob/bebob_command.c | 273 +++++++++++++
+ sound/firewire/bebob/bebob_stream.c  | 773 +++++++++++++++++++++++++++++++++++
+ 5 files changed, 1177 insertions(+), 1 deletion(-)
+ create mode 100644 sound/firewire/bebob/bebob_command.c
+ create mode 100644 sound/firewire/bebob/bebob_stream.c
 
-diff --git a/sound/firewire/Kconfig b/sound/firewire/Kconfig
-index d23bfa8..608547c 100644
---- a/sound/firewire/Kconfig
-+++ b/sound/firewire/Kconfig
-@@ -108,6 +108,7 @@ config SND_BEBOB
- 	  * Terratec EWS MIC2/EWS MIC4
- 	  * Terratec Aureon 7.1 Firewire
- 	  * Yamaha GO44/GO46
-+	  * Focusrite Saffire/Saffire LE/SaffirePro10 IO/SaffirePro26 IO
- 
-           To compile this driver as a module, choose M here: the module
-           will be called snd-bebob.
 diff --git a/sound/firewire/bebob/Makefile b/sound/firewire/bebob/Makefile
-index c35eee1..6565420 100644
+index c6f0141..5cece62 100644
 --- a/sound/firewire/bebob/Makefile
 +++ b/sound/firewire/bebob/Makefile
-@@ -1,4 +1,4 @@
- snd-bebob-objs := bebob_command.o bebob_stream.o bebob_proc.o bebob_midi.o \
- 		  bebob_pcm.o bebob_hwdep.o bebob_terratec.o bebob_yamaha.o \
--		  bebob.o
-+		  bebob_focusrite.o bebob.o
+@@ -1,2 +1,2 @@
+-snd-bebob-objs := bebob.o
++snd-bebob-objs := bebob_command.o bebob_stream.o bebob.o
  obj-m += snd-bebob.o
 diff --git a/sound/firewire/bebob/bebob.c b/sound/firewire/bebob/bebob.c
-index ad6a27e..d02686e 100644
+index 83916ad..dbb897a 100644
 --- a/sound/firewire/bebob/bebob.c
 +++ b/sound/firewire/bebob/bebob.c
-@@ -54,6 +54,9 @@ static unsigned int devices_used;
- #define VEN_PRISMSOUND	0x00001198
- #define VEN_TERRATEC	0x00000aac
- #define VEN_YAMAHA	0x0000a0de
-+#define VEN_FOCUSRITE	0x0000130e
-+
-+#define MODEL_FOCUSRITE_SAFFIRE_BOTH	0x00000000
+@@ -160,6 +160,14 @@ bebob_probe(struct fw_unit *unit,
+ 	if (err < 0)
+ 		goto error;
  
- static int
- name_device(struct snd_bebob *bebob, unsigned int vendor_id)
-@@ -124,6 +127,20 @@ bebob_card_free(struct snd_card *card)
- 	return;
++	err = snd_bebob_stream_discover(bebob);
++	if (err < 0)
++		goto error;
++
++	err = snd_bebob_stream_init_duplex(bebob);
++	if (err < 0)
++		goto error;
++
+ 	snd_card_set_dev(card, &unit->device);
+ 	err = snd_card_register(card);
+ 	if (err < 0) {
+@@ -183,12 +191,14 @@ bebob_update(struct fw_unit *unit)
+ {
+ 	struct snd_bebob *bebob = dev_get_drvdata(&unit->device);
+ 	fcp_bus_reset(bebob->unit);
++	snd_bebob_stream_update_duplex(bebob);
  }
  
-+static const struct snd_bebob_spec *
-+get_saffire_spec(struct fw_unit *unit)
-+{
-+	char name[24] = {0};
-+
-+	if (fw_csr_string(unit->directory, CSR_MODEL, name, sizeof(name)) < 0)
-+		return NULL;
-+
-+	if (strcmp(name, "SaffireLE") == 0)
-+		return &saffire_le_spec;
-+	else
-+		return &saffire_spec;
-+}
-+
- static int
- bebob_probe(struct fw_unit *unit,
- 	    const struct ieee1394_device_id *entry)
-@@ -145,7 +162,11 @@ bebob_probe(struct fw_unit *unit,
- 		goto end;
- 	}
  
--	spec = (const struct snd_bebob_spec *)entry->driver_data;
-+	if ((entry->vendor_id == VEN_FOCUSRITE) &&
-+	    (entry->model_id == MODEL_FOCUSRITE_SAFFIRE_BOTH))
-+		spec = get_saffire_spec(unit);
-+	else
-+		spec = (const struct snd_bebob_spec *)entry->driver_data;
- 	if (spec == NULL) {
- 		err = -ENOSYS;
- 		goto end;
-@@ -301,6 +322,13 @@ static const struct ieee1394_device_id bebob_id_table[] = {
- 	SND_BEBOB_DEV_ENTRY(VEN_YAMAHA, 0x0010000b, &yamaha_go_spec),
- 	/* YAMAHA, GO46 */
- 	SND_BEBOB_DEV_ENTRY(VEN_YAMAHA, 0x0010000c, &yamaha_go_spec),
-+	/* Focusrite, SaffirePro 26 I/O */
-+	SND_BEBOB_DEV_ENTRY(VEN_FOCUSRITE, 0x00000003, &saffirepro_26_spec),
-+	/* Focusrite, SaffirePro 10 I/O */
-+	SND_BEBOB_DEV_ENTRY(VEN_FOCUSRITE, 0x00000006, &saffirepro_10_spec),
-+	/* Focusrite, Saffire(no label and LE) */
-+	SND_BEBOB_DEV_ENTRY(VEN_FOCUSRITE, MODEL_FOCUSRITE_SAFFIRE_BOTH,
-+			    &saffire_spec),
- 	/* Ids are unknown but able to be supported */
- 	/*  Mackie, Digital X Bus x.200 */
- 	/*  Mackie, Digital X Bus x.400 */
+ static void bebob_remove(struct fw_unit *unit)
+ {
+ 	struct snd_bebob *bebob = dev_get_drvdata(&unit->device);
++	snd_bebob_stream_destroy_duplex(bebob);
+ 	snd_card_disconnect(bebob->card);
+ 	snd_card_free_when_closed(bebob->card);
+ }
 diff --git a/sound/firewire/bebob/bebob.h b/sound/firewire/bebob/bebob.h
-index a684f06..7dc5e55 100644
+index a321c43..125dbea 100644
 --- a/sound/firewire/bebob/bebob.h
 +++ b/sound/firewire/bebob/bebob.h
-@@ -231,6 +231,10 @@ int snd_bebob_create_hwdep_device(struct snd_bebob *bebob);
- extern struct snd_bebob_spec phase88_rack_spec;
- extern struct snd_bebob_spec phase24_series_spec;
- extern struct snd_bebob_spec yamaha_go_spec;
-+extern struct snd_bebob_spec saffirepro_26_spec;
-+extern struct snd_bebob_spec saffirepro_10_spec;
-+extern struct snd_bebob_spec saffire_le_spec;
-+extern struct snd_bebob_spec saffire_spec;
+@@ -23,11 +23,25 @@
  
- #define SND_BEBOB_DEV_ENTRY(vendor, model, data) \
- { \
-diff --git a/sound/firewire/bebob/bebob_focusrite.c b/sound/firewire/bebob/bebob_focusrite.c
-new file mode 100644
-index 0000000..01996c9
---- /dev/null
-+++ b/sound/firewire/bebob/bebob_focusrite.c
-@@ -0,0 +1,289 @@
+ #include "../lib.h"
+ #include "../fcp.h"
++#include "../packets-buffer.h"
++#include "../iso-resources.h"
++#include "../amdtp.h"
++#include "../cmp.h"
+ 
+ /* basic register addresses on DM1000 */
+ #define BEBOB_ADDR_REG_INFO	0xffffc8020000
+ #define BEBOB_ADDR_REG_REQ	0xffffc8021000
+ 
++struct snd_bebob;
++
++#define SND_BEBOB_STRM_FMT_ENTRIES	9
++struct snd_bebob_stream_formation {
++	unsigned int pcm;
++	unsigned int midi;
++};
++/* this is a lookup table for index of stream formations */
++extern const unsigned int snd_bebob_rate_table[SND_BEBOB_STRM_FMT_ENTRIES];
++
+ struct snd_bebob {
+ 	struct snd_card *card;
+ 	struct fw_device *device;
+@@ -36,6 +50,21 @@ struct snd_bebob {
+ 
+ 	struct mutex mutex;
+ 	spinlock_t lock;
++
++	unsigned int midi_input_ports;
++	unsigned int midi_output_ports;
++
++	struct cmp_connection out_conn;
++	struct amdtp_stream tx_stream;
++	struct cmp_connection in_conn;
++	struct amdtp_stream rx_stream;
++
++	struct snd_bebob_stream_formation
++		tx_stream_formations[SND_BEBOB_STRM_FMT_ENTRIES];
++	struct snd_bebob_stream_formation
++		rx_stream_formations[SND_BEBOB_STRM_FMT_ENTRIES];
++
++	int sync_input_plug;
+ };
+ 
+ static inline int
+@@ -54,6 +83,97 @@ snd_bebob_read_quad(struct fw_unit *unit, u64 addr, u32 *buf)
+ 				  (void *)buf, sizeof(u32), 0);
+ }
+ 
 +/*
-+ * bebob_focusrite.c - a part of driver for BeBoB based devices
++ * AVC command extensions, AV/C Unit and Subunit, Revision 17
++ * (Nov 2003, BridgeCo)
++ */
++#define	AVC_BRIDGECO_ADDR_BYTES	6
++enum avc_bridgeco_plug_dir {
++	AVC_BRIDGECO_PLUG_DIR_IN	= 0x00,
++	AVC_BRIDGECO_PLUG_DIR_OUT	= 0x01
++};
++enum avc_bridgeco_plug_mode {
++	AVC_BRIDGECO_PLUG_MODE_UNIT		= 0x00,
++	AVC_BRIDGECO_PLUG_MODE_SUBUNIT		= 0x01,
++	AVC_BRIDGECO_PLUG_MODE_FUNCTION_BLOCK	= 0x02
++};
++enum avc_bridgeco_plug_unit {
++	AVC_BRIDGECO_PLUG_UNIT_ISOC	= 0x00,
++	AVC_BRIDGECO_PLUG_UNIT_EXT	= 0x01,
++	AVC_BRIDGECO_PLUG_UNIT_ASYNC	= 0x02
++};
++enum avc_bridgeco_plug_type {
++	AVC_BRIDGECO_PLUG_TYPE_ISOC	= 0x00,
++	AVC_BRIDGECO_PLUG_TYPE_ASYNC	= 0x01,
++	AVC_BRIDGECO_PLUG_TYPE_MIDI	= 0x02,
++	AVC_BRIDGECO_PLUG_TYPE_SYNC	= 0x03,
++	AVC_BRIDGECO_PLUG_TYPE_ANA	= 0x04,
++	AVC_BRIDGECO_PLUG_TYPE_DIG	= 0x05
++};
++static inline void
++avc_bridgeco_fill_unit_addr(u8 buf[AVC_BRIDGECO_ADDR_BYTES],
++			    enum avc_bridgeco_plug_dir dir,
++			    enum avc_bridgeco_plug_unit unit,
++			    unsigned int pid)
++{
++	buf[0] = 0xff;	/* Unit */
++	buf[1] = dir;
++	buf[2] = AVC_BRIDGECO_PLUG_MODE_UNIT;
++	buf[3] = unit;
++	buf[4] = 0xff & pid;
++	buf[5] = 0xff;	/* reserved */
++}
++static inline void
++avc_bridgeco_fill_subunit_addr(u8 buf[AVC_BRIDGECO_ADDR_BYTES],
++			       unsigned int mode,
++			       enum avc_bridgeco_plug_dir dir,
++			       unsigned int pid)
++{
++	buf[0] = 0xff & mode;	/* Subunit */
++	buf[1] = dir;
++	buf[2] = AVC_BRIDGECO_PLUG_MODE_SUBUNIT;
++	buf[3] = 0xff & pid;
++	buf[4] = 0xff;	/* reserved */
++	buf[5] = 0xff;	/* reserved */
++}
++int avc_bridgeco_get_plug_ch_pos(struct fw_unit *unit,
++				 u8 add[AVC_BRIDGECO_ADDR_BYTES],
++				 u8 *buf, unsigned int len);
++int avc_bridgeco_get_plug_type(struct fw_unit *unit,
++			       u8 addr[AVC_BRIDGECO_ADDR_BYTES],
++			       enum avc_bridgeco_plug_type *type);
++int avc_bridgeco_get_plug_section_type(struct fw_unit *unit,
++				       u8 addr[AVC_BRIDGECO_ADDR_BYTES],
++				       unsigned int section_id, u8 *ctype);
++int avc_bridgeco_get_plug_input(struct fw_unit *unit,
++				u8 addr[AVC_BRIDGECO_ADDR_BYTES],
++				u8 input[7]);
++int avc_bridgeco_get_plug_strm_fmt(struct fw_unit *unit,
++				   u8 addr[AVC_BRIDGECO_ADDR_BYTES],
++				   unsigned int entryid, u8 *buf,
++				   unsigned int *len);
++
++int snd_bebob_get_rate(struct snd_bebob *bebob, unsigned int *rate,
++		       enum avc_general_plug_dir dir);
++int snd_bebob_set_rate(struct snd_bebob *bebob, unsigned int rate,
++		       enum avc_general_plug_dir dir);
++
++/* for AMDTP streaming */
++int snd_bebob_stream_get_rate(struct snd_bebob *bebob, unsigned int *rate);
++int snd_bebob_stream_set_rate(struct snd_bebob *bebob, unsigned int rate);
++int snd_bebob_stream_check_internal_clock(struct snd_bebob *bebob,
++					  bool *internal);
++int snd_bebob_stream_discover(struct snd_bebob *bebob);
++int snd_bebob_stream_map(struct snd_bebob *bebob,
++			 struct amdtp_stream *stream);
++int snd_bebob_stream_init_duplex(struct snd_bebob *bebob);
++int snd_bebob_stream_start_duplex(struct snd_bebob *bebob,
++				  struct amdtp_stream *stream,
++				   unsigned int sampling_rate);
++int snd_bebob_stream_stop_duplex(struct snd_bebob *bebob);
++void snd_bebob_stream_update_duplex(struct snd_bebob *bebob);
++void snd_bebob_stream_destroy_duplex(struct snd_bebob *bebob);
++
+ #define SND_BEBOB_DEV_ENTRY(vendor, model) \
+ { \
+ 	.match_flags	= IEEE1394_MATCH_VENDOR_ID | \
+diff --git a/sound/firewire/bebob/bebob_command.c b/sound/firewire/bebob/bebob_command.c
+new file mode 100644
+index 0000000..22a86d0
+--- /dev/null
++++ b/sound/firewire/bebob/bebob_command.c
+@@ -0,0 +1,273 @@
++/*
++ * bebob_command.c - driver for BeBoB based devices
 + *
 + * Copyright (c) 2013 Takashi Sakamoto
 + *
@@ -151,285 +248,1048 @@ index 0000000..01996c9
 +
 +#include "./bebob.h"
 +
-+#define ANA_IN	"Analog In"
-+#define DIG_IN	"Digital In"
-+#define ANA_OUT	"Analog Out"
-+#define DIG_OUT	"Digital Out"
-+#define STM_IN	"Stream In"
++#define BEBOB_COMMAND_MAX_TRIAL	3
++#define BEBOB_COMMAND_WAIT_MSEC	100
 +
-+#define SAFFIRE_ADDRESS_BASE			0x000100000000
-+
-+#define SAFFIRE_OFFSET_CLOCK_SOURCE		0x0000000000f8
-+#define SAFFIREPRO_OFFSET_CLOCK_SOURCE		0x000000000174
-+
-+/* whether sync to external device or not */
-+#define SAFFIRE_OFFSET_CLOCK_SYNC_EXT		0x00000000013c
-+#define SAFFIRE_LE_OFFSET_CLOCK_SYNC_EXT	0x000000000432
-+#define SAFFIREPRO_OFFSET_CLOCK_SYNC_EXT	0x000000000164
-+
-+#define SAFFIRE_CLOCK_SOURCE_INTERNAL		0
-+#define SAFFIRE_CLOCK_SOURCE_SPDIF		1
-+
-+/* '1' is absent, why... */
-+#define SAFFIREPRO_CLOCK_SOURCE_INTERNAL	0
-+#define SAFFIREPRO_CLOCK_SOURCE_SPDIF		2
-+#define SAFFIREPRO_CLOCK_SOURCE_ADAT1		3
-+#define SAFFIREPRO_CLOCK_SOURCE_ADAT2		4
-+#define SAFFIREPRO_CLOCK_SOURCE_WORDCLOCK	5
-+
-+/* S/PDIF, ADAT1, ADAT2 is enabled or not. three quadlets */
-+#define SAFFIREPRO_ENABLE_DIG_IFACES		0x0000000001a4
-+
-+/* saffirepro has its own parameter for sampling frequency */
-+#define SAFFIREPRO_RATE_NOREBOOT		0x0000000001cc
-+/* index is the value for this register */
-+static const unsigned int rates[] = {
-+	[0] = 0,
-+	[1] = 44100,
-+	[2] = 48000,
-+	[3] = 88200,
-+	[4] = 96000,
-+	[5] = 176400,
-+	[6] = 192000
-+};
-+
-+/* saffire(no label)/saffire LE has metering */
-+#define SAFFIRE_OFFSET_METER			0x000000000100
-+#define SAFFIRE_LE_OFFSET_METER			0x000000000168
-+
-+static inline int
-+saffire_read_block(struct snd_bebob *bebob, u64 offset,
-+		   u32 *buf, unsigned int size)
++static inline void
++avc_bridgeco_fill_command_base(u8 *buf, unsigned int ctype, unsigned int opcode,
++			       unsigned int subfunction,
++			       u8 addr[AVC_BRIDGECO_ADDR_BYTES])
 +{
-+	unsigned int i;
-+	int err;
-+	__be32 *tmp = (__be32 *)buf;
-+
-+	err =  snd_fw_transaction(bebob->unit, TCODE_READ_BLOCK_REQUEST,
-+				  SAFFIRE_ADDRESS_BASE + offset,
-+				  tmp, size, 0);
-+	if (err < 0)
-+		goto end;
-+
-+	for (i = 0; i < size / sizeof(u32); i++)
-+		buf[i] = be32_to_cpu(tmp[i]);
-+end:
-+	return err;
++	buf[0] = 0x7 & ctype;
++	buf[1] = addr[0];
++	buf[2] = 0xff & opcode;
++	buf[3] = 0xff & subfunction;
++	buf[4] = addr[1];
++	buf[5] = addr[2];
++	buf[6] = addr[3];
++	buf[7] = addr[4];
++	buf[8] = addr[5];
 +}
 +
-+static inline int
-+saffire_read_quad(struct snd_bebob *bebob, u64 offset, u32 *value)
++int avc_bridgeco_get_plug_type(struct fw_unit *unit,
++			       u8 addr[AVC_BRIDGECO_ADDR_BYTES],
++			       enum avc_bridgeco_plug_type *type)
 +{
-+	int err;
-+	__be32 tmp;
-+
-+	err = snd_fw_transaction(bebob->unit, TCODE_READ_QUADLET_REQUEST,
-+				 SAFFIRE_ADDRESS_BASE + offset,
-+				 &tmp, sizeof(__be32), 0);
-+	if (err < 0)
-+		goto end;
-+
-+	*value = be32_to_cpu(tmp);
-+end:
-+	return err;
-+}
-+
-+static inline int
-+saffire_write_quad(struct snd_bebob *bebob, u64 offset, u32 value)
-+{
-+	__be32 data = cpu_to_be32(value);
-+
-+	return snd_fw_transaction(bebob->unit, TCODE_WRITE_QUADLET_REQUEST,
-+				  SAFFIRE_ADDRESS_BASE + offset,
-+				  &data, sizeof(__be32), 0);
-+}
-+
-+static char *saffirepro_26_clk_src_labels[] = {
-+	SND_BEBOB_CLOCK_INTERNAL, "S/PDIF", "ADAT1", "ADAT2", "Word Clock"
-+};
-+
-+static char *saffirepro_10_clk_src_labels[] = {
-+	SND_BEBOB_CLOCK_INTERNAL, "S/PDIF", "Word Clock"
-+};
-+static int
-+saffirepro_both_clk_freq_get(struct snd_bebob *bebob, unsigned int *rate)
-+{
-+	u32 id;
++	u8 *buf;
 +	int err;
 +
-+	err = saffire_read_quad(bebob, SAFFIREPRO_RATE_NOREBOOT, &id);
++	buf = kzalloc(12, GFP_KERNEL);
++	if (buf == NULL)
++		return -ENOMEM;
++
++	/* status for plug info with bridgeco extension */
++	avc_bridgeco_fill_command_base(buf, 0x01, 0x02, 0xc0, addr);
++	buf[9]  = 0x00;		/* info type is 'plug type' */
++	buf[10] = 0xff;		/* plug type in response */
++
++	/* do transaction and check buf[1-7,9] are the same against command */
++	err = fcp_avc_transaction(unit, buf, 12, buf, 12,
++				  BIT(1) | BIT(2) | BIT(3) | BIT(4) | BIT(5) |
++				  BIT(6) | BIT(7) | BIT(9));
 +	if (err < 0)
 +		goto end;
-+	if (id >= ARRAY_SIZE(rates)) {
++	/* IMPLEMENTED/STABLE is OK */
++	else if ((err < 6) || (buf[0] != 0x0c)) {
 +		err = -EIO;
 +		goto end;
 +	}
 +
-+	*rate = rates[id];
++	*type = buf[10];
++	err = 0;
 +end:
++	kfree(buf);
 +	return err;
 +}
-+static int
-+saffirepro_both_clk_freq_set(struct snd_bebob *bebob, unsigned int rate)
-+{
-+	u32 id;
-+	bool flag;
 +
-+	flag = false;
-+	for (id = 0; id < ARRAY_SIZE(rates); id++) {
-+		if (rates[id] == rate)
-+			flag = true;
++int avc_bridgeco_get_plug_ch_pos(struct fw_unit *unit,
++				 u8 addr[AVC_BRIDGECO_ADDR_BYTES],
++				 u8 *buf, unsigned int len)
++{
++	unsigned int trial;
++	int err;
++
++	/* check given buffer */
++	if ((buf == NULL) || (len < 256)) {
++		err = -EINVAL;
++		goto end;
 +	}
-+	if (!flag)
-+		return -EINVAL;
 +
-+	return saffire_write_quad(bebob, SAFFIREPRO_RATE_NOREBOOT, id);
-+}
-+static int
-+saffirepro_both_clk_src_get(struct snd_bebob *bebob, unsigned int *id)
-+{
-+	int err;
-+	u32 value;
++	/* status for plug info with bridgeco extension */
++	avc_bridgeco_fill_command_base(buf, 0x01, 0x02, 0xc0, addr);
 +
-+	err = saffire_read_quad(bebob, SAFFIREPRO_OFFSET_CLOCK_SOURCE, &value);
-+	if (err < 0)
-+		goto end;
++	/* info type is 'channel position' */
++	buf[9] = 0x03;
 +
-+	if (bebob->spec->clock->labels == saffirepro_10_clk_src_labels) {
-+		if (value == SAFFIREPRO_CLOCK_SOURCE_WORDCLOCK)
-+			*id = 2;
-+		else if (value == SAFFIREPRO_CLOCK_SOURCE_SPDIF)
-+			*id = 1;
-+	} else if (value > 1)
-+		*id = value - 1;
++	/*
++	 * NOTE:
++	 * M-Audio Firewire 410 returns 0x09 (ACCEPTED) just after changing
++	 * signal format even if this command asks STATE. This is not in
++	 * AV/C command specification.
++	 */
++	for (trial = 0; trial < BEBOB_COMMAND_MAX_TRIAL; trial++) {
++		/* do transaction and check buf[1-7,9] are the same */
++		err = fcp_avc_transaction(unit, buf, 12, buf, 256,
++					  BIT(1) | BIT(2) | BIT(3) | BIT(4) |
++					  BIT(5) | BIT(6) | BIT(7) | BIT(9));
++		if (err < 0)
++			goto end;
++		else if (err < 6) {
++			err = -EIO;
++			goto end;
++		} else if (buf[0] == 0x0c)
++			break;
++		else if (trial < BEBOB_COMMAND_MAX_TRIAL)
++			msleep(BEBOB_COMMAND_WAIT_MSEC);
++		else {
++			err = -EIO;
++			goto end;
++		}
++	}
++
++	/* strip command header */
++	memmove(buf, buf + 10, err - 10);
++	err = 0;
 +end:
 +	return err;
 +}
 +
-+struct snd_bebob_spec saffire_le_spec;
-+static char *saffire_both_clk_src_labels[] = {
-+	SND_BEBOB_CLOCK_INTERNAL, "S/PDIF"
-+};
-+static int
-+saffire_both_clk_src_get(struct snd_bebob *bebob, unsigned int *id)
++int avc_bridgeco_get_plug_section_type(struct fw_unit *unit,
++				       u8 addr[AVC_BRIDGECO_ADDR_BYTES],
++				       unsigned int section_id, u8 *type)
 +{
++	u8 *buf;
 +	int err;
-+	u32 value;
 +
-+	err = saffire_read_quad(bebob, SAFFIRE_OFFSET_CLOCK_SOURCE, &value);
++	/* section info includes charactors but this module don't need it */
++	buf = kzalloc(12, GFP_KERNEL);
++	if (buf == NULL)
++		return -ENOMEM;
++
++	/* status for plug info with bridgeco extension */
++	avc_bridgeco_fill_command_base(buf, 0x01, 0x02, 0xc0, addr);
++
++	buf[9] = 0x07;		/* info type is 'section info' */
++	buf[10] = 0xff & (section_id + 1);	/* section id */
++	buf[11] = 0x00;		/* type in response */
++
++	/* do transaction and check buf[1-7,9,10] are the same */
++	err = fcp_avc_transaction(unit, buf, 12, buf, 12,
++				  BIT(1) | BIT(2) | BIT(3) | BIT(4) | BIT(5) |
++				  BIT(6) | BIT(7) | BIT(9) | BIT(10));
 +	if (err < 0)
 +		goto end;
++	else if ((err < 12) && (buf[0] != 0x0c)) {
++		err = -EIO;
++		goto end;
++	}
 +
-+	*id = 0xff & value;
++	*type = buf[11];
++	err = 0;
 +end:
++	kfree(buf);
 +	return err;
-+};
-+static char *saffire_le_meter_labels[] = {
-+	ANA_IN, ANA_IN, DIG_IN,
-+	ANA_OUT, ANA_OUT, ANA_OUT, ANA_OUT,
-+	STM_IN, STM_IN
-+};
-+#define SWAP(a, b) \
-+	do { \
-+		tmp = a; \
-+		a = b; \
-+		b = tmp; \
-+	} while (0)
-+static int
-+saffire_le_meter_get(struct snd_bebob *bebob, u32 *buf, unsigned int size)
++}
++
++int avc_bridgeco_get_plug_input(struct fw_unit *unit,
++				u8 addr[AVC_BRIDGECO_ADDR_BYTES], u8 input[7])
 +{
 +	int err;
-+	u32 tmp;
++	u8 *buf;
 +
-+	if (size < sizeof(saffire_le_meter_labels) * sizeof(u32))
-+		return -EIO;
++	buf = kzalloc(18, GFP_KERNEL);
++	if (buf == NULL)
++		return -ENOMEM;
 +
-+	err = saffire_read_block(bebob, SAFFIRE_LE_OFFSET_METER, buf, size);
++	/* status for plug info with bridgeco extension */
++	avc_bridgeco_fill_command_base(buf, 0x01, 0x02, 0xc0, addr);
++
++	/* info type is 'Plug Input Specific Data' */
++	buf[9] = 0x05;
++
++	/* do transaction and check buf[1-7] are the same */
++	err = fcp_avc_transaction(unit, buf, 16, buf, 16,
++				  BIT(1) | BIT(2) | BIT(3) | BIT(4) | BIT(5) |
++				  BIT(6) | BIT(7));
 +	if (err < 0)
 +		goto end;
++	else if ((err < 18) && (buf[0] != 0x0c)) {
++		err = -EIO;
++		goto end;
++	}
 +
-+	SWAP(buf[1], buf[3]);
-+	SWAP(buf[2], buf[3]);
-+	SWAP(buf[3], buf[4]);
++	memcpy(input, buf + 10, 5);
++end:
++	kfree(buf);
++	return err;
++}
 +
-+	SWAP(buf[7], buf[10]);
-+	SWAP(buf[8], buf[10]);
-+	SWAP(buf[9], buf[11]);
-+	SWAP(buf[11], buf[12]);
++int avc_bridgeco_get_plug_strm_fmt(struct fw_unit *unit,
++				   u8 addr[AVC_BRIDGECO_ADDR_BYTES],
++				   unsigned int entryid, u8 *buf,
++				   unsigned int *len)
++{
++	int err;
 +
-+	SWAP(buf[15], buf[16]);
++	/* check given buffer */
++	if ((buf == NULL) || (*len < 12)) {
++		err = -EINVAL;
++		goto end;
++	}
 +
++	/* status for plug info with bridgeco extension */
++	avc_bridgeco_fill_command_base(buf, 0x01, 0x2f, 0xc1, addr);
++
++	buf[9] = 0xff;			/* stream status in response */
++	buf[10] = 0xff & entryid;	/* entry ID */
++
++	/* do transaction and check buf[1-7,10] are the same against command */
++	err = fcp_avc_transaction(unit, buf, 12, buf, *len,
++				  BIT(1) | BIT(2) | BIT(3) | BIT(4) | BIT(5) |
++				  BIT(6) | BIT(7) | BIT(10));
++	if (err < 0)
++		goto end;
++	/* reach the end of entries */
++	else if (buf[0] == 0x0a) {
++		err = 0;
++		*len = 0;
++		goto end;
++	} else if (buf[0] != 0x0c) {
++		err = -EINVAL;
++		goto end;
++	/* the header of this command is 11 bytes */
++	} else if (err < 12) {
++		err = -EIO;
++		goto end;
++	} else if (buf[10] != entryid) {
++		err = -EIO;
++		goto end;
++	}
++
++	/* strip command header */
++	memmove(buf, buf + 11, err - 11);
++	*len = err - 11;
++	err = 0;
 +end:
 +	return err;
 +}
-+static char *saffire_meter_labels[] = {
-+	ANA_IN, ANA_IN,
-+	STM_IN, STM_IN, STM_IN, STM_IN, STM_IN,
-+};
-+static int
-+saffire_meter_get(struct snd_bebob *bebob, u32 *buf, unsigned int size)
++
++int snd_bebob_get_rate(struct snd_bebob *bebob, unsigned int *rate,
++		       enum avc_general_plug_dir dir)
 +{
-+	return saffire_read_block(bebob, SAFFIRE_OFFSET_METER, buf, size);
++	int err;
++
++	err = avc_general_get_sig_fmt(bebob->unit, rate, dir, 0);
++	if (err < 0)
++		goto end;
++
++	/* IMPLEMENTED/STABLE is OK */
++	if (err != 0x0c) {
++		dev_err(&bebob->unit->device,
++			"failed to get sampling rate\n");
++		err = -EIO;
++	}
++end:
++	return err;
 +}
 +
-+/* Saffire Pro 26 I/O  */
-+static struct snd_bebob_rate_spec saffirepro_both_rate_spec = {
-+	.get	= &saffirepro_both_clk_freq_get,
-+	.set	= &saffirepro_both_clk_freq_set,
-+};
-+static struct snd_bebob_clock_spec saffirepro_26_clk_spec = {
-+	.num	= ARRAY_SIZE(saffirepro_26_clk_src_labels),
-+	.labels	= saffirepro_26_clk_src_labels,
-+	.get	= &saffirepro_both_clk_src_get,
-+};
-+struct snd_bebob_spec saffirepro_26_spec = {
-+	.clock	= &saffirepro_26_clk_spec,
-+	.rate	= &saffirepro_both_rate_spec,
-+	.meter	= NULL
-+};
-+/* Saffire Pro 10 I/O */
-+static struct snd_bebob_clock_spec saffirepro_10_clk_spec = {
-+	.num	= ARRAY_SIZE(saffirepro_10_clk_src_labels),
-+	.labels	= saffirepro_10_clk_src_labels,
-+	.get	= &saffirepro_both_clk_src_get,
-+};
-+struct snd_bebob_spec saffirepro_10_spec = {
-+	.clock	= &saffirepro_10_clk_spec,
-+	.rate	= &saffirepro_both_rate_spec,
-+	.meter	= NULL
++int snd_bebob_set_rate(struct snd_bebob *bebob, unsigned int rate,
++		       enum avc_general_plug_dir dir)
++{
++	int err;
++
++	err = avc_general_set_sig_fmt(bebob->unit, rate, dir, 0);
++	if (err < 0)
++		goto end;
++
++	/* ACCEPTED or INTERIM is OK */
++	if ((err != 0x0f) && (err != 0x09)) {
++		dev_err(&bebob->unit->device,
++			"failed to set sampling rate\n");
++		err = -EIO;
++	}
++end:
++	return err;
++}
+diff --git a/sound/firewire/bebob/bebob_stream.c b/sound/firewire/bebob/bebob_stream.c
+new file mode 100644
+index 0000000..7c604d8
+--- /dev/null
++++ b/sound/firewire/bebob/bebob_stream.c
+@@ -0,0 +1,773 @@
++/*
++ * bebob_stream.c - a part of driver for BeBoB based devices
++ *
++ * Copyright (c) 2013 Takashi Sakamoto
++ *
++ * Licensed under the terms of the GNU General Public License, version 2.
++ */
++
++#include "./bebob.h"
++
++/*
++ * NOTE;
++ * For BeBoB streams, Both of input and output CMP connection is important.
++ *
++ * [Communication with Windows driver] According to logs of IEEE1394 packets,
++ * all models seem to make both of connections when booting.
++ *
++ * [Actual behavior] In some devices, each CMP connection starts to
++ * transmit/receive a corresponding stream. But in the others, both of CMP
++ * connection needs to start transmitting stream. An example of the latter is
++ * 'M-Audio Firewire 410'.
++ */
++
++/* 128 is an arbitrary length but it seems to be enough */
++#define FORMAT_MAXIMUM_LENGTH 128
++
++const unsigned int snd_bebob_rate_table[SND_BEBOB_STRM_FMT_ENTRIES] = {
++	[0] = 22050,
++	[1] = 24000,
++	[2] = 32000,
++	[3] = 44100,
++	[4] = 48000,
++	[5] = 88200,
++	[6] = 96000,
++	[7] = 176400,
++	[8] = 192000,
 +};
 +
-+/* Saffire LE */
-+static struct snd_bebob_rate_spec saffire_both_rate_spec = {
-+	.get	= &snd_bebob_stream_get_rate,
-+	.set	= &snd_bebob_stream_set_rate,
-+};
-+static struct snd_bebob_clock_spec saffire_both_clk_spec = {
-+	.num	= ARRAY_SIZE(saffire_both_clk_src_labels),
-+	.labels	= saffire_both_clk_src_labels,
-+	.get	= &saffire_both_clk_src_get,
-+};
-+struct snd_bebob_meter_spec saffire_le_meter_spec = {
-+	.num	= ARRAY_SIZE(saffire_le_meter_labels),
-+	.labels	= saffire_le_meter_labels,
-+	.get	= &saffire_le_meter_get,
-+};
-+struct snd_bebob_spec saffire_le_spec = {
-+	.clock	= &saffire_both_clk_spec,
-+	.rate	= &saffire_both_rate_spec,
-+	.meter	= &saffire_le_meter_spec
-+};
-+/* Saffire */
-+struct snd_bebob_meter_spec saffire_meter_spec = {
-+	.num	= ARRAY_SIZE(saffire_meter_labels),
-+	.labels	= saffire_meter_labels,
-+	.get	= &saffire_meter_get,
-+};
-+struct snd_bebob_spec saffire_spec = {
-+	.clock	= &saffire_both_clk_spec,
-+	.rate	= &saffire_both_rate_spec,
-+	.meter	= &saffire_meter_spec
-+};
++static unsigned int
++get_formation_index(unsigned int rate)
++{
++	unsigned int i;
++
++	for (i = 0; i < sizeof(snd_bebob_rate_table); i++) {
++		if (snd_bebob_rate_table[i] == rate)
++			return i;
++	}
++	return -1;
++}
++
++int
++snd_bebob_stream_get_rate(struct snd_bebob *bebob, unsigned int *curr_rate)
++{
++	unsigned int tx_rate, rx_rate;
++	int err;
++
++	err = snd_bebob_get_rate(bebob, &tx_rate, AVC_GENERAL_PLUG_DIR_OUT);
++	if (err < 0)
++		goto end;
++
++	err = snd_bebob_get_rate(bebob, &rx_rate, AVC_GENERAL_PLUG_DIR_IN);
++	if (err < 0)
++		goto end;
++
++	*curr_rate = rx_rate;
++	if (rx_rate == tx_rate)
++		goto end;
++
++	/* synchronize receive stream rate to transmit stream rate */
++	err = snd_bebob_set_rate(bebob, rx_rate, AVC_GENERAL_PLUG_DIR_IN);
++end:
++	return err;
++}
++
++int
++snd_bebob_stream_set_rate(struct snd_bebob *bebob, unsigned int rate)
++{
++	int err;
++
++	/* TODO: move to strem_start? */
++	err = snd_bebob_set_rate(bebob, rate, AVC_GENERAL_PLUG_DIR_OUT);
++	if (err < 0)
++		goto end;
++
++	err = snd_bebob_set_rate(bebob, rate, AVC_GENERAL_PLUG_DIR_IN);
++end:
++	return err;
++}
++
++int
++snd_bebob_stream_check_internal_clock(struct snd_bebob *bebob, bool *internal)
++{
++	u8 addr[AVC_BRIDGECO_ADDR_BYTES], input[7];
++	int err = 0;
++
++	*internal = false;
++
++	/*
++	 * 1.The device don't support for switching source of clock
++	 *   then assumed to use internal clock always
++	 */
++	if (bebob->sync_input_plug < 0) {
++		*internal = true;
++		goto end;
++	}
++
++	/*
++	 * 2.The device supports to switch source of clock by an usual way.
++	 *   Let's check input for 'Music Sub Unit Sync Input' plug.
++	 */
++	avc_bridgeco_fill_subunit_addr(addr, 0x60, AVC_BRIDGECO_PLUG_DIR_IN,
++				       bebob->sync_input_plug);
++	err = avc_bridgeco_get_plug_input(bebob->unit, addr, input);
++	if (err < 0)
++		goto end;
++
++	/*
++	 * If source of clock is internal CSR, Music Sub Unit Sync Input is
++	 * a destination of Music Sub Unit Sync Output.
++	 */
++	*internal = ((input[0] == AVC_BRIDGECO_PLUG_DIR_OUT) &&
++		     (input[1] == AVC_BRIDGECO_PLUG_MODE_SUBUNIT) &&
++		     (input[2] == 0x0c) &&
++		     (input[3] == 0x00));
++end:
++	return err;
++}
++
++static unsigned int
++map_stream(struct snd_bebob *bebob, struct amdtp_stream *s)
++{
++	unsigned int sec, sections, ch, channels;
++	unsigned int pcm, midi, location;
++	unsigned int stm_pos, sec_loc, pos;
++	u8 *buf, addr[AVC_BRIDGECO_ADDR_BYTES], type;
++	enum avc_bridgeco_plug_dir dir;
++	int err;
++
++	/*
++	 * The length of return value of this command cannot be expected. Here
++	 * use the maximum length of FCP.
++	 */
++	buf = kzalloc(256, GFP_KERNEL);
++	if (buf == NULL)
++		return -ENOMEM;
++
++	if (s == &bebob->tx_stream)
++		dir = AVC_BRIDGECO_PLUG_DIR_OUT;
++	else
++		dir = AVC_BRIDGECO_PLUG_DIR_IN;
++
++	avc_bridgeco_fill_unit_addr(addr, dir, AVC_BRIDGECO_PLUG_UNIT_ISOC, 0);
++	err = avc_bridgeco_get_plug_ch_pos(bebob->unit, addr, buf, 256);
++	if (err < 0)
++		goto end;
++	pos = 0;
++
++	/* positions in I/O buffer */
++	pcm = 0;
++	midi = 0;
++
++	/* the number of sections in AMDTP packet */
++	sections = buf[pos++];
++
++	for (sec = 0; sec < sections; sec++) {
++		/* type of this section */
++		avc_bridgeco_fill_unit_addr(addr, dir,
++					    AVC_BRIDGECO_PLUG_UNIT_ISOC, 0);
++		err = avc_bridgeco_get_plug_section_type(bebob->unit, addr,
++							 sec, &type);
++		if (err < 0)
++			goto end;
++		/* NoType */
++		if (type == 0xff) {
++			err = -ENOSYS;
++			goto end;
++		}
++
++		/* the number of channels in this section */
++		channels = buf[pos++];
++
++		for (ch = 0; ch < channels; ch++) {
++			/* position of this channel in AMDTP packet */
++			stm_pos = buf[pos++] - 1;
++			/* location of this channel in this section */
++			sec_loc = buf[pos++] - 1;
++
++			switch (type) {
++			/* for MIDI conformant data channel */
++			case 0x0a:
++				location = midi + sec_loc;
++				if (location >= AMDTP_MAX_CHANNELS_FOR_MIDI) {
++					err = -ENOSYS;
++					goto end;
++				}
++				s->midi_position = stm_pos;
++				break;
++			/* for PCM data channel */
++			case 0x01:	/* Headphone */
++			case 0x02:	/* Microphone */
++			case 0x03:	/* Line */
++			case 0x04:	/* SPDIF */
++			case 0x05:	/* ADAT */
++			case 0x06:	/* TDIF */
++			case 0x07:	/* MADI */
++			/* for undefined/changeable signal  */
++			case 0x08:	/* Analog */
++			case 0x09:	/* Digital */
++			default:
++				location = pcm + sec_loc;
++				if (location >= AMDTP_MAX_CHANNELS_FOR_PCM) {
++					err = -ENOSYS;
++					goto end;
++				}
++				s->pcm_positions[location] = stm_pos;
++				break;
++			}
++		}
++
++		if (type != 0x0a)
++			pcm += channels;
++		else
++			midi += channels;
++	}
++end:
++	kfree(buf);
++	return err;
++}
++
++static int
++init_both_connections(struct snd_bebob *bebob)
++{
++	int err;
++
++	err = cmp_connection_init(&bebob->in_conn,
++				  bebob->unit, CMP_INPUT, 0);
++	if (err < 0)
++		goto end;
++
++	err = cmp_connection_init(&bebob->out_conn,
++				  bebob->unit, CMP_OUTPUT, 0);
++	if (err < 0)
++		cmp_connection_destroy(&bebob->in_conn);
++end:
++	return err;
++}
++
++static int
++check_connection_used_by_others(struct snd_bebob *bebob,
++				struct amdtp_stream *s, bool *used)
++{
++	struct cmp_connection *conn;
++	int err;
++
++	if (s == &bebob->tx_stream)
++		conn = &bebob->out_conn;
++	else
++		conn = &bebob->in_conn;
++
++	err = cmp_connection_check_used(conn, used);
++	if (err >= 0)
++		*used = (*used && !amdtp_stream_running(s));
++
++	return err;
++}
++
++static int
++make_both_connections(struct snd_bebob *bebob, unsigned int rate)
++{
++	int index, pcm_channels, midi_channels, err;
++
++	/* confirm params for both streams */
++	index = get_formation_index(rate);
++	pcm_channels = bebob->tx_stream_formations[index].pcm;
++	midi_channels = bebob->tx_stream_formations[index].midi;
++	amdtp_stream_set_parameters(&bebob->tx_stream,
++				    rate, pcm_channels, midi_channels * 8);
++	pcm_channels = bebob->rx_stream_formations[index].pcm;
++	midi_channels = bebob->rx_stream_formations[index].midi;
++	amdtp_stream_set_parameters(&bebob->rx_stream,
++				    rate, pcm_channels, midi_channels * 8);
++
++	/* establish connections for both streams */
++	err = cmp_connection_establish(&bebob->out_conn,
++			amdtp_stream_get_max_payload(&bebob->tx_stream));
++	if (err < 0)
++		goto end;
++	err = cmp_connection_establish(&bebob->in_conn,
++			amdtp_stream_get_max_payload(&bebob->rx_stream));
++	if (err < 0)
++		cmp_connection_break(&bebob->out_conn);
++end:
++	return err;
++}
++
++static void
++break_both_connections(struct snd_bebob *bebob)
++{
++	cmp_connection_break(&bebob->in_conn);
++	cmp_connection_break(&bebob->out_conn);
++	return;
++}
++
++static void
++destroy_both_connections(struct snd_bebob *bebob)
++{
++	break_both_connections(bebob);
++
++	cmp_connection_destroy(&bebob->in_conn);
++	cmp_connection_destroy(&bebob->out_conn);
++}
++
++static int
++get_roles(struct snd_bebob *bebob, enum cip_flags *sync_mode,
++	  struct amdtp_stream **master, struct amdtp_stream **slave)
++{
++	/* currently this module doesn't support SYT-Match mode */
++	*sync_mode = CIP_SYNC_TO_DEVICE;
++	*master = &bebob->tx_stream;
++	*slave = &bebob->rx_stream;
++
++	return 0;
++}
++
++static int
++start_stream(struct snd_bebob *bebob, struct amdtp_stream *stream,
++	     unsigned int rate)
++{
++	struct cmp_connection *conn;
++	int err = 0;
++
++	/* already running */
++	if (amdtp_stream_running(stream))
++		goto end;
++
++	if (stream == &bebob->rx_stream)
++		conn = &bebob->in_conn;
++	else
++		conn = &bebob->out_conn;
++
++	/* channel mapping */
++	err = map_stream(bebob, stream);
++	if (err < 0)
++		goto end;
++
++	/* start amdtp stream */
++	err = amdtp_stream_start(stream,
++				 conn->resources.channel,
++				 conn->speed);
++end:
++	return err;
++}
++
++int snd_bebob_stream_init_duplex(struct snd_bebob *bebob)
++{
++	int err;
++
++	err = init_both_connections(bebob);
++	if (err < 0)
++		goto end;
++
++	err = amdtp_stream_init(&bebob->tx_stream, bebob->unit,
++				AMDTP_IN_STREAM, CIP_BLOCKING);
++	if (err < 0) {
++		destroy_both_connections(bebob);
++		goto end;
++	}
++
++	err = amdtp_stream_init(&bebob->rx_stream, bebob->unit,
++				AMDTP_OUT_STREAM, CIP_BLOCKING);
++	if (err < 0) {
++		amdtp_stream_destroy(&bebob->tx_stream);
++		destroy_both_connections(bebob);
++	}
++end:
++	return err;
++}
++
++int snd_bebob_stream_start_duplex(struct snd_bebob *bebob,
++				  struct amdtp_stream *request,
++				  unsigned int rate)
++{
++	struct amdtp_stream *master, *slave;
++	enum cip_flags sync_mode;
++	unsigned int curr_rate;
++	bool slave_flag, used;
++	int err;
++
++	mutex_lock(&bebob->mutex);
++
++	err = get_roles(bebob, &sync_mode, &master, &slave);
++	if (err < 0)
++		goto end;
++
++	if ((request == slave) || amdtp_stream_running(slave))
++		slave_flag = true;
++	else
++		slave_flag = false;
++
++	/*
++	 * Considering JACK/FFADO streaming:
++	 * TODO: This can be removed hwdep functionality becomes popular.
++	 */
++	err = check_connection_used_by_others(bebob, master, &used);
++	if (err < 0)
++		goto end;
++	if (used) {
++		dev_err(&bebob->unit->device,
++			"connections established by others: %d\n",
++			used);
++		err = -EBUSY;
++		goto end;
++	}
++
++	/* get current rate */
++	err = snd_bebob_stream_get_rate(bebob, &curr_rate);
++	if (err < 0)
++		goto end;
++	if (rate == 0)
++		rate = curr_rate;
++
++	/* change sampling rate if needed */
++	if (rate != curr_rate) {
++		/* slave is just for MIDI stream */
++		if (amdtp_stream_running(slave) &&
++		    !amdtp_stream_pcm_running(slave))
++			amdtp_stream_stop(slave);
++
++		/* master is just for MIDI stream */
++		if (amdtp_stream_running(master) &&
++		    !amdtp_stream_pcm_running(master)) {
++			amdtp_stream_stop(master);
++			break_both_connections(bebob);
++		}
++	}
++
++	/* master should be always running */
++	if (!amdtp_stream_running(master)) {
++		amdtp_stream_set_sync(sync_mode, master, slave);
++
++		/*
++		 * NOTE:
++		 * If establishing connections at first, Yamaha GO46
++		 * (and maybe Terratec X24) don't generate sound.
++		 */
++		err = snd_bebob_stream_set_rate(bebob, rate);
++		if (err < 0)
++			goto end;
++
++		err = make_both_connections(bebob, rate);
++		if (err < 0)
++			goto end;
++
++		err = start_stream(bebob, master, rate);
++		if (err < 0) {
++			dev_err(&bebob->unit->device,
++				"fail to run AMDTP master stream:%d\n", err);
++			break_both_connections(bebob);
++			goto end;
++		}
++
++		/* wait first callback */
++		if (!amdtp_stream_wait_callback(master)) {
++			amdtp_stream_stop(master);
++			break_both_connections(bebob);
++			err = -ETIMEDOUT;
++			goto end;
++		}
++	}
++
++	/* start slave if needed */
++	if (slave_flag && !amdtp_stream_running(slave)) {
++		err = start_stream(bebob, slave, rate);
++		if (err < 0) {
++			dev_err(&bebob->unit->device,
++				"fail to run AMDTP slave stream:%d\n", err);
++			amdtp_stream_stop(master);
++			break_both_connections(bebob);
++			goto end;
++		}
++
++		/* wait first callback */
++		if (!amdtp_stream_wait_callback(slave)) {
++			amdtp_stream_stop(slave);
++			amdtp_stream_stop(master);
++			break_both_connections(bebob);
++			err = -ETIMEDOUT;
++			goto end;
++		}
++	}
++end:
++	mutex_unlock(&bebob->mutex);
++	return err;
++}
++
++int snd_bebob_stream_stop_duplex(struct snd_bebob *bebob)
++{
++	struct amdtp_stream *master, *slave;
++	enum cip_flags sync_mode;
++	int err;
++
++	mutex_lock(&bebob->mutex);
++
++	err = get_roles(bebob, &sync_mode, &master, &slave);
++	if (err < 0)
++		goto end;
++
++	if (amdtp_stream_pcm_running(slave) ||
++	    amdtp_stream_midi_running(slave))
++		goto end;
++
++	amdtp_stream_stop(slave);
++
++	if (amdtp_stream_pcm_running(master) ||
++	    amdtp_stream_midi_running(master))
++		goto end;
++
++	amdtp_stream_stop(master);
++	break_both_connections(bebob);
++end:
++	mutex_unlock(&bebob->mutex);
++	return err;
++}
++
++void snd_bebob_stream_update_duplex(struct snd_bebob *bebob)
++{
++	if ((cmp_connection_update(&bebob->in_conn) > 0) ||
++	    (cmp_connection_update(&bebob->out_conn) > 0)) {
++		mutex_lock(&bebob->mutex);
++		amdtp_stream_pcm_abort(&bebob->rx_stream);
++		amdtp_stream_pcm_abort(&bebob->tx_stream);
++		break_both_connections(bebob);
++		mutex_unlock(&bebob->mutex);
++	}
++
++	amdtp_stream_update(&bebob->rx_stream);
++	amdtp_stream_update(&bebob->tx_stream);
++}
++
++void snd_bebob_stream_destroy_duplex(struct snd_bebob *bebob)
++{
++	mutex_lock(&bebob->mutex);
++
++	if (amdtp_stream_pcm_running(&bebob->rx_stream))
++		amdtp_stream_pcm_abort(&bebob->rx_stream);
++	if (amdtp_stream_pcm_running(&bebob->tx_stream))
++		amdtp_stream_pcm_abort(&bebob->tx_stream);
++
++	amdtp_stream_stop(&bebob->rx_stream);
++	amdtp_stream_stop(&bebob->tx_stream);
++	destroy_both_connections(bebob);
++
++	mutex_unlock(&bebob->mutex);
++}
++
++static void
++set_stream_formation(u8 *buf, unsigned int len,
++		     struct snd_bebob_stream_formation *formation)
++{
++	unsigned int e, channels, format;
++
++	for (e = 0; e < buf[4]; e++) {
++		channels = buf[5 + e * 2];
++		format = buf[6 + e * 2];
++
++		switch (format) {
++		/* PCM for IEC 60958-3 */
++		case 0x00:
++		/* PCM for Multi bit linear audio (raw) */
++		case 0x06:
++			formation->pcm += channels;
++			break;
++		/* MIDI comformant (MMA/AMEI RP-027) */
++		case 0x0d:
++			formation->midi += channels;
++			break;
++		/* PCM for Multi bit linear audio (DVD-audio) */
++		case 0x07:
++		/* IEC 61937-3 to 7 */
++		case 0x01:
++		case 0x02:
++		case 0x03:
++		case 0x04:
++		case 0x05:
++		/* High precision multi bit linear audio */
++		case 0x0c:
++		/* Don't care */
++		case 0xff:
++		default:
++			break;	/* not supported */
++		}
++	}
++
++	return;
++}
++
++static int
++fill_stream_formations(struct snd_bebob *bebob, enum avc_bridgeco_plug_dir dir,
++		       unsigned short pid)
++{
++	static const unsigned int freq_table[] = {
++		[0x00] = 0,	/*  22050 */
++		[0x01] = 1,	/*  24000 */
++		[0x02] = 2,	/*  32000 */
++		[0x03] = 3,	/*  44100 */
++		[0x04] = 4,	/*  48000 */
++		[0x05] = 6,	/*  96000 */
++		[0x06] = 7,	/* 176400 */
++		[0x07] = 8,	/* 192000 */
++		[0x0a] = 5	/*  88200 */
++	};
++
++	u8 *buf;
++	struct snd_bebob_stream_formation *formations;
++	unsigned int i, index, len, eid;
++	u8 addr[AVC_BRIDGECO_ADDR_BYTES];
++	int err;
++
++	buf = kmalloc(FORMAT_MAXIMUM_LENGTH, GFP_KERNEL);
++	if (buf == NULL)
++		return -ENOMEM;
++
++	if (dir == AVC_BRIDGECO_PLUG_DIR_IN)
++		formations = bebob->rx_stream_formations;
++	else
++		formations = bebob->tx_stream_formations;
++
++	for (eid = 0, index = 0; eid < SND_BEBOB_STRM_FMT_ENTRIES; eid++) {
++		len = FORMAT_MAXIMUM_LENGTH;
++
++		memset(buf, 0, len);
++		avc_bridgeco_fill_unit_addr(addr, dir,
++					    AVC_BRIDGECO_PLUG_UNIT_ISOC, pid);
++		err = avc_bridgeco_get_plug_strm_fmt(bebob->unit, addr,
++						     eid, buf, &len);
++		if (err < 0)
++			goto end;
++		else if (len < 3)
++			break;
++		/*
++		 * this module can support a hierarchy combination that:
++		 *  Root:	Audio and Music (0x90)
++		 *  Level 1:	AM824 Compound  (0x40)
++		 */
++		else if ((buf[0] != 0x90) || (buf[1] != 0x40))
++			break;
++
++		/* check sampling rate */
++		index = -1;
++		for (i = 0; i < sizeof(freq_table); i++) {
++			if (i == buf[2])
++				index = freq_table[i];
++		}
++		if (index < 0)
++			break;
++
++		/* parse and set stream formation */
++		set_stream_formation(buf, len, &formations[index]);
++	}
++end:
++	kfree(buf);
++	return err;
++}
++
++static int
++seek_msu_sync_input_plug(struct snd_bebob *bebob)
++{
++	u8 plugs[AVC_PLUG_INFO_BUF_COUNT], addr[AVC_BRIDGECO_ADDR_BYTES];
++	unsigned int i, type;
++	int err;
++
++	/* get information about Music Sub Unit */
++	err = avc_general_get_plug_info(bebob->unit, 0x0c, 0x00, 0x00, plugs);
++	if (err < 0)
++		goto end;
++
++	/* seek destination plugs for 'MSU sync input' */
++	bebob->sync_input_plug = -1;
++	for (i = 0; i < plugs[0]; i++) {
++		avc_bridgeco_fill_subunit_addr(addr, 0x60,
++					       AVC_BRIDGECO_PLUG_DIR_IN, i);
++		err = avc_bridgeco_get_plug_type(bebob->unit, addr, &type);
++		if (err < 0)
++			goto end;
++
++		if (type == AVC_BRIDGECO_PLUG_TYPE_SYNC)
++			bebob->sync_input_plug = i;
++	}
++end:
++	return err;
++}
++
++/* In this function, 2 means input and output */
++int snd_bebob_stream_discover(struct snd_bebob *bebob)
++{
++	u8 plugs[AVC_PLUG_INFO_BUF_COUNT], addr[AVC_BRIDGECO_ADDR_BYTES];
++	enum avc_bridgeco_plug_type type;
++	unsigned int i;
++	int err;
++
++	/* the number of plugs for isoc in/out, ext in/out  */
++	err = avc_general_get_plug_info(bebob->unit, 0x1f, 0x07, 0x00, plugs);
++	if (err < 0)
++		goto end;
++
++	/*
++	 * This module supports one ISOC input plug and one ISOC output plug
++	 * then ignores the others.
++	 */
++	if (plugs[0] == 0) {
++		err = -EIO;
++		goto end;
++	}
++	avc_bridgeco_fill_unit_addr(addr, AVC_BRIDGECO_PLUG_DIR_IN,
++				    AVC_BRIDGECO_PLUG_UNIT_ISOC, 0);
++	err = avc_bridgeco_get_plug_type(bebob->unit, addr, &type);
++	if (err < 0)
++		goto end;
++	else if (type != AVC_BRIDGECO_PLUG_TYPE_ISOC) {
++		err = -EIO;
++		goto end;
++	}
++
++	if (plugs[1] == 0) {
++		err = -EIO;
++		goto end;
++	}
++	avc_bridgeco_fill_unit_addr(addr, AVC_BRIDGECO_PLUG_DIR_OUT,
++				    AVC_BRIDGECO_PLUG_UNIT_ISOC, 0);
++	err = avc_bridgeco_get_plug_type(bebob->unit, addr, &type);
++	if (err < 0)
++		goto end;
++	else if (type != AVC_BRIDGECO_PLUG_TYPE_ISOC) {
++		err = -EIO;
++		goto end;
++	}
++
++	/* store formations */
++	for (i = 0; i < 2; i++) {
++		err = fill_stream_formations(bebob, i, 0);
++		if (err < 0)
++			goto end;
++	}
++
++	/* count external input plugs for MIDI */
++	bebob->midi_input_ports = 0;
++	for (i = 0; i < plugs[2]; i++) {
++		avc_bridgeco_fill_unit_addr(addr, AVC_BRIDGECO_PLUG_DIR_IN,
++					    AVC_BRIDGECO_PLUG_UNIT_EXT, i);
++		err = avc_bridgeco_get_plug_type(bebob->unit, addr, &type);
++		if (err < 0)
++			goto end;
++		else if (type == AVC_BRIDGECO_PLUG_TYPE_MIDI)
++			bebob->midi_input_ports++;
++	}
++
++	/* count external output plugs for MIDI */
++	bebob->midi_output_ports = 0;
++	for (i = 0; i < plugs[3]; i++) {
++		avc_bridgeco_fill_unit_addr(addr, AVC_BRIDGECO_PLUG_DIR_OUT,
++					    AVC_BRIDGECO_PLUG_UNIT_EXT, i);
++		err = avc_bridgeco_get_plug_type(bebob->unit, addr, &type);
++		if (err < 0)
++			goto end;
++		else if (type == AVC_BRIDGECO_PLUG_TYPE_MIDI)
++			bebob->midi_output_ports++;
++	}
++
++	/* for check source of clock later */
++	err = seek_msu_sync_input_plug(bebob);
++end:
++	return err;
++}
 -- 
 1.8.3.2
 
