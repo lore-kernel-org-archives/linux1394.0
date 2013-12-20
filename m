@@ -1,7 +1,7 @@
 From: Takashi Sakamoto <o-takashi@sakamocchi.jp>
-Subject: [PATCH 18/38] fireworks: Add skelton for Fireworks based devices
-Date: Fri, 20 Dec 2013 22:14:09 +0900
-Message-Id: <1387545269-3875-19-git-send-email-o-takashi@sakamocchi.jp>
+Subject: [PATCH 17/38] firewire-lib: Add quirks for Fireworks
+Date: Fri, 20 Dec 2013 22:14:08 +0900
+Message-Id: <1387545269-3875-18-git-send-email-o-takashi@sakamocchi.jp>
 In-Reply-To: <1387545269-3875-1-git-send-email-o-takashi@sakamocchi.jp>
 References: <1387545269-3875-1-git-send-email-o-takashi@sakamocchi.jp>
 Content-Type: text/plain; charset="utf-8"
@@ -10,314 +10,142 @@ List-Id: <linux1394-devel.lists.sourceforge.net>
 To: clemens@ladisch.de, tiwai@suse.de, perex@perex.cz
 Cc: alsa-devel@alsa-project.org, linux1394-devel@lists.sourceforge.net, ffado-devel@lists.sf.net
 
-This commit adds a new driver with no functionality. This driver just
-creates/removes card instance according to callbacks.
+This commit adds three modifications for Echo Audio's Fireworks quirks.
 
-Fireworks is a board module which Echo Audio produced. This module consists
-of three chipsets:
- - Communication chipset for IEEE1394 PHY/Link and IEC 61883-1/6
- - DSP or/and FPGA for signal processing
- - Flash Memory to store firmwares
+1.Making this module to support both TAG0 and TAG1
+In IEC 61883-1, each common isochronous packet (CIP) has 'tag' field in its
+packet header. The value is generally 0x01 (CIP header is included = TAG1).
+But Fireworks in 'IEC 61883 compliant' mode transmits 'no data' packet with
+0x00 (No CIP header is included = TAG0) but the packet includes CIP structure.
+To process 'presentation timestamp' for duplex streams synchronization
+correctly, this packets needs to be handled.
 
-Current supported devices:
- - Mackie Onyx 400F/1200F
- - Echo AudioFire12/8(until 2009 July)
- - Echo AudioFire2/4/Pre8/8(since 2009 July)
- - Echo Fireworks 8/HDMI
- - Gibson Robot Interface pack/GoldTop
+2.Making this module to calculate data block size and not to check continuity
+One of Fireworks device, AudioFirePre8, always reports 8 data block size in
+in-packets and the data block counter is incremented by 8. But actual value is
+wrong.
+
+3.Making this module to have the numebr of first data blocks for MIDI messages
+in out-packet
+Fireworks can pick up MIDI messages in first 8 data blocks and ignore in other
+data blocks.
+
+I confirm these quirks in firmware version 4.8 to 5.8 for Windows. I didn't
+investigate for the other versions. But according to contact person in Echo
+Audio, there is no differences between firmwares installed by Windows or OS X.
 
 Signed-off-by: Takashi Sakamoto <o-takashi@sakamocchi.jp>
 ---
- sound/firewire/Kconfig               |  15 +++
- sound/firewire/Makefile              |   1 +
- sound/firewire/fireworks/Makefile    |   2 +
- sound/firewire/fireworks/fireworks.c | 185 +++++++++++++++++++++++++++++++++++
- sound/firewire/fireworks/fireworks.h |  42 ++++++++
- 5 files changed, 245 insertions(+)
- create mode 100644 sound/firewire/fireworks/Makefile
- create mode 100644 sound/firewire/fireworks/fireworks.c
- create mode 100644 sound/firewire/fireworks/fireworks.h
+ sound/firewire/amdtp.c | 50 +++++++++++++++++++++++++-------------------------
+ sound/firewire/amdtp.h |  2 ++
+ 2 files changed, 27 insertions(+), 25 deletions(-)
 
-diff --git a/sound/firewire/Kconfig b/sound/firewire/Kconfig
-index b3e274f..0b85ebd 100644
---- a/sound/firewire/Kconfig
-+++ b/sound/firewire/Kconfig
-@@ -61,4 +61,19 @@ config SND_SCS1X
- 	  To compile this driver as a module, choose M here: the module
- 	  will be called snd-scs1x.
+diff --git a/sound/firewire/amdtp.c b/sound/firewire/amdtp.c
+index fa943f2..7380967 100644
+--- a/sound/firewire/amdtp.c
++++ b/sound/firewire/amdtp.c
+@@ -89,6 +89,8 @@ int amdtp_stream_init(struct amdtp_stream *s, struct fw_unit *unit,
+ 	s->sort_table = NULL;
+ 	s->left_packets = NULL;
  
-+config SND_FIREWORKS
-+	tristate "Echo Fireworks board module support"
-+	select SND_FIREWIRE_LIB
-+	help
-+	  Say Y here to include support for FireWire devices based
-+	  on Echo Digital Audio Fireworks board:
-+	   * Mackie Onyx 400F/1200F
-+	   * Echo AudioFire12/8(until 2009 July)
-+	   * Echo AudioFire2/4/Pre8/8(since 2009 July)
-+	   * Echo Fireworks 8/HDMI
-+	   * Gibson Robot Interface Pack/GoldTop
++	s->blocks_for_midi = UINT_MAX;
 +
-+	  To compile this driver as a module, choose M here: the module
-+	  will be called snd-fireworks.
-+
- endif # SND_FIREWIRE
-diff --git a/sound/firewire/Makefile b/sound/firewire/Makefile
-index 5099550..5cd39dc 100644
---- a/sound/firewire/Makefile
-+++ b/sound/firewire/Makefile
-@@ -10,3 +10,4 @@ obj-$(CONFIG_SND_DICE) += snd-dice.o
- obj-$(CONFIG_SND_FIREWIRE_SPEAKERS) += snd-firewire-speakers.o
- obj-$(CONFIG_SND_ISIGHT) += snd-isight.o
- obj-$(CONFIG_SND_SCS1X) += snd-scs1x.o
-+obj-$(CONFIG_SND_FIREWORKS) += fireworks/
-diff --git a/sound/firewire/fireworks/Makefile b/sound/firewire/fireworks/Makefile
-new file mode 100644
-index 0000000..99f6fc3
---- /dev/null
-+++ b/sound/firewire/fireworks/Makefile
-@@ -0,0 +1,2 @@
-+snd-fireworks-objs := fireworks.o
-+obj-m += snd-fireworks.o
-diff --git a/sound/firewire/fireworks/fireworks.c b/sound/firewire/fireworks/fireworks.c
-new file mode 100644
-index 0000000..aa85056
---- /dev/null
-+++ b/sound/firewire/fireworks/fireworks.c
-@@ -0,0 +1,185 @@
-+/*
-+ * fireworks.c - a part of driver for Fireworks based devices
-+ *
-+ * Copyright (c) 2009-2010 Clemens Ladisch
-+ * Copyright (c) 2013 Takashi Sakamoto
-+ *
-+ * Licensed under the terms of the GNU General Public License, version 2.
-+ */
-+
-+/*
-+ * Fireworks is a board module which Echo Audio produced. This module consists
-+ * of three chipsets:
-+ *  - Communication chipset for IEEE1394 PHY/Link and IEC 61883-1/6
-+ *  - DSP or/and FPGA for signal processing
-+ *  - Flash Memory to store firmwares
-+ */
-+
-+#include "fireworks.h"
-+
-+MODULE_DESCRIPTION("Echo Fireworks driver");
-+MODULE_AUTHOR("Takashi Sakamoto <o-takashi@sakamocchi.jp>");
-+MODULE_LICENSE("GPL v2");
-+
-+static int index[SNDRV_CARDS]	= SNDRV_DEFAULT_IDX;
-+static char *id[SNDRV_CARDS]	= SNDRV_DEFAULT_STR;
-+static bool enable[SNDRV_CARDS]	= SNDRV_DEFAULT_ENABLE_PNP;
-+
-+module_param_array(index, int, NULL, 0444);
-+MODULE_PARM_DESC(index, "card index");
-+module_param_array(id, charp, NULL, 0444);
-+MODULE_PARM_DESC(id, "ID string");
-+module_param_array(enable, bool, NULL, 0444);
-+MODULE_PARM_DESC(enable, "enable Fireworks sound card");
-+
-+static DEFINE_MUTEX(devices_mutex);
-+static unsigned int devices_used;
-+
-+#define VENDOR_LOUD			0x000ff2
-+#define  MODEL_MACKIE_400F		0x00400f
-+#define  MODEL_MACKIE_1200F		0x01200f
-+
-+#define VENDOR_ECHO			0x001486
-+#define  MODEL_ECHO_AUDIOFIRE_12	0x00af12
-+#define  MODEL_ECHO_AUDIOFIRE_12HD	0x0af12d
-+#define  MODEL_ECHO_AUDIOFIRE_12_APPLE	0x0af12a
-+/* This is applied for AudioFire8 (until 2009 July) */
-+#define  MODEL_ECHO_AUDIOFIRE_8		0x000af8
-+#define  MODEL_ECHO_AUDIOFIRE_2		0x000af2
-+#define  MODEL_ECHO_AUDIOFIRE_4		0x000af4
-+/* AudioFire9 is applied for AudioFire8(since 2009 July) and AudioFirePre8 */
-+#define  MODEL_ECHO_AUDIOFIRE_9		0x000af9
-+/* unknown as product */
-+#define  MODEL_ECHO_FIREWORKS_8		0x0000f8
-+#define  MODEL_ECHO_FIREWORKS_HDMI	0x00afd1
-+
-+#define VENDOR_GIBSON			0x00075b
-+/* for Robot Interface Pack of Dark Fire, Dusk Tiger, Les Paul Standard 2010 */
-+#define  MODEL_GIBSON_RIP		0x00afb2
-+/* unknown as product */
-+#define  MODEL_GIBSON_GOLDTOP		0x00afb9
-+
-+static void
-+efw_card_free(struct snd_card *card)
-+{
-+	struct snd_efw *efw = card->private_data;
-+
-+	if (efw->card_index >= 0) {
-+		mutex_lock(&devices_mutex);
-+		devices_used &= ~BIT(efw->card_index);
-+		mutex_unlock(&devices_mutex);
-+	}
-+
-+	mutex_destroy(&efw->mutex);
-+
-+	return;
-+}
-+
-+static int
-+efw_probe(struct fw_unit *unit,
-+	  const struct ieee1394_device_id *entry)
-+{
-+	struct snd_card *card;
-+	struct snd_efw *efw;
-+	int card_index, err;
-+
-+	mutex_lock(&devices_mutex);
-+
-+	/* check registered cards */
-+	for (card_index = 0; card_index < SNDRV_CARDS; ++card_index)
-+		if (!(devices_used & BIT(card_index)) && enable[card_index])
-+			break;
-+	if (card_index >= SNDRV_CARDS) {
-+		err = -ENOENT;
-+		goto end;
-+	}
-+
-+	err = snd_card_create(index[card_index], id[card_index],
-+			      THIS_MODULE, sizeof(struct snd_efw), &card);
-+	if (err < 0)
-+		goto end;
-+	card->private_free = efw_card_free;
-+
-+	efw = card->private_data;
-+	efw->card = card;
-+	efw->device = fw_parent_device(unit);
-+	efw->unit = unit;
-+	efw->card_index = -1;
-+	mutex_init(&efw->mutex);
-+	spin_lock_init(&efw->lock);
-+
-+	strcpy(efw->card->driver, "Fireworks");
-+	strcpy(efw->card->shortname, "Fireworks");
-+	strcpy(efw->card->longname, "Fireworks");
-+	strcpy(efw->card->mixername, "Fireworks");
-+
-+	snd_card_set_dev(card, &unit->device);
-+	err = snd_card_register(card);
-+	if (err < 0) {
-+		snd_card_free(card);
-+		goto end;
-+	}
-+	dev_set_drvdata(&unit->device, efw);
-+	devices_used |= BIT(card_index);
-+	efw->card_index = card_index;
-+end:
-+	mutex_unlock(&devices_mutex);
-+	return err;
-+}
-+
-+static void efw_update(struct fw_unit *unit)
-+{
-+	return;
-+}
-+
-+static void efw_remove(struct fw_unit *unit)
-+{
-+	struct snd_efw *efw = dev_get_drvdata(&unit->device);
-+	snd_card_disconnect(efw->card);
-+	snd_card_free_when_closed(efw->card);
-+	return;
-+}
-+
-+static const struct ieee1394_device_id efw_id_table[] = {
-+	SND_EFW_DEV_ENTRY(VENDOR_LOUD, MODEL_MACKIE_400F),
-+	SND_EFW_DEV_ENTRY(VENDOR_LOUD, MODEL_MACKIE_1200F),
-+	SND_EFW_DEV_ENTRY(VENDOR_ECHO, MODEL_ECHO_AUDIOFIRE_8),
-+	SND_EFW_DEV_ENTRY(VENDOR_ECHO, MODEL_ECHO_AUDIOFIRE_12),
-+	SND_EFW_DEV_ENTRY(VENDOR_ECHO, MODEL_ECHO_AUDIOFIRE_12HD),
-+	SND_EFW_DEV_ENTRY(VENDOR_ECHO, MODEL_ECHO_AUDIOFIRE_12_APPLE),
-+	SND_EFW_DEV_ENTRY(VENDOR_ECHO, MODEL_ECHO_AUDIOFIRE_2),
-+	SND_EFW_DEV_ENTRY(VENDOR_ECHO, MODEL_ECHO_AUDIOFIRE_4),
-+	SND_EFW_DEV_ENTRY(VENDOR_ECHO, MODEL_ECHO_AUDIOFIRE_9),
-+	SND_EFW_DEV_ENTRY(VENDOR_ECHO, MODEL_ECHO_FIREWORKS_8),
-+	SND_EFW_DEV_ENTRY(VENDOR_ECHO, MODEL_ECHO_FIREWORKS_HDMI),
-+	SND_EFW_DEV_ENTRY(VENDOR_GIBSON, MODEL_GIBSON_RIP),
-+	SND_EFW_DEV_ENTRY(VENDOR_GIBSON, MODEL_GIBSON_GOLDTOP),
-+	{}
-+};
-+MODULE_DEVICE_TABLE(ieee1394, efw_id_table);
-+
-+static struct fw_driver efw_driver = {
-+	.driver = {
-+		.owner = THIS_MODULE,
-+		.name = "snd-fireworks",
-+		.bus = &fw_bus_type,
-+	},
-+	.probe    = efw_probe,
-+	.update   = efw_update,
-+	.remove   = efw_remove,
-+	.id_table = efw_id_table,
-+};
-+
-+static int __init snd_efw_init(void)
-+{
-+	return driver_register(&efw_driver.driver);
-+}
-+
-+static void __exit snd_efw_exit(void)
-+{
-+	driver_unregister(&efw_driver.driver);
-+	mutex_destroy(&devices_mutex);
-+}
-+
-+module_init(snd_efw_init);
-+module_exit(snd_efw_exit);
-diff --git a/sound/firewire/fireworks/fireworks.h b/sound/firewire/fireworks/fireworks.h
-new file mode 100644
-index 0000000..8cddef0
---- /dev/null
-+++ b/sound/firewire/fireworks/fireworks.h
-@@ -0,0 +1,42 @@
-+/*
-+ * fireworks.h - a part of driver for Fireworks based devices
-+ *
-+ * Copyright (c) 2009-2010 Clemens Ladisch
-+ * Copyright (c) 2013 Takashi Sakamoto
-+ *
-+ * Licensed under the terms of the GNU General Public License, version 2.
-+ */
-+#ifndef SOUND_FIREWORKS_H_INCLUDED
-+#define SOUND_FIREWORKS_H_INCLUDED
-+
-+#include <linux/compat.h>
-+#include <linux/device.h>
-+#include <linux/firewire.h>
-+#include <linux/firewire-constants.h>
-+#include <linux/module.h>
-+#include <linux/mod_devicetable.h>
-+#include <linux/delay.h>
-+#include <linux/slab.h>
-+
-+#include <sound/core.h>
-+#include <sound/initval.h>
-+
-+struct snd_efw {
-+	struct snd_card *card;
-+	struct fw_device *device;
-+	struct fw_unit *unit;
-+	int card_index;
-+
-+	struct mutex mutex;
-+	spinlock_t lock;
-+};
-+
-+#define SND_EFW_DEV_ENTRY(vendor, model) \
-+{ \
-+	.match_flags	= IEEE1394_MATCH_VENDOR_ID | \
-+			  IEEE1394_MATCH_MODEL_ID, \
-+	.vendor_id	= vendor,\
-+	.model_id	= model \
-+}
-+
-+#endif
+ 	return 0;
+ }
+ EXPORT_SYMBOL(amdtp_stream_init);
+@@ -557,8 +559,14 @@ static void amdtp_fill_midi(struct amdtp_stream *s,
+ 		buffer[s->midi_position] = 0x00;
+ 		b = (u8 *)&buffer[s->midi_position];
+ 
++		/*
++		 * NOTE:
++		 * Fireworks ignores midi messages in more than first 8
++		 * data blocks of an packet.
++		 */
+ 		port = (s->data_block_counter + f) % 8;
+-		if ((s->midi[port] == NULL) ||
++		if ((f >= s->blocks_for_midi) ||
++		    (s->midi[port] == NULL) ||
+ 		    (snd_rawmidi_transmit(s->midi[port], b + 1, 1) <= 0)) {
+ 			b[0] = 0x80;
+ 			b[1] = 0x00;	/* confirm to be zero */
+@@ -711,7 +719,7 @@ static void handle_in_packet(struct amdtp_stream *s,
+ 			     __be32 *buffer)
+ {
+ 	u32 cip_header[2];
+-	unsigned int data_block_quadlets, data_blocks, data_block_counter;
++	unsigned int data_blocks;
+ 	struct snd_pcm_substream *pcm;
+ 
+ 	cip_header[0] = be32_to_cpu(buffer[0]);
+@@ -736,27 +744,16 @@ static void handle_in_packet(struct amdtp_stream *s,
+ 							AMDTP_FDF_NO_DATA))
+ 		return;
+ 
+-	data_block_quadlets =
+-			(cip_header[1] & AMDTP_DBS_MASK) >> AMDTP_DBS_SHIFT;
+-	/* avoid division by zero */
+-	if (data_block_quadlets == 0) {
+-		dev_info_ratelimited(&s->unit->device,
+-				 "Detect invalid value in dbs field: %08X\n",
+-				 data_block_quadlets);
+-		return;
+-	}
+-
+-	data_blocks = (payload_quadlets - 2) / data_block_quadlets;
+-	data_block_counter = cip_header[1] & AMDTP_DBC_MASK;
+-
+-	/* check packet continuity */
+-	s->data_block_counter = (s->data_block_counter + data_blocks) & 0xff;
+-	if (s->data_block_counter != data_block_counter) {
+-		dev_info_ratelimited(&s->unit->device,
+-				     "Detect uncontinuity of CIP packets\n");
+-		s->data_block_counter = data_block_counter;
+-		return;
+-	}
++	/*
++	 * This module don't use the value of dbs and dbc beceause Echo
++	 * AudioFirePre8 reports inappropriate value.
++	 *
++	 * This model always reports a fixed value "8" as data block size at
++	 * any sampling rates but actually data block size is different.
++	 * Additionally the value of data block count always incremented by
++	 * "8" at any sampling rates but actually it's different.
++	 */
++	data_blocks = (payload_quadlets - 2) / s->data_block_quadlets;
+ 
+ 	buffer += 2;
+ 
+@@ -1036,11 +1033,14 @@ int amdtp_stream_start(struct amdtp_stream *s, int channel, int speed)
+ 			goto err_context;
+ 	} while (s->packet_index > 0);
+ 
+-	/* NOTE: TAG1 matches CIP. This just affects in stream */
++	/*
++	 * NOTE: TAG1 matches CIP. This just affects in stream.
++	 * Fireworks transmits NODATA packets with TAG0.
++	 */
+ 	s->data_block_counter = 0;
+ 	s->callbacked = false;
+ 	err = fw_iso_context_start(s->context, -1, 0,
+-				   FW_ISO_CONTEXT_MATCH_TAG1);
++			FW_ISO_CONTEXT_MATCH_TAG0 | FW_ISO_CONTEXT_MATCH_TAG1);
+ 	if (err < 0)
+ 		goto err_context;
+ 
+diff --git a/sound/firewire/amdtp.h b/sound/firewire/amdtp.h
+index a6f50c7..c601aeb 100644
+--- a/sound/firewire/amdtp.h
++++ b/sound/firewire/amdtp.h
+@@ -113,6 +113,8 @@ struct amdtp_stream {
+ 	bool pointer_flush;
+ 
+ 	struct snd_rawmidi_substream *midi[AMDTP_MAX_CHANNELS_FOR_MIDI * 8];
++	/* quirk: the first count of data blocks in an AMDTP packet for MIDI */
++	unsigned int blocks_for_midi;
+ 
+ 	bool callbacked;
+ 	wait_queue_head_t callback_wait;
 -- 
 1.8.3.2
 
