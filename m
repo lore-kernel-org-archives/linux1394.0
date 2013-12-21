@@ -1,120 +1,61 @@
-From: Lubomir Rintel <lkundrak@v3.sk>
-Subject: [PATCH] ohci: Turn remote DMA support into a module parameter
-Date: Sun, 22 Dec 2013 11:34:22 +0100
-Message-Id: <1387708462-12139-1-git-send-email-lkundrak@v3.sk>
-Content-Type: text/plain; charset="utf-8"
-Content-Transfer-Encoding: 8bit
+Message-ID: <52B59C29.70900@ladisch.de>
+Date: Sat, 21 Dec 2013 14:48:25 +0100
+From: Clemens Ladisch <clemens@ladisch.de>
+MIME-Version: 1.0
+Subject: Re: [FFADO-devel] Sample program for hwdep interface
+References: <1387545269-3875-1-git-send-email-o-takashi@sakamocchi.jp>	<52B45837.2080804@sakamocchi.jp>
+	<20131221101123.GA17855@marvin.atrad.com.au>
+In-Reply-To: <20131221101123.GA17855@marvin.atrad.com.au>
+Content-Type: text/plain; charset=ISO-8859-1
+Content-Transfer-Encoding: 7bit
 List-Id: <linux1394-devel.lists.sourceforge.net>
-To: linux1394-devel@lists.sourceforge.net
-Cc: Lubomir Rintel <lkundrak@v3.sk>, Stefan Richter <stefanr@s5r6.in-berlin.de>, Dave Hansen <dave.hansen@linux.intel.com>, linux-kernel@vger.kernel.org
+To: Jonathan Woithe <jwoithe@just42.net>
+Cc: alsa-devel@alsa-project.org, linux1394-devel@lists.sourceforge.net, ffado-devel@lists.sf.net
 
-This makes it possible to debug kernel over FireWire without the need to
-recompile it.
+Jonathan Woithe wrote:
+> On Fri, Dec 20, 2013 at 11:46:15PM +0900, Takashi Sakamoto wrote:
+>> This is how to use hwdep interface for firewire devices.
+>> I hope FFADO developers read this.
+>>
+>> With hwdep interface, the program in user land can do:
+>> 1.get firewire node infomation
+>> 2.get notification when starting/stopping kernel streaming
+>> 3.lock/unlock kernel streaming
+>
+> 1 could be useful.  2 and 3, while not essential, are nice to have.
 
-Cc: Stefan Richter <stefanr@s5r6.in-berlin.de>
-Cc: Dave Hansen <dave.hansen@linux.intel.com>
-Signed-off-by: Lubomir Rintel <lkundrak@v3.sk>
----
- Documentation/debugging-via-ohci1394.txt |  4 +---
- drivers/firewire/ohci.c                  | 19 +++++++++++--------
- lib/Kconfig.debug                        | 11 -----------
- 3 files changed, 12 insertions(+), 22 deletions(-)
+If a device has some settings that must not be changed while streaming
+is active, the mixer application must take the lock before attempting
+to change them.  The lock notification is needed for disabling/enabling
+those control widgets.
 
-diff --git a/Documentation/debugging-via-ohci1394.txt b/Documentation/debugging-via-ohci1394.txt
-index 14d1944..73473aa 100644
---- a/Documentation/debugging-via-ohci1394.txt
-+++ b/Documentation/debugging-via-ohci1394.txt
-@@ -38,9 +38,7 @@ Drivers
- 
- The firewire-ohci driver in drivers/firewire uses filtered physical
- DMA by default, which is more secure but not suitable for remote debugging.
--Compile the driver with CONFIG_FIREWIRE_OHCI_REMOTE_DMA (Kernel hacking menu:
--Remote debugging over FireWire with firewire-ohci) to get unfiltered physical
--DMA.
-+Pass the remote_dma=1 parameter to the driver to get unfiltered physical DMA.
- 
- Because the firewire-ohci driver depends on the PCI enumeration to be
- completed, an initialization routine which runs pretty early has been
-diff --git a/drivers/firewire/ohci.c b/drivers/firewire/ohci.c
-index 6aa8a86..6313735 100644
---- a/drivers/firewire/ohci.c
-+++ b/drivers/firewire/ohci.c
-@@ -370,6 +370,10 @@ MODULE_PARM_DESC(debug, "Verbose logging (default = 0"
- 	", busReset events = "	__stringify(OHCI_PARAM_DEBUG_BUSRESETS)
- 	", or a combination, or all = -1)");
- 
-+static bool param_remote_dma;
-+module_param_named(remote_dma, param_remote_dma, bool, 0444);
-+MODULE_PARM_DESC(remote_dma, "Enable unfiltered remote DMA (default = 0)");
-+
- static void log_irqs(struct fw_ohci *ohci, u32 evt)
- {
- 	if (likely(!(param_debug &
-@@ -2050,10 +2054,10 @@ static void bus_reset_work(struct work_struct *work)
- 			  be32_to_cpu(ohci->next_header));
- 	}
- 
--#ifdef CONFIG_FIREWIRE_OHCI_REMOTE_DMA
--	reg_write(ohci, OHCI1394_PhyReqFilterHiSet, ~0);
--	reg_write(ohci, OHCI1394_PhyReqFilterLoSet, ~0);
--#endif
-+	if (param_remote_dma) {
-+		reg_write(ohci, OHCI1394_PhyReqFilterHiSet, ~0);
-+		reg_write(ohci, OHCI1394_PhyReqFilterLoSet, ~0);
-+	}
- 
- 	spin_unlock_irq(&ohci->lock);
- 
-@@ -2587,13 +2591,13 @@ static int ohci_cancel_packet(struct fw_card *card, struct fw_packet *packet)
- static int ohci_enable_phys_dma(struct fw_card *card,
- 				int node_id, int generation)
- {
--#ifdef CONFIG_FIREWIRE_OHCI_REMOTE_DMA
--	return 0;
--#else
- 	struct fw_ohci *ohci = fw_ohci(card);
- 	unsigned long flags;
- 	int n, ret = 0;
- 
-+	if (param_remote_dma)
-+		return 0;
-+
- 	/*
- 	 * FIXME:  Make sure this bitmask is cleared when we clear the busReset
- 	 * interrupt bit.  Clear physReqResourceAllBuses on bus reset.
-@@ -2622,7 +2626,6 @@ static int ohci_enable_phys_dma(struct fw_card *card,
- 	spin_unlock_irqrestore(&ohci->lock, flags);
- 
- 	return ret;
--#endif /* CONFIG_FIREWIRE_OHCI_REMOTE_DMA */
- }
- 
- static u32 ohci_read_csr(struct fw_card *card, int csr_offset)
-diff --git a/lib/Kconfig.debug b/lib/Kconfig.debug
-index db25707..dc30284 100644
---- a/lib/Kconfig.debug
-+++ b/lib/Kconfig.debug
-@@ -1547,17 +1547,6 @@ config PROVIDE_OHCI1394_DMA_INIT
- 
- 	  See Documentation/debugging-via-ohci1394.txt for more information.
- 
--config FIREWIRE_OHCI_REMOTE_DMA
--	bool "Remote debugging over FireWire with firewire-ohci"
--	depends on FIREWIRE_OHCI
--	help
--	  This option lets you use the FireWire bus for remote debugging
--	  with help of the firewire-ohci driver. It enables unfiltered
--	  remote DMA in firewire-ohci.
--	  See Documentation/debugging-via-ohci1394.txt for more information.
--
--	  If unsure, say N.
--
- config BUILD_DOCSRC
- 	bool "Build targets in Documentation/ tree"
- 	depends on HEADERS_CHECK
--- 
-1.8.4.2
+> ... for FFADO to determine whether there's kernel streaming support
+> for the device in question
 
+This could be done either by enumerating ALSA hwdep devices, or by
+looking in sysfs whether the device has any attached driver.
+
+>> And with snd-fireworks, the program can do:
+>> 4.transmit command of EFW transaction
+>> 5.receive response of EFW transaction
+>>
+>> 4/5 is my complete solution for ticket #360.
+
+I.e., sending commands not through FCP, but with the vendor-specific
+addresses 0xecc000000000 (device) and 0xecc080000000 (PC).
+
+> I thought this ticket was more or less resolved.  How exactly does this
+> program deal with ticket #360?  This ticket requires fixes within FFADO's
+> mixer/control code (or so I thought).
+
+Yes, FFADO must allocate the reply address range.
+
+But _if_ the kernel driver and FFADO are both running, FFADO must go
+through the driver because the address range is already allocated.
+
+
+Regards,
+Clemens
 
 
 
