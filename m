@@ -1,67 +1,93 @@
-Date: Sun, 22 Dec 2013 14:26:35 +0100
+Date: Sun, 22 Dec 2013 12:26:56 +0100
 From: Stefan Richter <stefanr@s5r6.in-berlin.de>
-Subject: [git pull] FireWire fixlet
-Message-ID: <20131222142635.0589fe40@stein>
+Subject: Re: [PATCH] firewire: sbp2: allow WRITE SAME and REPORT SUPPORTED
+	OPERATION CODES
+Message-ID: <20131222122656.0ac04715@stein>
+In-Reply-To: <52AF1154.1020509@interlog.com>
+References: <20121125184525.0b7967c4@stein>
+	<yq18v9nsz3q.fsf@sermon.lab.mkp.net>
+	<20121202191654.59117ac2@stein> <20131215155238.6016b038@stein>
+	<52AF1154.1020509@interlog.com>
 Mime-Version: 1.0
-Content-Type: text/plain; charset="US-ASCII"
-Content-Transfer-Encoding: quoted-printable
+Content-Type: text/plain; charset=US-ASCII
+Content-Transfer-Encoding: 7bit
 List-Id: <linux1394-devel.lists.sourceforge.net>
-To: Linus Torvalds <torvalds@linux-foundation.org>
-Cc: linux1394-devel@lists.sourceforge.net, linux-kernel@vger.kernel.org
+To: dgilbert@interlog.com, linux1394-devel@lists.sourceforge.net
+Cc: linux-scsi@vger.kernel.org, "Martin K. Petersen" <martin.petersen@oracle.com>
 
-Linus,
+On Dec 16 Douglas Gilbert wrote:
+> On 13-12-15 09:52 AM, Stefan Richter wrote:
+> > On Dec 02 2012 Stefan Richter wrote:
+> >> Of course it remains to be seen what happens with ATA TRIM enabled SSDs
+> >> behind the newer SPC-3 compliant bridges, but at this time the risk with
+> >> those seems low.
+> >
+> > I now tested
+> >    - ONNTO dataTale RSM4QO (OXUF936QSE) with two Samsung 840 Pro in RAID 0,
+> >    - ONNTO dataTale RSM4QO (OXUF936QSE) with two Samsung 840 Pro in RAID 1,
+> >    - IOI FWBU2-DSATA12 (OXUF934DSB) with one Samsung 840 Pro
+> > and kernel 3.9.
+> >
+> > $ grep . /sys/class/scsi_disk/42\:0\:0\:0/*prov*
+> > /sys/class/scsi_disk/42:0:0:0/provisioning_mode:full
+> > /sys/class/scsi_disk/42:0:0:0/thin_provisioning:0
+> > # sg_opcodes /dev/sdg
+> >    Ext Hard   Disk
+> >    Peripheral device type: disk
+> > Report supported operation codes: operation not supported
+> > # sg_write_same --10 --lba=1 /dev/sdg
+> > Write same(10) command not supported
+> > # sg_write_same --16 --lba=1 /dev/sdg
+> > Write same(16) command not supported
+> > # sg_write_same --32 --lba=1 /dev/sdg
+> > Write same: pass through os error: Invalid argument
+> > Write same(32) command failed
+> 
+> The sg driver does not support SCSI commands of greater
+> than 16 bytes. That is the reason for the "pass-through
+> os error" on your '--32' variant above. For now you need
+> to send the '--32' variant to the bsg driver instead.
+> 
+> I have presented a patch to relax the 16 byte cdb limit
+> on the sg driver:
+>    http://www.spinics.net/lists/linux-scsi/msg70283.html
+> Like most of my patches that one seems to be residing
+> in James' /dev/null file for later consideration.
 
-please pull from the tag "firewire-fix" at
+Ah, thanks for the pointer.  Plus, I now looked back into the code and saw
+that while SBP-2 (the encapsulation protocol) does not impose any limit on
+CDB length, firewire-sbp2 (the driver) does.  This implementation limit was
+last changed by https://git.kernel.org/linus/af2719415a5c.  It could be
+lifted though, should a need arise.
 
-    git://git.kernel.org/pub/scm/linux/kernel/git/ieee1394/linux1394.git fi=
-rewire-fix
+  # sg_write_same --16 --lba=1 /dev/bsg/79\:0\:0\:0 
+  Write same(16) command not supported
+  # sg_write_same --32 --lba=1 /dev/bsg/79\:0\:0\:0 
+  Write same: transport: Host_status=0x05 [DID_ABORT]
+  Driver_status=0x00 [DRIVER_OK, SUGGEST_OK]
+  
+  Write same(32) command failed
 
-to receive a one-liner fix/ revert.  This reenables WRITE SAME over SBP-2
-like in v3.8...v3.12 (or v3.8-rc1...v3.13-rc2 to be overly precise).
-Buggy targets which could malfunction when being subjected to this command
-are already sufficiently protected by a scsi_level check in sd + SCSI core.
+I only tested the OXUF934DSB this time.  Like in the previous tests, the
+target firmware keeps working properly after it rejected WRITE SAME 10 or 16
+without or with UNMAP bit.
 
-Stefan Richter (1):
-      firewire: sbp2: bring back WRITE SAME support
+PS:
+For those who wonder about older and buggier SBP-2 targets than those which
+I tested here:  Due to the check for sdev->scsi_level of at least SCSI_SPC_3
+in drivers/scsi/scsi.c::scsi_report_opcode(), and subsequent use of this
+function by sd.c to determine support of WRITE SAME 10 and/or 16, the kernel
+will never send these opcodes to those targets unless userland explicitly
+tells it to do so.  Those kinds of SBP-2 targets all show themselves with a
+lower scsi_level.
 
- drivers/firewire/sbp2.c | 1 -
- 1 file changed, 1 deletion(-)
-
->From ce027ed98fd176710fb14be9d6015697b62436f0 Mon Sep 17 00:00:00 2001
-From: Stefan Richter <stefanr@s5r6.in-berlin.de>
-Date: Sun, 15 Dec 2013 16:18:01 +0100
-Subject: [PATCH] firewire: sbp2: bring back WRITE SAME support
-
-Commit 54b2b50c20a6 "[SCSI] Disable WRITE SAME for RAID and virtual
-host adapter drivers" disabled WRITE SAME support for all SBP-2 attached
-targets.  But as described in the changelog of commit b0ea5f19d3d8
-"firewire: sbp2: allow WRITE SAME and REPORT SUPPORTED OPERATION CODES",
-it is not required to blacklist WRITE SAME.
-
-Bring the feature back by reverting the sbp2.c hunk of commit 54b2b50c20a6.
-
-Signed-off-by: Stefan Richter <stefanr@s5r6.in-berlin.de>
-Cc: stable@kernel.org
----
- drivers/firewire/sbp2.c | 1 -
- 1 file changed, 1 deletion(-)
-
-diff --git a/drivers/firewire/sbp2.c b/drivers/firewire/sbp2.c
-index b0bb056458a3..281029daf98c 100644
---- a/drivers/firewire/sbp2.c
-+++ b/drivers/firewire/sbp2.c
-@@ -1623,7 +1623,6 @@ static struct scsi_host_template scsi_driver_template=
- =3D {
- 	.cmd_per_lun		=3D 1,
- 	.can_queue		=3D 1,
- 	.sdev_attrs		=3D sbp2_scsi_sysfs_attrs,
--	.no_write_same		=3D 1,
- };
-=20
- MODULE_AUTHOR("Kristian Hoegsberg <krh@bitplanet.net>");
---=20
+PPS:
+Reminder to self:  Apropos commit af2719415a5c, I need to fix up struct
+sbp2_command_orb for better portability of dma_map_single(..., &orb->request,
+...) and to obey the target's Unit_Characteristics.ORB_size.
+-- 
 Stefan Richter
--=3D=3D=3D=3D=3D-=3D=3D=3D-=3D =3D=3D-- =3D-=3D=3D-
+-=====-===-= ==-- =-==-
 http://arcgraph.de/sr/
 
 
