@@ -1,159 +1,128 @@
-Date: Mon, 23 Dec 2013 17:20:21 +0100
+Date: Mon, 23 Dec 2013 16:18:19 +0100
 From: Stefan Richter <stefanr@s5r6.in-berlin.de>
-Subject: security review needed - Re: [PATCH] ohci: Turn remote DMA support
-	into a module parameter
-Message-ID: <20131223172021.2c8a8f48@stein>
-In-Reply-To: <1387708462-12139-1-git-send-email-lkundrak@v3.sk>
-References: <1387708462-12139-1-git-send-email-lkundrak@v3.sk>
+Subject: Re: [PATCH] docs: Update FireWire debugging documentation
+Message-ID: <20131223161819.20613590@stein>
+In-Reply-To: <1387708301-12048-1-git-send-email-lkundrak@v3.sk>
+References: <1387708301-12048-1-git-send-email-lkundrak@v3.sk>
 Mime-Version: 1.0
 Content-Type: text/plain; charset=US-ASCII
 Content-Transfer-Encoding: 7bit
 List-Id: <linux1394-devel.lists.sourceforge.net>
-To: Lubomir Rintel <lkundrak@v3.sk>, linux-kernel@vger.kernel.org
-Cc: security@kernel.org, linux1394-devel@lists.sourceforge.net, Dave Hansen <dave.hansen@linux.intel.com>
+To: Rob Landley <rob@landley.net>
+Cc: Bernhard Kaindl <bk@suse.de>, linux-doc@vger.kernel.org, linux-kernel@vger.kernel.org, Lubomir Rintel <lkundrak@v3.sk>, "Justin P. Mattock" <justinmattock@gmail.com>, linux1394-devel@lists.sourceforge.net
+
+CC'ing linux1394-devel, quoting in full.
 
 On Dec 22 Lubomir Rintel wrote:
-> This makes it possible to debug kernel over FireWire without the need to
-> recompile it.
+> The old firewire stack is long dead now and a new version firescope has been
+> released with support for current kernels.
 > 
-> Cc: Stefan Richter <stefanr@s5r6.in-berlin.de>
-> Cc: Dave Hansen <dave.hansen@linux.intel.com>
+> Cc: Rob Landley <rob@landley.net>
+> Cc: Justin P. Mattock <justinmattock@gmail.com>
+> Cc: Bernhard Kaindl <bk@suse.de>
 > Signed-off-by: Lubomir Rintel <lkundrak@v3.sk>
 
-Looks good to me.  A load-time option is preferable over a compile-time
-option not only from the POV of the debugging use case, but also from the
-maintenance POV.
-
-It weakens security in two scenarios though, AFAICS:
-
-A)
-  - There are firewire-ohci and firewire-sbp2 installed on the machine,
-  - the attacker cannot upload code
-  - but can load kernel modules
-  - and has physical access to a 1394 port
-  - and is not able to run a minimal SBP-2 target on the remote 1394 end.
-
-B)
-  - There is firewire-ohci but not firewire-sbp2 installed on the machine,
-  - the attacker cannot upload code
-  - but can load kernel modules
-  - and has physical access to a 1394 port.
-
-(In both scenarios, the attacker additionally has to be able to /un/load
-kernel modules if firewire-ohci was loaded already before the attack.)
-
-That's both quite specific.  Hence the security impact of this patch is
-negligible in my opinion.  Any other opinions or insights into it?
+Reviewed-by: Stefan Richter <stefanr@s5r6.in-berlin.de>
 
 > ---
->  Documentation/debugging-via-ohci1394.txt |  4 +---
->  drivers/firewire/ohci.c                  | 19 +++++++++++--------
->  lib/Kconfig.debug                        | 11 -----------
->  3 files changed, 12 insertions(+), 22 deletions(-)
-> 
+>  Documentation/debugging-via-ohci1394.txt   | 24 +++++++++---------------
+>  Documentation/power/basic-pm-debugging.txt |  2 +-
+>  2 files changed, 10 insertions(+), 16 deletions(-)
+
+Rob, will you be taking this or should it go into linux1394.git?
+
+Lubomir sent another patch for linux1394.git which among else also touches
+Documentation/debugging-via-ohci1394.txt, but git's default merge strategy
+handles this overlap automatically and correctly.  I.e. this can go
+separate ways to upstream.
+(http://marc.info/?l=linux1394-devel&m=138770970409985,
+"[PATCH] ohci: Turn remote DMA support into a module parameter")
+
 > diff --git a/Documentation/debugging-via-ohci1394.txt b/Documentation/debugging-via-ohci1394.txt
-> index 14d1944..73473aa 100644
+> index 611f5a5..14d1944 100644
 > --- a/Documentation/debugging-via-ohci1394.txt
 > +++ b/Documentation/debugging-via-ohci1394.txt
-> @@ -38,9 +38,7 @@ Drivers
+> @@ -36,17 +36,13 @@ available (notebooks) or too slow for extensive debug information (like ACPI).
+>  Drivers
+>  -------
 >  
->  The firewire-ohci driver in drivers/firewire uses filtered physical
+> -The ohci1394 driver in drivers/ieee1394 initializes the OHCI-1394 controllers
+> -to a working state and enables physical DMA by default for all remote nodes.
+> -This can be turned off by ohci1394's module parameter phys_dma=0.
+> -
+> -The alternative firewire-ohci driver in drivers/firewire uses filtered physical
+> +The firewire-ohci driver in drivers/firewire uses filtered physical
 >  DMA by default, which is more secure but not suitable for remote debugging.
-> -Compile the driver with CONFIG_FIREWIRE_OHCI_REMOTE_DMA (Kernel hacking menu:
-> -Remote debugging over FireWire with firewire-ohci) to get unfiltered physical
-> -DMA.
-> +Pass the remote_dma=1 parameter to the driver to get unfiltered physical DMA.
+>  Compile the driver with CONFIG_FIREWIRE_OHCI_REMOTE_DMA (Kernel hacking menu:
+>  Remote debugging over FireWire with firewire-ohci) to get unfiltered physical
+>  DMA.
 >  
->  Because the firewire-ohci driver depends on the PCI enumeration to be
+> -Because ohci1394 and firewire-ohci depend on the PCI enumeration to be
+> +Because the firewire-ohci driver depends on the PCI enumeration to be
 >  completed, an initialization routine which runs pretty early has been
-> diff --git a/drivers/firewire/ohci.c b/drivers/firewire/ohci.c
-> index 6aa8a86..6313735 100644
-> --- a/drivers/firewire/ohci.c
-> +++ b/drivers/firewire/ohci.c
-> @@ -370,6 +370,10 @@ MODULE_PARM_DESC(debug, "Verbose logging (default = 0"
->  	", busReset events = "	__stringify(OHCI_PARAM_DEBUG_BUSRESETS)
->  	", or a combination, or all = -1)");
+>  implemented for x86.  This routine runs long before console_init() can be
+>  called, i.e. before the printk buffer appears on the console.
+> @@ -64,7 +60,7 @@ be used to view the printk buffer of a remote machine, even with live update.
 >  
-> +static bool param_remote_dma;
-> +module_param_named(remote_dma, param_remote_dma, bool, 0444);
-
-Permissions could also be 0644; then it would not be required to unload
-firewire-ohci before altering the mode.  A hot change of this parameter
-would only become effective after a 1394 bus reset though.  0444 keep
-things simpler to understand though.
-
-> +MODULE_PARM_DESC(remote_dma, "Enable unfiltered remote DMA (default = 0)");
-
-Trivial comment:  I suggest the wording 'default = N' here.
-0/1, n/y, or N/Y can be used to set the parameter value, but N/Y will be
-shown as value in sysfs.
-
-> +
->  static void log_irqs(struct fw_ohci *ohci, u32 evt)
->  {
->  	if (likely(!(param_debug &
-> @@ -2050,10 +2054,10 @@ static void bus_reset_work(struct work_struct *work)
->  			  be32_to_cpu(ohci->next_header));
->  	}
+>  Bernhard Kaindl enhanced firescope to support accessing 64-bit machines
+>  from 32-bit firescope and vice versa:
+> -- http://halobates.de/firewire/firescope-0.2.2.tar.bz2
+> +- http://v3.sk/~lkundrak/firescope/
 >  
-> -#ifdef CONFIG_FIREWIRE_OHCI_REMOTE_DMA
-> -	reg_write(ohci, OHCI1394_PhyReqFilterHiSet, ~0);
-> -	reg_write(ohci, OHCI1394_PhyReqFilterLoSet, ~0);
-> -#endif
-> +	if (param_remote_dma) {
-> +		reg_write(ohci, OHCI1394_PhyReqFilterHiSet, ~0);
-> +		reg_write(ohci, OHCI1394_PhyReqFilterLoSet, ~0);
-> +	}
+>  and he implemented fast system dump (alpha version - read README.txt):
+>  - http://halobates.de/firewire/firedump-0.1.tar.bz2
+> @@ -92,11 +88,11 @@ Step-by-step instructions for using firescope with early OHCI initialization:
 >  
->  	spin_unlock_irq(&ohci->lock);
+>  1) Verify that your hardware is supported:
 >  
-> @@ -2587,13 +2591,13 @@ static int ohci_cancel_packet(struct fw_card *card, struct fw_packet *packet)
->  static int ohci_enable_phys_dma(struct fw_card *card,
->  				int node_id, int generation)
->  {
-> -#ifdef CONFIG_FIREWIRE_OHCI_REMOTE_DMA
-> -	return 0;
-> -#else
->  	struct fw_ohci *ohci = fw_ohci(card);
->  	unsigned long flags;
->  	int n, ret = 0;
+> -   Load the ohci1394 or the fw-ohci module and check your kernel logs.
+> +   Load the firewire-ohci module and check your kernel logs.
+>     You should see a line similar to
 >  
-> +	if (param_remote_dma)
-> +		return 0;
-> +
->  	/*
->  	 * FIXME:  Make sure this bitmask is cleared when we clear the busReset
->  	 * interrupt bit.  Clear physReqResourceAllBuses on bus reset.
-> @@ -2622,7 +2626,6 @@ static int ohci_enable_phys_dma(struct fw_card *card,
->  	spin_unlock_irqrestore(&ohci->lock, flags);
+> -   ohci1394: fw-host0: OHCI-1394 1.1 (PCI): IRQ=[18]  MMIO=[fe9ff800-fe9fffff]
+> -   ... Max Packet=[2048]  IR/IT contexts=[4/8]
+> +   firewire_ohci 0000:15:00.1: added OHCI v1.0 device as card 2, 4 IR + 4 IT
+> +   ... contexts, quirks 0x11
 >  
->  	return ret;
-> -#endif /* CONFIG_FIREWIRE_OHCI_REMOTE_DMA */
->  }
+>     when loading the driver. If you have no supported controller, many PCI,
+>     CardBus and even some Express cards which are fully compliant to OHCI-1394
+> @@ -113,20 +109,18 @@ Step-by-step instructions for using firescope with early OHCI initialization:
 >  
->  static u32 ohci_read_csr(struct fw_card *card, int csr_offset)
-> diff --git a/lib/Kconfig.debug b/lib/Kconfig.debug
-> index db25707..dc30284 100644
-> --- a/lib/Kconfig.debug
-> +++ b/lib/Kconfig.debug
-> @@ -1547,17 +1547,6 @@ config PROVIDE_OHCI1394_DMA_INIT
+>     If an driver is running on both machines you should see a line like
 >  
->  	  See Documentation/debugging-via-ohci1394.txt for more information.
+> -   ieee1394: Node added: ID:BUS[0-01:1023]  GUID[0090270001b84bba]
+> +   firewire_core 0000:15:00.1: created device fw1: GUID 00061b0020105917, S400
 >  
-> -config FIREWIRE_OHCI_REMOTE_DMA
-> -	bool "Remote debugging over FireWire with firewire-ohci"
-> -	depends on FIREWIRE_OHCI
-> -	help
-> -	  This option lets you use the FireWire bus for remote debugging
-> -	  with help of the firewire-ohci driver. It enables unfiltered
-> -	  remote DMA in firewire-ohci.
-> -	  See Documentation/debugging-via-ohci1394.txt for more information.
-> -
-> -	  If unsure, say N.
-> -
->  config BUILD_DOCSRC
->  	bool "Build targets in Documentation/ tree"
->  	depends on HEADERS_CHECK
+>     on both machines in the kernel log when the cable is plugged in
+>     and connects the two machines.
+>  
+>  3) Test physical DMA using firescope:
+>  
+> -   On the debug host,
+> -	- load the raw1394 module,
+> -	- make sure that /dev/raw1394 is accessible,
+> +   On the debug host, make sure that /dev/fw* is accessible,
+>     then start firescope:
+>  
+>  	$ firescope
+> -	Port 0 (ohci1394) opened, 2 nodes detected
+> +	Port 0 (/dev/fw1) opened, 2 nodes detected
+>  
+>  	FireScope
+>  	---------
+> diff --git a/Documentation/power/basic-pm-debugging.txt b/Documentation/power/basic-pm-debugging.txt
+> index e9b54de8..edeecd4 100644
+> --- a/Documentation/power/basic-pm-debugging.txt
+> +++ b/Documentation/power/basic-pm-debugging.txt
+> @@ -172,7 +172,7 @@ you can boot the kernel with the 'no_console_suspend' parameter and try to log
+>  kernel messages using the serial console.  This may provide you with some
+>  information about the reasons of the suspend (resume) failure.  Alternatively,
+>  it may be possible to use a FireWire port for debugging with firescope
+> -(ftp://ftp.firstfloor.org/pub/ak/firescope/).  On x86 it is also possible to
+> +(http://v3.sk/~lkundrak/firescope/).  On x86 it is also possible to
+>  use the PM_TRACE mechanism documented in Documentation/power/s2ram.txt .
+>  
+>  2. Testing suspend to RAM (STR)
 
 
 
