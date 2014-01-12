@@ -1,52 +1,56 @@
-MIME-Version: 1.0
-Date: Wed, 15 Jan 2014 12:05:43 +0100
-From: Stephan Gatzka <stephan.gatzka@gmail.com>
-Subject: race condition when setting config ROM
-Message-ID: <d2b91d4000e7e3a8d8de01d1fa3e148c@gatzka.org>
-Reply-To: stephan.gatzka@gmail.com
-Content-Type: text/plain; charset=UTF-8;
- format=flowed
+Date: Sun, 12 Jan 2014 19:04:45 +0100
+From: Stefan Richter <stefanr@s5r6.in-berlin.de>
+Subject: Re: [PATCH] docs: Update FireWire debugging documentation
+Message-ID: <20140112190445.7a7ad792@stein>
+In-Reply-To: <20131223161819.20613590@stein>
+References: <1387708301-12048-1-git-send-email-lkundrak@v3.sk>
+	<20131223161819.20613590@stein>
+Mime-Version: 1.0
+Content-Type: text/plain; charset=US-ASCII
 Content-Transfer-Encoding: 7bit
 List-Id: <linux1394-devel.lists.sourceforge.net>
-To: linux1394-devel@lists.sourceforge.net, Stefan Richter <stefanr@s5r6.in-berlin.de>
+To: Stefan Richter <stefanr@s5r6.in-berlin.de>
+Cc: Bernhard Kaindl <bk@suse.de>, Rob Landley <rob@landley.net>, linux-doc@vger.kernel.org, linux-kernel@vger.kernel.org, Lubomir Rintel <lkundrak@v3.sk>, "Justin P.
+	Mattock" <justinmattock@gmail.com>, Andrew Morton <akpm@linux-foundation.org>, linux1394-devel@lists.sourceforge.net
 
-I probably discovered a race condition when setting a new config ROM in 
-ohci.c.
+On Dec 23 Stefan Richter wrote:
+> CC'ing linux1394-devel, quoting in full.
 
-Imagine that ohci_set_config_rom() is called and OHCI1394_ConfigROMmap 
-is written. Then, a bus reset is scheduled and ohci_set_config_rom() 
-exits.
-The bus reset is not done immediately but scheduled after short delay 
-(which may be further delayed in br_work()).
+(forgot to Cc akpm, who pointed me to the patch in the first place.)
 
-Then, a next call to ohci_set_config_rom() is made, probably due to 
-loading a driver like firewire_net. This second call reuses the DMA 
-buffer of the previous ohci_set_config_rom() call and more or less just 
-calls
+> On Dec 22 Lubomir Rintel wrote:
+> > The old firewire stack is long dead now and a new version firescope has been
+> > released with support for current kernels.
+> > 
+> > Cc: Rob Landley <rob@landley.net>
+> > Cc: Justin P. Mattock <justinmattock@gmail.com>
+> > Cc: Bernhard Kaindl <bk@suse.de>
+> > Signed-off-by: Lubomir Rintel <lkundrak@v3.sk>
+> 
+> Reviewed-by: Stefan Richter <stefanr@s5r6.in-berlin.de>
+> 
+> > ---
+> >  Documentation/debugging-via-ohci1394.txt   | 24 +++++++++---------------
+> >  Documentation/power/basic-pm-debugging.txt |  2 +-
+> >  2 files changed, 10 insertions(+), 16 deletions(-)
+> 
+> Rob, will you be taking this or should it go into linux1394.git?
+> 
+> Lubomir sent another patch for linux1394.git which among else also touches
+> Documentation/debugging-via-ohci1394.txt, but git's default merge strategy
+> handles this overlap automatically and correctly.  I.e. this can go
+> separate ways to upstream.
+> (http://marc.info/?l=linux1394-devel&m=138770970409985,
+> "[PATCH] ohci: Turn remote DMA support into a module parameter")
 
-copy_config_rom(ohci->next_config_rom, config_rom, length);
-
-in line 2523 of ohci.c .
-
-If a bus reset occurs (either our scheduled one or just due to another 
-firewire participant) during copy_config_rom() or right after 
-copy_config_rom() and _before_
-
-ohci->next_config_rom[0] = 0;
-
-then the registers OHCI1394_BusOptions and OHCI1394_ConfigROMhdr will be 
-loaded with the wrong endianess.
-
-So at least between the bus reset and the end of bus_reset_work() the 
-config ROM seem to be in a wrong state.
-
-Unfortunately I've already seen remote accesses to configRom[0] and 
-configRom[2] where the endianess of both were wrong. I'm not sure if 
-this race condition alone is responsible for that but it might be.
-
-Regards,
-
-Stephan
+Meanwhile, Andrew put the patch into -mm.  Given that linux1394.git is a
+little bit more on-topic for this, and now that I committed the mentioned
+related firewire-ohci patch, I copied the Documentation patch from -mm into
+linux1394.git (and Andrew will drop it automatically AFAIK).
+-- 
+Stefan Richter
+-=====-====- ---= -==--
+http://arcgraph.de/sr/
 
 
 
