@@ -1,58 +1,42 @@
-Date: Sun, 12 Jan 2014 18:59:21 +0100
-From: Stefan Richter <stefanr@s5r6.in-berlin.de>
-Subject: Re: security review needed - Re: [PATCH] ohci: Turn remote DMA
-	support into a module parameter
-Message-ID: <20140112185921.3753b042@stein>
-In-Reply-To: <20131223172021.2c8a8f48@stein>
-References: <1387708462-12139-1-git-send-email-lkundrak@v3.sk>
-	<20131223172021.2c8a8f48@stein>
-Mime-Version: 1.0
-Content-Type: text/plain; charset=US-ASCII
+Message-ID: <52D2B41B.7090505@sakamocchi.jp>
+Date: Mon, 13 Jan 2014 00:26:19 +0900
+From: Takashi Sakamoto <o-takashi@sakamocchi.jp>
+MIME-Version: 1.0
+Subject: Re: Sample program for hwdep interface
+References: <1387545269-3875-1-git-send-email-o-takashi@sakamocchi.jp>
+	<52B45837.2080804@sakamocchi.jp>
+	<20131221101123.GA17855@marvin.atrad.com.au>
+	<52C93F8B.1010701@sakamocchi.jp> <20140112142230.4aacdc9e@stein>
+In-Reply-To: <20140112142230.4aacdc9e@stein>
+Content-Type: text/plain; charset=ISO-8859-1; format=flowed
 Content-Transfer-Encoding: 7bit
 List-Id: <linux1394-devel.lists.sourceforge.net>
-To: Stefan Richter <stefanr@s5r6.in-berlin.de>
-Cc: Lubomir Rintel <lkundrak@v3.sk>, security@kernel.org, linux1394-devel@lists.sourceforge.net, Dave Hansen <dave.hansen@linux.intel.com>, linux-kernel@vger.kernel.org
+To: Stefan Richter <stefanr@s5r6.in-berlin.de>, Clemens Ladisch <clemens@ladisch.de>
+Cc: alsa-devel@alsa-project.org, Jonathan Woithe <jwoithe@just42.net>, linux1394-devel@lists.sourceforge.net, ffado-devel@lists.sf.net
 
-On Dec 23 Stefan Richter wrote:
-> On Dec 22 Lubomir Rintel wrote:
-> > This makes it possible to debug kernel over FireWire without the need to
-> > recompile it.
-> > 
-> > Cc: Stefan Richter <stefanr@s5r6.in-berlin.de>
-> > Cc: Dave Hansen <dave.hansen@linux.intel.com>
-> > Signed-off-by: Lubomir Rintel <lkundrak@v3.sk>
-> 
-> Looks good to me.  A load-time option is preferable over a compile-time
-> option not only from the POV of the debugging use case, but also from the
-> maintenance POV.
-> 
-> It weakens security in two scenarios though, AFAICS:
-> 
-> A)
->   - There are firewire-ohci and firewire-sbp2 installed on the machine,
->   - the attacker cannot upload code
->   - but can load kernel modules
->   - and has physical access to a 1394 port
->   - and is not able to run a minimal SBP-2 target on the remote 1394 end.
-> 
-> B)
->   - There is firewire-ohci but not firewire-sbp2 installed on the machine,
->   - the attacker cannot upload code
->   - but can load kernel modules
->   - and has physical access to a 1394 port.
-> 
-> (In both scenarios, the attacker additionally has to be able to /un/load
-> kernel modules if firewire-ohci was loaded already before the attack.)
-> 
-> That's both quite specific.  Hence the security impact of this patch is
-> negligible in my opinion.  Any other opinions or insights into it?
+Hi Stefan,
 
-Since there were no objections, I committed it to linux1394.git master
-and for-next now.
--- 
-Stefan Richter
--=====-====- ---= -==--
-http://arcgraph.de/sr/
+ > another alternative would be to implement sharing/multiplexing of the
+ > EFC response address range in firewire-core, like it is implemented
+ > for FCP_COMMAND and FCP_RESPONSE.  Not sure if it is wise to share
+ > nonstandard address ranges though.
+
+Currently I'm considering to use AV/C-command-based EFC in kernel-land. 
+Fireworks has a face of GenericAVC and commands with issue may be 
+replaced with some AV/C commands for a few purposes (but I have never 
+checked my idea).
+
+I need more time for this issue.
+
+And, just from my curiosity, is your solution allowed by related 
+specifications such as OHCI1394 or IEEE1394? I have a little 
+knowledgement about these specification.
+
+
+Regards
+
+Takashi Sakamoto
+o-takashi@sakamocchi.jp
 
 
 
