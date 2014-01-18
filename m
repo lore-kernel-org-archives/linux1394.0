@@ -1,56 +1,150 @@
-Date: Mon, 20 Jan 2014 17:27:36 +0100
+Date: Sat, 18 Jan 2014 17:32:20 +0100
 From: Stefan Richter <stefanr@s5r6.in-berlin.de>
-Subject: Changes to the FireWire kernel drivers in Linux 3.12 and 3.13
-Message-ID: <20140120172736.655f6a7e@stein>
+Subject: [PATCH v2] firewire: Enable remote DMA above 4 GB
+Message-ID: <20140118173220.0a6f7c3f@stein>
+In-Reply-To: <20140118170509.1181a887@stein>
+References: <20140118163315.2757ce26@stein>
+	<20140118170509.1181a887@stein>
 Mime-Version: 1.0
 Content-Type: text/plain; charset=US-ASCII
 Content-Transfer-Encoding: 7bit
 List-Id: <linux1394-devel.lists.sourceforge.net>
-To: linux1394-user@lists.sourceforge.net
-Cc: linux1394-devel@lists.sourceforge.net
+To: linux1394-devel@lists.sourceforge.net
+Cc: linux-kernel@vger.kernel.org
 
-Hi all,
+This makes all of a machine's memory accessible to remote debugging via
+FireWire, using the physical response unit (i.e. RDMA) of OHCI-1394 link
+layer controllers.
 
-besides the usual small behind-the-curtains changes, the following notable
-IEEE 1394 kernel updates have been released with the latest kernel
-versions:
+This requires actual support by the controller.  The only ones currently
+known to support it are Agere/LSI FW643.  Most if not all other OHCI-1394
+controllers do not implement the optional Physical Upper Bound register.
+With them, RDMA will continue to be limited to the lowermost 4 GB.
 
-*Linux 3.12, released on November 3*
+firewire-ohci's startup message in the kernel log is augmented to tell
+whether the controller does expose more than 4 GB to RDMA.
 
-firewire-core and firewire-ohci:
-  - Fix a subsystem deadlock at bus reset which was sometimes observed
-    if CPU resources were low.  (This fixes a regression since Linux
-    3.2 inclusive.  The subsystem workqueue deadlocked between
-    transaction completion handling and bus reset handling if the
-    kernel's worker thread pool could not be increased in time.) 
+While OHCI-1394 allows for a maximum Physical Upper Bound of
+0xffff'0000'0000 (near 256 TB), this implementation sets it to
+0x8000'0000'0000 (128 TB) in order to avoid interference with applications
+that require interrupt-served asynchronous request reception at
+respectively low addresses.
 
-*Linux 3.13, released on January 19*
+Note, this change does not switch remote DMA on.  It only increases the
+range of remote access to all memory (instead of just 4 GB) whenever
+remote DMA was switched on by other means.  The latter is achieved by
+setting firewire-ohci's remote_dma parameter, or if the physical DMA
+filter is opened through firewire-sbp2.
 
-snd-dice:
-  - New ALSA driver, written by Clemens Ladisch.  This is a playback-only
-    driver for IEEE 1394 audio interfaces which are based on the DICE chip
-    family (DICE-II/Jr/Mini) from TC Applied Technologies.
+Derived from patch "firewire: Enable physical DMA above 4GB" by
+Peter Hurley <peter@hurleysoftware.com> from March 27, 2013.
 
-    For the time being, this driver is being bound only to devices which
-    do not expose recording channels.  Drivers which support playback +
-    capture + MIDI are available from the FFADO project in the form of
-    JACK backends, implemented in userspace.
+Signed-off-by: Stefan Richter <stefanr@s5r6.in-berlin.de>
+---
+v2: updated documentation, extended changelog
 
-    There are people working on extending the snd-dice ALSA driver to
-    support capture and MIDI too, and to bring similar ALSA support to
-    other FireWire audio devices.  When this is done, ALSA would replace
-    FFADO's streaming related components.  Device control however, i.e.
-    mixer and router controls etc., will continue to be implemented in
-    userspace (typically by ffado-mixer of the FFADO project). 
+ Documentation/debugging-via-ohci1394.txt |   13 +++++++++----
+ drivers/firewire/core-transaction.c      |    6 +++---
+ drivers/firewire/core.h                  |    3 +++
+ drivers/firewire/ohci.c                  |    8 +++++---
+ 4 files changed, 20 insertions(+), 10 deletions(-)
 
-(Those who want to try the snd-dice playback driver together with DICE
-devices which are not limited to playback in hardware, can generate
-themselves a reverting patch from commit b20be8de1b39.  Then such a
-device will be available through ALSA as if it was a playback-only capable
-device.)
+--- a/Documentation/debugging-via-ohci1394.txt
++++ b/Documentation/debugging-via-ohci1394.txt
+@@ -22,10 +22,12 @@ locations such as buffers like the print
+ Retrieving a full system memory dump is also possible over the FireWire,
+ using data transfer rates in the order of 10MB/s or more.
+ 
+-Memory access is currently limited to the low 4G of physical address
+-space which can be a problem on IA64 machines where memory is located
+-mostly above that limit, but it is rarely a problem on more common
+-hardware such as hardware based on x86, x86-64 and PowerPC.
++With most FireWire controllers, memory access is limited to the low 4 GB
++of physical address space.  This can be a problem on IA64 machines where
++memory is located mostly above that limit, but it is rarely a problem on
++more common hardware such as x86, x86-64 and PowerPC.  However, at least
++Agere/LSI FW643e and FW643e2 controllers are known to support access to
++physical addresses above 4 GB.
+ 
+ Together with a early initialization of the OHCI-1394 controller for debugging,
+ this facility proved most useful for examining long debugs logs in the printk
+@@ -99,6 +101,9 @@ Step-by-step instructions for using fire
+    compliant, they are based on TI PCILynx chips and require drivers for Win-
+    dows operating systems.
+ 
++   The mentioned kernel log message contains ">4 GB phys DMA" in case of
++   OHCI-1394 controllers which support accesses above this limit.
++
+ 2) Establish a working FireWire cable connection:
+ 
+    Any FireWire cable, as long at it provides electrically and mechanically
+--- a/drivers/firewire/core-transaction.c
++++ b/drivers/firewire/core-transaction.c
+@@ -523,11 +523,11 @@ static DEFINE_SPINLOCK(address_handler_l
+ static LIST_HEAD(address_handler_list);
+ 
+ const struct fw_address_region fw_high_memory_region =
+-	{ .start = 0x000100000000ULL, .end = 0xffffe0000000ULL,  };
++	{ .start = FW_MAX_PHYSICAL_RANGE, .end = 0xffffe0000000ULL, };
+ EXPORT_SYMBOL(fw_high_memory_region);
+ 
+ static const struct fw_address_region low_memory_region =
+-	{ .start = 0x000000000000ULL, .end = 0x000100000000ULL,  };
++	{ .start = 0x000000000000ULL, .end = FW_MAX_PHYSICAL_RANGE, };
+ 
+ #if 0
+ const struct fw_address_region fw_private_region =
+@@ -1217,7 +1217,7 @@ static void handle_low_memory(struct fw_
+ }
+ 
+ static struct fw_address_handler low_memory = {
+-	.length			= 0x000100000000ULL,
++	.length			= FW_MAX_PHYSICAL_RANGE,
+ 	.address_callback	= handle_low_memory,
+ };
+ 
+--- a/drivers/firewire/core.h
++++ b/drivers/firewire/core.h
+@@ -237,6 +237,9 @@ static inline bool is_next_generation(in
+ 
+ #define LOCAL_BUS 0xffc0
+ 
++/* arbitrarily chosen maximum range for physical DMA: 128 TB */
++#define FW_MAX_PHYSICAL_RANGE		(128ULL << 40)
++
+ void fw_core_handle_request(struct fw_card *card, struct fw_packet *request);
+ void fw_core_handle_response(struct fw_card *card, struct fw_packet *packet);
+ int fw_get_response_length(struct fw_request *request);
+--- a/drivers/firewire/ohci.c
++++ b/drivers/firewire/ohci.c
+@@ -2367,7 +2367,7 @@ static int ohci_enable(struct fw_card *c
+ 	reg_write(ohci, OHCI1394_FairnessControl, 0);
+ 	card->priority_budget_implemented = ohci->pri_req_max != 0;
+ 
+-	reg_write(ohci, OHCI1394_PhyUpperBound, 0x00010000);
++	reg_write(ohci, OHCI1394_PhyUpperBound, FW_MAX_PHYSICAL_RANGE >> 16);
+ 	reg_write(ohci, OHCI1394_IntEventClear, ~0);
+ 	reg_write(ohci, OHCI1394_IntMaskClear, ~0);
+ 
+@@ -3723,9 +3723,11 @@ static int pci_probe(struct pci_dev *dev
+ 	version = reg_read(ohci, OHCI1394_Version) & 0x00ff00ff;
+ 	ohci_notice(ohci,
+ 		    "added OHCI v%x.%x device as card %d, "
+-		    "%d IR + %d IT contexts, quirks 0x%x\n",
++		    "%d IR + %d IT contexts, quirks 0x%x%s\n",
+ 		    version >> 16, version & 0xff, ohci->card.index,
+-		    ohci->n_ir, ohci->n_it, ohci->quirks);
++		    ohci->n_ir, ohci->n_it, ohci->quirks,
++		    reg_read(ohci, OHCI1394_PhyUpperBound) ?
++			", >4 GB phys DMA" : "");
+ 
+ 	return 0;
+ 
+
+
 -- 
 Stefan Richter
--=====-====- ---= =-=--
+-=====-====- ---= =--=-
 http://arcgraph.de/sr/
 
 
