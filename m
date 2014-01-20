@@ -1,48 +1,57 @@
-MIME-Version: 1.0
-Date: Wed, 22 Jan 2014 13:17:41 +0100
-From: Stephan Gatzka <stephan.gatzka@gmail.com>
-Subject: Re: race condition when setting config ROM
-In-Reply-To: <d2b91d4000e7e3a8d8de01d1fa3e148c@gatzka.org>
-References: <d2b91d4000e7e3a8d8de01d1fa3e148c@gatzka.org>
-Message-ID: <cd6cc8c44b85335eb992d95b7f64b480@gatzka.org>
-Reply-To: stephan.gatzka@gmail.com
-Content-Type: text/plain; charset=UTF-8;
- format=flowed
+Date: Mon, 20 Jan 2014 17:27:36 +0100
+From: Stefan Richter <stefanr@s5r6.in-berlin.de>
+Subject: Changes to the FireWire kernel drivers in Linux 3.12 and 3.13
+Message-ID: <20140120172736.655f6a7e@stein>
+Mime-Version: 1.0
+Content-Type: text/plain; charset=US-ASCII
 Content-Transfer-Encoding: 7bit
 List-Id: <linux1394-devel.lists.sourceforge.net>
-To: linux1394-devel@lists.sourceforge.net, Stefan Richter <stefanr@s5r6.in-berlin.de>
+To: linux1394-user@lists.sourceforge.net
+Cc: linux1394-devel@lists.sourceforge.net
 
-Right now I see no easy way to resolve this.
+Hi all,
 
-The only way I see is to change how the config ROM is updated.
+besides the usual small behind-the-curtains changes, the following notable
+IEEE 1394 kernel updates have been released with the latest kernel
+versions:
 
-The difficult part is the "split functionality" between set_config_rom() 
-and bus_reset_work().
+*Linux 3.12, released on November 3*
 
-If we give up the functionality to access the config ROM via block 
-requests, we can do the following:
+firewire-core and firewire-ohci:
+  - Fix a subsystem deadlock at bus reset which was sometimes observed
+    if CPU resources were low.  (This fixes a regression since Linux
+    3.2 inclusive.  The subsystem workqueue deadlocked between
+    transaction completion handling and bus reset handling if the
+    kernel's worker thread pool could not be increased in time.) 
 
-Before setting OHCI1394_ConfigROMmap, we change the byte order of 
-next_config_rom[0] and next_config_rom[2] (the next 
-OHCI1394_ConfigROMhdr and OHCI1394_BusOptions).
-The atomic config ROM update mechanism in ohci than loads 
-OHCI1394_ConfigROMhdr and OHCI1394_BusOptions correctly.
-To prevent block read request to config ROM we have to set the max_ROM 
-field in OHCI1394_BusOptions to 0, so only quadlet access is allowed.
+*Linux 3.13, released on January 19*
 
-Right now this is the only "clean" solution I can imagine. The drawback 
-to prevent block read request to config ROM is at least no 
-deterioration; I've only seen quadlet accesses.
+snd-dice:
+  - New ALSA driver, written by Clemens Ladisch.  This is a playback-only
+    driver for IEEE 1394 audio interfaces which are based on the DICE chip
+    family (DICE-II/Jr/Mini) from TC Applied Technologies.
 
-The advantage of this solution is a more clean code when setting the 
-config ROM.
+    For the time being, this driver is being bound only to devices which
+    do not expose recording channels.  Drivers which support playback +
+    capture + MIDI are available from the FFADO project in the form of
+    JACK backends, implemented in userspace.
 
-If this solution is acceptable here, I'll post a patch. So please write 
-comments on how to proceed. :)
+    There are people working on extending the snd-dice ALSA driver to
+    support capture and MIDI too, and to bring similar ALSA support to
+    other FireWire audio devices.  When this is done, ALSA would replace
+    FFADO's streaming related components.  Device control however, i.e.
+    mixer and router controls etc., will continue to be implemented in
+    userspace (typically by ffado-mixer of the FFADO project). 
 
-Regards,
-
-Stephan
+(Those who want to try the snd-dice playback driver together with DICE
+devices which are not limited to playback in hardware, can generate
+themselves a reverting patch from commit b20be8de1b39.  Then such a
+device will be available through ALSA as if it was a playback-only capable
+device.)
+-- 
+Stefan Richter
+-=====-====- ---= =-=--
+http://arcgraph.de/sr/
 
 
 
