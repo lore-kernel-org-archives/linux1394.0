@@ -1,439 +1,219 @@
 From: Takashi Sakamoto <o-takashi@sakamocchi.jp>
-Subject: [PATCH 48/52] oxfw: Add support for Behringer/Mackie devices
-Date: Wed, 29 Jan 2014 22:44:55 +0900
-Message-Id: <1391003099-7109-49-git-send-email-o-takashi@sakamocchi.jp>
+Subject: [PATCH 47/52] oxfw: Add some AV/C commands to get stream formation
+	and supported sample rate
+Date: Wed, 29 Jan 2014 22:44:54 +0900
+Message-Id: <1391003099-7109-48-git-send-email-o-takashi@sakamocchi.jp>
 In-Reply-To: <1391003099-7109-1-git-send-email-o-takashi@sakamocchi.jp>
 References: <1391003099-7109-1-git-send-email-o-takashi@sakamocchi.jp>
-MIME-Version: 1.0
-Content-Type: text/plain; charset="UTF-8"
-Content-Transfer-Encoding: quoted-printable
+Content-Type: text/plain; charset="utf-8"
+Content-Transfer-Encoding: 8bit
 List-Id: <linux1394-devel.lists.sourceforge.net>
 To: clemens@ladisch.de, tiwai@suse.de, perex@perex.cz
 Cc: alsa-devel@alsa-project.org, linux1394-devel@lists.sourceforge.net, ffado-devel@lists.sf.net
 
-FFADO project have already identified that some devices produced by
-Behringer/Mackie are based on OXFW970/971.
+OXFW970/971 may supports AV/C Stream Format Information Specification 1.1
+Working Draft (Apr 2005, 1394TA). So this driver uses 'EXTENDED STREAM FORMAT
+INFORMATION' command.
 
-Behringer/Mackie devices support capture/playback of PCM-samples and some
-of them supports capture/playback of MIDI-messages. Followed commits will
-add these functionalities.
+This command has two subfunctions, 'SINGLE' and 'LIST'. Drivers can use
+'SINGLE' subfunction to know current formation of AMDTP stream, Drivers can
+use 'LIST' subfunction to know an available formation of AMDTP stream in a
+certain sampling rate. Followed commit adds parser for returned information.
 
-They support 'AV/C Stream Format Information' command. But some of them
-don't implement 'LIST' subfunction. So this commit uses an assumption
-that 'if they don't implement it, they don't change formation of stream
-for each sampling rate'.
-
-With this assumption, this driver generate formations for the devices by:
- 1.getting current formation by SINGLE subfunction
- 2.getting supported sampling rates
- 3.applying current formation for all of supported sampling rates
+This commit adds 'inquiry' version of 'PLUG SIGNAL FORMAT' command. When
+device doesn't support 'LIST' subfunction of 'AV/C Stream Format Information
+command, this driver uses 'inquiry' command to get supported sampling rates.
 
 Signed-off-by: Takashi Sakamoto <o-takashi@sakamocchi.jp>
 ---
- sound/firewire/Kconfig            |   3 +
- sound/firewire/oxfw/oxfw.c        |  48 +++++++-
- sound/firewire/oxfw/oxfw.h        |   1 +
- sound/firewire/oxfw/oxfw_stream.c | 233 ++++++++++++++++++++++++++++++++++=
-+++-
- 4 files changed, 276 insertions(+), 9 deletions(-)
+ sound/firewire/oxfw/Makefile       |   3 +-
+ sound/firewire/oxfw/oxfw.h         |  33 ++++++++++
+ sound/firewire/oxfw/oxfw_command.c | 122 +++++++++++++++++++++++++++++++++++++
+ 3 files changed, 157 insertions(+), 1 deletion(-)
+ create mode 100644 sound/firewire/oxfw/oxfw_command.c
 
-diff --git a/sound/firewire/Kconfig b/sound/firewire/Kconfig
-index d8b8c54..ff9448a 100644
---- a/sound/firewire/Kconfig
-+++ b/sound/firewire/Kconfig
-@@ -35,6 +35,9 @@ config SND_OXFW
- 	  Oxford Semiconductor OXFW970/971 chipset.
- 	   * Griffin Firewave
- 	   * LaCie Firewire Speakers
-+	   * Behringer F-Control Audio 202
-+	   * Mackie Onyx-i series (former models)
-+	   * Mackie Onyx Satellite
-=20
- 	  To compile this driver as a module, choose M here: the module
- 	  will be called snd-oxfw.
-diff --git a/sound/firewire/oxfw/oxfw.c b/sound/firewire/oxfw/oxfw.c
-index 74319df..d45073a 100644
---- a/sound/firewire/oxfw/oxfw.c
-+++ b/sound/firewire/oxfw/oxfw.c
-@@ -16,6 +16,8 @@
-=20
- #define VENDOR_GRIFFIN		0x001292
- #define VENDOR_LACIE		0x00d04b
-+#define VEN_BEHRINGER		0x001564
-+#define VEN_LOUD		0x000ff2
-=20
- #define SPECIFIER_1394TA	0x00a02d
- #define VERSION_AVC		0x010001
-@@ -65,7 +67,12 @@ static int name_card(struct snd_oxfw *oxfw)
- 		goto end;
- 	be32_to_cpus(&firmware);
-=20
--	strcpy(oxfw->card->driver, oxfw->device_info->driver_name);
-+	/* to apply card definitions */
-+	if (oxfw->device_info)
-+		strcpy(oxfw->card->driver, oxfw->device_info->driver_name);
-+	else
-+		strcpy(oxfw->card->driver, "OXFW");
-+
- 	strcpy(oxfw->card->shortname, model);
-=20
- 	snprintf(oxfw->card->longname, sizeof(oxfw->card->longname),
-@@ -106,8 +113,10 @@ static int oxfw_probe(struct fw_unit *unit,
-=20
- 	if (oxfw->device_info =3D=3D &griffin_firewave)
- 		err =3D firewave_stream_discover(oxfw);
--	else
-+	else if (oxfw->device_info =3D=3D &lacie_speakers)
- 		err =3D lacie_speakers_stream_discover(oxfw);
-+	else
-+		err =3D snd_oxfw_stream_discover(oxfw);
- 	if (err < 0)
- 		goto err_card;
-=20
-@@ -123,9 +132,11 @@ static int oxfw_probe(struct fw_unit *unit,
- 	if (err < 0)
- 		goto err_card;
-=20
--	err =3D snd_oxfw_create_mixer(oxfw);
--	if (err < 0)
--		goto err_card;
-+	if (oxfw->device_info) {
-+		err =3D snd_oxfw_create_mixer(oxfw);
-+		if (err < 0)
-+			goto err_card;
-+	}
-=20
- 	snd_oxfw_proc_init(oxfw);
-=20
-@@ -182,6 +193,33 @@ static const struct ieee1394_device_id oxfw_id_table[]=
- =3D {
- 		.version      =3D VERSION_AVC,
- 		.driver_data  =3D (kernel_ulong_t)&lacie_speakers,
- 	},
-+	/* Behringer,F-Control Audio 202 */
-+	{
-+		.match_flags	=3D IEEE1394_MATCH_VENDOR_ID |
-+				  IEEE1394_MATCH_MODEL_ID,
-+		.vendor_id	=3D VEN_BEHRINGER,
-+		.model_id	=3D 0x00fc22,
-+	},
-+	/* Mackie, Onyx-i series (former models) */
-+	{
-+		.match_flags	=3D IEEE1394_MATCH_VENDOR_ID |
-+				  IEEE1394_MATCH_MODEL_ID,
-+		.vendor_id	=3D VEN_LOUD,
-+		.model_id	=3D 0x081216,
-+	},
-+	/* Mackie, Onyx Satellite */
-+	{
-+		.match_flags	=3D IEEE1394_MATCH_VENDOR_ID |
-+				  IEEE1394_MATCH_MODEL_ID,
-+		.vendor_id	=3D VEN_LOUD,
-+		.model_id	=3D 0x00200f,
-+	},
-+	/* IDs are unknown but able to be supported */
-+	/*  Mackie(Loud), d.2 pro */
-+	/*  Mackie(Loud), d.4 pro */
-+	/*  Mackie(Loud), U.420 */
-+	/*  Mackie(Loud), U.420d */
-+	/*  Mackie(Loud), Tapco Link.Firewire */
- 	{ }
- };
- MODULE_DEVICE_TABLE(ieee1394, oxfw_id_table);
+diff --git a/sound/firewire/oxfw/Makefile b/sound/firewire/oxfw/Makefile
+index 53b5572..4ee2c97 100644
+--- a/sound/firewire/oxfw/Makefile
++++ b/sound/firewire/oxfw/Makefile
+@@ -1,2 +1,3 @@
+-snd-oxfw-objs := oxfw_stream.o oxfw_control.o oxfw_proc.o oxfw_pcm.o oxfw.o
++snd-oxfw-objs := oxfw_command.o oxfw_stream.o oxfw_control.o oxfw_proc.o \
++		 oxfw_pcm.o oxfw.o
+ obj-m += snd-oxfw.o
 diff --git a/sound/firewire/oxfw/oxfw.h b/sound/firewire/oxfw/oxfw.h
-index 081ce83..fe6936e 100644
+index 253986f..081ce83 100644
 --- a/sound/firewire/oxfw/oxfw.h
 +++ b/sound/firewire/oxfw/oxfw.h
-@@ -98,6 +98,7 @@ void snd_oxfw_stream_update(struct snd_oxfw *oxfw);
-=20
- int firewave_stream_discover(struct snd_oxfw *oxfw);
- int lacie_speakers_stream_discover(struct snd_oxfw *oxfw);
-+int snd_oxfw_stream_discover(struct snd_oxfw *oxfw);
-=20
- int snd_oxfw_create_pcm(struct snd_oxfw *oxfw);
-=20
-diff --git a/sound/firewire/oxfw/oxfw_stream.c b/sound/firewire/oxfw/oxfw_s=
-tream.c
-index 6554dec..4431571 100644
---- a/sound/firewire/oxfw/oxfw_stream.c
-+++ b/sound/firewire/oxfw/oxfw_stream.c
-@@ -24,6 +24,20 @@ const unsigned int snd_oxfw_rate_table[SND_OXFW_STREAM_T=
-ABLE_ENTRIES] =3D {
- 	[6] =3D 192000,
+@@ -57,6 +57,39 @@ struct snd_oxfw {
+ 	s16 volume_max;
  };
-=20
+ 
 +/*
-+ * See Table 5.7 =E2=80=93 Sampling frequency for Multi-bit Audio
-+ * at AV/C Stream Format Information Specification 1.1 (Apr 2005, 1394TA)
++ * AV/C Stream Format Information Specification 1.1 Working Draft
++ * (Apr 2005, 1394TA)
 + */
-+static const unsigned int avc_stream_rate_table[] =3D {
-+	[0] =3D 0x02,
-+	[1] =3D 0x03,
-+	[2] =3D 0x04,
-+	[3] =3D 0x0a,
-+	[4] =3D 0x05,
-+	[5] =3D 0x06,
-+	[6] =3D 0x07,
-+};
-+
- int snd_oxfw_stream_init(struct snd_oxfw *oxfw)
- {
- 	int err;
-@@ -93,6 +107,28 @@ end:
- 	return err;
- }
-=20
-+static int check_connection_used_by_others(struct snd_oxfw *oxfw)
++#define AVC_GENERIC_FRAME_MAXIMUM_BYTES	512
++int avc_stream_get_format(struct fw_unit *unit,
++			  enum avc_general_plug_dir dir, unsigned int pid,
++			  u8 *buf, unsigned int *len,
++			  unsigned int eid);
++static inline int
++avc_stream_get_format_single(struct fw_unit *unit,
++			     enum avc_general_plug_dir dir, unsigned int pid,
++			     u8 *buf, unsigned int *len)
 +{
-+	struct cmp_connection *conn;
-+	struct amdtp_stream *stream;
-+	bool used;
-+	int err;
-+
-+	stream =3D &oxfw->rx_stream;
-+	conn =3D &oxfw->in_conn;
-+
-+	err =3D cmp_connection_check_used(conn, &used);
-+	if ((err >=3D 0) && used && !amdtp_stream_running(stream)) {
-+		dev_err(&oxfw->unit->device,
-+			"Connection established by others: %cPCR[%d]\n",
-+			(conn->direction =3D=3D CMP_OUTPUT) ? 'o' : 'i',
-+			conn->pcr_index);
-+		err =3D -EBUSY;
-+	}
-+
-+	return err;
++	return avc_stream_get_format(unit, dir, pid, buf, len, 0xff);
++}
++static inline int
++avc_stream_get_format_list(struct fw_unit *unit,
++			   enum avc_general_plug_dir dir, unsigned int pid,
++			   u8 *buf, unsigned int *len,
++			   unsigned int eid)
++{
++	return avc_stream_get_format(unit, dir, pid, buf, len, eid);
 +}
 +
- int snd_oxfw_stream_start(struct snd_oxfw *oxfw, unsigned int rate)
- {
- 	unsigned int curr_rate;
-@@ -100,13 +136,18 @@ int snd_oxfw_stream_start(struct snd_oxfw *oxfw, unsi=
-gned int rate)
-=20
- 	mutex_lock(&oxfw->mutex);
-=20
-+	/*
-+	 * Considering JACK/FFADO streaming:
-+	 * TODO: This can be removed hwdep functionality becomes popular.
-+	 */
-+	err =3D check_connection_used_by_others(oxfw);
-+	if (err < 0)
-+		goto end;
-+
- 	/* packet queueing error */
- 	if (amdtp_streaming_error(&oxfw->rx_stream))
- 		snd_oxfw_stream_stop(oxfw);
-=20
--	if (amdtp_stream_running(&oxfw->rx_stream))
--		goto end;
--
- 	/* arrange sampling rate */
- 	err =3D avc_general_get_sig_fmt(oxfw->unit, &curr_rate,
- 				      AVC_GENERAL_PLUG_DIR_IN, 0);
-@@ -131,7 +172,8 @@ int snd_oxfw_stream_start(struct snd_oxfw *oxfw, unsign=
-ed int rate)
- 		}
- 	}
-=20
--	err =3D start_stream(oxfw, rate);
-+	if (!amdtp_stream_running(&oxfw->rx_stream))
-+		err =3D start_stream(oxfw, rate);
- end:
- 	mutex_unlock(&oxfw->mutex);
- 	return err;
-@@ -187,3 +229,186 @@ int lacie_speakers_stream_discover(struct snd_oxfw *o=
-xfw)
-=20
- 	return 0;
- }
-+
 +/*
-+ * See Table 6.16 - AM824 Stream Format
-+ *     Figure 6.19 - format_information field for AM824 Compound
-+ * at AV/C Stream Format Information Specification 1.1 (Apr 2005, 1394TA)
++ * AV/C Digital Interface Command Set General Specification 4.2
++ * (Sep 2004, 1394TA)
 + */
-+static int
-+parse_stream_formation(u8 *buf, unsigned int len,
-+		       struct snd_oxfw_stream_formation *formation,
-+		       unsigned int *index)
++int avc_general_inquiry_sig_fmt(struct fw_unit *unit, unsigned int rate,
++				enum avc_general_plug_dir dir,
++				unsigned short pid);
++
+ int snd_oxfw_stream_init(struct snd_oxfw *oxfw);
+ int snd_oxfw_stream_start(struct snd_oxfw *oxfw, unsigned int rate);
+ void snd_oxfw_stream_stop(struct snd_oxfw *oxfw);
+diff --git a/sound/firewire/oxfw/oxfw_command.c b/sound/firewire/oxfw/oxfw_command.c
+new file mode 100644
+index 0000000..5f8cb22
+--- /dev/null
++++ b/sound/firewire/oxfw/oxfw_command.c
+@@ -0,0 +1,122 @@
++/*
++ * oxfw_command.c - a part of driver for OXFW970/971 based devices
++ *
++ * Copyright (c) Takashi Sakamoto <o-takashi@sakamocchi.jp>
++ * Licensed under the terms of the GNU General Public License, version 2.
++ */
++
++#include "oxfw.h"
++
++int avc_stream_get_format(struct fw_unit *unit,
++			  enum avc_general_plug_dir dir, unsigned int pid,
++			  u8 *buf, unsigned int *len,
++			  unsigned int eid)
 +{
-+	unsigned int e, channels, format;
-+
-+	/*
-+	 * this module can support a hierarchy combination that:
-+	 *  Root:	Audio and Music (0x90)
-+	 *  Level 1:	AM824 Compound  (0x40)
-+	 */
-+	if ((buf[0] !=3D 0x90) || (buf[1] !=3D 0x40))
-+		return -ENOSYS;
-+
-+	/* check the sampling rate */
-+	for (*index =3D 0; *index < sizeof(avc_stream_rate_table); *index +=3D 1)=
- {
-+		if (buf[2] =3D=3D avc_stream_rate_table[*index])
-+			break;
-+	}
-+	if (*index =3D=3D sizeof(avc_stream_rate_table))
-+		return -ENOSYS;
-+
-+	for (e =3D 0; e < buf[4]; e++) {
-+		channels =3D buf[5 + e * 2];
-+		format =3D buf[6 + e * 2];
-+
-+		switch (format) {
-+		/* IEC 60958-3 */
-+		case 0x00:
-+		/* Multi Bit Linear Audio (Raw) */
-+		case 0x06:
-+			formation[*index].pcm +=3D channels;
-+			break;
-+		/* MIDI comformant */
-+		case 0x0d:
-+			formation[*index].midi +=3D channels;
-+			break;
-+		/* Multi Bit Linear Audio (DVD-audio) */
-+		case 0x07:
-+		/* IEC 61937-3 to 7 */
-+		case 0x01:
-+		case 0x02:
-+		case 0x03:
-+		case 0x04:
-+		case 0x05:
-+		/* One Bit Audio */
-+		case 0x08:	/* (Plain) Raw */
-+		case 0x09:	/* (Plain) SACD */
-+		case 0x0a:	/* (Encoded) Raw */
-+		case 0x0b:	/* (ENcoded) SACD */
-+		/* High precision Multi-bit Linear Audio */
-+		case 0x0c:
-+		/* SMPTE Time-Code conformant */
-+		case 0x0e:
-+		/* Sample Count */
-+		case 0x0f:
-+		/* Anciliary Data */
-+		case 0x10:
-+		/* Synchronization Stream (Stereo Raw audio) */
-+		case 0x40:
-+		/* Don't care */
-+		case 0xff:
-+		default:
-+			return -ENOSYS;	/* not supported */
-+		}
-+	}
-+
-+	return 0;
-+}
-+
-+static int
-+assume_stream_formations(struct snd_oxfw *oxfw, enum avc_general_plug_dir =
-dir,
-+			 unsigned int pid, u8 *buf, unsigned int *len,
-+			 struct snd_oxfw_stream_formation *formations)
-+{
-+	unsigned int i, pcm_channels, midi_channels;
++	unsigned int subfunc;
 +	int err;
 +
-+	/* get formation at current sampling rate */
-+	err =3D avc_stream_get_format_single(oxfw->unit, dir, pid, buf, len);
-+	if ((err < 0) || (err =3D=3D 0x80) /* NOT IMPLEMENTED */)
++	/* check given buffer */
++	if ((buf == NULL) || (*len < 12)) {
++		err = -EINVAL;
 +		goto end;
-+
-+	/* parse and set stream formation */
-+	err =3D parse_stream_formation(buf, *len, formations, &i);
-+	if (err < 0)
-+		goto end;
-+
-+	pcm_channels =3D formations[i].pcm;
-+	midi_channels =3D formations[i].midi;
-+
-+	/* apply the formation for each available sampling rate */
-+	for (i =3D 0; i < SND_OXFW_STREAM_TABLE_ENTRIES; i++) {
-+		err =3D avc_general_inquiry_sig_fmt(oxfw->unit,
-+						  snd_oxfw_rate_table[i],
-+						  dir, pid);
-+		if ((err < 0) || (err =3D=3D 0x08) /* NOT IMPLEMENTED */)
-+			continue;
-+
-+		formations[i].pcm =3D pcm_channels;
-+		formations[i].midi =3D midi_channels;
 +	}
++
++	if (eid == 0xff)
++		subfunc = 0xc0;	/* SINGLE */
++	else
++		subfunc = 0xc1;	/* LIST */
++
++	buf[0] = 0x01;		/* STATUS */
++	buf[1] = 0xff;		/* UNIT */
++	buf[2] = 0xbf;		/* EXTENDED STREAM FORMAT INFORMATION */
++	buf[3] = subfunc;	/* SINGLE or LIST */
++	buf[4] = dir;		/* Plug Direction */
++	buf[5] = 0x00;		/* Unit */
++	buf[6] = 0x00;		/* PCR (Isochronous Plug) */
++	buf[7] = 0xff & pid;	/* Plug ID */
++	buf[8] = 0xff;		/* Padding */
++	buf[9] = 0xff;		/* support status in response */
++	buf[10] = 0xff & eid;	/* entry ID */
++	buf[11] = 0xff;		/* padding */
++
++	/* do transaction and check buf[1-7] are the same against command */
++	err = fcp_avc_transaction(unit, buf, 12, buf, *len,
++				  BIT(1) | BIT(2) | BIT(3) | BIT(4) | BIT(5) |
++				  BIT(6) | BIT(7));
++	if (err < 0) {
++		goto end;
++	/* reach the end of entries */
++	} else if (buf[0] == 0x0a) {
++		err = 0;
++		*len = 0;
++		goto end;
++	} else if (buf[0] != 0x0c) {
++		err = -EINVAL;
++		goto end;
++	/* the content starts at 11th bytes */
++	} else if (err < 9) {
++		err = -EIO;
++		goto end;
++	} else if ((subfunc == 0xc1) && (buf[10] != eid)) {
++		err = -EIO;
++		goto end;
++	}
++
++	/* strip */
++	memmove(buf, buf + 10, err - 10);
++	*len = err - 10;
++	err = 0;
 +end:
 +	return err;
 +}
 +
-+static int
-+fill_stream_formations(struct snd_oxfw *oxfw, enum avc_general_plug_dir di=
-r,
-+		       unsigned short pid)
++int avc_general_inquiry_sig_fmt(struct fw_unit *unit, unsigned int rate,
++				enum avc_general_plug_dir dir,
++				unsigned short pid)
 +{
++	unsigned int sfc;
 +	u8 *buf;
-+	struct snd_oxfw_stream_formation *formations;
-+	unsigned int i, len, eid;
 +	int err;
 +
-+	buf =3D kmalloc(AVC_GENERIC_FRAME_MAXIMUM_BYTES, GFP_KERNEL);
-+	if (buf =3D=3D NULL)
++	for (sfc = 0; sfc < CIP_SFC_COUNT; sfc++) {
++		if (amdtp_rate_table[sfc] == rate)
++			break;
++	}
++	if (sfc == CIP_SFC_COUNT)
++		return -EINVAL;
++
++	buf = kzalloc(8, GFP_KERNEL);
++	if (buf == NULL)
 +		return -ENOMEM;
 +
-+	formations =3D oxfw->rx_stream_formations;
++	buf[0] = 0x02;		/* SPECIFIC INQUIRY */
++	buf[1] = 0xff;		/* UNIT */
++	if (dir == AVC_GENERAL_PLUG_DIR_IN)
++		buf[2] = 0x19;	/* INPUT PLUG SIGNAL FORMAT */
++	else
++		buf[2] = 0x18;	/* OUTPUT PLUG SIGNAL FORMAT */
++	buf[3] = 0xff & pid;	/* plug id */
++	buf[4] = 0x90;		/* EOH_1, Form_1, FMT. AM824 */
++	buf[5] = 0x07 & sfc;	/* FDF-hi. AM824, frequency */
++	buf[6] = 0xff;		/* FDF-mid. AM824, SYT hi (not used)*/
++	buf[7] = 0xff;		/* FDF-low. AM824, SYT lo (not used) */
 +
-+	/* initialize parameters here because of checking implementation */
-+	eid =3D 0;
-+	len =3D AVC_GENERIC_FRAME_MAXIMUM_BYTES;
-+	memset(buf, 0, len);
++	/* do transaction and check buf[1-5] are the same against command */
++	err = fcp_avc_transaction(unit, buf, 8, buf, 8,
++				  BIT(1) | BIT(2) | BIT(3) | BIT(4) | BIT(5));
++	if (err < 0)
++		goto end;
 +
-+	/* get first entry */
-+	err =3D avc_stream_get_format_list(oxfw->unit, dir, 0, buf, &len, eid);
-+	if ((err < 0) || (len < 3)) {
-+		/* LIST subfunction is not implemented */
-+		err =3D assume_stream_formations(oxfw, dir, pid, buf, &len,
-+					       formations);
++	/* check length */
++	if (err != 8) {
++		dev_err(&unit->device, "failed to inquiry sample rate\n");
++		err = -EIO;
 +		goto end;
 +	}
 +
-+	/* LIST subfunction is implemented */
-+	do {
-+		/* parse and set stream formation */
-+		err =3D parse_stream_formation(buf, len, formations, &i);
-+		if (err < 0)
-+			continue;
-+
-+		/* get next entry */
-+		len =3D AVC_GENERIC_FRAME_MAXIMUM_BYTES;
-+		memset(buf, 0, len);
-+		err =3D avc_stream_get_format_list(oxfw->unit, dir, 0,
-+						 buf, &len, ++eid);
-+		if ((err < 0) || (len < 3))
-+			break;
-+	} while (eid < SND_OXFW_STREAM_TABLE_ENTRIES);
++	/* return response code */
++	err = buf[0];
 +end:
 +	kfree(buf);
 +	return err;
 +}
-+
-+int snd_oxfw_stream_discover(struct snd_oxfw *oxfw)
-+{
-+	u8 plugs[AVC_PLUG_INFO_BUF_COUNT];
-+	int err;
-+
-+	/* the number of plugs for isoc in/out, ext in/out  */
-+	err =3D avc_general_get_plug_info(oxfw->unit, 0x1f, 0x07, 0x00, plugs);
-+	if (err < 0)
-+		goto end;
-+	if ((plugs[0] =3D=3D 0) || (plugs[0] =3D=3D 0)) {
-+		err =3D -EIO;
-+		goto end;
-+	}
-+
-+	/* use iPCR[0] */
-+	err =3D fill_stream_formations(oxfw, AVC_GENERAL_PLUG_DIR_IN, 0);
-+	if (err < 0)
-+		goto end;
-+end:
-+	return err;
-+}
---=20
+-- 
 1.8.3.2
 
 
