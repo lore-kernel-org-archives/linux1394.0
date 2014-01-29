@@ -1,7 +1,8 @@
 From: Takashi Sakamoto <o-takashi@sakamocchi.jp>
-Subject: [PATCH 34/52] bebob: Add support for Yamaha GO series
-Date: Wed, 29 Jan 2014 22:44:41 +0900
-Message-Id: <1391003099-7109-35-git-send-email-o-takashi@sakamocchi.jp>
+Subject: [PATCH 33/52] bebob: Add support for Terratec PHASE,
+	EWS series and Aureon
+Date: Wed, 29 Jan 2014 22:44:40 +0900
+Message-Id: <1391003099-7109-34-git-send-email-o-takashi@sakamocchi.jp>
 In-Reply-To: <1391003099-7109-1-git-send-email-o-takashi@sakamocchi.jp>
 References: <1391003099-7109-1-git-send-email-o-takashi@sakamocchi.jp>
 Content-Type: text/plain; charset="utf-8"
@@ -10,93 +11,105 @@ List-Id: <linux1394-devel.lists.sourceforge.net>
 To: clemens@ladisch.de, tiwai@suse.de, perex@perex.cz
 Cc: alsa-devel@alsa-project.org, linux1394-devel@lists.sourceforge.net, ffado-devel@lists.sf.net
 
-This commit allows this driver to support all of models which Yamaha produced
+This commit allows this driver to support all of models which Terratec produced
 with DM1000/BeBoB. They are:
- - GO44
- - GO46
+ - PHASE 24 FW
+ - PHASE X24 FW
+ - PHASE 88 Rack FW
+ - EWS MIC2
+ - EWS MIC4
+ - Aureon 7.1 Firewire
 
-This commit adds Yamaha specific operations. To get source of clock, AV/C Audio
-Subunit command is used.
+For Phase series, this commit adds a Terratec specific operation. To get source
+of clock. AV/C Audio Subunit command is used.
 
-I note that their appearances are similar to some models of TerraTec; 'Go44' is
-similar to 'PHASE 24 FW' and 'GO46' is similar to 'PHASE X24 FW'. But their
-combination of Audio/Music subunit are a bit different.
+For EWS series and Aureon, this module uses normal operations.
 
 Signed-off-by: Takashi Sakamoto <o-takashi@sakamocchi.jp>
 ---
- sound/firewire/Kconfig              |  1 +
- sound/firewire/bebob/Makefile       |  3 ++-
- sound/firewire/bebob/bebob.c        |  5 ++++
- sound/firewire/bebob/bebob.h        |  1 +
- sound/firewire/bebob/bebob_yamaha.c | 50 +++++++++++++++++++++++++++++++++++++
- 5 files changed, 59 insertions(+), 1 deletion(-)
- create mode 100644 sound/firewire/bebob/bebob_yamaha.c
+ sound/firewire/Kconfig                |  3 ++
+ sound/firewire/bebob/Makefile         |  2 +-
+ sound/firewire/bebob/bebob.c          | 11 ++++++
+ sound/firewire/bebob/bebob.h          |  4 +++
+ sound/firewire/bebob/bebob_terratec.c | 68 +++++++++++++++++++++++++++++++++++
+ 5 files changed, 87 insertions(+), 1 deletion(-)
+ create mode 100644 sound/firewire/bebob/bebob_terratec.c
 
 diff --git a/sound/firewire/Kconfig b/sound/firewire/Kconfig
-index 0a7918a..e7605ff 100644
+index 060fe7e..0a7918a 100644
 --- a/sound/firewire/Kconfig
 +++ b/sound/firewire/Kconfig
-@@ -111,6 +111,7 @@ config SND_BEBOB
- 	  * TerraTec PHASE 24 FW/PHASE X24 FW/PHASE 88 Rack FW
- 	  * Terratec EWS MIC2/EWS MIC4
- 	  * Terratec Aureon 7.1 Firewire
-+	  * Yamaha GO44/GO46
+@@ -108,6 +108,9 @@ config SND_BEBOB
+ 	  * Lynx Aurora 8/16 (LT-FW)
+ 	  * ICON FireXon
+ 	  * PrismSound Orpheus/ADA-8XR
++	  * TerraTec PHASE 24 FW/PHASE X24 FW/PHASE 88 Rack FW
++	  * Terratec EWS MIC2/EWS MIC4
++	  * Terratec Aureon 7.1 Firewire
  
            To compile this driver as a module, choose M here: the module
            will be called snd-bebob.
 diff --git a/sound/firewire/bebob/Makefile b/sound/firewire/bebob/Makefile
-index cb38dd1..c35eee1 100644
+index e4b08e3..cb38dd1 100644
 --- a/sound/firewire/bebob/Makefile
 +++ b/sound/firewire/bebob/Makefile
-@@ -1,3 +1,4 @@
+@@ -1,3 +1,3 @@
  snd-bebob-objs := bebob_command.o bebob_stream.o bebob_proc.o bebob_midi.o \
--		  bebob_pcm.o bebob_hwdep.o bebob_terratec.o bebob.o
-+		  bebob_pcm.o bebob_hwdep.o bebob_terratec.o bebob_yamaha.o \
-+		  bebob.o
+-		  bebob_pcm.o bebob_hwdep.o bebob.o
++		  bebob_pcm.o bebob_hwdep.o bebob_terratec.o bebob.o
  obj-m += snd-bebob.o
 diff --git a/sound/firewire/bebob/bebob.c b/sound/firewire/bebob/bebob.c
-index 42e6d6c..19fe22a 100644
+index a53eb13..42e6d6c 100644
 --- a/sound/firewire/bebob/bebob.c
 +++ b/sound/firewire/bebob/bebob.c
-@@ -53,6 +53,7 @@ static unsigned int devices_used;
+@@ -52,6 +52,7 @@ static unsigned int devices_used;
+ #define VEN_LYNX	0x000019e5
  #define VEN_ICON	0x00001a9e
  #define VEN_PRISMSOUND	0x00001198
- #define VEN_TERRATEC	0x00000aac
-+#define VEN_YAMAHA	0x0000a0de
++#define VEN_TERRATEC	0x00000aac
  
  static int
  name_device(struct snd_bebob *bebob, unsigned int vendor_id)
-@@ -305,6 +306,10 @@ static const struct ieee1394_device_id bebob_id_table[] = {
- 	SND_BEBOB_DEV_ENTRY(VEN_TERRATEC, 0x00000005, &spec_normal),
- 	/* Terratec Electronic GmbH, Aureon 7.1 Firewire */
- 	SND_BEBOB_DEV_ENTRY(VEN_TERRATEC, 0x00000002, &spec_normal),
-+	/* Yamaha, GO44 */
-+	SND_BEBOB_DEV_ENTRY(VEN_YAMAHA, 0x0010000b, &yamaha_go_spec),
-+	/* YAMAHA, GO46 */
-+	SND_BEBOB_DEV_ENTRY(VEN_YAMAHA, 0x0010000c, &yamaha_go_spec),
+@@ -294,6 +295,16 @@ static const struct ieee1394_device_id bebob_id_table[] = {
+ 	SND_BEBOB_DEV_ENTRY(VEN_PRISMSOUND, 0x00010048, &spec_normal),
+ 	/* PrismSound, ADA-8XR */
+ 	SND_BEBOB_DEV_ENTRY(VEN_PRISMSOUND, 0x0000ada8, &spec_normal),
++	/* TerraTec Electronic GmbH, PHASE 88 Rack FW */
++	SND_BEBOB_DEV_ENTRY(VEN_TERRATEC, 0x00000003, &phase88_rack_spec),
++	/* TerraTec Electronic GmbH, PHASE 24 FW */
++	SND_BEBOB_DEV_ENTRY(VEN_TERRATEC, 0x00000004, &phase24_series_spec),
++	/* TerraTec Electronic GmbH, Phase X24 FW */
++	SND_BEBOB_DEV_ENTRY(VEN_TERRATEC, 0x00000007, &phase24_series_spec),
++	/* TerraTec Electronic GmbH, EWS MIC2/MIC8 */
++	SND_BEBOB_DEV_ENTRY(VEN_TERRATEC, 0x00000005, &spec_normal),
++	/* Terratec Electronic GmbH, Aureon 7.1 Firewire */
++	SND_BEBOB_DEV_ENTRY(VEN_TERRATEC, 0x00000002, &spec_normal),
  	/* IDs are unknown but able to be supported */
  	/*  Apogee, Mini-ME Firewire */
  	/*  Apogee, Mini-DAC Firewire */
 diff --git a/sound/firewire/bebob/bebob.h b/sound/firewire/bebob/bebob.h
-index 3723f2b..1d1deda 100644
+index ea53d56..3723f2b 100644
 --- a/sound/firewire/bebob/bebob.h
 +++ b/sound/firewire/bebob/bebob.h
-@@ -231,6 +231,7 @@ int snd_bebob_create_hwdep_device(struct snd_bebob *bebob);
- /* model specific operations */
- extern struct snd_bebob_spec phase88_rack_spec;
- extern struct snd_bebob_spec phase24_series_spec;
-+extern struct snd_bebob_spec yamaha_go_spec;
+@@ -228,6 +228,10 @@ int snd_bebob_create_pcm_devices(struct snd_bebob *bebob);
  
+ int snd_bebob_create_hwdep_device(struct snd_bebob *bebob);
+ 
++/* model specific operations */
++extern struct snd_bebob_spec phase88_rack_spec;
++extern struct snd_bebob_spec phase24_series_spec;
++
  #define SND_BEBOB_DEV_ENTRY(vendor, model, data) \
  { \
-diff --git a/sound/firewire/bebob/bebob_yamaha.c b/sound/firewire/bebob/bebob_yamaha.c
+ 	.match_flags	= IEEE1394_MATCH_VENDOR_ID | \
+diff --git a/sound/firewire/bebob/bebob_terratec.c b/sound/firewire/bebob/bebob_terratec.c
 new file mode 100644
-index 0000000..f71af6b
+index 0000000..9c2cebf
 --- /dev/null
-+++ b/sound/firewire/bebob/bebob_yamaha.c
-@@ -0,0 +1,50 @@
++++ b/sound/firewire/bebob/bebob_terratec.c
+@@ -0,0 +1,68 @@
 +/*
-+ * bebob_yamaha.c - a part of driver for BeBoB based devices
++ * bebob_terratec.c - a part of driver for BeBoB based devices
 + *
 + * Copyright (c) 2013 Takashi Sakamoto
 + *
@@ -105,44 +118,62 @@ index 0000000..f71af6b
 +
 +#include "./bebob.h"
 +
-+/*
-+ * NOTE:
-+ * Yamaha GO44 is not designed to be used as stand-alone mixer. So any streams
-+ * must be accompanied. If changing the state, a LED on the device starts to
-+ * blink and its sync status is false. In this state, the device sounds nothing
-+ * even if streaming. To start streaming at the current sampling rate is only
-+ * way to revocer this state. GO46 is better for stand-alone mixer.
-+ *
-+ * Both of them have a capability to change its sampling rate up to 192.0kHz.
-+ * At 192.0kHz, the device reports 4 PCM-in, 1 MIDI-in, 6 PCM-out, 1 MIDI-out.
-+ * But Yamaha's driver reduce 2 PCM-in, 1 MIDI-in, 2 PCM-out, 1 MIDI-out to use
-+ * 'Extended Stream Format Information Command - Single Request' in 'Additional
-+ * AVC commands' defined by BridgeCo.
-+ * This ALSA driver don't do this because a bit tiresome. Then isochronous
-+ * streaming with many asynchronous transactions brings sounds with noises.
-+ * Unfortunately current 'ffado-mixer' generated many asynchronous transaction
-+ * to observe device's state, mainly check cmp connection and signal format. I
-+ * reccomend users to close ffado-mixer at 192.0kHz if mixer is needless.
-+ */
-+
-+static char *clk_src_labels[] = {SND_BEBOB_CLOCK_INTERNAL, "SPDIF"};
++static char *phase88_rack_clk_src_labels[] = {
++	SND_BEBOB_CLOCK_INTERNAL, "Digital In", "Word Clock"
++};
 +static int
-+clk_src_get(struct snd_bebob *bebob, unsigned int *id)
++phase88_rack_clk_src_get(struct snd_bebob *bebob, unsigned int *id)
++{
++	unsigned int enable_ext, enable_word;
++	int err;
++
++	err = avc_audio_get_selector(bebob->unit, 0, 0, &enable_ext);
++	if (err < 0)
++		goto end;
++	err = avc_audio_get_selector(bebob->unit, 0, 0, &enable_word);
++	if (err < 0)
++		goto end;
++
++	*id = (enable_ext & 0x01) || ((enable_word & 0x01) << 1);
++end:
++	return err;
++}
++
++static char *phase24_series_clk_src_labels[] = {
++	SND_BEBOB_CLOCK_INTERNAL, "Digital In"
++};
++static int
++phase24_series_clk_src_get(struct snd_bebob *bebob, unsigned int *id)
 +{
 +	return avc_audio_get_selector(bebob->unit, 0, 4, id);
 +}
-+static struct snd_bebob_clock_spec clock_spec = {
-+	.num	= ARRAY_SIZE(clk_src_labels),
-+	.labels	= clk_src_labels,
-+	.get	= &clk_src_get,
-+};
-+static struct snd_bebob_rate_spec rate_spec = {
++
++struct snd_bebob_rate_spec phase_series_rate_spec = {
 +	.get	= &snd_bebob_stream_get_rate,
 +	.set	= &snd_bebob_stream_set_rate,
 +};
-+struct snd_bebob_spec yamaha_go_spec = {
-+	.clock	= &clock_spec,
-+	.rate	= &rate_spec,
++
++/* PHASE 88 Rack FW */
++struct snd_bebob_clock_spec phase88_rack_clk = {
++	.num	= ARRAY_SIZE(phase88_rack_clk_src_labels),
++	.labels	= phase88_rack_clk_src_labels,
++	.get	= &phase88_rack_clk_src_get,
++};
++struct snd_bebob_spec phase88_rack_spec = {
++	.clock	= &phase88_rack_clk,
++	.rate	= &phase_series_rate_spec,
++	.meter	= NULL
++};
++
++/* 'PHASE 24 FW' and 'PHASE X24 FW' */
++struct snd_bebob_clock_spec phase24_series_clk = {
++	.num	= ARRAY_SIZE(phase24_series_clk_src_labels),
++	.labels	= phase24_series_clk_src_labels,
++	.get	= &phase24_series_clk_src_get,
++};
++struct snd_bebob_spec phase24_series_spec = {
++	.clock	= &phase24_series_clk,
++	.rate	= &phase_series_rate_spec,
 +	.meter	= NULL
 +};
 -- 
