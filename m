@@ -1,339 +1,255 @@
 From: Takashi Sakamoto <o-takashi@sakamocchi.jp>
-Subject: [PATCH 05/52] firewire-lib: Add support for AMDTP in-stream and PCM
-	capture
-Date: Wed, 29 Jan 2014 22:44:12 +0900
-Message-Id: <1391003099-7109-6-git-send-email-o-takashi@sakamocchi.jp>
-In-Reply-To: <1391003099-7109-1-git-send-email-o-takashi@sakamocchi.jp>
-References: <1391003099-7109-1-git-send-email-o-takashi@sakamocchi.jp>
+Subject: [RFC v3] [PATCH 00/52] Enhancement for support of firewire devices
+Date: Wed, 29 Jan 2014 22:44:07 +0900
+Message-Id: <1391003099-7109-1-git-send-email-o-takashi@sakamocchi.jp>
 Content-Type: text/plain; charset="utf-8"
 Content-Transfer-Encoding: 8bit
 List-Id: <linux1394-devel.lists.sourceforge.net>
 To: clemens@ladisch.de, tiwai@suse.de, perex@perex.cz
 Cc: alsa-devel@alsa-project.org, linux1394-devel@lists.sourceforge.net, ffado-devel@lists.sf.net
 
-For capturing PCM, this commit adds the functionality to handle in-stream.
-This is also applied for dual-wire mode.
+This series of patch is to update patches which I've posted below.
 
-Currently, capturing 32bit samples are supported.
+[RFC v2][PATCH 00/38] Enhancement for support of some firewire devices 
+http://mailman.alsa-project.org/pipermail/alsa-devel/2013-December/070424.html 
 
-Signed-off-by: Takashi Sakamoto <o-takashi@sakamocchi.jp>
----
- sound/firewire/amdtp.c | 218 +++++++++++++++++++++++++++++++++++++++++++++----
- 1 file changed, 201 insertions(+), 17 deletions(-)
+[RFC][PATCH v2 00/13] speakers: Add support for capture/playback of PCM/MIDI
+http://mailman.alsa-project.org/pipermail/alsa-devel/2014-January/071071.html
 
-diff --git a/sound/firewire/amdtp.c b/sound/firewire/amdtp.c
-index ca79cb4..4ebfd67 100644
---- a/sound/firewire/amdtp.c
-+++ b/sound/firewire/amdtp.c
-@@ -39,6 +39,7 @@
-  * only "Clock-based rate control mode" is supported
-  */
- #define AMDTP_FDF_AM824		(0 << (CIP_FDF_SFC_SHIFT + 3))
-+#define AMDTP_FDF_NO_DATA	0xff
- #define AMDTP_DBS_MASK		0x00ff0000
- #define AMDTP_DBS_SHIFT		16
- #define AMDTP_DBC_MASK		0x000000ff
-@@ -47,6 +48,7 @@
- #define INTERRUPT_INTERVAL	16
- #define QUEUE_LENGTH		48
- 
-+#define IN_PACKET_HEADER_SIZE	4
- #define OUT_PACKET_HEADER_SIZE	0
- 
- static void pcm_period_tasklet(unsigned long data);
-@@ -179,6 +181,12 @@ static void amdtp_write_s16_dualwire(struct amdtp_stream *s,
- static void amdtp_write_s32_dualwire(struct amdtp_stream *s,
- 				     struct snd_pcm_substream *pcm,
- 				     __be32 *buffer, unsigned int frames);
-+static void amdtp_read_s32(struct amdtp_stream *s,
-+			   struct snd_pcm_substream *pcm,
-+			   __be32 *buffer, unsigned int frames);
-+static void amdtp_read_s32_dualwire(struct amdtp_stream *s,
-+				    struct snd_pcm_substream *pcm,
-+				    __be32 *buffer, unsigned int frames);
- 
- /**
-  * amdtp_stream_set_pcm_format - set the PCM format
-@@ -200,16 +208,26 @@ void amdtp_stream_set_pcm_format(struct amdtp_stream *s,
- 		WARN_ON(1);
- 		/* fall through */
- 	case SNDRV_PCM_FORMAT_S16:
--		if (s->dual_wire)
--			s->transfer_samples = amdtp_write_s16_dualwire;
--		else
--			s->transfer_samples = amdtp_write_s16;
--		break;
-+		if (s->direction == AMDTP_OUT_STREAM) {
-+			if (s->dual_wire)
-+				s->transfer_samples = amdtp_write_s16_dualwire;
-+			else
-+				s->transfer_samples = amdtp_write_s16;
-+			break;
-+		}
-+		WARN_ON(1);
-+		/* fall through */
- 	case SNDRV_PCM_FORMAT_S32:
--		if (s->dual_wire)
--			s->transfer_samples = amdtp_write_s32_dualwire;
--		else
--			s->transfer_samples = amdtp_write_s32;
-+		if (s->direction == AMDTP_OUT_STREAM) {
-+			if (s->dual_wire)
-+				s->transfer_samples = amdtp_write_s32_dualwire;
-+			else
-+				s->transfer_samples = amdtp_write_s32;
-+		} else if (s->dual_wire) {
-+			s->transfer_samples = amdtp_read_s32_dualwire;
-+		} else {
-+			s->transfer_samples = amdtp_read_s32;
-+		}
- 		break;
- 	}
- }
-@@ -420,6 +438,58 @@ static void amdtp_write_s16_dualwire(struct amdtp_stream *s,
- 	}
- }
- 
-+static void amdtp_read_s32(struct amdtp_stream *s,
-+			   struct snd_pcm_substream *pcm,
-+			   __be32 *buffer, unsigned int frames)
-+{
-+	struct snd_pcm_runtime *runtime = pcm->runtime;
-+	unsigned int remaining_frames, i, c;
-+	u32 *dst;
-+
-+	dst  = (void *)runtime->dma_area +
-+			frames_to_bytes(runtime, s->pcm_buffer_pointer);
-+	remaining_frames = runtime->buffer_size - s->pcm_buffer_pointer;
-+
-+	for (i = 0; i < frames; ++i) {
-+		for (c = 0; c < s->pcm_channels; ++c) {
-+			*dst = be32_to_cpu(buffer[c]) << 8;
-+			dst++;
-+		}
-+		buffer += s->data_block_quadlets;
-+		if (--remaining_frames == 0)
-+			dst = (void *)runtime->dma_area;
-+	}
-+}
-+
-+static void amdtp_read_s32_dualwire(struct amdtp_stream *s,
-+				    struct snd_pcm_substream *pcm,
-+				    __be32 *buffer, unsigned int frames)
-+{
-+	struct snd_pcm_runtime *runtime = pcm->runtime;
-+	unsigned int channels, remaining_frames, i, c;
-+	u32 *dst;
-+
-+	dst = (void *)runtime->dma_area +
-+			frames_to_bytes(runtime, s->pcm_buffer_pointer);
-+	remaining_frames = runtime->buffer_size - s->pcm_buffer_pointer;
-+	channels = s->pcm_channels / 2;
-+
-+	for (i = 0; i < frames; ++i) {
-+		for (c = 0; c < channels; ++c) {
-+			*dst = be32_to_cpu(buffer[c * 2]) << 8;
-+			dst++;
-+		}
-+		buffer += 1;
-+		for (c = 0; c < channels; ++c) {
-+			*dst = be32_to_cpu(buffer[c * 2]) << 8;
-+			dst++;
-+		}
-+		buffer += s->data_block_quadlets - 1;
-+		if (--remaining_frames == 0)
-+			dst = (void *)runtime->dma_area;
-+	}
-+}
-+
- static void amdtp_fill_pcm_silence(struct amdtp_stream *s,
- 				   __be32 *buffer, unsigned int frames)
- {
-@@ -505,6 +575,12 @@ static inline int queue_out_packet(struct amdtp_stream *s,
- 			    payload_length, skip);
- }
- 
-+static inline int queue_in_packet(struct amdtp_stream *s)
-+{
-+	return queue_packet(s, IN_PACKET_HEADER_SIZE,
-+			    amdtp_stream_get_max_payload(s), false);
-+}
-+
- static void handle_out_packet(struct amdtp_stream *s, unsigned int cycle)
- {
- 	__be32 *buffer;
-@@ -552,6 +628,67 @@ static void handle_out_packet(struct amdtp_stream *s, unsigned int cycle)
- 		update_pcm_pointers(s, pcm, data_blocks);
- }
- 
-+static void handle_in_packet(struct amdtp_stream *s,
-+			     unsigned int payload_quadlets,
-+			     __be32 *buffer)
-+{
-+	u32 cip_header[2];
-+	unsigned int data_block_quadlets, data_blocks, data_block_counter;
-+	struct snd_pcm_substream *pcm;
-+
-+	cip_header[0] = be32_to_cpu(buffer[0]);
-+	cip_header[1] = be32_to_cpu(buffer[1]);
-+
-+	/*
-+	 * This module supports 'Two-quadlet CIP header with SYT field'.
-+	 * For convinience, also check FMT field is AM824 or not.
-+	 */
-+	if (((cip_header[0] & CIP_EOH_MASK) == CIP_EOH) ||
-+	    ((cip_header[1] & CIP_EOH_MASK) != CIP_EOH) ||
-+	    ((cip_header[1] & CIP_FMT_MASK) != CIP_FMT_AM)) {
-+		dev_info_ratelimited(&s->unit->device,
-+				"Invalid CIP header for AMDTP: %08X:%08X\n",
-+				cip_header[0], cip_header[1]);
-+		return;
-+	}
-+
-+	/* ignore empty CIP packet or NO-DATA AMDTP packet */
-+	if ((payload_quadlets < 3) ||
-+	    (((cip_header[1] & CIP_FDF_MASK) >> CIP_FDF_SFC_SHIFT) ==
-+							AMDTP_FDF_NO_DATA))
-+		return;
-+
-+	data_block_quadlets =
-+			(cip_header[1] & AMDTP_DBS_MASK) >> AMDTP_DBS_SHIFT;
-+	/* avoid division by zero */
-+	if (data_block_quadlets == 0) {
-+		dev_info_ratelimited(&s->unit->device,
-+				 "Detect invalid value in dbs field: %08X\n",
-+				 data_block_quadlets);
-+		return;
-+	}
-+
-+	data_blocks = (payload_quadlets - 2) / data_block_quadlets;
-+	data_block_counter = cip_header[1] & AMDTP_DBC_MASK;
-+
-+	/* check packet continuity */
-+	s->data_block_counter = (s->data_block_counter + data_blocks) & 0xff;
-+	if (s->data_block_counter != data_block_counter) {
-+		dev_info_ratelimited(&s->unit->device,
-+				     "Detect uncontinuity of CIP packets\n");
-+		s->data_block_counter = data_block_counter;
-+		return;
-+	}
-+
-+	buffer += 2;
-+
-+	pcm = ACCESS_ONCE(s->pcm);
-+	if (pcm) {
-+		s->transfer_samples(s, pcm, buffer, data_blocks);
-+		update_pcm_pointers(s, pcm, data_blocks);
-+	}
-+}
-+
- static void out_stream_callback(struct fw_iso_context *context, u32 cycle,
- 				size_t header_length, void *header,
- 				void *private_data)
-@@ -571,6 +708,35 @@ static void out_stream_callback(struct fw_iso_context *context, u32 cycle,
- 	fw_iso_context_queue_flush(s->context);
- }
- 
-+static void in_stream_callback(struct fw_iso_context *context, u32 cycle,
-+			       size_t header_length, void *header,
-+			       void *private_data)
-+{
-+	struct amdtp_stream *s = private_data;
-+	unsigned int p, packets, data_quadlets;
-+	__be32 *buffer, *headers = header;
-+
-+	/* The number of packets in buffer */
-+	packets = header_length / IN_PACKET_HEADER_SIZE;
-+
-+	for (p = 0; p < packets; p++) {
-+		buffer = s->buffer.packets[s->packet_index].buffer;
-+
-+		/* The number of quadlets in this packet */
-+		data_quadlets =
-+			(be32_to_cpu(headers[p]) >> ISO_DATA_LENGTH_SHIFT) / 4;
-+		/* handle each packet data */
-+		handle_in_packet(s, data_quadlets, buffer);
-+
-+		if (queue_in_packet(s) < 0) {
-+			amdtp_stream_pcm_abort(s);
-+			return;
-+		}
-+	}
-+
-+	fw_iso_context_queue_flush(s->context);
-+}
-+
- /**
-  * amdtp_stream_start - start transferring packets
-  * @s: the AMDTP stream to start
-@@ -595,7 +761,10 @@ int amdtp_stream_start(struct amdtp_stream *s, int channel, int speed)
- 		[CIP_SFC_88200]  = {  0,   67 },
- 		[CIP_SFC_176400] = {  0,   67 },
- 	};
--	int err;
-+	unsigned int header_size;
-+	enum dma_data_direction dir;
-+	fw_iso_callback_t cb;
-+	int type, err;
- 
- 	mutex_lock(&s->mutex);
- 
-@@ -609,16 +778,26 @@ int amdtp_stream_start(struct amdtp_stream *s, int channel, int speed)
- 	s->syt_offset_state = initial_state[s->sfc].syt_offset;
- 	s->last_syt_offset = TICKS_PER_CYCLE;
- 
-+	/* initialize packet buffer */
-+	if (s->direction == AMDTP_IN_STREAM) {
-+		dir = DMA_FROM_DEVICE;
-+		type = FW_ISO_CONTEXT_RECEIVE;
-+		header_size = IN_PACKET_HEADER_SIZE;
-+		cb = in_stream_callback;
-+	} else {
-+		dir = DMA_TO_DEVICE;
-+		type = FW_ISO_CONTEXT_TRANSMIT;
-+		header_size = OUT_PACKET_HEADER_SIZE;
-+		cb = out_stream_callback;
-+	}
- 	err = iso_packets_buffer_init(&s->buffer, s->unit, QUEUE_LENGTH,
--				      amdtp_stream_get_max_payload(s),
--				      DMA_TO_DEVICE);
-+				      amdtp_stream_get_max_payload(s), dir);
- 	if (err < 0)
- 		goto err_unlock;
- 
- 	s->context = fw_iso_context_create(fw_parent_device(s->unit)->card,
--					   FW_ISO_CONTEXT_TRANSMIT,
--					   channel, speed, 0,
--					   out_stream_callback, s);
-+					   type, channel, speed, header_size,
-+					   cb, s);
- 	if (IS_ERR(s->context)) {
- 		err = PTR_ERR(s->context);
- 		if (err == -EBUSY)
-@@ -631,13 +810,18 @@ int amdtp_stream_start(struct amdtp_stream *s, int channel, int speed)
- 
- 	s->packet_index = 0;
- 	do {
--		err = queue_out_packet(s, 0, true);
-+		if (s->direction == AMDTP_IN_STREAM)
-+			err = queue_in_packet(s);
-+		else
-+			err = queue_out_packet(s, 0, true);
- 		if (err < 0)
- 			goto err_context;
- 	} while (s->packet_index > 0);
- 
-+	/* NOTE: TAG1 matches CIP. This just affects in stream */
- 	s->data_block_counter = 0;
--	err = fw_iso_context_start(s->context, -1, 0, 0);
-+	err = fw_iso_context_start(s->context, -1, 0,
-+				   FW_ISO_CONTEXT_MATCH_TAG1);
- 	if (err < 0)
- 		goto err_context;
- 
+This series may be last RFC.
+
+Repository:
+https://github.com/takaswie/sound
+
+For backport to Linux kernel 3.11 or later:
+https://github.com/takaswie/snd-firewire-improve
+
+
+For maintainers:
+I have 4 items.
+
+1.expected impacts to user-land
+Refer to my last message.
+
+2. Address allocation for Fireworks drivers
+Related to this suggestion:
+http://mailman.alsa-project.org/pipermail/alsa-devel/2014-January/071120.html
+
+The alternative way is to implement:
+ 1.'AV/C SIGNAL FORMAT' commanids defined in 'AV/C Digital Interface Command Set General Specification Version 4.2 (Sep 2004, 1394TA)' - 'snd-firewire-lib' has these commands
+ 2.'AV/C DESCRIPTOR' mechanism defined in 'Enhancements to the AV/C General Specification 3.0 Version 1.1 (Oct 2000, 1394TA)'
+ 3.'AV/C SIGNAL SOURCE' commands defined in 'AV/C Music Subunit 1.0' - I don't have this specification.
+
+They cost higher than actual effects. Especially, 2 is a bit complicated and need much codes.
+
+Actually FFADO has all of them. And snd-fireworks gives hwdep interface for application to command/response.
+There is currently several ways in user-land so I think it good to keep the address non-relocatable yet.
+
+3.Support for devices with fatal quirk
+M-Audio 'Firewire 1814' and 'ProjectMix I/O' has BeBoB firmware which is heavily customized. See last patch.
+They have a time not to respond transaction. As long as I experienced, the time may be 300 msec per 1 sec.
+
+As a result, snd-bebob often fail to handle them. Especially, they can ignore transactions for
+resource management of connection/channel/bandwidth. This is a fatal for host system.
+
+But there is no user-land driver for these devices and I received some requests from FFADO users to support them.
+
+I hope to get your opinion about this support.
+
+4.Rest of my work
+I've finished almost work for them. If I receive no big problems from developers and testers, I have a plan to post merge-request.
+
+
+Updates since previous patches:
+snd-firewire-lib:
+ - remove wrong line to regain 'stream_running' member to 'struct fwspk'
+ - allow drivers to indicate timeout value
+ - remove 'amdtp_stream_midi_running'
+snd-bebob:
+ - add reference counter for MIDI substreams
+ - improve 'mutex_lock()/mutex_unlock()' for streaming
+ - remove 'device' member fron 'struct snd_bebob'
+ - update device entry
+snd-fireworks:
+ - add reference counter for MIDI substreams
+ - improve 'mutex_lock()/mutex_unlock()' for streaming
+ - remove 'device' member from 'struct snd_fireworks'
+snd-firewire-speakers:
+ - rename to snd-oxfw and obsolete
+snd-oxfw:
+ - add reference counter for MIDI substreams
+ - improve 'mutex_lock()/mutex_unlock()' for streaming
+ - fix lock mechanism of streaming by hwdep
+ - fix wrong formation for Lacie FWSpeaker and Griffin Firewave
+ - remove 'fw_unit_get()/fw_unit_put()' because helper function do this
+
+
+Confirm to work with:
+snd-fireworks:
+ - Echo Audio AudioFire4
+ - Echo Audio AudioFire8 (by tester)
+ - Echo Audio AudioFirePre8
+ - Echo Audio AudioFire12
+snd-bebob:
+ - Edirol FA-66 (by tester)
+ - M-Audio Ozonic
+ - M-Audio Firewire Solo
+ - M-Audio Firewire Audiophile
+ - M-Audio Firewire 410
+ - M-Audio Firewire 1814 (by tester)
+ - PreSonus FIREBOX
+ - PreSonus FP10 (former known as FIREPOD, by tester)
+ - Yamaha GO44
+ - Yamaha GO46
+snd-oxfw:
+ - Behringer F-Control Audio 202
+
+Takashi Sakamoto (52):
+  firewire-lib: Rename functions, structure, member for AMDTP
+  firewire-lib: Add macros instead of fixed value for AMDTP
+  firewire-lib: Add 'direction' member to 'amdtp_stream' structure
+  firewire-lib: Split some codes into functions to reuse for both
+    streams
+  firewire-lib: Add support for AMDTP in-stream and PCM capture
+  firewire-lib: Add support for MIDI capture/playback
+  firewire-lib: Give syt value as parameter to handle_out_packet()
+  firewire-lib: Add support for duplex streams synchronization in
+    blocking mode
+  firewire-lib: Add sort function for transmitted packet
+  firewire-lib: Add transfer delay to synchronized duplex streams
+  firewire-lib: Add support for channel mapping
+  firewire-lib: Rename macros, variables and functions for CMP
+  firewire-lib: Add 'direction' member to 'cmp_connection' structure
+  firewire-lib: Add handling output connection by CMP
+  firewire-lib: Add a new function to check others' connection
+  firewire-lib: Add some AV/C general commands
+  firewire-lib: Add quirks for Fireworks
+  fireworks: Add skelton for Fireworks based devices
+  fireworks: Add transaction and some commands
+  fireworks: Add connection and stream management
+  fireworks: Add proc interface for debugging purpose
+  fireworks: Add MIDI interface
+  fireworks: Add PCM interface
+  fireworks: Add hwdep interface
+  fireworks: Add command/response functionality into hwdep interface
+  bebob: Add skelton for BeBoB based devices
+  bebob: Add commands and connections/streams management
+  bebob: Add proc interface for debugging purpose
+  bebob: Add MIDI interface
+  bebob: Add PCM interface
+  bebob: Add hwdep interface
+  bebob: Prepare for device specific operations
+  bebob: Add support for Terratec PHASE, EWS series and Aureon
+  bebob: Add support for Yamaha GO series
+  bebob: Add support for Focusrite Saffire/SaffirePro series
+  bebob: Add support for M-Audio usual Firewire series
+  bebob: Send a cue to load firmware for M-Audio Firewire series
+  speakers: Rename to oxfw
+  oxfw: Move to its own directory
+  oxfw: Split stream functionality to a new file and add a header file
+  oxfw: Split PCM functionality to a new file
+  oxfw: Split control functionality to a new file
+  oxfw: Change the way to name card
+  oxfw: Change the way to make PCM rules/constraints
+  oxfw: Add proc interface for debugging purpose
+  oxfw: Change the way to start stream
+  oxfw: Add some AV/C commands to get stream formation and supported
+    sample rate
+  oxfw: Add support for Behringer/Mackie devices
+  oxfw: Add support AMDTP in-stream and PCM capture
+  oxfw: Add support for capture/playback MIDI messages
+  oxfw: Add hwdep interface
+  bebob: Add support for M-Audio special Firewire series
+
+ include/uapi/sound/asound.h                      |   5 +-
+ include/uapi/sound/firewire.h                    |  23 +-
+ sound/firewire/Kconfig                           |  76 +-
+ sound/firewire/Makefile                          |   5 +-
+ sound/firewire/amdtp.c                           | 905 ++++++++++++++++------
+ sound/firewire/amdtp.h                           | 161 +++-
+ sound/firewire/bebob/Makefile                    |   4 +
+ sound/firewire/bebob/bebob.c                     | 453 +++++++++++
+ sound/firewire/bebob/bebob.h                     | 262 +++++++
+ sound/firewire/bebob/bebob_command.c             | 354 +++++++++
+ sound/firewire/bebob/bebob_focusrite.c           | 289 +++++++
+ sound/firewire/bebob/bebob_hwdep.c               | 197 +++++
+ sound/firewire/bebob/bebob_maudio.c              | 922 +++++++++++++++++++++++
+ sound/firewire/bebob/bebob_midi.c                | 178 +++++
+ sound/firewire/bebob/bebob_pcm.c                 | 419 ++++++++++
+ sound/firewire/bebob/bebob_proc.c                | 185 +++++
+ sound/firewire/bebob/bebob_stream.c              | 873 +++++++++++++++++++++
+ sound/firewire/bebob/bebob_terratec.c            |  68 ++
+ sound/firewire/bebob/bebob_yamaha.c              |  50 ++
+ sound/firewire/cmp.c                             | 217 ++++--
+ sound/firewire/cmp.h                             |  14 +-
+ sound/firewire/dice.c                            |  46 +-
+ sound/firewire/fcp.c                             | 151 ++++
+ sound/firewire/fcp.h                             |  21 +
+ sound/firewire/fireworks/Makefile                |   4 +
+ sound/firewire/fireworks/fireworks.c             | 330 ++++++++
+ sound/firewire/fireworks/fireworks.h             | 223 ++++++
+ sound/firewire/fireworks/fireworks_command.c     | 397 ++++++++++
+ sound/firewire/fireworks/fireworks_hwdep.c       | 299 ++++++++
+ sound/firewire/fireworks/fireworks_midi.c        | 186 +++++
+ sound/firewire/fireworks/fireworks_pcm.c         | 443 +++++++++++
+ sound/firewire/fireworks/fireworks_proc.c        | 206 +++++
+ sound/firewire/fireworks/fireworks_stream.c      | 356 +++++++++
+ sound/firewire/fireworks/fireworks_transaction.c | 327 ++++++++
+ sound/firewire/oxfw/Makefile                     |   3 +
+ sound/firewire/oxfw/oxfw.c                       | 264 +++++++
+ sound/firewire/oxfw/oxfw.h                       | 146 ++++
+ sound/firewire/oxfw/oxfw_command.c               | 162 ++++
+ sound/firewire/oxfw/oxfw_control.c               | 283 +++++++
+ sound/firewire/oxfw/oxfw_hwdep.c                 | 195 +++++
+ sound/firewire/oxfw/oxfw_midi.c                  | 176 +++++
+ sound/firewire/oxfw/oxfw_pcm.c                   | 399 ++++++++++
+ sound/firewire/oxfw/oxfw_proc.c                  |  60 ++
+ sound/firewire/oxfw/oxfw_stream.c                | 582 ++++++++++++++
+ sound/firewire/speakers.c                        | 830 --------------------
+ 45 files changed, 10576 insertions(+), 1173 deletions(-)
+ create mode 100644 sound/firewire/bebob/Makefile
+ create mode 100644 sound/firewire/bebob/bebob.c
+ create mode 100644 sound/firewire/bebob/bebob.h
+ create mode 100644 sound/firewire/bebob/bebob_command.c
+ create mode 100644 sound/firewire/bebob/bebob_focusrite.c
+ create mode 100644 sound/firewire/bebob/bebob_hwdep.c
+ create mode 100644 sound/firewire/bebob/bebob_maudio.c
+ create mode 100644 sound/firewire/bebob/bebob_midi.c
+ create mode 100644 sound/firewire/bebob/bebob_pcm.c
+ create mode 100644 sound/firewire/bebob/bebob_proc.c
+ create mode 100644 sound/firewire/bebob/bebob_stream.c
+ create mode 100644 sound/firewire/bebob/bebob_terratec.c
+ create mode 100644 sound/firewire/bebob/bebob_yamaha.c
+ create mode 100644 sound/firewire/fireworks/Makefile
+ create mode 100644 sound/firewire/fireworks/fireworks.c
+ create mode 100644 sound/firewire/fireworks/fireworks.h
+ create mode 100644 sound/firewire/fireworks/fireworks_command.c
+ create mode 100644 sound/firewire/fireworks/fireworks_hwdep.c
+ create mode 100644 sound/firewire/fireworks/fireworks_midi.c
+ create mode 100644 sound/firewire/fireworks/fireworks_pcm.c
+ create mode 100644 sound/firewire/fireworks/fireworks_proc.c
+ create mode 100644 sound/firewire/fireworks/fireworks_stream.c
+ create mode 100644 sound/firewire/fireworks/fireworks_transaction.c
+ create mode 100644 sound/firewire/oxfw/Makefile
+ create mode 100644 sound/firewire/oxfw/oxfw.c
+ create mode 100644 sound/firewire/oxfw/oxfw.h
+ create mode 100644 sound/firewire/oxfw/oxfw_command.c
+ create mode 100644 sound/firewire/oxfw/oxfw_control.c
+ create mode 100644 sound/firewire/oxfw/oxfw_hwdep.c
+ create mode 100644 sound/firewire/oxfw/oxfw_midi.c
+ create mode 100644 sound/firewire/oxfw/oxfw_pcm.c
+ create mode 100644 sound/firewire/oxfw/oxfw_proc.c
+ create mode 100644 sound/firewire/oxfw/oxfw_stream.c
+ delete mode 100644 sound/firewire/speakers.c
+
 -- 
 1.8.3.2
 
+
+Regards
+
+Takashi Sakamoto
+o-takashi@sakamocchi.jp
 
 
 
