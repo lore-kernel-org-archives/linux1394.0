@@ -1,698 +1,1329 @@
 From: Takashi Sakamoto <o-takashi@sakamocchi.jp>
-Subject: [PATCH 25/52] fireworks: Add command/response functionality into
-	hwdep interface
-Date: Wed, 29 Jan 2014 22:44:32 +0900
-Message-Id: <1391003099-7109-26-git-send-email-o-takashi@sakamocchi.jp>
+Subject: [PATCH 27/52] bebob: Add commands and connections/streams management
+Date: Wed, 29 Jan 2014 22:44:34 +0900
+Message-Id: <1391003099-7109-28-git-send-email-o-takashi@sakamocchi.jp>
 In-Reply-To: <1391003099-7109-1-git-send-email-o-takashi@sakamocchi.jp>
 References: <1391003099-7109-1-git-send-email-o-takashi@sakamocchi.jp>
-Content-Type: text/plain; charset="utf-8"
-Content-Transfer-Encoding: 8bit
+MIME-Version: 1.0
+Content-Type: text/plain; charset="UTF-8"
+Content-Transfer-Encoding: quoted-printable
 List-Id: <linux1394-devel.lists.sourceforge.net>
 To: clemens@ladisch.de, tiwai@suse.de, perex@perex.cz
 Cc: alsa-devel@alsa-project.org, linux1394-devel@lists.sourceforge.net, ffado-devel@lists.sf.net
 
-This commit adds two functionality for hwdep interface, adds two parameters for
-this driver, add a node for proc interface.
+This commit adds management functionality for connections and streams.
+BeBoB uses CMP to manage connections and uses AMDTP for streams.
 
-To receive responses from devices, this driver already allocate own callback
-into private address area in host controller. This means no one can allocate
-its own callback to the address. So this driver must give a way for user
-applications to receive responses.
+This commit also adds some BridgeCo's AV/C extension commands. There are ma=
+ny
+BridgeCo's AV/C extension commands but this commit adds below commands to g=
+et
+device's capability and status:
 
-This commit adds a functionality to receive responses via hwdep interface. The
-application can receive responses to read from this interface. To achieve this,
-this commit adds a buffer to queue responses. The default size of this buffer is
-1024 bytes. This size can be changed to give preferrable size to
-'resp_buf_size' parameter for this driver. The application should notice rest
-of space in this buffer because this driver don't push responses when this
-buffer has no space.
+ 1.Extended Plug Info commands
+  - Plug Channel Position Specific Data
+  - Plug Type Specific Data
+  - Cluster(Section) Info Specific Data
+  - Plug Input Specific Data
+ 2.Extended Stream Format Information commands
+  - Extended Stream Format Information Command - Single Request
 
-Additionaly, this commit adds a functionality to transmit commands via hwdep
-interface. The application can transmit commands to write into this interface.
-I note that the application can transmit one command at once, but can receive
-as many responses as possible untill the user-buffer is full.
-
-When using these interfaces, the application must keep maximum number of
-sequence number in command within the number in firewire.h because this driver
-uses this number to distinguish the response is against the command by the
-application or this driver.
-
-Usually responses against commands which the application transmits are pushed
-into this buffer. But to enable 'resp_buf_debug' parameter for this driver, all
-responses are pushed into the buffer. When using this mode, I reccomend to
-expand the size of buffer.
-
-Finally this commit adds a new node into proc interface to output status of the
-buffer.
+For Extended Plug Info commands for Cluster Info Specific Data, I pick up
+'section' instead of 'cluster' from document to prevent from misunderstandi=
+ng
+because 'cluster' is also used in IEC 61883-6.
 
 Signed-off-by: Takashi Sakamoto <o-takashi@sakamocchi.jp>
 ---
- include/uapi/sound/firewire.h                    |  18 +++
- sound/firewire/fireworks/fireworks.c             |  17 +++
- sound/firewire/fireworks/fireworks.h             |  22 +--
- sound/firewire/fireworks/fireworks_command.c     |   6 +-
- sound/firewire/fireworks/fireworks_hwdep.c       | 134 ++++++++++++++---
- sound/firewire/fireworks/fireworks_proc.c        |  19 +++
- sound/firewire/fireworks/fireworks_transaction.c | 176 ++++++++++++++++++++---
- 7 files changed, 345 insertions(+), 47 deletions(-)
+ sound/firewire/bebob/Makefile        |   2 +-
+ sound/firewire/bebob/bebob.c         |  10 +
+ sound/firewire/bebob/bebob.h         | 122 ++++++
+ sound/firewire/bebob/bebob_command.c | 273 ++++++++++++
+ sound/firewire/bebob/bebob_stream.c  | 788 +++++++++++++++++++++++++++++++=
+++++
+ 5 files changed, 1194 insertions(+), 1 deletion(-)
+ create mode 100644 sound/firewire/bebob/bebob_command.c
+ create mode 100644 sound/firewire/bebob/bebob_stream.c
 
-diff --git a/include/uapi/sound/firewire.h b/include/uapi/sound/firewire.h
-index fc9afb2..7f4c419 100644
---- a/include/uapi/sound/firewire.h
-+++ b/include/uapi/sound/firewire.h
-@@ -7,6 +7,7 @@
- 
- #define SNDRV_FIREWIRE_EVENT_LOCK_STATUS	0x000010cc
- #define SNDRV_FIREWIRE_EVENT_DICE_NOTIFICATION	0xd1ce004e
-+#define SNDRV_FIREWIRE_EVENT_EFW_RESPONSE	0x4e617475
- 
- struct snd_firewire_event_common {
- 	unsigned int type; /* SNDRV_FIREWIRE_EVENT_xxx */
-@@ -22,10 +23,27 @@ struct snd_firewire_event_dice_notification {
- 	unsigned int notification; /* DICE-specific bits */
- };
- 
-+#define SND_EFW_TRANSACTION_SEQNUM_MAX	((uint32_t)(BIT(28) - 1))
-+/* each field should be in big endian */
-+struct snd_efw_transaction {
-+	uint32_t length;
-+	uint32_t version;
-+	uint32_t seqnum;
-+	uint32_t category;
-+	uint32_t command;
-+	uint32_t status;
-+	uint32_t params[0];
-+};
-+struct snd_firewire_event_efw_response {
-+	unsigned int type;
-+	uint32_t response[0];	/* some responses */
-+};
+diff --git a/sound/firewire/bebob/Makefile b/sound/firewire/bebob/Makefile
+index c6f0141..5cece62 100644
+--- a/sound/firewire/bebob/Makefile
++++ b/sound/firewire/bebob/Makefile
+@@ -1,2 +1,2 @@
+-snd-bebob-objs :=3D bebob.o
++snd-bebob-objs :=3D bebob_command.o bebob_stream.o bebob.o
+ obj-m +=3D snd-bebob.o
+diff --git a/sound/firewire/bebob/bebob.c b/sound/firewire/bebob/bebob.c
+index 5619bd6..273ef39 100644
+--- a/sound/firewire/bebob/bebob.c
++++ b/sound/firewire/bebob/bebob.c
+@@ -159,6 +159,14 @@ bebob_probe(struct fw_unit *unit,
+ 	if (err < 0)
+ 		goto error;
+=20
++	err =3D snd_bebob_stream_discover(bebob);
++	if (err < 0)
++		goto error;
 +
- union snd_firewire_event {
- 	struct snd_firewire_event_common            common;
- 	struct snd_firewire_event_lock_status       lock_status;
- 	struct snd_firewire_event_dice_notification dice_notification;
-+	struct snd_firewire_event_efw_response      efw_response;
- };
- 
- 
-diff --git a/sound/firewire/fireworks/fireworks.c b/sound/firewire/fireworks/fireworks.c
-index d845aec..c583df2 100644
---- a/sound/firewire/fireworks/fireworks.c
-+++ b/sound/firewire/fireworks/fireworks.c
-@@ -24,6 +24,8 @@ MODULE_LICENSE("GPL v2");
- static int index[SNDRV_CARDS]	= SNDRV_DEFAULT_IDX;
- static char *id[SNDRV_CARDS]	= SNDRV_DEFAULT_STR;
- static bool enable[SNDRV_CARDS]	= SNDRV_DEFAULT_ENABLE_PNP;
-+unsigned int resp_buf_size	= 1024;
-+bool resp_buf_debug		= false;
- 
- module_param_array(index, int, NULL, 0444);
- MODULE_PARM_DESC(index, "card index");
-@@ -31,6 +33,10 @@ module_param_array(id, charp, NULL, 0444);
- MODULE_PARM_DESC(id, "ID string");
- module_param_array(enable, bool, NULL, 0444);
- MODULE_PARM_DESC(enable, "enable Fireworks sound card");
-+module_param(resp_buf_size, uint, 0444);
-+MODULE_PARM_DESC(resp_buf_size, "response buffer size (default 1024)");
-+module_param(resp_buf_debug, bool, 0444);
-+MODULE_PARM_DESC(resp_buf_debug, "store all responses to buffer");
- 
- static DEFINE_MUTEX(devices_mutex);
- static unsigned int devices_used;
-@@ -167,6 +173,7 @@ efw_probe(struct fw_unit *unit,
++	err =3D snd_bebob_stream_init_duplex(bebob);
++	if (err < 0)
++		goto error;
++
+ 	snd_card_set_dev(card, &unit->device);
+ 	err =3D snd_card_register(card);
+ 	if (err < 0) {
+@@ -182,12 +190,14 @@ bebob_update(struct fw_unit *unit)
  {
+ 	struct snd_bebob *bebob =3D dev_get_drvdata(&unit->device);
+ 	fcp_bus_reset(bebob->unit);
++	snd_bebob_stream_update_duplex(bebob);
+ }
+=20
+=20
+ static void bebob_remove(struct fw_unit *unit)
+ {
+ 	struct snd_bebob *bebob =3D dev_get_drvdata(&unit->device);
++	snd_bebob_stream_destroy_duplex(bebob);
+ 	snd_card_disconnect(bebob->card);
+ 	snd_card_free_when_closed(bebob->card);
+ }
+diff --git a/sound/firewire/bebob/bebob.h b/sound/firewire/bebob/bebob.h
+index 173f4558..0dce92b 100644
+--- a/sound/firewire/bebob/bebob.h
++++ b/sound/firewire/bebob/bebob.h
+@@ -23,11 +23,25 @@
+=20
+ #include "../lib.h"
+ #include "../fcp.h"
++#include "../packets-buffer.h"
++#include "../iso-resources.h"
++#include "../amdtp.h"
++#include "../cmp.h"
+=20
+ /* basic register addresses on DM1000 */
+ #define BEBOB_ADDR_REG_INFO	0xffffc8020000
+ #define BEBOB_ADDR_REG_REQ	0xffffc8021000
+=20
++struct snd_bebob;
++
++#define SND_BEBOB_STRM_FMT_ENTRIES	9
++struct snd_bebob_stream_formation {
++	unsigned int pcm;
++	unsigned int midi;
++};
++/* this is a lookup table for index of stream formations */
++extern const unsigned int snd_bebob_rate_table[SND_BEBOB_STRM_FMT_ENTRIES];
++
+ struct snd_bebob {
  	struct snd_card *card;
- 	struct snd_efw *efw;
-+	void *resp_buf;
- 	int card_index, err;
- 
- 	mutex_lock(&devices_mutex);
-@@ -180,6 +187,13 @@ efw_probe(struct fw_unit *unit,
- 		goto end;
- 	}
- 
-+	/* prepare response buffer */
-+	resp_buf = kzalloc(resp_buf_size, GFP_KERNEL);
-+	if (resp_buf == NULL) {
-+		err = -ENOMEM;
-+		goto end;
-+	}
+ 	struct fw_unit *unit;
+@@ -35,6 +49,23 @@ struct snd_bebob {
+=20
+ 	struct mutex mutex;
+ 	spinlock_t lock;
 +
- 	err = snd_card_create(index[card_index], id[card_index],
- 			      THIS_MODULE, sizeof(struct snd_efw), &card);
- 	if (err < 0)
-@@ -193,6 +207,7 @@ efw_probe(struct fw_unit *unit,
- 	mutex_init(&efw->mutex);
- 	spin_lock_init(&efw->lock);
- 	init_waitqueue_head(&efw->hwdep_wait);
-+	efw->resp_buf = efw->pull_ptr = efw->push_ptr = resp_buf;
- 
- 	err = get_hardware_info(efw);
- 	if (err < 0)
-@@ -214,6 +229,7 @@ efw_probe(struct fw_unit *unit,
- 	if (err < 0)
- 		goto error;
- 
-+	snd_efw_transaction_add_instance(efw);
- 	err = snd_efw_create_hwdep_device(efw);
- 	if (err < 0)
- 		goto error;
-@@ -250,6 +266,7 @@ static void efw_remove(struct fw_unit *unit)
- 	struct snd_efw *efw = dev_get_drvdata(&unit->device);
- 
- 	snd_efw_stream_destroy_duplex(efw);
-+	snd_efw_transaction_remove_instance(efw);
- 
- 	snd_card_disconnect(efw->card);
- 	snd_card_free_when_closed(efw->card);
-diff --git a/sound/firewire/fireworks/fireworks.h b/sound/firewire/fireworks/fireworks.h
-index 713066d..7e11a05 100644
---- a/sound/firewire/fireworks/fireworks.h
-+++ b/sound/firewire/fireworks/fireworks.h
-@@ -40,6 +40,9 @@
- #define HWINFO_NAME_SIZE_BYTES		32
- #define HWINFO_MAX_CAPS_GROUPS		8
- 
-+extern unsigned int resp_buf_size;
-+extern bool resp_buf_debug;
++	unsigned int midi_input_ports;
++	unsigned int midi_output_ports;
 +
- struct snd_efw_phys_grp {
- 	u8 type;	/* see enum snd_efw_grp_type */
- 	u8 count;
-@@ -83,23 +86,24 @@ struct snd_efw {
- 	int dev_lock_count;
- 	bool dev_lock_changed;
- 	wait_queue_head_t hwdep_wait;
--};
- 
--struct snd_efw_transaction {
--	u32 length;
--	u32 version;
--	u32 seqnum;
--	u32 category;
--	u32 command;
--	u32 status;
--	u32 params[0];
-+	/* response queue */
-+	u8 *resp_buf;
-+	u8 *pull_ptr;
-+	u8 *push_ptr;
-+	unsigned int resp_queues;
++	struct cmp_connection out_conn;
++	struct amdtp_stream tx_stream;
++	struct cmp_connection in_conn;
++	struct amdtp_stream rx_stream;
++	unsigned int tx_midi_substreams;
++	unsigned int rx_midi_substreams;
++
++	struct snd_bebob_stream_formation
++		tx_stream_formations[SND_BEBOB_STRM_FMT_ENTRIES];
++	struct snd_bebob_stream_formation
++		rx_stream_formations[SND_BEBOB_STRM_FMT_ENTRIES];
++
++	int sync_input_plug;
  };
+=20
+ static inline int
+@@ -53,6 +84,97 @@ snd_bebob_read_quad(struct fw_unit *unit, u64 addr, u32 =
+*buf)
+ 				  (void *)buf, sizeof(u32), 0);
+ }
+=20
++/*
++ * AVC command extensions, AV/C Unit and Subunit, Revision 17
++ * (Nov 2003, BridgeCo)
++ */
++#define	AVC_BRIDGECO_ADDR_BYTES	6
++enum avc_bridgeco_plug_dir {
++	AVC_BRIDGECO_PLUG_DIR_IN	=3D 0x00,
++	AVC_BRIDGECO_PLUG_DIR_OUT	=3D 0x01
++};
++enum avc_bridgeco_plug_mode {
++	AVC_BRIDGECO_PLUG_MODE_UNIT		=3D 0x00,
++	AVC_BRIDGECO_PLUG_MODE_SUBUNIT		=3D 0x01,
++	AVC_BRIDGECO_PLUG_MODE_FUNCTION_BLOCK	=3D 0x02
++};
++enum avc_bridgeco_plug_unit {
++	AVC_BRIDGECO_PLUG_UNIT_ISOC	=3D 0x00,
++	AVC_BRIDGECO_PLUG_UNIT_EXT	=3D 0x01,
++	AVC_BRIDGECO_PLUG_UNIT_ASYNC	=3D 0x02
++};
++enum avc_bridgeco_plug_type {
++	AVC_BRIDGECO_PLUG_TYPE_ISOC	=3D 0x00,
++	AVC_BRIDGECO_PLUG_TYPE_ASYNC	=3D 0x01,
++	AVC_BRIDGECO_PLUG_TYPE_MIDI	=3D 0x02,
++	AVC_BRIDGECO_PLUG_TYPE_SYNC	=3D 0x03,
++	AVC_BRIDGECO_PLUG_TYPE_ANA	=3D 0x04,
++	AVC_BRIDGECO_PLUG_TYPE_DIG	=3D 0x05
++};
++static inline void
++avc_bridgeco_fill_unit_addr(u8 buf[AVC_BRIDGECO_ADDR_BYTES],
++			    enum avc_bridgeco_plug_dir dir,
++			    enum avc_bridgeco_plug_unit unit,
++			    unsigned int pid)
++{
++	buf[0] =3D 0xff;	/* Unit */
++	buf[1] =3D dir;
++	buf[2] =3D AVC_BRIDGECO_PLUG_MODE_UNIT;
++	buf[3] =3D unit;
++	buf[4] =3D 0xff & pid;
++	buf[5] =3D 0xff;	/* reserved */
++}
++static inline void
++avc_bridgeco_fill_subunit_addr(u8 buf[AVC_BRIDGECO_ADDR_BYTES],
++			       unsigned int mode,
++			       enum avc_bridgeco_plug_dir dir,
++			       unsigned int pid)
++{
++	buf[0] =3D 0xff & mode;	/* Subunit */
++	buf[1] =3D dir;
++	buf[2] =3D AVC_BRIDGECO_PLUG_MODE_SUBUNIT;
++	buf[3] =3D 0xff & pid;
++	buf[4] =3D 0xff;	/* reserved */
++	buf[5] =3D 0xff;	/* reserved */
++}
++int avc_bridgeco_get_plug_ch_pos(struct fw_unit *unit,
++				 u8 add[AVC_BRIDGECO_ADDR_BYTES],
++				 u8 *buf, unsigned int len);
++int avc_bridgeco_get_plug_type(struct fw_unit *unit,
++			       u8 addr[AVC_BRIDGECO_ADDR_BYTES],
++			       enum avc_bridgeco_plug_type *type);
++int avc_bridgeco_get_plug_section_type(struct fw_unit *unit,
++				       u8 addr[AVC_BRIDGECO_ADDR_BYTES],
++				       unsigned int section_id, u8 *ctype);
++int avc_bridgeco_get_plug_input(struct fw_unit *unit,
++				u8 addr[AVC_BRIDGECO_ADDR_BYTES],
++				u8 input[7]);
++int avc_bridgeco_get_plug_strm_fmt(struct fw_unit *unit,
++				   u8 addr[AVC_BRIDGECO_ADDR_BYTES],
++				   unsigned int entryid, u8 *buf,
++				   unsigned int *len);
 +
-+int snd_efw_transaction_cmd(struct fw_unit *unit,
-+			    const void *cmd, unsigned int size);
- int snd_efw_transaction_run(struct fw_unit *unit,
- 			    const void *cmd, unsigned int cmd_size,
- 			    void *resp, unsigned int resp_size, u32 seqnum);
- int snd_efw_transaction_register(void);
- void snd_efw_transaction_unregister(void);
- void snd_efw_transaction_bus_reset(struct fw_unit *unit);
-+void snd_efw_transaction_add_instance(struct snd_efw *efw);
-+void snd_efw_transaction_remove_instance(struct snd_efw *efw);
- 
- struct snd_efw_hwinfo {
- 	u32 flags;
-diff --git a/sound/firewire/fireworks/fireworks_command.c b/sound/firewire/fireworks/fireworks_command.c
-index 9b19e3e..92f3325 100644
---- a/sound/firewire/fireworks/fireworks_command.c
-+++ b/sound/firewire/fireworks/fireworks_command.c
-@@ -22,6 +22,7 @@
-  * Information commands. But this module don't use them.
-  */
- 
-+#define EFW_TRANSACTION_SEQNUM_MIN	(SND_EFW_TRANSACTION_SEQNUM_MAX + 1)
- #define EFW_TRANSACTION_SEQNUM_MAX	((u32)~0)
- 
- /* for clock source and sampling rate */
-@@ -120,8 +121,9 @@ efw_transaction(struct snd_efw *efw, unsigned int category,
- 
- 	/* to keep consistency of sequence number */
- 	spin_lock(&efw->lock);
--	if (efw->seqnum + 1 >= EFW_TRANSACTION_SEQNUM_MAX)
--		efw->seqnum = 0;
-+	if ((efw->seqnum < EFW_TRANSACTION_SEQNUM_MIN) ||
-+	    (efw->seqnum >= EFW_TRANSACTION_SEQNUM_MAX - 2))
-+		efw->seqnum = EFW_TRANSACTION_SEQNUM_MIN;
- 	else
- 		efw->seqnum += 2;
- 	seqnum = efw->seqnum;
-diff --git a/sound/firewire/fireworks/fireworks_hwdep.c b/sound/firewire/fireworks/fireworks_hwdep.c
-index 4c28b6c..9798d5b 100644
---- a/sound/firewire/fireworks/fireworks_hwdep.c
-+++ b/sound/firewire/fireworks/fireworks_hwdep.c
-@@ -7,26 +7,100 @@
-  */
- 
- /*
-- * This codes have three functionalities.
-+ * This codes have five functionalities.
-  *
-  * 1.get information about firewire node
-  * 2.get notification about starting/stopping stream
-  * 3.lock/unlock streaming
-+ * 4.transmit command of EFW transaction
-+ * 5.receive response of EFW transaction
++int snd_bebob_get_rate(struct snd_bebob *bebob, unsigned int *rate,
++		       enum avc_general_plug_dir dir);
++int snd_bebob_set_rate(struct snd_bebob *bebob, unsigned int rate,
++		       enum avc_general_plug_dir dir);
++
++/* for AMDTP streaming */
++int snd_bebob_stream_get_rate(struct snd_bebob *bebob, unsigned int *rate);
++int snd_bebob_stream_set_rate(struct snd_bebob *bebob, unsigned int rate);
++int snd_bebob_stream_check_internal_clock(struct snd_bebob *bebob,
++					  bool *internal);
++int snd_bebob_stream_discover(struct snd_bebob *bebob);
++int snd_bebob_stream_map(struct snd_bebob *bebob,
++			 struct amdtp_stream *stream);
++int snd_bebob_stream_init_duplex(struct snd_bebob *bebob);
++int snd_bebob_stream_start_duplex(struct snd_bebob *bebob,
++				  struct amdtp_stream *stream,
++				   unsigned int sampling_rate);
++int snd_bebob_stream_stop_duplex(struct snd_bebob *bebob);
++void snd_bebob_stream_update_duplex(struct snd_bebob *bebob);
++void snd_bebob_stream_destroy_duplex(struct snd_bebob *bebob);
++
+ #define SND_BEBOB_DEV_ENTRY(vendor, model) \
+ { \
+ 	.match_flags	=3D IEEE1394_MATCH_VENDOR_ID | \
+diff --git a/sound/firewire/bebob/bebob_command.c b/sound/firewire/bebob/be=
+bob_command.c
+new file mode 100644
+index 0000000..22a86d0
+--- /dev/null
++++ b/sound/firewire/bebob/bebob_command.c
+@@ -0,0 +1,273 @@
++/*
++ * bebob_command.c - driver for BeBoB based devices
 + *
-  */
- 
- #include "fireworks.h"
- 
- static long
--hwdep_read(struct snd_hwdep *hwdep, char __user *buf,  long count,
-+hwdep_read_resp_buf(struct snd_efw *efw, char __user *buf, long remained,
-+		    loff_t *offset)
++ * Copyright (c) 2013 Takashi Sakamoto
++ *
++ * Licensed under the terms of the GNU General Public License, version 2.
++ */
++
++#include "./bebob.h"
++
++#define BEBOB_COMMAND_MAX_TRIAL	3
++#define BEBOB_COMMAND_WAIT_MSEC	100
++
++static inline void
++avc_bridgeco_fill_command_base(u8 *buf, unsigned int ctype, unsigned int o=
+pcode,
++			       unsigned int subfunction,
++			       u8 addr[AVC_BRIDGECO_ADDR_BYTES])
 +{
-+	unsigned int length, till_end, type;
-+	struct snd_efw_transaction *t;
-+	long count = 0;
-+
-+	if (remained < sizeof(type) + sizeof(struct snd_efw_transaction))
-+		return -ENOSPC;
-+
-+	/* data type is SNDRV_FIREWIRE_EVENT_EFW_RESPONSE */
-+	type = SNDRV_FIREWIRE_EVENT_EFW_RESPONSE;
-+	if (copy_to_user(buf, &type, sizeof(type)))
-+		return -EFAULT;
-+	remained -= sizeof(type);
-+	buf += sizeof(type);
-+
-+	/* write into buffer as many responses as possible */
-+	while (efw->resp_queues > 0) {
-+		t = (struct snd_efw_transaction *)(efw->pull_ptr);
-+		length = be32_to_cpu(t->length) * sizeof(u32);
-+
-+		/* confirm enough space for this response */
-+		if (remained < length)
-+			break;
-+
-+		/* copy from ring buffer to user buffer */
-+		while (length > 0) {
-+			till_end = resp_buf_size -
-+				(unsigned int)(efw->pull_ptr - efw->resp_buf);
-+			till_end = min_t(unsigned int, length, till_end);
-+
-+			if (copy_to_user(buf, efw->pull_ptr, till_end))
-+				return -EFAULT;
-+
-+			efw->pull_ptr += till_end;
-+			if (efw->pull_ptr >= efw->resp_buf + resp_buf_size)
-+				efw->pull_ptr = efw->resp_buf;
-+
-+			length -= till_end;
-+			buf += till_end;
-+			count += till_end;
-+			remained -= till_end;
-+		}
-+
-+		efw->resp_queues--;
-+	}
-+
-+	return count;
++	buf[0] =3D 0x7 & ctype;
++	buf[1] =3D addr[0];
++	buf[2] =3D 0xff & opcode;
++	buf[3] =3D 0xff & subfunction;
++	buf[4] =3D addr[1];
++	buf[5] =3D addr[2];
++	buf[6] =3D addr[3];
++	buf[7] =3D addr[4];
++	buf[8] =3D addr[5];
 +}
 +
-+static long
-+hwdep_read_locked(struct snd_efw *efw, char __user *buf, long count,
-+		  loff_t *offset)
++int avc_bridgeco_get_plug_type(struct fw_unit *unit,
++			       u8 addr[AVC_BRIDGECO_ADDR_BYTES],
++			       enum avc_bridgeco_plug_type *type)
 +{
-+	union snd_firewire_event event;
-+
-+	memset(&event, 0, sizeof(event));
-+
-+	event.lock_status.type = SNDRV_FIREWIRE_EVENT_LOCK_STATUS;
-+	event.lock_status.status = (efw->dev_lock_count > 0);
-+	efw->dev_lock_changed = false;
-+
-+	count = min_t(long, count, sizeof(event.lock_status));
-+
-+	if (copy_to_user(buf, &event, count))
-+		return -EFAULT;
-+
-+	return count;
-+}
-+
-+static long
-+hwdep_read(struct snd_hwdep *hwdep, char __user *buf, long count,
- 	   loff_t *offset)
- {
- 	struct snd_efw *efw = hwdep->private_data;
- 	DEFINE_WAIT(wait);
--	union snd_firewire_event event;
- 
- 	spin_lock_irq(&efw->lock);
- 
--	while (!efw->dev_lock_changed) {
-+	while ((!efw->dev_lock_changed) && (efw->resp_queues == 0)) {
- 		prepare_to_wait(&efw->hwdep_wait, &wait, TASK_INTERRUPTIBLE);
- 		spin_unlock_irq(&efw->lock);
- 		schedule();
-@@ -36,20 +110,47 @@ hwdep_read(struct snd_hwdep *hwdep, char __user *buf,  long count,
- 		spin_lock_irq(&efw->lock);
- 	}
- 
--	memset(&event, 0, sizeof(event));
--	if (efw->dev_lock_changed) {
--		event.lock_status.type = SNDRV_FIREWIRE_EVENT_LOCK_STATUS;
--		event.lock_status.status = (efw->dev_lock_count > 0);
--		efw->dev_lock_changed = false;
--
--		count = min_t(long, count, sizeof(event.lock_status));
--	}
-+	if (efw->dev_lock_changed)
-+		count = hwdep_read_locked(efw, buf, count, offset);
-+	else if (efw->resp_queues > 0)
-+		count = hwdep_read_resp_buf(efw, buf, count, offset);
- 
- 	spin_unlock_irq(&efw->lock);
- 
--	if (copy_to_user(buf, &event, count))
--		return -EFAULT;
-+	return count;
-+}
-+
-+static long
-+hwdep_write(struct snd_hwdep *hwdep, const char __user *data, long count,
-+	    loff_t *offset)
-+{
-+	struct snd_efw *efw = hwdep->private_data;
-+	u32 seqnum;
 +	u8 *buf;
++	int err;
 +
-+	if (count < sizeof(struct snd_efw_transaction))
-+		return -EINVAL;
-+
-+	buf = kmalloc(count, GFP_KERNEL);
-+	if (buf == NULL)
++	buf =3D kzalloc(12, GFP_KERNEL);
++	if (buf =3D=3D NULL)
 +		return -ENOMEM;
 +
-+	if (copy_from_user(buf, data, count)) {
-+		count = -EFAULT;
++	/* status for plug info with bridgeco extension */
++	avc_bridgeco_fill_command_base(buf, 0x01, 0x02, 0xc0, addr);
++	buf[9]  =3D 0x00;		/* info type is 'plug type' */
++	buf[10] =3D 0xff;		/* plug type in response */
++
++	/* do transaction and check buf[1-7,9] are the same against command */
++	err =3D fcp_avc_transaction(unit, buf, 12, buf, 12,
++				  BIT(1) | BIT(2) | BIT(3) | BIT(4) | BIT(5) |
++				  BIT(6) | BIT(7) | BIT(9));
++	if (err < 0)
++		goto end;
++	/* IMPLEMENTED/STABLE is OK */
++	else if ((err < 6) || (buf[0] !=3D 0x0c)) {
++		err =3D -EIO;
 +		goto end;
 +	}
 +
-+	/* check seqnum is not for kernel-land */
-+	seqnum = ((struct snd_efw_transaction *)buf)->seqnum;
-+	if (seqnum + 2 > SND_EFW_TRANSACTION_SEQNUM_MAX) {
-+		count = -EINVAL;
-+		goto end;
-+	}
- 
-+	if (snd_efw_transaction_cmd(efw->unit, buf, count) < 0)
-+		count = -EIO;
++	*type =3D buf[10];
++	err =3D 0;
 +end:
 +	kfree(buf);
- 	return count;
- }
- 
-@@ -62,13 +163,13 @@ hwdep_poll(struct snd_hwdep *hwdep, struct file *file, poll_table *wait)
- 	poll_wait(file, &efw->hwdep_wait, wait);
- 
- 	spin_lock_irq(&efw->lock);
--	if (efw->dev_lock_changed)
-+	if (efw->dev_lock_changed || (efw->resp_queues > 0))
- 		events = POLLIN | POLLRDNORM;
- 	else
- 		events = 0;
- 	spin_unlock_irq(&efw->lock);
- 
--	return events;
-+	return events | POLLOUT;
- }
- 
- static int
-@@ -172,6 +273,7 @@ hwdep_compat_ioctl(struct snd_hwdep *hwdep, struct file *file,
- 
- static const struct snd_hwdep_ops hwdep_ops = {
- 	.read		= hwdep_read,
-+	.write		= hwdep_write,
- 	.release	= hwdep_release,
- 	.poll		= hwdep_poll,
- 	.ioctl		= hwdep_ioctl,
-diff --git a/sound/firewire/fireworks/fireworks_proc.c b/sound/firewire/fireworks/fireworks_proc.c
-index 389a68b..ceb3b75 100644
---- a/sound/firewire/fireworks/fireworks_proc.c
-+++ b/sound/firewire/fireworks/fireworks_proc.c
-@@ -173,12 +173,31 @@ end:
- 	return;
- }
- 
-+static void
-+proc_read_queues_state(struct snd_info_entry *entry,
-+		       struct snd_info_buffer *buffer)
-+{
-+	struct snd_efw *efw = entry->private_data;
-+	unsigned int consumed;
-+
-+	if (efw->pull_ptr > efw->push_ptr)
-+		consumed = resp_buf_size -
-+			   (unsigned int)(efw->pull_ptr - efw->push_ptr);
-+	else
-+		consumed = (unsigned int)(efw->push_ptr - efw->pull_ptr);
-+
-+	snd_iprintf(buffer, "%d %d/%d\n",
-+		    efw->resp_queues, consumed, resp_buf_size);
++	return err;
 +}
 +
- void snd_efw_proc_init(struct snd_efw *efw)
- {
- 	struct snd_info_entry *entry;
- 
- 	if (!snd_card_proc_new(efw->card, "#firmware", &entry))
- 		snd_info_set_text_ops(entry, efw, proc_read_hwinfo);
-+	if (!snd_card_proc_new(efw->card, "#queues", &entry))
-+		snd_info_set_text_ops(entry, efw, proc_read_queues_state);
- 	if (!snd_card_proc_new(efw->card, "#clock", &entry))
- 		snd_info_set_text_ops(entry, efw, proc_read_clock);
- 	if (!snd_card_proc_new(efw->card, "#meters", &entry))
-diff --git a/sound/firewire/fireworks/fireworks_transaction.c b/sound/firewire/fireworks/fireworks_transaction.c
-index c2f499e..a310958 100644
---- a/sound/firewire/fireworks/fireworks_transaction.c
-+++ b/sound/firewire/fireworks/fireworks_transaction.c
-@@ -40,6 +40,9 @@
- #define ERROR_DELAY_MS 5
- #define EFC_TIMEOUT_MS 125
- 
-+static DEFINE_SPINLOCK(instances_lock);
-+static struct snd_efw *instances[SNDRV_CARDS] = SNDRV_DEFAULT_PTR;
-+
- static DEFINE_SPINLOCK(transaction_queues_lock);
- static LIST_HEAD(transaction_queues);
- 
-@@ -59,6 +62,14 @@ struct transaction_queue {
- 	wait_queue_head_t wait;
- };
- 
-+int snd_efw_transaction_cmd(struct fw_unit *unit,
-+			    const void *cmd, unsigned int size)
++int avc_bridgeco_get_plug_ch_pos(struct fw_unit *unit,
++				 u8 addr[AVC_BRIDGECO_ADDR_BYTES],
++				 u8 *buf, unsigned int len)
 +{
-+	return snd_fw_transaction(unit, TCODE_WRITE_BLOCK_REQUEST,
-+				  MEMORY_SPACE_EFW_COMMAND,
-+				  (void *)cmd, size, 0);
-+}
++	unsigned int trial;
++	int err;
 +
- int snd_efw_transaction_run(struct fw_unit *unit,
- 			    const void *cmd, unsigned int cmd_size,
- 			    void *resp, unsigned int resp_size, u32 seqnum)
-@@ -80,9 +91,7 @@ int snd_efw_transaction_run(struct fw_unit *unit,
- 
- 	tries = 0;
- 	do {
--		ret = snd_fw_transaction(unit, TCODE_WRITE_BLOCK_REQUEST,
--					 MEMORY_SPACE_EFW_COMMAND,
--					 (void *)cmd, cmd_size, 0);
-+		ret = snd_efw_transaction_cmd(t.unit, (void *)cmd, cmd_size);
- 		if (ret < 0)
- 			break;
- 
-@@ -109,27 +118,92 @@ int snd_efw_transaction_run(struct fw_unit *unit,
- }
- 
- static void
--efw_response(struct fw_card *card, struct fw_request *request,
--	     int tcode, int destination, int source,
--	     int generation, unsigned long long offset,
--	     void *data, size_t length, void *callback_data)
-+copy_resp_to_buf(struct snd_efw *efw, void *data, size_t length, int *rcode)
- {
--	struct fw_device *device;
--	struct transaction_queue *t;
--	unsigned long flags;
--	int rcode;
--	u32 seqnum;
-+	size_t capacity, till_end;
-+	struct snd_efw_transaction *t;
- 
--	rcode = RCODE_TYPE_ERROR;
--	if (length < sizeof(struct snd_efw_transaction)) {
--		rcode = RCODE_DATA_ERROR;
--		goto end;
--	} else if (offset != MEMORY_SPACE_EFW_RESPONSE) {
--		rcode = RCODE_ADDRESS_ERROR;
-+	spin_lock_irq(&efw->lock);
-+
-+	t = (struct snd_efw_transaction *)data;
-+	length = min_t(size_t, t->length * sizeof(t->length), length);
-+
-+	if (efw->push_ptr < efw->pull_ptr)
-+		capacity = (unsigned int)(efw->pull_ptr - efw->push_ptr);
-+	else
-+		capacity = resp_buf_size -
-+			   (unsigned int)(efw->push_ptr - efw->pull_ptr);
-+
-+	/* confirm enough space for this response */
-+	if (capacity < length) {
-+		*rcode = RCODE_CONFLICT_ERROR;
- 		goto end;
- 	}
- 
--	seqnum = be32_to_cpu(((struct snd_efw_transaction *)data)->seqnum);
-+	/* copy to ring buffer */
-+	while (length > 0) {
-+		till_end = resp_buf_size -
-+			   (unsigned int)(efw->push_ptr - efw->resp_buf);
-+		till_end = min_t(unsigned int, length, till_end);
-+
-+		memcpy(efw->push_ptr, data, till_end);
-+
-+		efw->push_ptr += till_end;
-+		if (efw->push_ptr >= efw->resp_buf + resp_buf_size)
-+			efw->push_ptr = efw->resp_buf;
-+
-+		length -= till_end;
-+		data += till_end;
++	/* check given buffer */
++	if ((buf =3D=3D NULL) || (len < 256)) {
++		err =3D -EINVAL;
++		goto end;
 +	}
 +
-+	/* for hwdep */
-+	efw->resp_queues++;
-+	wake_up(&efw->hwdep_wait);
++	/* status for plug info with bridgeco extension */
++	avc_bridgeco_fill_command_base(buf, 0x01, 0x02, 0xc0, addr);
 +
-+	*rcode = RCODE_COMPLETE;
++	/* info type is 'channel position' */
++	buf[9] =3D 0x03;
++
++	/*
++	 * NOTE:
++	 * M-Audio Firewire 410 returns 0x09 (ACCEPTED) just after changing
++	 * signal format even if this command asks STATE. This is not in
++	 * AV/C command specification.
++	 */
++	for (trial =3D 0; trial < BEBOB_COMMAND_MAX_TRIAL; trial++) {
++		/* do transaction and check buf[1-7,9] are the same */
++		err =3D fcp_avc_transaction(unit, buf, 12, buf, 256,
++					  BIT(1) | BIT(2) | BIT(3) | BIT(4) |
++					  BIT(5) | BIT(6) | BIT(7) | BIT(9));
++		if (err < 0)
++			goto end;
++		else if (err < 6) {
++			err =3D -EIO;
++			goto end;
++		} else if (buf[0] =3D=3D 0x0c)
++			break;
++		else if (trial < BEBOB_COMMAND_MAX_TRIAL)
++			msleep(BEBOB_COMMAND_WAIT_MSEC);
++		else {
++			err =3D -EIO;
++			goto end;
++		}
++	}
++
++	/* strip command header */
++	memmove(buf, buf + 10, err - 10);
++	err =3D 0;
 +end:
-+	spin_unlock_irq(&efw->lock);
++	return err;
 +}
 +
-+static void
-+handle_resp_for_user(struct fw_card *card, int generation, int source,
-+		     void *data, size_t length, int *rcode)
++int avc_bridgeco_get_plug_section_type(struct fw_unit *unit,
++				       u8 addr[AVC_BRIDGECO_ADDR_BYTES],
++				       unsigned int section_id, u8 *type)
 +{
-+	struct fw_device *device;
-+	struct snd_efw *efw;
++	u8 *buf;
++	int err;
++
++	/* section info includes charactors but this module don't need it */
++	buf =3D kzalloc(12, GFP_KERNEL);
++	if (buf =3D=3D NULL)
++		return -ENOMEM;
++
++	/* status for plug info with bridgeco extension */
++	avc_bridgeco_fill_command_base(buf, 0x01, 0x02, 0xc0, addr);
++
++	buf[9] =3D 0x07;		/* info type is 'section info' */
++	buf[10] =3D 0xff & (section_id + 1);	/* section id */
++	buf[11] =3D 0x00;		/* type in response */
++
++	/* do transaction and check buf[1-7,9,10] are the same */
++	err =3D fcp_avc_transaction(unit, buf, 12, buf, 12,
++				  BIT(1) | BIT(2) | BIT(3) | BIT(4) | BIT(5) |
++				  BIT(6) | BIT(7) | BIT(9) | BIT(10));
++	if (err < 0)
++		goto end;
++	else if ((err < 12) && (buf[0] !=3D 0x0c)) {
++		err =3D -EIO;
++		goto end;
++	}
++
++	*type =3D buf[11];
++	err =3D 0;
++end:
++	kfree(buf);
++	return err;
++}
++
++int avc_bridgeco_get_plug_input(struct fw_unit *unit,
++				u8 addr[AVC_BRIDGECO_ADDR_BYTES], u8 input[7])
++{
++	int err;
++	u8 *buf;
++
++	buf =3D kzalloc(18, GFP_KERNEL);
++	if (buf =3D=3D NULL)
++		return -ENOMEM;
++
++	/* status for plug info with bridgeco extension */
++	avc_bridgeco_fill_command_base(buf, 0x01, 0x02, 0xc0, addr);
++
++	/* info type is 'Plug Input Specific Data' */
++	buf[9] =3D 0x05;
++
++	/* do transaction and check buf[1-7] are the same */
++	err =3D fcp_avc_transaction(unit, buf, 16, buf, 16,
++				  BIT(1) | BIT(2) | BIT(3) | BIT(4) | BIT(5) |
++				  BIT(6) | BIT(7));
++	if (err < 0)
++		goto end;
++	else if ((err < 18) && (buf[0] !=3D 0x0c)) {
++		err =3D -EIO;
++		goto end;
++	}
++
++	memcpy(input, buf + 10, 5);
++end:
++	kfree(buf);
++	return err;
++}
++
++int avc_bridgeco_get_plug_strm_fmt(struct fw_unit *unit,
++				   u8 addr[AVC_BRIDGECO_ADDR_BYTES],
++				   unsigned int entryid, u8 *buf,
++				   unsigned int *len)
++{
++	int err;
++
++	/* check given buffer */
++	if ((buf =3D=3D NULL) || (*len < 12)) {
++		err =3D -EINVAL;
++		goto end;
++	}
++
++	/* status for plug info with bridgeco extension */
++	avc_bridgeco_fill_command_base(buf, 0x01, 0x2f, 0xc1, addr);
++
++	buf[9] =3D 0xff;			/* stream status in response */
++	buf[10] =3D 0xff & entryid;	/* entry ID */
++
++	/* do transaction and check buf[1-7,10] are the same against command */
++	err =3D fcp_avc_transaction(unit, buf, 12, buf, *len,
++				  BIT(1) | BIT(2) | BIT(3) | BIT(4) | BIT(5) |
++				  BIT(6) | BIT(7) | BIT(10));
++	if (err < 0)
++		goto end;
++	/* reach the end of entries */
++	else if (buf[0] =3D=3D 0x0a) {
++		err =3D 0;
++		*len =3D 0;
++		goto end;
++	} else if (buf[0] !=3D 0x0c) {
++		err =3D -EINVAL;
++		goto end;
++	/* the header of this command is 11 bytes */
++	} else if (err < 12) {
++		err =3D -EIO;
++		goto end;
++	} else if (buf[10] !=3D entryid) {
++		err =3D -EIO;
++		goto end;
++	}
++
++	/* strip command header */
++	memmove(buf, buf + 11, err - 11);
++	*len =3D err - 11;
++	err =3D 0;
++end:
++	return err;
++}
++
++int snd_bebob_get_rate(struct snd_bebob *bebob, unsigned int *rate,
++		       enum avc_general_plug_dir dir)
++{
++	int err;
++
++	err =3D avc_general_get_sig_fmt(bebob->unit, rate, dir, 0);
++	if (err < 0)
++		goto end;
++
++	/* IMPLEMENTED/STABLE is OK */
++	if (err !=3D 0x0c) {
++		dev_err(&bebob->unit->device,
++			"failed to get sampling rate\n");
++		err =3D -EIO;
++	}
++end:
++	return err;
++}
++
++int snd_bebob_set_rate(struct snd_bebob *bebob, unsigned int rate,
++		       enum avc_general_plug_dir dir)
++{
++	int err;
++
++	err =3D avc_general_set_sig_fmt(bebob->unit, rate, dir, 0);
++	if (err < 0)
++		goto end;
++
++	/* ACCEPTED or INTERIM is OK */
++	if ((err !=3D 0x0f) && (err !=3D 0x09)) {
++		dev_err(&bebob->unit->device,
++			"failed to set sampling rate\n");
++		err =3D -EIO;
++	}
++end:
++	return err;
++}
+diff --git a/sound/firewire/bebob/bebob_stream.c b/sound/firewire/bebob/beb=
+ob_stream.c
+new file mode 100644
+index 0000000..f70b8c0
+--- /dev/null
++++ b/sound/firewire/bebob/bebob_stream.c
+@@ -0,0 +1,788 @@
++/*
++ * bebob_stream.c - a part of driver for BeBoB based devices
++ *
++ * Copyright (c) 2013 Takashi Sakamoto
++ *
++ * Licensed under the terms of the GNU General Public License, version 2.
++ */
++
++#include "./bebob.h"
++
++#define CALLBACK_TIMEOUT	1000
++
++/*
++ * NOTE;
++ * For BeBoB streams, Both of input and output CMP connection is important.
++ *
++ * [Communication with Windows driver] According to logs of IEEE1394 packe=
+ts,
++ * all models seem to make both of connections when booting.
++ *
++ * [Actual behavior] In some devices, each CMP connection starts to
++ * transmit/receive a corresponding stream. But in the others, both of CMP
++ * connection needs to start transmitting stream. An example of the latter=
+ is
++ * 'M-Audio Firewire 410'.
++ */
++
++/* 128 is an arbitrary length but it seems to be enough */
++#define FORMAT_MAXIMUM_LENGTH 128
++
++const unsigned int snd_bebob_rate_table[SND_BEBOB_STRM_FMT_ENTRIES] =3D {
++	[0] =3D 22050,
++	[1] =3D 24000,
++	[2] =3D 32000,
++	[3] =3D 44100,
++	[4] =3D 48000,
++	[5] =3D 88200,
++	[6] =3D 96000,
++	[7] =3D 176400,
++	[8] =3D 192000,
++};
++
++/*
++ * See: Table 51: Extended Stream Format Info =E2=80=98Sampling Frequency=
+=E2=80=99
++ * in Additional AVC commands (Nov 2003, BridgeCo)
++ */
++static const unsigned int bridgeco_freq_table[] =3D {
++	[0] =3D 0x00,
++	[1] =3D 0x01,
++	[2] =3D 0x02,
++	[3] =3D 0x03,
++	[4] =3D 0x04,
++	[5] =3D 0x0a,
++	[6] =3D 0x05,
++	[7] =3D 0x06,
++	[8] =3D 0x07,
++};
++
++static unsigned int
++get_formation_index(unsigned int rate)
++{
 +	unsigned int i;
 +
-+	spin_lock_irq(&instances_lock);
-+
-+	for (i = 0; i < SNDRV_CARDS; i++) {
-+		efw = instances[i];
-+		if (efw == NULL)
-+			continue;
-+		device = fw_parent_device(efw->unit);
-+		if ((device->card != card) ||
-+		    (device->generation != generation))
-+			continue;
-+		smp_rmb();	/* node id vs. generation */
-+		if (device->node_id != source)
-+			continue;
-+
-+		break;
++	for (i =3D 0; i < sizeof(snd_bebob_rate_table); i++) {
++		if (snd_bebob_rate_table[i] =3D=3D rate)
++			return i;
 +	}
-+	if (i == SNDRV_CARDS)
++	return -1;
++}
++
++int
++snd_bebob_stream_get_rate(struct snd_bebob *bebob, unsigned int *curr_rate)
++{
++	unsigned int tx_rate, rx_rate;
++	int err;
++
++	err =3D snd_bebob_get_rate(bebob, &tx_rate, AVC_GENERAL_PLUG_DIR_OUT);
++	if (err < 0)
 +		goto end;
 +
-+	copy_resp_to_buf(efw, data, length, rcode);
++	err =3D snd_bebob_get_rate(bebob, &rx_rate, AVC_GENERAL_PLUG_DIR_IN);
++	if (err < 0)
++		goto end;
++
++	*curr_rate =3D rx_rate;
++	if (rx_rate =3D=3D tx_rate)
++		goto end;
++
++	/* synchronize receive stream rate to transmit stream rate */
++	err =3D snd_bebob_set_rate(bebob, rx_rate, AVC_GENERAL_PLUG_DIR_IN);
 +end:
-+	spin_unlock_irq(&instances_lock);
++	return err;
 +}
 +
-+static void
-+handle_resp_for_kernel(struct fw_card *card, int generation, int source,
-+		       void *data, size_t length, int *rcode, u32 seqnum)
++int
++snd_bebob_stream_set_rate(struct snd_bebob *bebob, unsigned int rate)
 +{
-+	struct fw_device *device;
-+	struct transaction_queue *t;
-+	unsigned long flags;
- 
- 	spin_lock_irqsave(&transaction_queues_lock, flags);
- 	list_for_each_entry(t, &transaction_queues, list) {
-@@ -146,14 +220,76 @@ efw_response(struct fw_card *card, struct fw_request *request,
- 			t->size = min_t(unsigned int, length, t->size);
- 			memcpy(t->buf, data, t->size);
- 			wake_up(&t->wait);
--			rcode = RCODE_COMPLETE;
-+			*rcode = RCODE_COMPLETE;
- 		}
- 	}
- 	spin_unlock_irqrestore(&transaction_queues_lock, flags);
-+}
++	int err;
 +
-+static void
-+efw_response(struct fw_card *card, struct fw_request *request,
-+	     int tcode, int destination, int source,
-+	     int generation, unsigned long long offset,
-+	     void *data, size_t length, void *callback_data)
-+{
-+	int rcode, dummy;
-+	u32 seqnum;
-+
-+	rcode = RCODE_TYPE_ERROR;
-+	if (length < sizeof(struct snd_efw_transaction)) {
-+		rcode = RCODE_DATA_ERROR;
++	err =3D snd_bebob_set_rate(bebob, rate, AVC_GENERAL_PLUG_DIR_OUT);
++	if (err < 0)
 +		goto end;
-+	} else if (offset != MEMORY_SPACE_EFW_RESPONSE) {
-+		rcode = RCODE_ADDRESS_ERROR;
++
++	err =3D snd_bebob_set_rate(bebob, rate, AVC_GENERAL_PLUG_DIR_IN);
++end:
++	return err;
++}
++
++int
++snd_bebob_stream_check_internal_clock(struct snd_bebob *bebob, bool *inter=
+nal)
++{
++	u8 addr[AVC_BRIDGECO_ADDR_BYTES], input[7];
++	int err =3D 0;
++
++	*internal =3D false;
++
++	/*
++	 * 1.The device don't support for switching source of clock
++	 *   then assumed to use internal clock always
++	 */
++	if (bebob->sync_input_plug < 0) {
++		*internal =3D true;
 +		goto end;
 +	}
 +
-+	seqnum = be32_to_cpu(((struct snd_efw_transaction *)data)->seqnum);
-+	if (seqnum > SND_EFW_TRANSACTION_SEQNUM_MAX) {
-+		handle_resp_for_kernel(card, generation, source,
-+				       data, length, &rcode, seqnum);
-+		if (resp_buf_debug)
-+			handle_resp_for_user(card, generation, source,
-+					     data, length, &dummy);
++	/*
++	 * 2.The device supports to switch source of clock by an usual way.
++	 *   Let's check input for 'Music Sub Unit Sync Input' plug.
++	 */
++	avc_bridgeco_fill_subunit_addr(addr, 0x60, AVC_BRIDGECO_PLUG_DIR_IN,
++				       bebob->sync_input_plug);
++	err =3D avc_bridgeco_get_plug_input(bebob->unit, addr, input);
++	if (err < 0)
++		goto end;
++
++	/*
++	 * If source of clock is internal CSR, Music Sub Unit Sync Input is
++	 * a destination of Music Sub Unit Sync Output.
++	 */
++	*internal =3D ((input[0] =3D=3D AVC_BRIDGECO_PLUG_DIR_OUT) &&
++		     (input[1] =3D=3D AVC_BRIDGECO_PLUG_MODE_SUBUNIT) &&
++		     (input[2] =3D=3D 0x0c) &&
++		     (input[3] =3D=3D 0x00));
++end:
++	return err;
++}
++
++static unsigned int
++map_stream(struct snd_bebob *bebob, struct amdtp_stream *s)
++{
++	unsigned int sec, sections, ch, channels;
++	unsigned int pcm, midi, location;
++	unsigned int stm_pos, sec_loc, pos;
++	u8 *buf, addr[AVC_BRIDGECO_ADDR_BYTES], type;
++	enum avc_bridgeco_plug_dir dir;
++	int err;
++
++	/*
++	 * The length of return value of this command cannot be expected. Here
++	 * use the maximum length of FCP.
++	 */
++	buf =3D kzalloc(256, GFP_KERNEL);
++	if (buf =3D=3D NULL)
++		return -ENOMEM;
++
++	if (s =3D=3D &bebob->tx_stream)
++		dir =3D AVC_BRIDGECO_PLUG_DIR_OUT;
++	else
++		dir =3D AVC_BRIDGECO_PLUG_DIR_IN;
++
++	avc_bridgeco_fill_unit_addr(addr, dir, AVC_BRIDGECO_PLUG_UNIT_ISOC, 0);
++	err =3D avc_bridgeco_get_plug_ch_pos(bebob->unit, addr, buf, 256);
++	if (err < 0)
++		goto end;
++	pos =3D 0;
++
++	/* positions in I/O buffer */
++	pcm =3D 0;
++	midi =3D 0;
++
++	/* the number of sections in AMDTP packet */
++	sections =3D buf[pos++];
++
++	for (sec =3D 0; sec < sections; sec++) {
++		/* type of this section */
++		avc_bridgeco_fill_unit_addr(addr, dir,
++					    AVC_BRIDGECO_PLUG_UNIT_ISOC, 0);
++		err =3D avc_bridgeco_get_plug_section_type(bebob->unit, addr,
++							 sec, &type);
++		if (err < 0)
++			goto end;
++		/* NoType */
++		if (type =3D=3D 0xff) {
++			err =3D -ENOSYS;
++			goto end;
++		}
++
++		/* the number of channels in this section */
++		channels =3D buf[pos++];
++
++		for (ch =3D 0; ch < channels; ch++) {
++			/* position of this channel in AMDTP packet */
++			stm_pos =3D buf[pos++] - 1;
++			/* location of this channel in this section */
++			sec_loc =3D buf[pos++] - 1;
++
++			switch (type) {
++			/* for MIDI conformant data channel */
++			case 0x0a:
++				location =3D midi + sec_loc;
++				if (location >=3D AMDTP_MAX_CHANNELS_FOR_MIDI) {
++					err =3D -ENOSYS;
++					goto end;
++				}
++				s->midi_position =3D stm_pos;
++				break;
++			/* for PCM data channel */
++			case 0x01:	/* Headphone */
++			case 0x02:	/* Microphone */
++			case 0x03:	/* Line */
++			case 0x04:	/* SPDIF */
++			case 0x05:	/* ADAT */
++			case 0x06:	/* TDIF */
++			case 0x07:	/* MADI */
++			/* for undefined/changeable signal  */
++			case 0x08:	/* Analog */
++			case 0x09:	/* Digital */
++			default:
++				location =3D pcm + sec_loc;
++				if (location >=3D AMDTP_MAX_CHANNELS_FOR_PCM) {
++					err =3D -ENOSYS;
++					goto end;
++				}
++				s->pcm_positions[location] =3D stm_pos;
++				break;
++			}
++		}
++
++		if (type !=3D 0x0a)
++			pcm +=3D channels;
++		else
++			midi +=3D channels;
++	}
++end:
++	kfree(buf);
++	return err;
++}
++
++static int
++init_both_connections(struct snd_bebob *bebob)
++{
++	int err;
++
++	err =3D cmp_connection_init(&bebob->in_conn,
++				  bebob->unit, CMP_INPUT, 0);
++	if (err < 0)
++		goto end;
++
++	err =3D cmp_connection_init(&bebob->out_conn,
++				  bebob->unit, CMP_OUTPUT, 0);
++	if (err < 0)
++		cmp_connection_destroy(&bebob->in_conn);
++end:
++	return err;
++}
++
++static int
++check_connection_used_by_others(struct snd_bebob *bebob, struct amdtp_stre=
+am *s)
++{
++	struct cmp_connection *conn;
++	bool used;
++	int err;
++
++	if (s =3D=3D &bebob->tx_stream)
++		conn =3D &bebob->out_conn;
++	else
++		conn =3D &bebob->in_conn;
++
++	err =3D cmp_connection_check_used(conn, &used);
++	if ((err >=3D 0) && used && !amdtp_stream_running(s)) {
++		dev_err(&bebob->unit->device,
++			"Connection established by others: %cPCR[%d]\n",
++			(conn->direction =3D=3D CMP_OUTPUT) ? 'o' : 'i',
++			conn->pcr_index);
++		err =3D -EBUSY;
++	}
++
++	return err;
++}
++
++static int
++make_both_connections(struct snd_bebob *bebob, unsigned int rate)
++{
++	int index, pcm_channels, midi_channels, err;
++
++	/* confirm params for both streams */
++	index =3D get_formation_index(rate);
++	pcm_channels =3D bebob->tx_stream_formations[index].pcm;
++	midi_channels =3D bebob->tx_stream_formations[index].midi;
++	amdtp_stream_set_parameters(&bebob->tx_stream,
++				    rate, pcm_channels, midi_channels * 8);
++	pcm_channels =3D bebob->rx_stream_formations[index].pcm;
++	midi_channels =3D bebob->rx_stream_formations[index].midi;
++	amdtp_stream_set_parameters(&bebob->rx_stream,
++				    rate, pcm_channels, midi_channels * 8);
++
++	/* establish connections for both streams */
++	err =3D cmp_connection_establish(&bebob->out_conn,
++			amdtp_stream_get_max_payload(&bebob->tx_stream));
++	if (err < 0)
++		goto end;
++	err =3D cmp_connection_establish(&bebob->in_conn,
++			amdtp_stream_get_max_payload(&bebob->rx_stream));
++	if (err < 0)
++		cmp_connection_break(&bebob->out_conn);
++end:
++	return err;
++}
++
++static void
++break_both_connections(struct snd_bebob *bebob)
++{
++	cmp_connection_break(&bebob->in_conn);
++	cmp_connection_break(&bebob->out_conn);
++	return;
++}
++
++static void
++destroy_both_connections(struct snd_bebob *bebob)
++{
++	break_both_connections(bebob);
++
++	cmp_connection_destroy(&bebob->in_conn);
++	cmp_connection_destroy(&bebob->out_conn);
++}
++
++static int
++get_roles(struct snd_bebob *bebob, enum cip_flags *sync_mode,
++	  struct amdtp_stream **master, struct amdtp_stream **slave)
++{
++	/* currently this module doesn't support SYT-Match mode */
++	*sync_mode =3D CIP_SYNC_TO_DEVICE;
++	*master =3D &bebob->tx_stream;
++	*slave =3D &bebob->rx_stream;
++
++	return 0;
++}
++
++static int
++start_stream(struct snd_bebob *bebob, struct amdtp_stream *stream,
++	     unsigned int rate)
++{
++	struct cmp_connection *conn;
++	int err =3D 0;
++
++	if (stream =3D=3D &bebob->rx_stream)
++		conn =3D &bebob->in_conn;
++	else
++		conn =3D &bebob->out_conn;
++
++	/* channel mapping */
++	err =3D map_stream(bebob, stream);
++	if (err < 0)
++		goto end;
++
++	/* start amdtp stream */
++	err =3D amdtp_stream_start(stream,
++				 conn->resources.channel,
++				 conn->speed);
++end:
++	return err;
++}
++
++int snd_bebob_stream_init_duplex(struct snd_bebob *bebob)
++{
++	int err;
++
++	err =3D init_both_connections(bebob);
++	if (err < 0)
++		goto end;
++
++	err =3D amdtp_stream_init(&bebob->tx_stream, bebob->unit,
++				AMDTP_IN_STREAM, CIP_BLOCKING);
++	if (err < 0) {
++		destroy_both_connections(bebob);
++		goto end;
++	}
++
++	err =3D amdtp_stream_init(&bebob->rx_stream, bebob->unit,
++				AMDTP_OUT_STREAM, CIP_BLOCKING);
++	if (err < 0) {
++		amdtp_stream_destroy(&bebob->tx_stream);
++		destroy_both_connections(bebob);
++	}
++end:
++	return err;
++}
++
++int snd_bebob_stream_start_duplex(struct snd_bebob *bebob,
++				  struct amdtp_stream *request,
++				  unsigned int rate)
++{
++	struct amdtp_stream *master, *slave;
++	enum cip_flags sync_mode;
++	unsigned int curr_rate;
++	bool slave_flag;
++	int err;
++
++	mutex_lock(&bebob->mutex);
++
++	err =3D get_roles(bebob, &sync_mode, &master, &slave);
++	if (err < 0)
++		goto end;
++
++	/*
++	 * Considering JACK/FFADO streaming:
++	 * TODO: This can be removed hwdep functionality becomes popular.
++	 */
++	err =3D check_connection_used_by_others(bebob, master);
++	if (err < 0)
++		goto end;
++
++	/* need to touch slave stream */
++	slave_flag =3D (request =3D=3D slave) || amdtp_stream_running(slave);
++
++	/* packet queueing error */
++	if (amdtp_streaming_error(slave))
++		amdtp_stream_stop(slave);
++	if (amdtp_streaming_error(master))
++		amdtp_stream_stop(master);
++
++	/* stop streams if rate is different */
++	err =3D snd_bebob_stream_get_rate(bebob, &curr_rate);
++	if (err < 0)
++		goto end;
++	if (rate =3D=3D 0)
++		rate =3D curr_rate;
++	if (rate !=3D curr_rate) {
++		if (amdtp_stream_running(slave))
++			amdtp_stream_stop(slave);
++		if (amdtp_stream_running(master))
++			amdtp_stream_stop(master);
++		break_both_connections(bebob);
++	}
++
++	/* master should be always running */
++	if (!amdtp_stream_running(master)) {
++		amdtp_stream_set_sync(sync_mode, master, slave);
++
++		/*
++		 * NOTE:
++		 * If establishing connections at first, Yamaha GO46
++		 * (and maybe Terratec X24) don't generate sound.
++		 */
++		err =3D snd_bebob_stream_set_rate(bebob, rate);
++		if (err < 0)
++			goto end;
++
++		err =3D make_both_connections(bebob, rate);
++		if (err < 0)
++			goto end;
++
++		err =3D start_stream(bebob, master, rate);
++		if (err < 0) {
++			dev_err(&bebob->unit->device,
++				"fail to run AMDTP master stream:%d\n", err);
++			break_both_connections(bebob);
++			goto end;
++		}
++
++		/* wait first callback */
++		if (!amdtp_stream_wait_callback(master, CALLBACK_TIMEOUT)) {
++			amdtp_stream_stop(master);
++			break_both_connections(bebob);
++			err =3D -ETIMEDOUT;
++			goto end;
++		}
++	}
++
++	/* start slave if needed */
++	if (slave_flag && !amdtp_stream_running(slave)) {
++		err =3D start_stream(bebob, slave, rate);
++		if (err < 0) {
++			dev_err(&bebob->unit->device,
++				"fail to run AMDTP slave stream:%d\n", err);
++			amdtp_stream_stop(master);
++			break_both_connections(bebob);
++			goto end;
++		}
++
++		/* wait first callback */
++		if (!amdtp_stream_wait_callback(slave, CALLBACK_TIMEOUT)) {
++			amdtp_stream_stop(slave);
++			amdtp_stream_stop(master);
++			break_both_connections(bebob);
++			err =3D -ETIMEDOUT;
++		}
++	}
++end:
++	mutex_unlock(&bebob->mutex);
++	return err;
++}
++
++int snd_bebob_stream_stop_duplex(struct snd_bebob *bebob)
++{
++	struct amdtp_stream *master, *slave;
++	enum cip_flags sync_mode;
++	unsigned int slave_midi_substreams;
++	int err;
++
++	mutex_lock(&bebob->mutex);
++
++	err =3D get_roles(bebob, &sync_mode, &master, &slave);
++	if (err < 0)
++		goto end;
++
++	if (slave =3D=3D &bebob->tx_stream)
++		slave_midi_substreams =3D bebob->tx_midi_substreams;
++	else
++		slave_midi_substreams =3D bebob->rx_midi_substreams;
++
++	if (amdtp_stream_pcm_running(slave) ||
++	    (slave_midi_substreams > 0))
++		goto end;
++
++	amdtp_stream_stop(slave);
++
++	if (amdtp_stream_pcm_running(&bebob->tx_stream) ||
++	    amdtp_stream_pcm_running(&bebob->rx_stream) ||
++	    (bebob->tx_midi_substreams > 0) ||
++	    (bebob->rx_midi_substreams > 0))
++		goto end;
++
++	amdtp_stream_stop(master);
++	break_both_connections(bebob);
++end:
++	mutex_unlock(&bebob->mutex);
++	return err;
++}
++
++void snd_bebob_stream_update_duplex(struct snd_bebob *bebob)
++{
++	if ((cmp_connection_update(&bebob->in_conn) > 0) ||
++	    (cmp_connection_update(&bebob->out_conn) > 0)) {
++		mutex_lock(&bebob->mutex);
++		amdtp_stream_pcm_abort(&bebob->rx_stream);
++		amdtp_stream_pcm_abort(&bebob->tx_stream);
++		break_both_connections(bebob);
++		mutex_unlock(&bebob->mutex);
 +	} else {
-+		handle_resp_for_user(card, generation, source,
-+				     data, length, &rcode);
++		amdtp_stream_update(&bebob->rx_stream);
++		amdtp_stream_update(&bebob->tx_stream);
 +	}
- end:
- 	fw_send_response(card, request, rcode);
- }
- 
-+void snd_efw_transaction_add_instance(struct snd_efw *efw)
-+{
-+	unsigned int i;
-+
-+	spin_lock_irq(&instances_lock);
-+
-+	for (i = 0; i < SNDRV_CARDS; i++) {
-+		if (instances[i] != NULL)
-+			continue;
-+		instances[i] = efw;
-+		break;
-+	}
-+
-+	spin_unlock_irq(&instances_lock);
 +}
 +
-+void snd_efw_transaction_remove_instance(struct snd_efw *efw)
++void snd_bebob_stream_destroy_duplex(struct snd_bebob *bebob)
 +{
-+	unsigned int i;
++	mutex_lock(&bebob->mutex);
 +
-+	spin_lock_irq(&instances_lock);
++	if (amdtp_stream_pcm_running(&bebob->rx_stream))
++		amdtp_stream_pcm_abort(&bebob->rx_stream);
++	if (amdtp_stream_pcm_running(&bebob->tx_stream))
++		amdtp_stream_pcm_abort(&bebob->tx_stream);
 +
-+	for (i = 0; i < SNDRV_CARDS; i++) {
-+		if (instances[i] != efw)
-+			continue;
-+		instances[i] = NULL;
-+	}
++	amdtp_stream_stop(&bebob->rx_stream);
++	amdtp_stream_stop(&bebob->tx_stream);
++	destroy_both_connections(bebob);
 +
-+	spin_unlock_irq(&instances_lock);
++	mutex_unlock(&bebob->mutex);
 +}
 +
- void snd_efw_transaction_bus_reset(struct fw_unit *unit)
- {
- 	struct transaction_queue *t;
--- 
++/*
++ * See: Table 50: Extended Stream Format Info =E2=80=98Format Hierarchy Le=
+vel 2=E2=80=99
++ * in Additional AVC commands (Nov 2003, BridgeCo)
++ */
++static int
++parse_stream_formation(u8 *buf, unsigned int len,
++		       struct snd_bebob_stream_formation *formation)
++{
++	unsigned int i, e, channels, format;
++
++	/*
++	 * this module can support a hierarchy combination that:
++	 *  Root:	Audio and Music (0x90)
++	 *  Level 1:	AM824 Compound  (0x40)
++	 */
++	if ((buf[0] !=3D 0x90) || (buf[1] !=3D 0x40))
++		return -ENOSYS;
++
++	/* check sampling rate */
++	for (i =3D 0; i < sizeof(bridgeco_freq_table); i++) {
++		if (buf[2] =3D=3D bridgeco_freq_table[i])
++			break;
++	}
++	if (i =3D=3D sizeof(bridgeco_freq_table))
++		return -ENOSYS;
++
++	for (e =3D 0; e < buf[4]; e++) {
++		channels =3D buf[5 + e * 2];
++		format =3D buf[6 + e * 2];
++
++		switch (format) {
++		/* PCM for IEC 60958-3 */
++		case 0x00:
++		/* PCM for Multi bit linear audio (raw) */
++		case 0x06:
++			formation[i].pcm +=3D channels;
++			break;
++		/* MIDI comformant (MMA/AMEI RP-027) */
++		case 0x0d:
++			formation[i].midi +=3D channels;
++			break;
++		/* PCM for Multi bit linear audio (DVD-audio) */
++		case 0x07:
++		/* IEC 61937-3 to 7 */
++		case 0x01:
++		case 0x02:
++		case 0x03:
++		case 0x04:
++		case 0x05:
++		/* One Bit Audio */
++		case 0x08:	/* (Plain) Raw */
++		case 0x09:	/* (Plain) SACD */
++		case 0x0a:	/* (Encoded) Raw */
++		case 0x0b:	/* (ENcoded) SACD */
++		/* High precision Multi-bit Linear Audio */
++		case 0x0c:
++		/* Synchronization Stream (Stereo Raw audio) */
++		case 0x40:
++		/* Don't care */
++		case 0xff:
++		default:
++			return -ENOSYS;	/* not supported */
++		}
++	}
++
++	return 0;
++}
++
++static int
++fill_stream_formations(struct snd_bebob *bebob, enum avc_bridgeco_plug_dir=
+ dir,
++		       unsigned short pid)
++{
++	u8 *buf;
++	struct snd_bebob_stream_formation *formations;
++	unsigned int len, eid;
++	u8 addr[AVC_BRIDGECO_ADDR_BYTES];
++	int err;
++
++	buf =3D kmalloc(FORMAT_MAXIMUM_LENGTH, GFP_KERNEL);
++	if (buf =3D=3D NULL)
++		return -ENOMEM;
++
++	if (dir =3D=3D AVC_BRIDGECO_PLUG_DIR_IN)
++		formations =3D bebob->rx_stream_formations;
++	else
++		formations =3D bebob->tx_stream_formations;
++
++	for (eid =3D 0; eid < SND_BEBOB_STRM_FMT_ENTRIES; eid++) {
++		len =3D FORMAT_MAXIMUM_LENGTH;
++
++		memset(buf, 0, len);
++		avc_bridgeco_fill_unit_addr(addr, dir,
++					    AVC_BRIDGECO_PLUG_UNIT_ISOC, pid);
++		err =3D avc_bridgeco_get_plug_strm_fmt(bebob->unit, addr,
++						     eid, buf, &len);
++		if (err < 0)
++			goto end;
++		else if (len < 3)
++			break;
++
++		/* parse and set stream formation */
++		err =3D parse_stream_formation(buf, len, formations);
++		if (err < 0)
++			goto end;
++	}
++end:
++	kfree(buf);
++	return err;
++}
++
++static int
++seek_msu_sync_input_plug(struct snd_bebob *bebob)
++{
++	u8 plugs[AVC_PLUG_INFO_BUF_COUNT], addr[AVC_BRIDGECO_ADDR_BYTES];
++	unsigned int i, type;
++	int err;
++
++	/* get information about Music Sub Unit */
++	err =3D avc_general_get_plug_info(bebob->unit, 0x0c, 0x00, 0x00, plugs);
++	if (err < 0)
++		goto end;
++
++	/* seek destination plugs for 'MSU sync input' */
++	bebob->sync_input_plug =3D -1;
++	for (i =3D 0; i < plugs[0]; i++) {
++		avc_bridgeco_fill_subunit_addr(addr, 0x60,
++					       AVC_BRIDGECO_PLUG_DIR_IN, i);
++		err =3D avc_bridgeco_get_plug_type(bebob->unit, addr, &type);
++		if (err < 0)
++			goto end;
++
++		if (type =3D=3D AVC_BRIDGECO_PLUG_TYPE_SYNC)
++			bebob->sync_input_plug =3D i;
++	}
++end:
++	return err;
++}
++
++/* In this function, 2 means input and output */
++int snd_bebob_stream_discover(struct snd_bebob *bebob)
++{
++	u8 plugs[AVC_PLUG_INFO_BUF_COUNT], addr[AVC_BRIDGECO_ADDR_BYTES];
++	enum avc_bridgeco_plug_type type;
++	unsigned int i;
++	int err;
++
++	/* the number of plugs for isoc in/out, ext in/out  */
++	err =3D avc_general_get_plug_info(bebob->unit, 0x1f, 0x07, 0x00, plugs);
++	if (err < 0)
++		goto end;
++
++	/*
++	 * This module supports one ISOC input plug and one ISOC output plug
++	 * then ignores the others.
++	 */
++	if (plugs[0] =3D=3D 0) {
++		err =3D -EIO;
++		goto end;
++	}
++	avc_bridgeco_fill_unit_addr(addr, AVC_BRIDGECO_PLUG_DIR_IN,
++				    AVC_BRIDGECO_PLUG_UNIT_ISOC, 0);
++	err =3D avc_bridgeco_get_plug_type(bebob->unit, addr, &type);
++	if (err < 0)
++		goto end;
++	else if (type !=3D AVC_BRIDGECO_PLUG_TYPE_ISOC) {
++		err =3D -EIO;
++		goto end;
++	}
++
++	if (plugs[1] =3D=3D 0) {
++		err =3D -EIO;
++		goto end;
++	}
++	avc_bridgeco_fill_unit_addr(addr, AVC_BRIDGECO_PLUG_DIR_OUT,
++				    AVC_BRIDGECO_PLUG_UNIT_ISOC, 0);
++	err =3D avc_bridgeco_get_plug_type(bebob->unit, addr, &type);
++	if (err < 0)
++		goto end;
++	else if (type !=3D AVC_BRIDGECO_PLUG_TYPE_ISOC) {
++		err =3D -EIO;
++		goto end;
++	}
++
++	/* store formations */
++	for (i =3D 0; i < 2; i++) {
++		err =3D fill_stream_formations(bebob, i, 0);
++		if (err < 0)
++			goto end;
++	}
++
++	/* count external input plugs for MIDI */
++	bebob->midi_input_ports =3D 0;
++	for (i =3D 0; i < plugs[2]; i++) {
++		avc_bridgeco_fill_unit_addr(addr, AVC_BRIDGECO_PLUG_DIR_IN,
++					    AVC_BRIDGECO_PLUG_UNIT_EXT, i);
++		err =3D avc_bridgeco_get_plug_type(bebob->unit, addr, &type);
++		if (err < 0)
++			goto end;
++		else if (type =3D=3D AVC_BRIDGECO_PLUG_TYPE_MIDI)
++			bebob->midi_input_ports++;
++	}
++
++	/* count external output plugs for MIDI */
++	bebob->midi_output_ports =3D 0;
++	for (i =3D 0; i < plugs[3]; i++) {
++		avc_bridgeco_fill_unit_addr(addr, AVC_BRIDGECO_PLUG_DIR_OUT,
++					    AVC_BRIDGECO_PLUG_UNIT_EXT, i);
++		err =3D avc_bridgeco_get_plug_type(bebob->unit, addr, &type);
++		if (err < 0)
++			goto end;
++		else if (type =3D=3D AVC_BRIDGECO_PLUG_TYPE_MIDI)
++			bebob->midi_output_ports++;
++	}
++
++	/* for check source of clock later */
++	err =3D seek_msu_sync_input_plug(bebob);
++end:
++	return err;
++}
+--=20
 1.8.3.2
 
 
