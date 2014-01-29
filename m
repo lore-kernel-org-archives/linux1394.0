@@ -1,8 +1,8 @@
 From: Takashi Sakamoto <o-takashi@sakamocchi.jp>
-Subject: [PATCH 35/52] bebob: Add support for Focusrite Saffire/SaffirePro
-	series
-Date: Wed, 29 Jan 2014 22:44:42 +0900
-Message-Id: <1391003099-7109-36-git-send-email-o-takashi@sakamocchi.jp>
+Subject: [PATCH 40/52] oxfw: Split stream functionality to a new file and add
+	a header file
+Date: Wed, 29 Jan 2014 22:44:47 +0900
+Message-Id: <1391003099-7109-41-git-send-email-o-takashi@sakamocchi.jp>
 In-Reply-To: <1391003099-7109-1-git-send-email-o-takashi@sakamocchi.jp>
 References: <1391003099-7109-1-git-send-email-o-takashi@sakamocchi.jp>
 Content-Type: text/plain; charset="utf-8"
@@ -11,425 +11,444 @@ List-Id: <linux1394-devel.lists.sourceforge.net>
 To: clemens@ladisch.de, tiwai@suse.de, perex@perex.cz
 Cc: alsa-devel@alsa-project.org, linux1394-devel@lists.sourceforge.net, ffado-devel@lists.sf.net
 
-This commit allows this driver to support all of models which Focusrite
-produces with DM1000/BeBoB. They are:
- - Saffire
- - Saffire LE
- - SaffirePro 10 I/O
- - SaffirePro 26 I/O
+To make it easy to work in followed commit.
 
-This commit adds Focusrite specific operations:
-1. Get source of clock
-2. Get/Set sampling frequency
-3. Get metering information
-
-The driver uses these functionalities to read/write specific address by async
-transaction.
+And this commit remove 'fw_unit_get()/fw_unit_put()' because these
+are called by helper functions in 'snd-firewire-lib'.
 
 Signed-off-by: Takashi Sakamoto <o-takashi@sakamocchi.jp>
 ---
- sound/firewire/Kconfig                 |   1 +
- sound/firewire/bebob/Makefile          |   2 +-
- sound/firewire/bebob/bebob.c           |  30 +++-
- sound/firewire/bebob/bebob.h           |   4 +
- sound/firewire/bebob/bebob_focusrite.c | 289 +++++++++++++++++++++++++++++++++
- 5 files changed, 324 insertions(+), 2 deletions(-)
- create mode 100644 sound/firewire/bebob/bebob_focusrite.c
+ sound/firewire/oxfw/Makefile      |   2 +-
+ sound/firewire/oxfw/oxfw.c        | 147 ++++++++------------------------------
+ sound/firewire/oxfw/oxfw.h        |  56 +++++++++++++++
+ sound/firewire/oxfw/oxfw_stream.c |  74 +++++++++++++++++++
+ 4 files changed, 159 insertions(+), 120 deletions(-)
+ create mode 100644 sound/firewire/oxfw/oxfw.h
+ create mode 100644 sound/firewire/oxfw/oxfw_stream.c
 
-diff --git a/sound/firewire/Kconfig b/sound/firewire/Kconfig
-index e7605ff..14ae19c 100644
---- a/sound/firewire/Kconfig
-+++ b/sound/firewire/Kconfig
-@@ -112,6 +112,7 @@ config SND_BEBOB
- 	  * Terratec EWS MIC2/EWS MIC4
- 	  * Terratec Aureon 7.1 Firewire
- 	  * Yamaha GO44/GO46
-+	  * Focusrite Saffire/Saffire LE/SaffirePro10 IO/SaffirePro26 IO
+diff --git a/sound/firewire/oxfw/Makefile b/sound/firewire/oxfw/Makefile
+index 9ca49c0..510c1cb 100644
+--- a/sound/firewire/oxfw/Makefile
++++ b/sound/firewire/oxfw/Makefile
+@@ -1,2 +1,2 @@
+-snd-oxfw-objs := oxfw.o
++snd-oxfw-objs := oxfw_stream.o oxfw.o
+ obj-m += snd-oxfw.o
+diff --git a/sound/firewire/oxfw/oxfw.c b/sound/firewire/oxfw/oxfw.c
+index 36b3e5c..93adf73 100644
+--- a/sound/firewire/oxfw/oxfw.c
++++ b/sound/firewire/oxfw/oxfw.c
+@@ -5,22 +5,7 @@
+  * Licensed under the terms of the GNU General Public License, version 2.
+  */
  
-           To compile this driver as a module, choose M here: the module
-           will be called snd-bebob.
-diff --git a/sound/firewire/bebob/Makefile b/sound/firewire/bebob/Makefile
-index c35eee1..6565420 100644
---- a/sound/firewire/bebob/Makefile
-+++ b/sound/firewire/bebob/Makefile
-@@ -1,4 +1,4 @@
- snd-bebob-objs := bebob_command.o bebob_stream.o bebob_proc.o bebob_midi.o \
- 		  bebob_pcm.o bebob_hwdep.o bebob_terratec.o bebob_yamaha.o \
--		  bebob.o
-+		  bebob_focusrite.o bebob.o
- obj-m += snd-bebob.o
-diff --git a/sound/firewire/bebob/bebob.c b/sound/firewire/bebob/bebob.c
-index 19fe22a..631d6a0 100644
---- a/sound/firewire/bebob/bebob.c
-+++ b/sound/firewire/bebob/bebob.c
-@@ -54,6 +54,9 @@ static unsigned int devices_used;
- #define VEN_PRISMSOUND	0x00001198
- #define VEN_TERRATEC	0x00000aac
- #define VEN_YAMAHA	0x0000a0de
-+#define VEN_FOCUSRITE	0x0000130e
-+
-+#define MODEL_FOCUSRITE_SAFFIRE_BOTH	0x00000000
+-#include <linux/device.h>
+-#include <linux/firewire.h>
+-#include <linux/firewire-constants.h>
+-#include <linux/module.h>
+-#include <linux/mod_devicetable.h>
+-#include <linux/mutex.h>
+-#include <linux/slab.h>
+-#include <sound/control.h>
+-#include <sound/core.h>
+-#include <sound/initval.h>
+-#include <sound/pcm.h>
+-#include <sound/pcm_params.h>
+-#include "../cmp.h"
+-#include "../fcp.h"
+-#include "../amdtp.h"
+-#include "../lib.h"
++#include "oxfw.h"
  
- static int
- name_device(struct snd_bebob *bebob, unsigned int vendor_id)
-@@ -124,6 +127,20 @@ bebob_card_free(struct snd_card *card)
- 	return;
+ #define OXFORD_FIRMWARE_ID_ADDRESS	(CSR_REGISTER_BASE + 0x50000)
+ /* 0x970?vvvv or 0x971?vvvv, where vvvv = firmware version */
+@@ -35,29 +20,6 @@
+ #define SPECIFIER_1394TA	0x00a02d
+ #define VERSION_AVC		0x010001
+ 
+-struct device_info {
+-	const char *driver_name;
+-	const char *short_name;
+-	const char *long_name;
+-	int (*pcm_constraints)(struct snd_pcm_runtime *runtime);
+-	unsigned int mixer_channels;
+-	u8 mute_fb_id;
+-	u8 volume_fb_id;
+-};
+-
+-struct snd_oxfw {
+-	struct snd_card *card;
+-	struct fw_unit *unit;
+-	const struct device_info *device_info;
+-	struct mutex mutex;
+-	struct cmp_connection connection;
+-	struct amdtp_stream stream;
+-	bool mute;
+-	s16 volume[6];
+-	s16 volume_min;
+-	s16 volume_max;
+-};
+-
+ MODULE_DESCRIPTION("Oxford OXFW970/971 driver");
+ MODULE_AUTHOR("Clemens Ladisch <clemens@ladisch.de>");
+ MODULE_LICENSE("GPL v2");
+@@ -186,14 +148,6 @@ static int oxfw_close(struct snd_pcm_substream *substream)
+ 	return 0;
  }
  
-+static const struct snd_bebob_spec *
-+get_saffire_spec(struct fw_unit *unit)
-+{
-+	char name[24] = {0};
-+
-+	if (fw_csr_string(unit->directory, CSR_MODEL, name, sizeof(name)) < 0)
-+		return NULL;
-+
-+	if (strcmp(name, "SaffireLE") == 0)
-+		return &saffire_le_spec;
-+	else
-+		return &saffire_spec;
-+}
-+
- static int
- bebob_probe(struct fw_unit *unit,
- 	    const struct ieee1394_device_id *entry)
-@@ -145,7 +162,11 @@ bebob_probe(struct fw_unit *unit,
- 		goto end;
+-static void oxfw_stop_stream(struct snd_oxfw *oxfw)
+-{
+-	if (amdtp_stream_running(&oxfw->stream)) {
+-		amdtp_stream_stop(&oxfw->stream);
+-		cmp_connection_break(&oxfw->connection);
+-	}
+-}
+-
+ static int oxfw_hw_params(struct snd_pcm_substream *substream,
+ 			   struct snd_pcm_hw_params *hw_params)
+ {
+@@ -201,7 +155,7 @@ static int oxfw_hw_params(struct snd_pcm_substream *substream,
+ 	int err;
+ 
+ 	mutex_lock(&oxfw->mutex);
+-	oxfw_stop_stream(oxfw);
++	snd_oxfw_stream_stop(oxfw);
+ 	mutex_unlock(&oxfw->mutex);
+ 
+ 	err = snd_pcm_lib_alloc_vmalloc_buffer(substream,
+@@ -209,12 +163,12 @@ static int oxfw_hw_params(struct snd_pcm_substream *substream,
+ 	if (err < 0)
+ 		goto error;
+ 
+-	amdtp_stream_set_parameters(&oxfw->stream,
++	amdtp_stream_set_parameters(&oxfw->rx_stream,
+ 				    params_rate(hw_params),
+ 				    params_channels(hw_params),
+ 				    0);
+ 
+-	amdtp_stream_set_pcm_format(&oxfw->stream,
++	amdtp_stream_set_pcm_format(&oxfw->rx_stream,
+ 				    params_format(hw_params));
+ 
+ 	err = avc_general_set_sig_fmt(oxfw->unit, params_rate(hw_params),
+@@ -240,7 +194,7 @@ static int oxfw_hw_free(struct snd_pcm_substream *substream)
+ 	struct snd_oxfw *oxfw = substream->private_data;
+ 
+ 	mutex_lock(&oxfw->mutex);
+-	oxfw_stop_stream(oxfw);
++	snd_oxfw_stream_stop(oxfw);
+ 	mutex_unlock(&oxfw->mutex);
+ 
+ 	return snd_pcm_lib_free_vmalloc_buffer(substream);
+@@ -253,33 +207,15 @@ static int oxfw_prepare(struct snd_pcm_substream *substream)
+ 
+ 	mutex_lock(&oxfw->mutex);
+ 
+-	if (amdtp_streaming_error(&oxfw->stream))
+-		oxfw_stop_stream(oxfw);
+-
+-	if (!amdtp_stream_running(&oxfw->stream)) {
+-		err = cmp_connection_establish(&oxfw->connection,
+-			amdtp_stream_get_max_payload(&oxfw->stream));
+-		if (err < 0)
+-			goto err_mutex;
+-
+-		err = amdtp_stream_start(&oxfw->stream,
+-					 oxfw->connection.resources.channel,
+-					 oxfw->connection.speed);
+-		if (err < 0)
+-			goto err_connection;
+-	}
+-
+-	mutex_unlock(&oxfw->mutex);
+-
+-	amdtp_stream_pcm_prepare(&oxfw->stream);
++	snd_oxfw_stream_stop(oxfw);
+ 
+-	return 0;
++	err = snd_oxfw_stream_start(oxfw);
++	if (err < 0)
++		goto end;
+ 
+-err_connection:
+-	cmp_connection_break(&oxfw->connection);
+-err_mutex:
++	amdtp_stream_pcm_prepare(&oxfw->rx_stream);
++end:
+ 	mutex_unlock(&oxfw->mutex);
+-
+ 	return err;
+ }
+ 
+@@ -298,7 +234,7 @@ static int oxfw_trigger(struct snd_pcm_substream *substream, int cmd)
+ 	default:
+ 		return -EINVAL;
  	}
+-	amdtp_stream_pcm_trigger(&oxfw->stream, pcm);
++	amdtp_stream_pcm_trigger(&oxfw->rx_stream, pcm);
+ 	return 0;
+ }
  
--	spec = (const struct snd_bebob_spec *)entry->driver_data;
-+	if ((entry->vendor_id == VEN_FOCUSRITE) &&
-+	    (entry->model_id == MODEL_FOCUSRITE_SAFFIRE_BOTH))
-+		spec = get_saffire_spec(unit);
-+	else
-+		spec = (const struct snd_bebob_spec *)entry->driver_data;
- 	if (spec == NULL) {
- 		err = -ENOSYS;
- 		goto end;
-@@ -310,6 +331,13 @@ static const struct ieee1394_device_id bebob_id_table[] = {
- 	SND_BEBOB_DEV_ENTRY(VEN_YAMAHA, 0x0010000b, &yamaha_go_spec),
- 	/* YAMAHA, GO46 */
- 	SND_BEBOB_DEV_ENTRY(VEN_YAMAHA, 0x0010000c, &yamaha_go_spec),
-+	/* Focusrite, SaffirePro 26 I/O */
-+	SND_BEBOB_DEV_ENTRY(VEN_FOCUSRITE, 0x00000003, &saffirepro_26_spec),
-+	/* Focusrite, SaffirePro 10 I/O */
-+	SND_BEBOB_DEV_ENTRY(VEN_FOCUSRITE, 0x00000006, &saffirepro_10_spec),
-+	/* Focusrite, Saffire(no label and LE) */
-+	SND_BEBOB_DEV_ENTRY(VEN_FOCUSRITE, MODEL_FOCUSRITE_SAFFIRE_BOTH,
-+			    &saffire_spec),
- 	/* IDs are unknown but able to be supported */
- 	/*  Apogee, Mini-ME Firewire */
- 	/*  Apogee, Mini-DAC Firewire */
-diff --git a/sound/firewire/bebob/bebob.h b/sound/firewire/bebob/bebob.h
-index 1d1deda..5669326 100644
---- a/sound/firewire/bebob/bebob.h
-+++ b/sound/firewire/bebob/bebob.h
-@@ -232,6 +232,10 @@ int snd_bebob_create_hwdep_device(struct snd_bebob *bebob);
- extern struct snd_bebob_spec phase88_rack_spec;
- extern struct snd_bebob_spec phase24_series_spec;
- extern struct snd_bebob_spec yamaha_go_spec;
-+extern struct snd_bebob_spec saffirepro_26_spec;
-+extern struct snd_bebob_spec saffirepro_10_spec;
-+extern struct snd_bebob_spec saffire_le_spec;
-+extern struct snd_bebob_spec saffire_spec;
+@@ -306,7 +242,7 @@ static snd_pcm_uframes_t oxfw_pointer(struct snd_pcm_substream *substream)
+ {
+ 	struct snd_oxfw *oxfw = substream->private_data;
  
- #define SND_BEBOB_DEV_ENTRY(vendor, model, data) \
- { \
-diff --git a/sound/firewire/bebob/bebob_focusrite.c b/sound/firewire/bebob/bebob_focusrite.c
+-	return amdtp_stream_pcm_pointer(&oxfw->stream);
++	return amdtp_stream_pcm_pointer(&oxfw->rx_stream);
+ }
+ 
+ static int oxfw_create_pcm(struct snd_oxfw *oxfw)
+@@ -624,9 +560,6 @@ static void oxfw_card_free(struct snd_card *card)
+ {
+ 	struct snd_oxfw *oxfw = card->private_data;
+ 
+-	amdtp_stream_destroy(&oxfw->stream);
+-	cmp_connection_destroy(&oxfw->connection);
+-	fw_unit_put(oxfw->unit);
+ 	mutex_destroy(&oxfw->mutex);
+ }
+ 
+@@ -642,24 +575,13 @@ static int oxfw_probe(struct fw_unit *unit,
+ 	err = snd_card_create(-1, NULL, THIS_MODULE, sizeof(*oxfw), &card);
+ 	if (err < 0)
+ 		return err;
+-	snd_card_set_dev(card, &unit->device);
+ 
++	card->private_free = oxfw_card_free;
+ 	oxfw = card->private_data;
+ 	oxfw->card = card;
+-	mutex_init(&oxfw->mutex);
+-	oxfw->unit = fw_unit_get(unit);
++	oxfw->unit = unit;
+ 	oxfw->device_info = (const struct device_info *)id->driver_data;
+-
+-	err = cmp_connection_init(&oxfw->connection, unit, CMP_INPUT, 0);
+-	if (err < 0)
+-		goto err_unit;
+-
+-	err = amdtp_stream_init(&oxfw->stream, unit, AMDTP_OUT_STREAM,
+-				CIP_NONBLOCKING);
+-	if (err < 0)
+-		goto err_connection;
+-
+-	card->private_free = oxfw_card_free;
++	mutex_init(&oxfw->mutex);
+ 
+ 	strcpy(card->driver, oxfw->device_info->driver_name);
+ 	strcpy(card->shortname, oxfw->device_info->short_name);
+@@ -672,28 +594,26 @@ static int oxfw_probe(struct fw_unit *unit,
+ 		 dev_name(&unit->device), 100 << fw_dev->max_speed);
+ 	strcpy(card->mixername, "OXFW970");
+ 
++	err = snd_oxfw_stream_init(oxfw);
++	if (err < 0)
++		goto err_card;
++
+ 	err = oxfw_create_pcm(oxfw);
+ 	if (err < 0)
+-		goto error;
++		goto err_card;
+ 
+ 	err = oxfw_create_mixer(oxfw);
+ 	if (err < 0)
+-		goto error;
++		goto err_card;
+ 
++	snd_card_set_dev(card, &unit->device);
+ 	err = snd_card_register(card);
+ 	if (err < 0)
+-		goto error;
+-
++		goto err_card;
+ 	dev_set_drvdata(&unit->device, oxfw);
+ 
+ 	return 0;
+-
+-err_connection:
+-	cmp_connection_destroy(&oxfw->connection);
+-err_unit:
+-	fw_unit_put(oxfw->unit);
+-	mutex_destroy(&oxfw->mutex);
+-error:
++err_card:
+ 	snd_card_free(card);
+ 	return err;
+ }
+@@ -703,29 +623,18 @@ static void oxfw_bus_reset(struct fw_unit *unit)
+ 	struct snd_oxfw *oxfw = dev_get_drvdata(&unit->device);
+ 
+ 	fcp_bus_reset(oxfw->unit);
+-
+-	if (cmp_connection_update(&oxfw->connection) < 0) {
+-		amdtp_stream_pcm_abort(&oxfw->stream);
+-		mutex_lock(&oxfw->mutex);
+-		oxfw_stop_stream(oxfw);
+-		mutex_unlock(&oxfw->mutex);
+-		return;
+-	}
+-
+-	amdtp_stream_update(&oxfw->stream);
++	snd_oxfw_stream_update(oxfw);
+ }
+ 
+ static void oxfw_remove(struct fw_unit *unit)
+ {
+ 	struct snd_oxfw *oxfw = dev_get_drvdata(&unit->device);
+ 
+-	amdtp_stream_pcm_abort(&oxfw->stream);
+-	snd_card_disconnect(oxfw->card);
+-
+ 	mutex_lock(&oxfw->mutex);
+-	oxfw_stop_stream(oxfw);
++	snd_oxfw_stream_destroy(oxfw);
+ 	mutex_unlock(&oxfw->mutex);
+ 
++	snd_card_disconnect(oxfw->card);
+ 	snd_card_free_when_closed(oxfw->card);
+ }
+ 
+diff --git a/sound/firewire/oxfw/oxfw.h b/sound/firewire/oxfw/oxfw.h
 new file mode 100644
-index 0000000..01996c9
+index 0000000..f2c5b75
 --- /dev/null
-+++ b/sound/firewire/bebob/bebob_focusrite.c
-@@ -0,0 +1,289 @@
++++ b/sound/firewire/oxfw/oxfw.h
+@@ -0,0 +1,56 @@
 +/*
-+ * bebob_focusrite.c - a part of driver for BeBoB based devices
++ * oxfw.h - a part of driver for OXFW970/971 based devices
 + *
-+ * Copyright (c) 2013 Takashi Sakamoto
-+ *
++ * Copyright (c) Clemens Ladisch <clemens@ladisch.de>
 + * Licensed under the terms of the GNU General Public License, version 2.
 + */
 +
-+#include "./bebob.h"
++#include <linux/device.h>
++#include <linux/firewire.h>
++#include <linux/firewire-constants.h>
++#include <linux/module.h>
++#include <linux/mod_devicetable.h>
++#include <linux/mutex.h>
++#include <linux/slab.h>
 +
-+#define ANA_IN	"Analog In"
-+#define DIG_IN	"Digital In"
-+#define ANA_OUT	"Analog Out"
-+#define DIG_OUT	"Digital Out"
-+#define STM_IN	"Stream In"
++#include <sound/control.h>
++#include <sound/core.h>
++#include <sound/initval.h>
++#include <sound/pcm.h>
++#include <sound/pcm_params.h>
 +
-+#define SAFFIRE_ADDRESS_BASE			0x000100000000
++#include "../lib.h"
++#include "../fcp.h"
++#include "../packets-buffer.h"
++#include "../iso-resources.h"
++#include "../amdtp.h"
++#include "../cmp.h"
 +
-+#define SAFFIRE_OFFSET_CLOCK_SOURCE		0x0000000000f8
-+#define SAFFIREPRO_OFFSET_CLOCK_SOURCE		0x000000000174
-+
-+/* whether sync to external device or not */
-+#define SAFFIRE_OFFSET_CLOCK_SYNC_EXT		0x00000000013c
-+#define SAFFIRE_LE_OFFSET_CLOCK_SYNC_EXT	0x000000000432
-+#define SAFFIREPRO_OFFSET_CLOCK_SYNC_EXT	0x000000000164
-+
-+#define SAFFIRE_CLOCK_SOURCE_INTERNAL		0
-+#define SAFFIRE_CLOCK_SOURCE_SPDIF		1
-+
-+/* '1' is absent, why... */
-+#define SAFFIREPRO_CLOCK_SOURCE_INTERNAL	0
-+#define SAFFIREPRO_CLOCK_SOURCE_SPDIF		2
-+#define SAFFIREPRO_CLOCK_SOURCE_ADAT1		3
-+#define SAFFIREPRO_CLOCK_SOURCE_ADAT2		4
-+#define SAFFIREPRO_CLOCK_SOURCE_WORDCLOCK	5
-+
-+/* S/PDIF, ADAT1, ADAT2 is enabled or not. three quadlets */
-+#define SAFFIREPRO_ENABLE_DIG_IFACES		0x0000000001a4
-+
-+/* saffirepro has its own parameter for sampling frequency */
-+#define SAFFIREPRO_RATE_NOREBOOT		0x0000000001cc
-+/* index is the value for this register */
-+static const unsigned int rates[] = {
-+	[0] = 0,
-+	[1] = 44100,
-+	[2] = 48000,
-+	[3] = 88200,
-+	[4] = 96000,
-+	[5] = 176400,
-+	[6] = 192000
++struct device_info {
++	const char *driver_name;
++	const char *short_name;
++	const char *long_name;
++	int (*pcm_constraints)(struct snd_pcm_runtime *runtime);
++	unsigned int mixer_channels;
++	u8 mute_fb_id;
++	u8 volume_fb_id;
 +};
 +
-+/* saffire(no label)/saffire LE has metering */
-+#define SAFFIRE_OFFSET_METER			0x000000000100
-+#define SAFFIRE_LE_OFFSET_METER			0x000000000168
++struct snd_oxfw {
++	struct snd_card *card;
++	struct fw_unit *unit;
++	const struct device_info *device_info;
++	struct mutex mutex;
++	struct cmp_connection in_conn;
++	struct amdtp_stream rx_stream;
++	bool mute;
++	s16 volume[6];
++	s16 volume_min;
++	s16 volume_max;
++};
 +
-+static inline int
-+saffire_read_block(struct snd_bebob *bebob, u64 offset,
-+		   u32 *buf, unsigned int size)
++int snd_oxfw_stream_init(struct snd_oxfw *oxfw);
++int snd_oxfw_stream_start(struct snd_oxfw *oxfw);
++void snd_oxfw_stream_stop(struct snd_oxfw *oxfw);
++void snd_oxfw_stream_destroy(struct snd_oxfw *oxfw);
++void snd_oxfw_stream_update(struct snd_oxfw *oxfw);
+diff --git a/sound/firewire/oxfw/oxfw_stream.c b/sound/firewire/oxfw/oxfw_stream.c
+new file mode 100644
+index 0000000..199a0ef
+--- /dev/null
++++ b/sound/firewire/oxfw/oxfw_stream.c
+@@ -0,0 +1,74 @@
++/*
++ * oxfw_stream.c - a part of driver for OXFW970/971 based devices
++ *
++ * Copyright (c) Takashi Sakamoto <o-takashi@sakamocchi.jp>
++ * Licensed under the terms of the GNU General Public License, version 2.
++ */
++
++#include "oxfw.h"
++
++int snd_oxfw_stream_init(struct snd_oxfw *oxfw)
 +{
-+	unsigned int i;
 +	int err;
-+	__be32 *tmp = (__be32 *)buf;
 +
-+	err =  snd_fw_transaction(bebob->unit, TCODE_READ_BLOCK_REQUEST,
-+				  SAFFIRE_ADDRESS_BASE + offset,
-+				  tmp, size, 0);
++	err = cmp_connection_init(&oxfw->in_conn, oxfw->unit,
++				  CMP_INPUT, 0);
 +	if (err < 0)
 +		goto end;
 +
-+	for (i = 0; i < size / sizeof(u32); i++)
-+		buf[i] = be32_to_cpu(tmp[i]);
++	err = amdtp_stream_init(&oxfw->rx_stream, oxfw->unit,
++				AMDTP_OUT_STREAM, CIP_NONBLOCKING);
++	if (err < 0)
++		cmp_connection_destroy(&oxfw->in_conn);
 +end:
 +	return err;
 +}
 +
-+static inline int
-+saffire_read_quad(struct snd_bebob *bebob, u64 offset, u32 *value)
++int snd_oxfw_stream_start(struct snd_oxfw *oxfw)
 +{
-+	int err;
-+	__be32 tmp;
++	int err = 0;
 +
-+	err = snd_fw_transaction(bebob->unit, TCODE_READ_QUADLET_REQUEST,
-+				 SAFFIRE_ADDRESS_BASE + offset,
-+				 &tmp, sizeof(__be32), 0);
++	if (amdtp_streaming_error(&oxfw->rx_stream))
++		snd_oxfw_stream_stop(oxfw);
++
++	if (amdtp_stream_running(&oxfw->rx_stream))
++		goto end;
++
++	err = cmp_connection_establish(&oxfw->in_conn,
++			amdtp_stream_get_max_payload(&oxfw->rx_stream));
 +	if (err < 0)
 +		goto end;
 +
-+	*value = be32_to_cpu(tmp);
++	err = amdtp_stream_start(&oxfw->rx_stream,
++				 oxfw->in_conn.resources.channel,
++				 oxfw->in_conn.speed);
++	if (err < 0)
++		snd_oxfw_stream_stop(oxfw);
 +end:
 +	return err;
 +}
 +
-+static inline int
-+saffire_write_quad(struct snd_bebob *bebob, u64 offset, u32 value)
++void snd_oxfw_stream_stop(struct snd_oxfw *oxfw)
 +{
-+	__be32 data = cpu_to_be32(value);
++	if (amdtp_stream_running(&oxfw->rx_stream))
++		amdtp_stream_stop(&oxfw->rx_stream);
 +
-+	return snd_fw_transaction(bebob->unit, TCODE_WRITE_QUADLET_REQUEST,
-+				  SAFFIRE_ADDRESS_BASE + offset,
-+				  &data, sizeof(__be32), 0);
++	cmp_connection_break(&oxfw->in_conn);
 +}
 +
-+static char *saffirepro_26_clk_src_labels[] = {
-+	SND_BEBOB_CLOCK_INTERNAL, "S/PDIF", "ADAT1", "ADAT2", "Word Clock"
-+};
-+
-+static char *saffirepro_10_clk_src_labels[] = {
-+	SND_BEBOB_CLOCK_INTERNAL, "S/PDIF", "Word Clock"
-+};
-+static int
-+saffirepro_both_clk_freq_get(struct snd_bebob *bebob, unsigned int *rate)
++void snd_oxfw_stream_destroy(struct snd_oxfw *oxfw)
 +{
-+	u32 id;
-+	int err;
++	amdtp_stream_pcm_abort(&oxfw->rx_stream);
++	snd_oxfw_stream_stop(oxfw);
++	cmp_connection_destroy(&oxfw->in_conn);
++}
 +
-+	err = saffire_read_quad(bebob, SAFFIREPRO_RATE_NOREBOOT, &id);
-+	if (err < 0)
-+		goto end;
-+	if (id >= ARRAY_SIZE(rates)) {
-+		err = -EIO;
-+		goto end;
++void snd_oxfw_stream_update(struct snd_oxfw *oxfw)
++{
++	if (cmp_connection_update(&oxfw->in_conn) < 0) {
++		amdtp_stream_pcm_abort(&oxfw->rx_stream);
++		snd_oxfw_stream_stop(oxfw);
++	} else {
++		amdtp_stream_update(&oxfw->rx_stream);
 +	}
-+
-+	*rate = rates[id];
-+end:
-+	return err;
 +}
-+static int
-+saffirepro_both_clk_freq_set(struct snd_bebob *bebob, unsigned int rate)
-+{
-+	u32 id;
-+	bool flag;
-+
-+	flag = false;
-+	for (id = 0; id < ARRAY_SIZE(rates); id++) {
-+		if (rates[id] == rate)
-+			flag = true;
-+	}
-+	if (!flag)
-+		return -EINVAL;
-+
-+	return saffire_write_quad(bebob, SAFFIREPRO_RATE_NOREBOOT, id);
-+}
-+static int
-+saffirepro_both_clk_src_get(struct snd_bebob *bebob, unsigned int *id)
-+{
-+	int err;
-+	u32 value;
-+
-+	err = saffire_read_quad(bebob, SAFFIREPRO_OFFSET_CLOCK_SOURCE, &value);
-+	if (err < 0)
-+		goto end;
-+
-+	if (bebob->spec->clock->labels == saffirepro_10_clk_src_labels) {
-+		if (value == SAFFIREPRO_CLOCK_SOURCE_WORDCLOCK)
-+			*id = 2;
-+		else if (value == SAFFIREPRO_CLOCK_SOURCE_SPDIF)
-+			*id = 1;
-+	} else if (value > 1)
-+		*id = value - 1;
-+end:
-+	return err;
-+}
-+
-+struct snd_bebob_spec saffire_le_spec;
-+static char *saffire_both_clk_src_labels[] = {
-+	SND_BEBOB_CLOCK_INTERNAL, "S/PDIF"
-+};
-+static int
-+saffire_both_clk_src_get(struct snd_bebob *bebob, unsigned int *id)
-+{
-+	int err;
-+	u32 value;
-+
-+	err = saffire_read_quad(bebob, SAFFIRE_OFFSET_CLOCK_SOURCE, &value);
-+	if (err < 0)
-+		goto end;
-+
-+	*id = 0xff & value;
-+end:
-+	return err;
-+};
-+static char *saffire_le_meter_labels[] = {
-+	ANA_IN, ANA_IN, DIG_IN,
-+	ANA_OUT, ANA_OUT, ANA_OUT, ANA_OUT,
-+	STM_IN, STM_IN
-+};
-+#define SWAP(a, b) \
-+	do { \
-+		tmp = a; \
-+		a = b; \
-+		b = tmp; \
-+	} while (0)
-+static int
-+saffire_le_meter_get(struct snd_bebob *bebob, u32 *buf, unsigned int size)
-+{
-+	int err;
-+	u32 tmp;
-+
-+	if (size < sizeof(saffire_le_meter_labels) * sizeof(u32))
-+		return -EIO;
-+
-+	err = saffire_read_block(bebob, SAFFIRE_LE_OFFSET_METER, buf, size);
-+	if (err < 0)
-+		goto end;
-+
-+	SWAP(buf[1], buf[3]);
-+	SWAP(buf[2], buf[3]);
-+	SWAP(buf[3], buf[4]);
-+
-+	SWAP(buf[7], buf[10]);
-+	SWAP(buf[8], buf[10]);
-+	SWAP(buf[9], buf[11]);
-+	SWAP(buf[11], buf[12]);
-+
-+	SWAP(buf[15], buf[16]);
-+
-+end:
-+	return err;
-+}
-+static char *saffire_meter_labels[] = {
-+	ANA_IN, ANA_IN,
-+	STM_IN, STM_IN, STM_IN, STM_IN, STM_IN,
-+};
-+static int
-+saffire_meter_get(struct snd_bebob *bebob, u32 *buf, unsigned int size)
-+{
-+	return saffire_read_block(bebob, SAFFIRE_OFFSET_METER, buf, size);
-+}
-+
-+/* Saffire Pro 26 I/O  */
-+static struct snd_bebob_rate_spec saffirepro_both_rate_spec = {
-+	.get	= &saffirepro_both_clk_freq_get,
-+	.set	= &saffirepro_both_clk_freq_set,
-+};
-+static struct snd_bebob_clock_spec saffirepro_26_clk_spec = {
-+	.num	= ARRAY_SIZE(saffirepro_26_clk_src_labels),
-+	.labels	= saffirepro_26_clk_src_labels,
-+	.get	= &saffirepro_both_clk_src_get,
-+};
-+struct snd_bebob_spec saffirepro_26_spec = {
-+	.clock	= &saffirepro_26_clk_spec,
-+	.rate	= &saffirepro_both_rate_spec,
-+	.meter	= NULL
-+};
-+/* Saffire Pro 10 I/O */
-+static struct snd_bebob_clock_spec saffirepro_10_clk_spec = {
-+	.num	= ARRAY_SIZE(saffirepro_10_clk_src_labels),
-+	.labels	= saffirepro_10_clk_src_labels,
-+	.get	= &saffirepro_both_clk_src_get,
-+};
-+struct snd_bebob_spec saffirepro_10_spec = {
-+	.clock	= &saffirepro_10_clk_spec,
-+	.rate	= &saffirepro_both_rate_spec,
-+	.meter	= NULL
-+};
-+
-+/* Saffire LE */
-+static struct snd_bebob_rate_spec saffire_both_rate_spec = {
-+	.get	= &snd_bebob_stream_get_rate,
-+	.set	= &snd_bebob_stream_set_rate,
-+};
-+static struct snd_bebob_clock_spec saffire_both_clk_spec = {
-+	.num	= ARRAY_SIZE(saffire_both_clk_src_labels),
-+	.labels	= saffire_both_clk_src_labels,
-+	.get	= &saffire_both_clk_src_get,
-+};
-+struct snd_bebob_meter_spec saffire_le_meter_spec = {
-+	.num	= ARRAY_SIZE(saffire_le_meter_labels),
-+	.labels	= saffire_le_meter_labels,
-+	.get	= &saffire_le_meter_get,
-+};
-+struct snd_bebob_spec saffire_le_spec = {
-+	.clock	= &saffire_both_clk_spec,
-+	.rate	= &saffire_both_rate_spec,
-+	.meter	= &saffire_le_meter_spec
-+};
-+/* Saffire */
-+struct snd_bebob_meter_spec saffire_meter_spec = {
-+	.num	= ARRAY_SIZE(saffire_meter_labels),
-+	.labels	= saffire_meter_labels,
-+	.get	= &saffire_meter_get,
-+};
-+struct snd_bebob_spec saffire_spec = {
-+	.clock	= &saffire_both_clk_spec,
-+	.rate	= &saffire_both_rate_spec,
-+	.meter	= &saffire_meter_spec
-+};
 -- 
 1.8.3.2
 
