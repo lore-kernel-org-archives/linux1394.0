@@ -1,7 +1,7 @@
 From: Takashi Sakamoto <o-takashi@sakamocchi.jp>
-Subject: [PATCH 23/52] fireworks: Add PCM interface
-Date: Wed, 29 Jan 2014 22:44:30 +0900
-Message-Id: <1391003099-7109-24-git-send-email-o-takashi@sakamocchi.jp>
+Subject: [PATCH 26/52] bebob: Add skelton for BeBoB based devices
+Date: Wed, 29 Jan 2014 22:44:33 +0900
+Message-Id: <1391003099-7109-27-git-send-email-o-takashi@sakamocchi.jp>
 In-Reply-To: <1391003099-7109-1-git-send-email-o-takashi@sakamocchi.jp>
 References: <1391003099-7109-1-git-send-email-o-takashi@sakamocchi.jp>
 Content-Type: text/plain; charset="utf-8"
@@ -10,565 +10,489 @@ List-Id: <linux1394-devel.lists.sourceforge.net>
 To: clemens@ladisch.de, tiwai@suse.de, perex@perex.cz
 Cc: alsa-devel@alsa-project.org, linux1394-devel@lists.sourceforge.net, ffado-devel@lists.sf.net
 
-This commit adds a functionality to capture/playback PCM samples.
+This commit add a new driver for BeBoB based devices with no functionality. This driver just create/remove
+card instance according to callbacks.
 
-When AMDTP stream is already running for PCM or the source of clock is not
-internal, available sampling rate is limited at current one.
+BeBoB is 'BridgeCo enhanced Breakout Box'. This is installed to firewire devices with
+DM1000/1000E/1100/1500 chipset. It gives common way for host system to handle BeBoB based devices.
+
+Current supported devices:
+ - Edirol FA-66/FA-101
+ - PreSonus FIREBOX/FIREPOD/FP10/Inspire1394
+ - BridgeCo RDAudio1/Audio5
+ - Mackie Onyx 1220/1620/1640 (Firewire I/O Card)
+ - Mackie d.2 (Firewire Option)
+ - Stanton FinalScratch 2 (ScratchAmp)
+ - Tascam IF-FW DM
+ - Behringer XENIX UFX 1204/1604
+ - Behringer Digital Mixer X32 series (X-UF Card)
+ - Apogee Rosetta 200/Rosetta 400 (X-FireWire card)
+ - Apogee DA-16X/AD-16X/DD-16X (X-FireWire card)
+ - Apogee Ensemble
+ - ESI Quotafire610
+ - AcousticReality eARMasterOne
+ - CME MatrixKFW
+ - Phonix Helix Board 12 MkII/18 MkII/24 MkII
+ - Phonic Helix Board 12 Universal/18 Universal/24 Universal
+ - Lynx Aurora 8/16 (LT-FW)
+ - ICON FireXon
+ - PrismSound Orpheus/ADA-8XR
+
+Devices possible to be supported if identifying IDs:
+ - Apogee Mini-Me Firewire/Mini-DAC Firewire
+ - Behringer F-Control Audio 610/1616
+ - Cakewalk Sonar Power Studio 66
+ - CME UF400e
+ - ESI Quotafire XL
+ - Infrasonic DewX/Windy6
+ - Mackie Digital X Bus x.200/400
+ - Phonic Helix Board 12/18/24
+ - Phonic FireFly 202/302
+ - Rolf Spuler Firewire Guitar
 
 Signed-off-by: Takashi Sakamoto <o-takashi@sakamocchi.jp>
 ---
- sound/firewire/Kconfig                      |   1 +
- sound/firewire/fireworks/Makefile           |   2 +-
- sound/firewire/fireworks/fireworks.c        |   4 +
- sound/firewire/fireworks/fireworks.h        |   4 +
- sound/firewire/fireworks/fireworks_pcm.c    | 434 ++++++++++++++++++++++++++++
- sound/firewire/fireworks/fireworks_stream.c |  33 ---
- 6 files changed, 444 insertions(+), 34 deletions(-)
- create mode 100644 sound/firewire/fireworks/fireworks_pcm.c
+ sound/firewire/Kconfig        |  30 +++++
+ sound/firewire/Makefile       |   1 +
+ sound/firewire/bebob/Makefile |   2 +
+ sound/firewire/bebob/bebob.c  | 299 ++++++++++++++++++++++++++++++++++++++++++
+ sound/firewire/bebob/bebob.h  |  64 +++++++++
+ 5 files changed, 396 insertions(+)
+ create mode 100644 sound/firewire/bebob/Makefile
+ create mode 100644 sound/firewire/bebob/bebob.c
+ create mode 100644 sound/firewire/bebob/bebob.h
 
 diff --git a/sound/firewire/Kconfig b/sound/firewire/Kconfig
-index 36a1212..fb39f9c 100644
+index 875af02..9027b23 100644
 --- a/sound/firewire/Kconfig
 +++ b/sound/firewire/Kconfig
-@@ -65,6 +65,7 @@ config SND_FIREWORKS
- 	tristate "Echo Fireworks board module support"
- 	select SND_FIREWIRE_LIB
- 	select SND_RAWMIDI
-+	select SND_PCM
- 	help
- 	  Say Y here to include support for FireWire devices based
- 	  on Echo Digital Audio Fireworks board:
-diff --git a/sound/firewire/fireworks/Makefile b/sound/firewire/fireworks/Makefile
-index a2cecc6..d7ebf83 100644
---- a/sound/firewire/fireworks/Makefile
-+++ b/sound/firewire/fireworks/Makefile
-@@ -1,4 +1,4 @@
- snd-fireworks-objs := fireworks_transaction.o fireworks_command.o \
- 		      fireworks_stream.o fireworks_proc.o fireworks_midi.o \
--		      fireworks.o
-+		      fireworks_pcm.o fireworks.o
- obj-m += snd-fireworks.o
-diff --git a/sound/firewire/fireworks/fireworks.c b/sound/firewire/fireworks/fireworks.c
-index 17c9853..cd6e9cd 100644
---- a/sound/firewire/fireworks/fireworks.c
-+++ b/sound/firewire/fireworks/fireworks.c
-@@ -209,6 +209,10 @@ efw_probe(struct fw_unit *unit,
- 			goto error;
- 	}
+@@ -79,4 +79,34 @@ config SND_FIREWORKS
+ 	  To compile this driver as a module, choose M here: the module
+ 	  will be called snd-fireworks.
  
-+	err = snd_efw_create_pcm_devices(efw);
-+	if (err < 0)
-+		goto error;
++config SND_BEBOB
++	tristate "BridgeCo DM1000/1500 with BeBoB firmware"
++	select SND_FIREWIRE_LIB
++        help
++	 Say Y here to include support for FireWire devices based
++	 on BridgeCo DM1000/1500 with BeBoB firmware:
++	  * Edirol FA-66/FA-101
++	  * PreSonus FIREBOX/FIREPOD/FP10/Inspire1394
++	  * BridgeCo RDAudio1/Audio5
++	  * Mackie Onyx 1220/1620/1640 (Firewire I/O Card)
++	  * Mackie d.2 (Firewire Option)
++	  * Stanton FinalScratch 2 (ScratchAmp)
++	  * Tascam IF-FW/DM
++	  * Behringer XENIX UFX 1204/1604
++	  * Behringer Digital Mixer X32 series (X-UF Card)
++	  * Apogee Rosetta 200/400 (X-FireWire card)
++	  * Apogee DA/AD/DD-16X (X-FireWire card)
++	  * Apogee Ensemble
++	  * ESI Quotafire610
++	  * AcousticReality eARMasterOne
++	  * CME MatrixKFW
++	  * Phonic Helix Board 12 MkII/18 MkII/24 MkII
++	  * Phonic Helix Board 12 Universal/18 Universal/24 Universal
++	  * Lynx Aurora 8/16 (LT-FW)
++	  * ICON FireXon
++	  * PrismSound Orpheus/ADA-8XR
 +
- 	snd_card_set_dev(card, &unit->device);
- 	err = snd_card_register(card);
- 	if (err < 0)
-diff --git a/sound/firewire/fireworks/fireworks.h b/sound/firewire/fireworks/fireworks.h
-index 65c746d..d7e0198 100644
---- a/sound/firewire/fireworks/fireworks.h
-+++ b/sound/firewire/fireworks/fireworks.h
-@@ -23,6 +23,7 @@
- #include <sound/pcm.h>
- #include <sound/info.h>
- #include <sound/rawmidi.h>
-+#include <sound/pcm_params.h>
- 
- #include "../packets-buffer.h"
- #include "../iso-resources.h"
-@@ -192,6 +193,9 @@ void snd_efw_proc_init(struct snd_efw *efw);
- 
- int snd_efw_create_midi_devices(struct snd_efw *efw);
- 
-+int snd_efw_create_pcm_devices(struct snd_efw *efw);
-+int snd_efw_get_multiplier_mode(unsigned int sampling_rate, unsigned int *mode);
++          To compile this driver as a module, choose M here: the module
++          will be called snd-bebob.
 +
- #define SND_EFW_DEV_ENTRY(vendor, model) \
- { \
- 	.match_flags	= IEEE1394_MATCH_VENDOR_ID | \
-diff --git a/sound/firewire/fireworks/fireworks_pcm.c b/sound/firewire/fireworks/fireworks_pcm.c
+ endif # SND_FIREWIRE
+diff --git a/sound/firewire/Makefile b/sound/firewire/Makefile
+index 5cd39dc..fad8d49 100644
+--- a/sound/firewire/Makefile
++++ b/sound/firewire/Makefile
+@@ -11,3 +11,4 @@ obj-$(CONFIG_SND_FIREWIRE_SPEAKERS) += snd-firewire-speakers.o
+ obj-$(CONFIG_SND_ISIGHT) += snd-isight.o
+ obj-$(CONFIG_SND_SCS1X) += snd-scs1x.o
+ obj-$(CONFIG_SND_FIREWORKS) += fireworks/
++obj-$(CONFIG_SND_BEBOB) += bebob/
+diff --git a/sound/firewire/bebob/Makefile b/sound/firewire/bebob/Makefile
 new file mode 100644
-index 0000000..34da354
+index 0000000..c6f0141
 --- /dev/null
-+++ b/sound/firewire/fireworks/fireworks_pcm.c
-@@ -0,0 +1,434 @@
++++ b/sound/firewire/bebob/Makefile
+@@ -0,0 +1,2 @@
++snd-bebob-objs := bebob.o
++obj-m += snd-bebob.o
+diff --git a/sound/firewire/bebob/bebob.c b/sound/firewire/bebob/bebob.c
+new file mode 100644
+index 0000000..5619bd6
+--- /dev/null
++++ b/sound/firewire/bebob/bebob.c
+@@ -0,0 +1,299 @@
 +/*
-+ * fireworks_pcm.c - a part of driver for Fireworks based devices
++ * bebob.c - a part of driver for BeBoB based devices
 + *
-+ * Copyright (c) 2009-2010 Clemens Ladisch
 + * Copyright (c) 2013 Takashi Sakamoto
 + *
 + * Licensed under the terms of the GNU General Public License, version 2.
 + */
-+#include "./fireworks.h"
 +
 +/*
-+ * NOTE:
-+ * Fireworks changes its AMDTP channels for PCM data according to its sampling
-+ * rate. There are three modes. Here _XX is either _rx or _tx.
-+ *  0:  32.0- 48.0 kHz then snd_efw_hwinfo.amdtp_XX_pcm_channels applied
-+ *  1:  88.2- 96.0 kHz then snd_efw_hwinfo.amdtp_XX_pcm_channels_2x applied
-+ *  2: 176.4-192.0 kHz then snd_efw_hwinfo.amdtp_XX_pcm_channels_4x applied
-+ *
-+ * The number of PCM channels for analog input and output are always fixed but
-+ * the number of PCM channels for digital input and output are differed.
-+ *
-+ * Additionally, according to "AudioFire Owner's Manual Version 2.2", in some
-+ * model, the number of PCM channels for digital input has more restriction
-+ * depending on which digital interface is selected.
-+ *  - S/PDIF coaxial and optical	: use input 1-2
-+ *  - ADAT optical at 32.0-48.0 kHz	: use input 1-8
-+ *  - ADAT optical at 88.2-96.0 kHz	: use input 1-4 (S/MUX format)
-+ *
-+ * The data in AMDTP channels for blank PCM channels are zero.
++ * BeBoB is 'BridgeCo enhanced Breakout Box'. This is installed to firewire
++ * devices with DM1000/1000E/1100/1500 chipset. It gives common way for host
++ * system to handle BeBoB based devices.
 + */
-+static unsigned int freq_table[] = {
-+	/* multiplier mode 0 */
-+	[0] = 32000,
-+	[1] = 44100,
-+	[2] = 48000,
-+	/* multiplier mode 1 */
-+	[3] = 88200,
-+	[4] = 96000,
-+	/* multiplier mode 2 */
-+	[5] = 176400,
-+	[6] = 192000,
++
++#include "bebob.h"
++
++MODULE_DESCRIPTION("BridgeCo BeBoB driver");
++MODULE_AUTHOR("Takashi Sakamoto <o-takashi@sakamocchi.jp>");
++MODULE_LICENSE("GPL v2");
++
++static int index[SNDRV_CARDS]	= SNDRV_DEFAULT_IDX;
++static char *id[SNDRV_CARDS]	= SNDRV_DEFAULT_STR;
++static bool enable[SNDRV_CARDS]	= SNDRV_DEFAULT_ENABLE_PNP;
++
++module_param_array(index, int, NULL, 0444);
++MODULE_PARM_DESC(index, "card index");
++module_param_array(id, charp, NULL, 0444);
++MODULE_PARM_DESC(id, "ID string");
++module_param_array(enable, bool, NULL, 0444);
++MODULE_PARM_DESC(enable, "enable BeBoB sound card");
++
++static DEFINE_MUTEX(devices_mutex);
++static unsigned int devices_used;
++
++/* Offsets from information register. */
++#define INFO_OFFSET_GUID		0x10
++#define INFO_OFFSET_HW_MODEL_ID		0x18
++#define INFO_OFFSET_HW_MODEL_REVISION	0x1c
++
++#define VEN_EDIROL	0x000040ab
++#define VEN_PRESONUS	0x00000a92
++#define VEN_BRIDGECO	0x000007f5
++#define VEN_MACKIE	0x0000000f
++#define VEN_STANTON	0x00001260
++#define VEN_TASCAM	0x0000022e
++#define VEN_BEHRINGER	0x00001564
++#define VEN_APOGEE	0x000003db
++#define VEN_ESI		0x00000f1b
++#define VEN_ACOUSTIC	0x00000002
++#define VEN_CME		0x0000000a
++#define VEN_PHONIC	0x00001496
++#define VEN_LYNX	0x000019e5
++#define VEN_ICON	0x00001a9e
++#define VEN_PRISMSOUND	0x00001198
++
++static int
++name_device(struct snd_bebob *bebob, unsigned int vendor_id)
++{
++	struct fw_device *fw_dev = fw_parent_device(bebob->unit);
++	char vendor[24] = {0};
++	char model[24] = {0};
++	u32 id;
++	u32 data[2] = {0};
++	u32 revision;
++	int err;
++
++	/* get vendor name from root directory */
++	err = fw_csr_string(fw_dev->config_rom + 5, CSR_VENDOR,
++			    vendor, sizeof(vendor));
++	if (err < 0)
++		goto end;
++
++	/* get model name from unit directory */
++	err = fw_csr_string(bebob->unit->directory, CSR_MODEL,
++			    model, sizeof(model));
++	if (err < 0)
++		goto end;
++
++	/* get hardware id */
++	err = snd_bebob_read_quad(bebob->unit, INFO_OFFSET_HW_MODEL_ID,
++				  &id);
++	if (err < 0)
++		goto end;
++
++	/* get hardware revision */
++	err = snd_bebob_read_quad(bebob->unit, INFO_OFFSET_HW_MODEL_REVISION,
++				  &revision);
++	if (err < 0)
++		goto end;
++
++	/* get GUID */
++	err = snd_bebob_read_block(bebob->unit, INFO_OFFSET_GUID,
++				   data, sizeof(data));
++	if (err < 0)
++		goto end;
++
++	strcpy(bebob->card->driver, "BeBoB");
++	strcpy(bebob->card->shortname, model);
++	snprintf(bebob->card->longname, sizeof(bebob->card->longname),
++		 "%s %s (id:%d, rev:%d), GUID %08x%08x at %s, S%d",
++		 vendor, model, id, revision,
++		 data[0], data[1], dev_name(&bebob->unit->device),
++		 100 << fw_dev->max_speed);
++	strcpy(bebob->card->mixername, model);
++end:
++	return err;
++}
++
++static void
++bebob_card_free(struct snd_card *card)
++{
++	struct snd_bebob *bebob = card->private_data;
++
++	if (bebob->card_index >= 0) {
++		mutex_lock(&devices_mutex);
++		devices_used &= ~BIT(bebob->card_index);
++		mutex_unlock(&devices_mutex);
++	}
++
++	mutex_destroy(&bebob->mutex);
++
++	return;
++}
++
++static int
++bebob_probe(struct fw_unit *unit,
++	    const struct ieee1394_device_id *entry)
++{
++	struct snd_card *card;
++	struct snd_bebob *bebob;
++	unsigned int card_index;
++	int err;
++
++	mutex_lock(&devices_mutex);
++
++	for (card_index = 0; card_index < SNDRV_CARDS; card_index++) {
++		if (!(devices_used & BIT(card_index)) && enable[card_index])
++			break;
++	}
++	if (card_index >= SNDRV_CARDS) {
++		err = -ENOENT;
++		goto end;
++	}
++
++	err = snd_card_create(index[card_index], id[card_index],
++			THIS_MODULE, sizeof(struct snd_bebob), &card);
++	if (err < 0)
++		goto end;
++	card->private_free = bebob_card_free;
++
++	bebob = card->private_data;
++	bebob->card = card;
++	bebob->unit = unit;
++	bebob->card_index = -1;
++	mutex_init(&bebob->mutex);
++	spin_lock_init(&bebob->lock);
++
++	err = name_device(bebob, entry->vendor_id);
++	if (err < 0)
++		goto error;
++
++	snd_card_set_dev(card, &unit->device);
++	err = snd_card_register(card);
++	if (err < 0) {
++		snd_card_free(card);
++		goto error;
++	}
++	dev_set_drvdata(&unit->device, bebob);
++	devices_used |= BIT(card_index);
++	bebob->card_index = card_index;
++end:
++	mutex_unlock(&devices_mutex);
++	return err;
++error:
++	snd_card_free(card);
++	mutex_unlock(&devices_mutex);
++	return err;
++}
++
++static void
++bebob_update(struct fw_unit *unit)
++{
++	struct snd_bebob *bebob = dev_get_drvdata(&unit->device);
++	fcp_bus_reset(bebob->unit);
++}
++
++
++static void bebob_remove(struct fw_unit *unit)
++{
++	struct snd_bebob *bebob = dev_get_drvdata(&unit->device);
++	snd_card_disconnect(bebob->card);
++	snd_card_free_when_closed(bebob->card);
++}
++
++static const struct ieee1394_device_id bebob_id_table[] = {
++	/* Edirol, FA-66 */
++	SND_BEBOB_DEV_ENTRY(VEN_EDIROL, 0x00010049),
++	/* Edirol, FA-101 */
++	SND_BEBOB_DEV_ENTRY(VEN_EDIROL, 0x00010048),
++	/* Presonus, FIREBOX */
++	SND_BEBOB_DEV_ENTRY(VEN_PRESONUS, 0x00010000),
++	/* PreSonus, FIREPOD/FP10 */
++	SND_BEBOB_DEV_ENTRY(VEN_PRESONUS, 0x00010066),
++	/* PreSonus, Inspire1394 */
++	SND_BEBOB_DEV_ENTRY(VEN_PRESONUS, 0x00010001),
++	/* BridgeCo, RDAudio1 */
++	SND_BEBOB_DEV_ENTRY(VEN_BRIDGECO, 0x00010048),
++	/* BridgeCo, Audio5 */
++	SND_BEBOB_DEV_ENTRY(VEN_BRIDGECO, 0x00010049),
++	/* Mackie, Onyx 1220/1620/1640 (Firewire I/O Card) */
++	SND_BEBOB_DEV_ENTRY(VEN_MACKIE, 0x00010065),
++	/* Mackie, d.2 (Firewire Option) */
++	SND_BEBOB_DEV_ENTRY(VEN_MACKIE, 0x00010067),
++	/* Stanton, ScratchAmp */
++	SND_BEBOB_DEV_ENTRY(VEN_STANTON, 0x00000001),
++	/* Tascam, IF-FW DM */
++	SND_BEBOB_DEV_ENTRY(VEN_TASCAM, 0x00010067),
++	/* Behringer, XENIX UFX 1204 */
++	SND_BEBOB_DEV_ENTRY(VEN_BEHRINGER, 0x00001204),
++	/* Behringer, XENIX UFX 1604 */
++	SND_BEBOB_DEV_ENTRY(VEN_BEHRINGER, 0x00001604),
++	/* Behringer, Digital Mixer X32 series (X-UF Card) */
++	SND_BEBOB_DEV_ENTRY(VEN_BEHRINGER, 0x00000006),
++	/* Apogee Electronics, Rosetta 200/400 (X-FireWire card) */
++	/* Apogee Electronics, DA/AD/DD-16X (X-FireWire card) */
++	SND_BEBOB_DEV_ENTRY(VEN_APOGEE, 0x00010048),
++	/* Apogee Electronics, Ensemble */
++	SND_BEBOB_DEV_ENTRY(VEN_APOGEE, 0x00001eee),
++	/* ESI, Quatafire610 */
++	SND_BEBOB_DEV_ENTRY(VEN_ESI, 0x00010064),
++	/* AcousticReality, eARMasterOne */
++	SND_BEBOB_DEV_ENTRY(VEN_ACOUSTIC, 0x00000002),
++	/* CME, MatrixKFW */
++	SND_BEBOB_DEV_ENTRY(VEN_CME, 0x00030000),
++	/* Phonic, Helix Board 12 MkII */
++	SND_BEBOB_DEV_ENTRY(VEN_PHONIC, 0x00050000),
++	/* Phonic, Helix Board 18 MkII */
++	SND_BEBOB_DEV_ENTRY(VEN_PHONIC, 0x00060000),
++	/* Phonic, Helix Board 24 MkII */
++	SND_BEBOB_DEV_ENTRY(VEN_PHONIC, 0x00070000),
++	/* Phonic, Helix Board 12 Universal/18 Universal/24 Universal */
++	SND_BEBOB_DEV_ENTRY(VEN_PHONIC, 0x00000000),
++	/* Lynx, Aurora 8/16 (LT-FW) */
++	SND_BEBOB_DEV_ENTRY(VEN_LYNX, 0x00000001),
++	/* ICON, FireXon */
++	SND_BEBOB_DEV_ENTRY(VEN_ICON, 0x00000001),
++	/* PrismSound, Orpheus */
++	SND_BEBOB_DEV_ENTRY(VEN_PRISMSOUND, 0x00010048),
++	/* PrismSound, ADA-8XR */
++	SND_BEBOB_DEV_ENTRY(VEN_PRISMSOUND, 0x0000ada8),
++	/* IDs are unknown but able to be supported */
++	/*  Apogee, Mini-ME Firewire */
++	/*  Apogee, Mini-DAC Firewire */
++	/*  Behringer, F-Control Audio 1616 */
++	/*  Behringer, F-Control Audio 610 */
++	/*  Cakawalk, Sonar Power Studio 66 */
++	/*  CME, UF400e */
++	/*  ESI, Quotafire XL */
++	/*  Infrasonic, DewX */
++	/*  Infrasonic, Windy6 */
++	/*  Mackie, Digital X Bus x.200 */
++	/*  Mackie, Digital X Bus x.400 */
++	/*  Phonic, HB 12 */
++	/*  Phonic, HB 24 */
++	/*  Phonic, HB 18 */
++	/*  Phonic, FireFly 202 */
++	/*  Phonic, FireFly 302 */
++	/*  Rolf Spuler, Firewire Guitar */
++	{}
++};
++MODULE_DEVICE_TABLE(ieee1394, bebob_id_table);
++
++static struct fw_driver bebob_driver = {
++	.driver = {
++		.owner	= THIS_MODULE,
++		.name	= "snd-bebob",
++		.bus	= &fw_bus_type,
++	},
++	.probe    = bebob_probe,
++	.update	  = bebob_update,
++	.remove   = bebob_remove,
++	.id_table = bebob_id_table,
 +};
 +
-+static inline unsigned int
-+get_multiplier_mode_with_index(unsigned int index)
++static int __init
++snd_bebob_init(void)
 +{
-+	return ((int)index - 1) / 2;
++	return driver_register(&bebob_driver.driver);
 +}
 +
-+int snd_efw_get_multiplier_mode(unsigned int sampling_rate, unsigned int *mode)
++static void __exit
++snd_bebob_exit(void)
 +{
-+	unsigned int i;
-+
-+	for (i = 0; i < sizeof(freq_table); i++) {
-+		if (freq_table[i] == sampling_rate) {
-+			*mode = get_multiplier_mode_with_index(i);
-+			return 0;
-+		}
-+	}
-+
-+	return -EINVAL;
++	driver_unregister(&bebob_driver.driver);
++	mutex_destroy(&devices_mutex);
 +}
 +
-+static int
-+hw_rule_rate(struct snd_pcm_hw_params *params,
-+	     struct snd_pcm_hw_rule *rule,
-+	     struct snd_efw *efw, unsigned int *channels)
-+{
-+	struct snd_interval *r =
-+		hw_param_interval(params, SNDRV_PCM_HW_PARAM_RATE);
-+	const struct snd_interval *c =
-+		hw_param_interval_c(params, SNDRV_PCM_HW_PARAM_CHANNELS);
-+	struct snd_interval t = {
-+		.min = UINT_MAX, .max = 0, .integer = 1
-+	};
-+	unsigned int i, mode, rate_bit;
++module_init(snd_bebob_init);
++module_exit(snd_bebob_exit);
+diff --git a/sound/firewire/bebob/bebob.h b/sound/firewire/bebob/bebob.h
+new file mode 100644
+index 0000000..173f4558
+--- /dev/null
++++ b/sound/firewire/bebob/bebob.h
+@@ -0,0 +1,64 @@
++/*
++ * bebob.h - a part of driver for BeBoB based devices
++ *
++ * Copyright (c) 2013 Takashi Sakamoto
++ *
++ * Licensed under the terms of the GNU General Public License, version 2.
++ */
 +
-+	for (i = 0; i < ARRAY_SIZE(freq_table); i++) {
-+		/* skip unsupported sampling rate */
-+		rate_bit = snd_pcm_rate_to_rate_bit(freq_table[i]);
-+		if (!(efw->supported_sampling_rate & rate_bit))
-+			continue;
++#ifndef SOUND_BEBOB_H_INCLUDED
++#define SOUND_BEBOB_H_INCLUDED
 +
-+		mode = get_multiplier_mode_with_index(i);
-+		if (!snd_interval_test(c, channels[mode]))
-+			continue;
++#include <linux/compat.h>
++#include <linux/device.h>
++#include <linux/firewire.h>
++#include <linux/firewire-constants.h>
++#include <linux/module.h>
++#include <linux/mod_devicetable.h>
++#include <linux/delay.h>
++#include <linux/slab.h>
 +
-+		t.min = min(t.min, freq_table[i]);
-+		t.max = max(t.max, freq_table[i]);
++#include <sound/core.h>
++#include <sound/initval.h>
 +
-+	}
++#include "../lib.h"
++#include "../fcp.h"
 +
-+	return snd_interval_refine(r, &t);
-+}
++/* basic register addresses on DM1000 */
++#define BEBOB_ADDR_REG_INFO	0xffffc8020000
++#define BEBOB_ADDR_REG_REQ	0xffffc8021000
 +
-+static int
-+hw_rule_channels(struct snd_pcm_hw_params *params,
-+		 struct snd_pcm_hw_rule *rule,
-+		 struct snd_efw *efw, unsigned int *channels)
-+{
-+	struct snd_interval *c =
-+		hw_param_interval(params, SNDRV_PCM_HW_PARAM_CHANNELS);
-+	const struct snd_interval *r =
-+		hw_param_interval_c(params, SNDRV_PCM_HW_PARAM_RATE);
-+	struct snd_interval t = {
-+		.min = UINT_MAX, .max = 0, .integer = 1
-+	};
-+	unsigned int i, mode, rate_bit;
++struct snd_bebob {
++	struct snd_card *card;
++	struct fw_unit *unit;
++	int card_index;
 +
-+	for (i = 0; i < ARRAY_SIZE(freq_table); i++) {
-+		/* skip unsupported sampling rate */
-+		rate_bit = snd_pcm_rate_to_rate_bit(freq_table[i]);
-+		if (!(efw->supported_sampling_rate & rate_bit))
-+			continue;
-+
-+		mode = get_multiplier_mode_with_index(i);
-+		if (!snd_interval_test(r, freq_table[i]))
-+			continue;
-+
-+		t.min = min(t.min, channels[mode]);
-+		t.max = max(t.max, channels[mode]);
-+
-+	}
-+
-+	return snd_interval_refine(c, &t);
-+}
-+
-+static int
-+hw_rule_capture_rate(struct snd_pcm_hw_params *params,
-+		     struct snd_pcm_hw_rule *rule)
-+{
-+	struct snd_efw *efw = rule->private;
-+	return hw_rule_rate(params, rule, efw,
-+				efw->pcm_capture_channels);
-+}
-+
-+static int
-+hw_rule_playback_rate(struct snd_pcm_hw_params *params,
-+		      struct snd_pcm_hw_rule *rule)
-+{
-+	struct snd_efw *efw = rule->private;
-+	return hw_rule_rate(params, rule, efw,
-+				efw->pcm_playback_channels);
-+}
-+
-+static int
-+hw_rule_capture_channels(struct snd_pcm_hw_params *params,
-+			 struct snd_pcm_hw_rule *rule)
-+{
-+	struct snd_efw *efw = rule->private;
-+	return hw_rule_channels(params, rule, efw,
-+				efw->pcm_capture_channels);
-+}
-+
-+static int
-+hw_rule_playback_channels(struct snd_pcm_hw_params *params,
-+			  struct snd_pcm_hw_rule *rule)
-+{
-+	struct snd_efw *efw = rule->private;
-+	return hw_rule_channels(params, rule, efw,
-+				efw->pcm_playback_channels);
-+}
-+
-+static int
-+pcm_init_hw_params(struct snd_efw *efw,
-+		   struct snd_pcm_substream *substream)
-+{
-+	unsigned int i, *pcm_channels, rate_bit, mode;
-+	int err;
-+
-+	struct snd_pcm_hardware hardware = {
-+		.info = SNDRV_PCM_INFO_MMAP |
-+			SNDRV_PCM_INFO_BATCH |
-+			SNDRV_PCM_INFO_INTERLEAVED |
-+			SNDRV_PCM_INFO_JOINT_DUPLEX |
-+			/* for Open Sound System compatibility */
-+			SNDRV_PCM_INFO_MMAP_VALID |
-+			SNDRV_PCM_INFO_BLOCK_TRANSFER,
-+		.rates = efw->supported_sampling_rate,
-+		/* set up later */
-+		.rate_min = UINT_MAX,
-+		.rate_max = 0,
-+		/* set up later */
-+		.channels_min = UINT_MAX,
-+		.channels_max = 0,
-+		.buffer_bytes_max = 4 * 34 * 2048,
-+		.period_bytes_min = 1,
-+		.period_bytes_max = 4 * 34 * 2048,
-+		.periods_min = 1,
-+		.periods_max = UINT_MAX,
-+	};
-+
-+	substream->runtime->hw = hardware;
-+
-+	/* add rule between channels and sampling rate */
-+	if (substream->stream == SNDRV_PCM_STREAM_CAPTURE) {
-+		substream->runtime->hw.formats = SNDRV_PCM_FMTBIT_S32;
-+		snd_pcm_hw_rule_add(substream->runtime, 0,
-+				    SNDRV_PCM_HW_PARAM_CHANNELS,
-+				    hw_rule_capture_channels, efw,
-+				    SNDRV_PCM_HW_PARAM_RATE, -1);
-+		snd_pcm_hw_rule_add(substream->runtime, 0,
-+				    SNDRV_PCM_HW_PARAM_RATE,
-+				    hw_rule_capture_rate, efw,
-+				    SNDRV_PCM_HW_PARAM_CHANNELS, -1);
-+		pcm_channels = efw->pcm_capture_channels;
-+	} else {
-+		substream->runtime->hw.formats = AMDTP_OUT_PCM_FORMAT_BITS;
-+		snd_pcm_hw_rule_add(substream->runtime, 0,
-+				    SNDRV_PCM_HW_PARAM_CHANNELS,
-+				    hw_rule_playback_channels, efw,
-+				    SNDRV_PCM_HW_PARAM_RATE, -1);
-+		snd_pcm_hw_rule_add(substream->runtime, 0,
-+				    SNDRV_PCM_HW_PARAM_RATE,
-+				    hw_rule_playback_rate, efw,
-+				    SNDRV_PCM_HW_PARAM_CHANNELS, -1);
-+		pcm_channels = efw->pcm_playback_channels;
-+	}
-+
-+	/* limitation for min/max sampling rate */
-+	snd_pcm_limit_hw_rates(substream->runtime);
-+
-+	/* limitation for the number of channels */
-+	for (i = 0; i < ARRAY_SIZE(freq_table); i++) {
-+		/* skip unsupported sampling rate */
-+		rate_bit = snd_pcm_rate_to_rate_bit(freq_table[i]);
-+		if (!(efw->supported_sampling_rate & rate_bit))
-+			continue;
-+
-+		mode = get_multiplier_mode_with_index(i);
-+		if (pcm_channels[mode] == 0)
-+			continue;
-+		substream->runtime->hw.channels_min =
-+				min(substream->runtime->hw.channels_min,
-+				    pcm_channels[mode]);
-+		substream->runtime->hw.channels_max =
-+				max(substream->runtime->hw.channels_max,
-+				    pcm_channels[mode]);
-+	}
-+
-+	/* AM824 in IEC 61883-6 can deliver 24bit data */
-+	err = snd_pcm_hw_constraint_msbits(substream->runtime, 0, 32, 24);
-+	if (err < 0)
-+		goto end;
-+
-+	/*
-+	 * AMDTP functionality in firewire-lib require periods to be aligned to
-+	 * 16 bit, or 24bit inner 32bit.
-+	 */
-+	err = snd_pcm_hw_constraint_step(substream->runtime, 0,
-+					 SNDRV_PCM_HW_PARAM_PERIOD_BYTES, 32);
-+	if (err < 0)
-+		goto end;
-+	err = snd_pcm_hw_constraint_step(substream->runtime, 0,
-+					 SNDRV_PCM_HW_PARAM_BUFFER_BYTES, 32);
-+end:
-+	return err;
-+}
-+
-+static int pcm_open(struct snd_pcm_substream *substream)
-+{
-+	struct snd_efw *efw = substream->private_data;
-+	int sampling_rate;
-+	unsigned int clock_source;
-+	int err;
-+
-+	err = pcm_init_hw_params(efw, substream);
-+	if (err < 0)
-+		goto end;
-+
-+	err = snd_efw_command_get_clock_source(efw, &clock_source);
-+	if (err < 0)
-+		goto end;
-+
-+	/*
-+	 * When source of clock is not internal or any PCM streams are running,
-+	 * available sampling rate is limited at current sampling rate.
-+	 */
-+	if ((clock_source != SND_EFW_CLOCK_SOURCE_INTERNAL) ||
-+	    amdtp_stream_pcm_running(&efw->tx_stream) ||
-+	    amdtp_stream_pcm_running(&efw->rx_stream)) {
-+		err = snd_efw_command_get_sampling_rate(efw, &sampling_rate);
-+		if (err < 0)
-+			goto end;
-+		substream->runtime->hw.rate_min = sampling_rate;
-+		substream->runtime->hw.rate_max = sampling_rate;
-+	}
-+
-+	snd_pcm_set_sync(substream);
-+end:
-+	return err;
-+}
-+
-+static int pcm_close(struct snd_pcm_substream *substream)
-+{
-+	return 0;
-+}
-+
-+static int pcm_hw_params(struct snd_pcm_substream *substream,
-+			 struct snd_pcm_hw_params *hw_params)
-+{
-+	return snd_pcm_lib_alloc_vmalloc_buffer(substream,
-+						params_buffer_bytes(hw_params));
-+}
-+
-+static int pcm_hw_free(struct snd_pcm_substream *substream)
-+{
-+	struct snd_efw *efw = substream->private_data;
-+
-+	snd_efw_stream_stop_duplex(efw);
-+
-+	return snd_pcm_lib_free_vmalloc_buffer(substream);
-+}
-+
-+static int pcm_capture_prepare(struct snd_pcm_substream *substream)
-+{
-+	struct snd_efw *efw = substream->private_data;
-+	struct snd_pcm_runtime *runtime = substream->runtime;
-+	int err;
-+
-+	err = snd_efw_stream_start_duplex(efw, &efw->tx_stream, runtime->rate);
-+	if (err < 0)
-+		goto end;
-+
-+	amdtp_stream_set_pcm_format(&efw->tx_stream, runtime->format);
-+	amdtp_stream_pcm_prepare(&efw->tx_stream);
-+end:
-+	return err;
-+}
-+static int pcm_playback_prepare(struct snd_pcm_substream *substream)
-+{
-+	struct snd_efw *efw = substream->private_data;
-+	struct snd_pcm_runtime *runtime = substream->runtime;
-+	int err;
-+
-+	err = snd_efw_stream_start_duplex(efw, &efw->rx_stream, runtime->rate);
-+	if (err < 0)
-+		goto end;
-+
-+	amdtp_stream_set_pcm_format(&efw->rx_stream, runtime->format);
-+	amdtp_stream_pcm_prepare(&efw->rx_stream);
-+end:
-+	return err;
-+}
-+
-+static int pcm_capture_trigger(struct snd_pcm_substream *substream, int cmd)
-+{
-+	struct snd_efw *efw = substream->private_data;
-+
-+	switch (cmd) {
-+	case SNDRV_PCM_TRIGGER_START:
-+		amdtp_stream_pcm_trigger(&efw->tx_stream, substream);
-+		break;
-+	case SNDRV_PCM_TRIGGER_STOP:
-+		amdtp_stream_pcm_trigger(&efw->tx_stream, NULL);
-+		break;
-+	default:
-+		return -EINVAL;
-+	}
-+
-+	return 0;
-+}
-+static int pcm_playback_trigger(struct snd_pcm_substream *substream, int cmd)
-+{
-+	struct snd_efw *efw = substream->private_data;
-+
-+	switch (cmd) {
-+	case SNDRV_PCM_TRIGGER_START:
-+		amdtp_stream_pcm_trigger(&efw->rx_stream, substream);
-+		break;
-+	case SNDRV_PCM_TRIGGER_STOP:
-+		amdtp_stream_pcm_trigger(&efw->rx_stream, NULL);
-+		break;
-+	default:
-+		return -EINVAL;
-+	}
-+
-+	return 0;
-+}
-+
-+static snd_pcm_uframes_t pcm_capture_pointer(struct snd_pcm_substream *sbstrm)
-+{
-+	struct snd_efw *efw = sbstrm->private_data;
-+	return amdtp_stream_pcm_pointer(&efw->tx_stream);
-+}
-+static snd_pcm_uframes_t pcm_playback_pointer(struct snd_pcm_substream *sbstrm)
-+{
-+	struct snd_efw *efw = sbstrm->private_data;
-+	return amdtp_stream_pcm_pointer(&efw->rx_stream);
-+}
-+
-+static struct snd_pcm_ops pcm_capture_ops = {
-+	.open		= pcm_open,
-+	.close		= pcm_close,
-+	.ioctl		= snd_pcm_lib_ioctl,
-+	.hw_params	= pcm_hw_params,
-+	.hw_free	= pcm_hw_free,
-+	.prepare	= pcm_capture_prepare,
-+	.trigger	= pcm_capture_trigger,
-+	.pointer	= pcm_capture_pointer,
-+	.page		= snd_pcm_lib_get_vmalloc_page,
++	struct mutex mutex;
++	spinlock_t lock;
 +};
 +
-+static struct snd_pcm_ops pcm_playback_ops = {
-+	.open		= pcm_open,
-+	.close		= pcm_close,
-+	.ioctl		= snd_pcm_lib_ioctl,
-+	.hw_params	= pcm_hw_params,
-+	.hw_free	= pcm_hw_free,
-+	.prepare	= pcm_playback_prepare,
-+	.trigger	= pcm_playback_trigger,
-+	.pointer	= pcm_playback_pointer,
-+	.page		= snd_pcm_lib_get_vmalloc_page,
-+	.mmap		= snd_pcm_lib_mmap_vmalloc,
-+};
-+
-+int snd_efw_create_pcm_devices(struct snd_efw *efw)
++static inline int
++snd_bebob_read_block(struct fw_unit *unit, u64 addr, void *buf, int size)
 +{
-+	struct snd_pcm *pcm;
-+	int err;
-+
-+	err = snd_pcm_new(efw->card, efw->card->driver, 0, 1, 1, &pcm);
-+	if (err < 0)
-+		goto end;
-+
-+	pcm->private_data = efw;
-+	snprintf(pcm->name, sizeof(pcm->name), "%s PCM", efw->card->shortname);
-+	snd_pcm_set_ops(pcm, SNDRV_PCM_STREAM_PLAYBACK, &pcm_playback_ops);
-+	snd_pcm_set_ops(pcm, SNDRV_PCM_STREAM_CAPTURE, &pcm_capture_ops);
-+
-+end:
-+	return err;
++	return snd_fw_transaction(unit, TCODE_READ_BLOCK_REQUEST,
++				  BEBOB_ADDR_REG_INFO + addr,
++				  buf, size, 0);
 +}
 +
-diff --git a/sound/firewire/fireworks/fireworks_stream.c b/sound/firewire/fireworks/fireworks_stream.c
-index e38f2e9..bd8febd 100644
---- a/sound/firewire/fireworks/fireworks_stream.c
-+++ b/sound/firewire/fireworks/fireworks_stream.c
-@@ -9,39 +9,6 @@
- 
- #define CALLBACK_TIMEOUT	100
- 
--static unsigned int freq_table[] = {
--	/* multiplier mode 0 */
--	[0] = 32000,
--	[1] = 44100,
--	[2] = 48000,
--	/* multiplier mode 1 */
--	[3] = 88200,
--	[4] = 96000,
--	/* multiplier mode 2 */
--	[5] = 176400,
--	[6] = 192000,
--};
--
--static inline unsigned int
--get_multiplier_mode_with_index(unsigned int index)
--{
--	return ((int)index - 1) / 2;
--}
--
--int snd_efw_get_multiplier_mode(unsigned int sampling_rate, unsigned int *mode)
--{
--	unsigned int i;
--
--	for (i = 0; i < sizeof(freq_table); i++) {
--		if (freq_table[i] == sampling_rate) {
--			*mode = get_multiplier_mode_with_index(i);
--			return 0;
--		}
--	}
--
--	return -EINVAL;
--}
--
- static int
- init_stream(struct snd_efw *efw, struct amdtp_stream *stream)
- {
++static inline int
++snd_bebob_read_quad(struct fw_unit *unit, u64 addr, u32 *buf)
++{
++	return snd_fw_transaction(unit, TCODE_READ_QUADLET_REQUEST,
++				  BEBOB_ADDR_REG_INFO + addr,
++				  (void *)buf, sizeof(u32), 0);
++}
++
++#define SND_BEBOB_DEV_ENTRY(vendor, model) \
++{ \
++	.match_flags	= IEEE1394_MATCH_VENDOR_ID | \
++			  IEEE1394_MATCH_MODEL_ID, \
++	.vendor_id	= vendor, \
++	.model_id	= model, \
++}
++
++#endif
 -- 
 1.8.3.2
 
