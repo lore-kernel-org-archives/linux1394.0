@@ -1,7 +1,7 @@
 From: Takashi Sakamoto <o-takashi@sakamocchi.jp>
-Subject: [PATCH 22/52] fireworks: Add MIDI interface
-Date: Wed, 29 Jan 2014 22:44:29 +0900
-Message-Id: <1391003099-7109-23-git-send-email-o-takashi@sakamocchi.jp>
+Subject: [PATCH 30/52] bebob: Add PCM interface
+Date: Wed, 29 Jan 2014 22:44:37 +0900
+Message-Id: <1391003099-7109-31-git-send-email-o-takashi@sakamocchi.jp>
 In-Reply-To: <1391003099-7109-1-git-send-email-o-takashi@sakamocchi.jp>
 References: <1391003099-7109-1-git-send-email-o-takashi@sakamocchi.jp>
 Content-Type: text/plain; charset="utf-8"
@@ -10,256 +10,494 @@ List-Id: <linux1394-devel.lists.sourceforge.net>
 To: clemens@ladisch.de, tiwai@suse.de, perex@perex.cz
 Cc: alsa-devel@alsa-project.org, linux1394-devel@lists.sourceforge.net, ffado-devel@lists.sf.net
 
-This commit adds a functionality to capture/playback MIDI messages.
+This commit adds a functionality to capture/playback PCM samples.
 
-When no AMDTP streams are running, this driver starts AMDTP stream for MIDI
-stream at current sampling rate.
+When AMDTP stream is already running for PCM or the source of clock is not
+internal, available sampling rate is limited at current one.
 
 Signed-off-by: Takashi Sakamoto <o-takashi@sakamocchi.jp>
 ---
- sound/firewire/Kconfig                    |   1 +
- sound/firewire/fireworks/Makefile         |   3 +-
- sound/firewire/fireworks/fireworks.c      |   6 ++
- sound/firewire/fireworks/fireworks.h      |   3 +
- sound/firewire/fireworks/fireworks_midi.c | 170 ++++++++++++++++++++++++++++++
- 5 files changed, 182 insertions(+), 1 deletion(-)
- create mode 100644 sound/firewire/fireworks/fireworks_midi.c
+ sound/firewire/Kconfig           |   1 +
+ sound/firewire/bebob/Makefile    |   1 +
+ sound/firewire/bebob/bebob.c     |   4 +
+ sound/firewire/bebob/bebob.h     |   4 +
+ sound/firewire/bebob/bebob_pcm.c | 410 +++++++++++++++++++++++++++++++++++++++
+ 5 files changed, 420 insertions(+)
+ create mode 100644 sound/firewire/bebob/bebob_pcm.c
 
 diff --git a/sound/firewire/Kconfig b/sound/firewire/Kconfig
-index 0b85ebd..36a1212 100644
+index 8081ca1..022fee0 100644
 --- a/sound/firewire/Kconfig
 +++ b/sound/firewire/Kconfig
-@@ -64,6 +64,7 @@ config SND_SCS1X
- config SND_FIREWORKS
- 	tristate "Echo Fireworks board module support"
+@@ -83,6 +83,7 @@ config SND_BEBOB
+ 	tristate "BridgeCo DM1000/1500 with BeBoB firmware"
  	select SND_FIREWIRE_LIB
-+	select SND_RAWMIDI
- 	help
- 	  Say Y here to include support for FireWire devices based
- 	  on Echo Digital Audio Fireworks board:
-diff --git a/sound/firewire/fireworks/Makefile b/sound/firewire/fireworks/Makefile
-index 52bd15e..a2cecc6 100644
---- a/sound/firewire/fireworks/Makefile
-+++ b/sound/firewire/fireworks/Makefile
+ 	select SND_RAWMIDI
++	select SND_PCM
+         help
+ 	 Say Y here to include support for FireWire devices based
+ 	 on BridgeCo DM1000/1500 with BeBoB firmware:
+diff --git a/sound/firewire/bebob/Makefile b/sound/firewire/bebob/Makefile
+index 1e39e59..533718a 100644
+--- a/sound/firewire/bebob/Makefile
++++ b/sound/firewire/bebob/Makefile
 @@ -1,3 +1,4 @@
- snd-fireworks-objs := fireworks_transaction.o fireworks_command.o \
--		      fireworks_stream.o fireworks_proc.o fireworks.o
-+		      fireworks_stream.o fireworks_proc.o fireworks_midi.o \
-+		      fireworks.o
- obj-m += snd-fireworks.o
-diff --git a/sound/firewire/fireworks/fireworks.c b/sound/firewire/fireworks/fireworks.c
-index cec865c..17c9853 100644
---- a/sound/firewire/fireworks/fireworks.c
-+++ b/sound/firewire/fireworks/fireworks.c
-@@ -203,6 +203,12 @@ efw_probe(struct fw_unit *unit,
+ snd-bebob-objs := bebob_command.o bebob_stream.o bebob_proc.o bebob_midi.o \
++		  bebob_pcm.o \
+ 		  bebob.o
+ obj-m += snd-bebob.o
+diff --git a/sound/firewire/bebob/bebob.c b/sound/firewire/bebob/bebob.c
+index adb5493..a56917d 100644
+--- a/sound/firewire/bebob/bebob.c
++++ b/sound/firewire/bebob/bebob.c
+@@ -176,6 +176,10 @@ bebob_probe(struct fw_unit *unit,
+ 			goto error;
+ 	}
  
- 	snd_efw_proc_init(efw);
- 
-+	if (efw->midi_out_ports || efw->midi_in_ports) {
-+		err = snd_efw_create_midi_devices(efw);
-+		if (err < 0)
-+			goto error;
-+	}
++	err = snd_bebob_create_pcm_devices(bebob);
++	if (err < 0)
++		goto error;
 +
  	snd_card_set_dev(card, &unit->device);
  	err = snd_card_register(card);
- 	if (err < 0)
-diff --git a/sound/firewire/fireworks/fireworks.h b/sound/firewire/fireworks/fireworks.h
-index 5891b79..65c746d 100644
---- a/sound/firewire/fireworks/fireworks.h
-+++ b/sound/firewire/fireworks/fireworks.h
-@@ -22,6 +22,7 @@
+ 	if (err < 0) {
+diff --git a/sound/firewire/bebob/bebob.h b/sound/firewire/bebob/bebob.h
+index c8e774b..ddd31a2 100644
+--- a/sound/firewire/bebob/bebob.h
++++ b/sound/firewire/bebob/bebob.h
+@@ -22,6 +22,8 @@
  #include <sound/initval.h>
- #include <sound/pcm.h>
  #include <sound/info.h>
-+#include <sound/rawmidi.h>
+ #include <sound/rawmidi.h>
++#include <sound/pcm.h>
++#include <sound/pcm_params.h>
  
- #include "../packets-buffer.h"
- #include "../iso-resources.h"
-@@ -189,6 +190,8 @@ void snd_efw_stream_destroy_duplex(struct snd_efw *efw);
+ #include "../lib.h"
+ #include "../fcp.h"
+@@ -181,6 +183,8 @@ void snd_bebob_proc_init(struct snd_bebob *bebob);
  
- void snd_efw_proc_init(struct snd_efw *efw);
+ int snd_bebob_create_midi_devices(struct snd_bebob *bebob);
  
-+int snd_efw_create_midi_devices(struct snd_efw *efw);
++int snd_bebob_create_pcm_devices(struct snd_bebob *bebob);
 +
- #define SND_EFW_DEV_ENTRY(vendor, model) \
+ #define SND_BEBOB_DEV_ENTRY(vendor, model) \
  { \
  	.match_flags	= IEEE1394_MATCH_VENDOR_ID | \
-diff --git a/sound/firewire/fireworks/fireworks_midi.c b/sound/firewire/fireworks/fireworks_midi.c
+diff --git a/sound/firewire/bebob/bebob_pcm.c b/sound/firewire/bebob/bebob_pcm.c
 new file mode 100644
-index 0000000..00bb747
+index 0000000..e4c6c11
 --- /dev/null
-+++ b/sound/firewire/fireworks/fireworks_midi.c
-@@ -0,0 +1,170 @@
++++ b/sound/firewire/bebob/bebob_pcm.c
+@@ -0,0 +1,410 @@
 +/*
-+ * fireworks_midi.c - a part of driver for Fireworks based devices
++ * bebob_pcm.c - a part of driver for BeBoB based devices
 + *
-+ * Copyright (c) 2009-2010 Clemens Ladisch
 + * Copyright (c) 2013 Takashi Sakamoto
 + *
 + * Licensed under the terms of the GNU General Public License, version 2.
 + */
-+#include "fireworks.h"
 +
-+static int midi_capture_open(struct snd_rawmidi_substream *substream)
++#include "./bebob.h"
++
++static int
++hw_rule_rate(struct snd_pcm_hw_params *params, struct snd_pcm_hw_rule *rule,
++	     struct snd_bebob *bebob,
++	     struct snd_bebob_stream_formation *formations)
 +{
-+	struct snd_efw *efw = substream->rmidi->private_data;
-+	int err = 0;
++	struct snd_interval *r =
++		hw_param_interval(params, SNDRV_PCM_HW_PARAM_RATE);
++	const struct snd_interval *c =
++		hw_param_interval_c(params, SNDRV_PCM_HW_PARAM_CHANNELS);
++	struct snd_interval t = {
++		.min = UINT_MAX, .max = 0, .integer = 1
++	};
++	unsigned int i;
 +
-+	efw->tx_midi_substreams++;
-+	if (!amdtp_stream_running(&efw->tx_stream))
-+		err = snd_efw_stream_start_duplex(efw, &efw->tx_stream, 0);
++	for (i = 0; i < SND_BEBOB_STRM_FMT_ENTRIES; i++) {
++		/* entry is invalid */
++		if (formations[i].pcm == 0)
++			continue;
 +
-+	return err;
-+}
++		if (!snd_interval_test(c, formations[i].pcm))
++			continue;
 +
-+static int midi_playback_open(struct snd_rawmidi_substream *substream)
-+{
-+	struct snd_efw *efw = substream->rmidi->private_data;
-+	int err = 0;
++		t.min = min(t.min, snd_bebob_rate_table[i]);
++		t.max = max(t.max, snd_bebob_rate_table[i]);
 +
-+	efw->rx_midi_substreams++;
-+	if (!amdtp_stream_running(&efw->rx_stream))
-+		err = snd_efw_stream_start_duplex(efw, &efw->rx_stream, 0);
-+
-+	return err;
-+}
-+
-+static int midi_capture_close(struct snd_rawmidi_substream *substream)
-+{
-+	struct snd_efw *efw = substream->rmidi->private_data;
-+
-+	if (--efw->tx_midi_substreams == 0)
-+		snd_efw_stream_stop_duplex(efw);
-+
-+	return 0;
-+}
-+
-+static int midi_playback_close(struct snd_rawmidi_substream *substream)
-+{
-+	struct snd_efw *efw = substream->rmidi->private_data;
-+
-+	if (--efw->rx_midi_substreams == 0)
-+		snd_efw_stream_stop_duplex(efw);
-+
-+	return 0;
-+}
-+
-+static void midi_capture_trigger(struct snd_rawmidi_substream *substrm, int up)
-+{
-+	struct snd_efw *efw = substrm->rmidi->private_data;
-+	unsigned long flags;
-+
-+	spin_lock_irqsave(&efw->lock, flags);
-+
-+	if (up)
-+		amdtp_stream_midi_trigger(&efw->tx_stream,
-+					  substrm->number, substrm);
-+	else
-+		amdtp_stream_midi_trigger(&efw->tx_stream,
-+					  substrm->number, NULL);
-+
-+	spin_unlock_irqrestore(&efw->lock, flags);
-+
-+	return;
-+}
-+
-+static void midi_playback_trigger(struct snd_rawmidi_substream *substrm, int up)
-+{
-+	struct snd_efw *efw = substrm->rmidi->private_data;
-+	unsigned long flags;
-+
-+	spin_lock_irqsave(&efw->lock, flags);
-+
-+	if (up)
-+		amdtp_stream_midi_trigger(&efw->rx_stream,
-+					  substrm->number, substrm);
-+	else
-+		amdtp_stream_midi_trigger(&efw->rx_stream,
-+					  substrm->number, NULL);
-+
-+	spin_unlock_irqrestore(&efw->lock, flags);
-+
-+	return;
-+}
-+
-+static struct snd_rawmidi_ops midi_capture_ops = {
-+	.open		= midi_capture_open,
-+	.close		= midi_capture_close,
-+	.trigger	= midi_capture_trigger,
-+};
-+
-+static struct snd_rawmidi_ops midi_playback_ops = {
-+	.open		= midi_playback_open,
-+	.close		= midi_playback_close,
-+	.trigger	= midi_playback_trigger,
-+};
-+
-+static void set_midi_substream_names(struct snd_efw *efw,
-+				     struct snd_rawmidi_str *str)
-+{
-+	struct snd_rawmidi_substream *subs;
-+
-+	list_for_each_entry(subs, &str->substreams, list) {
-+		snprintf(subs->name, sizeof(subs->name),
-+			 "%s MIDI %d", efw->card->shortname, subs->number + 1);
 +	}
++	return snd_interval_refine(r, &t);
 +}
 +
-+int snd_efw_create_midi_devices(struct snd_efw *efw)
++static int
++hw_rule_channels(struct snd_pcm_hw_params *params, struct snd_pcm_hw_rule *rule,
++		 struct snd_bebob *bebob,
++		 struct snd_bebob_stream_formation *formations)
 +{
-+	struct snd_rawmidi *rmidi;
-+	struct snd_rawmidi_str *str;
++	struct snd_interval *c =
++		hw_param_interval(params, SNDRV_PCM_HW_PARAM_CHANNELS);
++	const struct snd_interval *r =
++		hw_param_interval_c(params, SNDRV_PCM_HW_PARAM_RATE);
++	struct snd_interval t = {
++		.min = UINT_MAX, .max = 0, .integer = 1
++	};
++
++	unsigned int i;
++
++	for (i = 0; i < SND_BEBOB_STRM_FMT_ENTRIES; i++) {
++		/* entry is invalid */
++		if (formations[i].pcm == 0)
++			continue;
++
++		if (!snd_interval_test(r, snd_bebob_rate_table[i]))
++			continue;
++
++		t.min = min(t.min, formations[i].pcm);
++		t.max = max(t.max, formations[i].pcm);
++	}
++
++	return snd_interval_refine(c, &t);
++}
++
++static inline int
++hw_rule_capture_rate(struct snd_pcm_hw_params *params,
++				struct snd_pcm_hw_rule *rule)
++{
++	struct snd_bebob *bebob = rule->private;
++	return hw_rule_rate(params, rule, bebob,
++				bebob->tx_stream_formations);
++}
++
++static inline int
++hw_rule_playback_rate(struct snd_pcm_hw_params *params,
++				struct snd_pcm_hw_rule *rule)
++{
++	struct snd_bebob *bebob = rule->private;
++	return hw_rule_rate(params, rule, bebob,
++				bebob->rx_stream_formations);
++}
++
++static inline int
++hw_rule_capture_channels(struct snd_pcm_hw_params *params,
++				struct snd_pcm_hw_rule *rule)
++{
++	struct snd_bebob *bebob = rule->private;
++	return hw_rule_channels(params, rule, bebob,
++				bebob->tx_stream_formations);
++}
++
++static inline int
++hw_rule_playback_channels(struct snd_pcm_hw_params *params,
++				struct snd_pcm_hw_rule *rule)
++{
++	struct snd_bebob *bebob = rule->private;
++	return hw_rule_channels(params, rule, bebob,
++				bebob->rx_stream_formations);
++}
++
++static void
++prepare_channels(struct snd_pcm_hardware *hw,
++	  struct snd_bebob_stream_formation *formations)
++{
++	unsigned int i;
++
++	for (i = 0; i < SND_BEBOB_STRM_FMT_ENTRIES; i++) {
++		/* entry has no PCM channels */
++		if (formations[i].pcm == 0)
++			continue;
++
++		hw->channels_min = min(hw->channels_min, formations[i].pcm);
++		hw->channels_max = max(hw->channels_max, formations[i].pcm);
++	}
++
++	return;
++}
++
++static void
++prepare_rates(struct snd_pcm_hardware *hw,
++	  struct snd_bebob_stream_formation *formations)
++{
++	unsigned int i;
++
++	for (i = 0; i < SND_BEBOB_STRM_FMT_ENTRIES; i++) {
++		/* entry has no PCM channels */
++		if (formations[i].pcm == 0)
++			continue;
++
++		hw->rate_min = min(hw->rate_min, snd_bebob_rate_table[i]);
++		hw->rate_max = max(hw->rate_max, snd_bebob_rate_table[i]);
++		hw->rates |= snd_pcm_rate_to_rate_bit(snd_bebob_rate_table[i]);
++	}
++
++	return;
++}
++
++static int
++pcm_init_hw_params(struct snd_bebob *bebob,
++			struct snd_pcm_substream *substream)
++{
 +	int err;
 +
-+	/* check the number of midi stream */
-+	if ((efw->midi_in_ports > SND_EFW_MAX_MIDI_IN_PORTS) |
-+	    (efw->midi_out_ports > SND_EFW_MAX_MIDI_OUT_PORTS))
-+		return -EIO;
++	static const struct snd_pcm_hardware hw = {
++		.info = SNDRV_PCM_INFO_MMAP |
++			SNDRV_PCM_INFO_BATCH |
++			SNDRV_PCM_INFO_INTERLEAVED |
++			SNDRV_PCM_INFO_JOINT_DUPLEX |
++			/* for Open Sound System compatibility */
++			SNDRV_PCM_INFO_MMAP_VALID |
++			SNDRV_PCM_INFO_BLOCK_TRANSFER,
++		/* set up later */
++		.rates = 0,
++		.rate_min = UINT_MAX,
++		.rate_max = 0,
++		/* set up later */
++		.channels_min = UINT_MAX,
++		.channels_max = 0,
++		.buffer_bytes_max = 4 * 16 * 2048,
++		.period_bytes_min = 1,
++		.period_bytes_max = 4 * 16 * 2048,
++		.periods_min = 1,
++		.periods_max = UINT_MAX,
++	};
 +
-+	/* create midi ports */
-+	err = snd_rawmidi_new(efw->card, efw->card->driver, 0,
-+			      efw->midi_out_ports, efw->midi_in_ports,
-+			      &rmidi);
++	substream->runtime->hw = hw;
++
++	/* add rule between channels and sampling rate */
++	if (substream->stream == SNDRV_PCM_STREAM_CAPTURE) {
++		prepare_rates(&substream->runtime->hw,
++			      bebob->tx_stream_formations);
++		prepare_channels(&substream->runtime->hw,
++				 bebob->tx_stream_formations);
++		substream->runtime->hw.formats = SNDRV_PCM_FMTBIT_S32_LE;
++		snd_pcm_hw_rule_add(substream->runtime, 0,
++				    SNDRV_PCM_HW_PARAM_CHANNELS,
++				    hw_rule_capture_channels, bebob,
++				    SNDRV_PCM_HW_PARAM_RATE, -1);
++		snd_pcm_hw_rule_add(substream->runtime, 0,
++				    SNDRV_PCM_HW_PARAM_RATE,
++				    hw_rule_capture_rate, bebob,
++				    SNDRV_PCM_HW_PARAM_CHANNELS, -1);
++	} else {
++		prepare_rates(&substream->runtime->hw,
++			      bebob->rx_stream_formations);
++		prepare_channels(&substream->runtime->hw,
++				 bebob->rx_stream_formations);
++		substream->runtime->hw.formats = AMDTP_OUT_PCM_FORMAT_BITS;
++		snd_pcm_hw_rule_add(substream->runtime, 0,
++				    SNDRV_PCM_HW_PARAM_CHANNELS,
++				    hw_rule_playback_channels, bebob,
++				    SNDRV_PCM_HW_PARAM_RATE, -1);
++		snd_pcm_hw_rule_add(substream->runtime, 0,
++				    SNDRV_PCM_HW_PARAM_RATE,
++				    hw_rule_playback_rate, bebob,
++				    SNDRV_PCM_HW_PARAM_CHANNELS, -1);
++	}
++
++	/* AM824 in IEC 61883-6 can deliver 24bit data */
++	err = snd_pcm_hw_constraint_msbits(substream->runtime, 0, 32, 24);
 +	if (err < 0)
-+		return err;
++		goto end;
 +
-+	snprintf(rmidi->name, sizeof(rmidi->name),
-+			"%s MIDI", efw->card->shortname);
-+	rmidi->private_data = efw;
++	/*
++	 * AMDTP functionality in firewire-lib require periods to be aligned to
++	 * 16 bit, or 24bit inner 32bit.
++	 */
++	err = snd_pcm_hw_constraint_step(substream->runtime, 0,
++					 SNDRV_PCM_HW_PARAM_PERIOD_BYTES, 32);
++	if (err < 0)
++		goto end;
++	err = snd_pcm_hw_constraint_step(substream->runtime, 0,
++					 SNDRV_PCM_HW_PARAM_BUFFER_BYTES, 32);
++end:
++	return err;
++}
 +
-+	if (efw->midi_in_ports > 0) {
-+		rmidi->info_flags |= SNDRV_RAWMIDI_INFO_INPUT;
++static int
++pcm_open(struct snd_pcm_substream *substream)
++{
++	struct snd_bebob *bebob = substream->private_data;
++	unsigned int sampling_rate;
++	bool internal;
++	int err;
 +
-+		snd_rawmidi_set_ops(rmidi, SNDRV_RAWMIDI_STREAM_INPUT,
-+					&midi_capture_ops);
++	err = pcm_init_hw_params(bebob, substream);
++	if (err < 0)
++		goto end;
 +
-+		str = &rmidi->streams[SNDRV_RAWMIDI_STREAM_INPUT];
++	err = snd_bebob_stream_check_internal_clock(bebob, &internal);
++	if (err < 0)
++		goto end;
 +
-+		set_midi_substream_names(efw, str);
++	/*
++	 * When source of clock is internal or any PCM stream are running,
++	 * the available sampling rate is limited at current sampling rate.
++	 */
++	if (!internal ||
++	    amdtp_stream_pcm_running(&bebob->tx_stream) ||
++	    amdtp_stream_pcm_running(&bebob->rx_stream)) {
++		err = snd_bebob_stream_get_rate(bebob, &sampling_rate);
++		if (err < 0)
++			goto end;
++
++		substream->runtime->hw.rate_min = sampling_rate;
++		substream->runtime->hw.rate_max = sampling_rate;
 +	}
 +
-+	if (efw->midi_out_ports > 0) {
-+		rmidi->info_flags |= SNDRV_RAWMIDI_INFO_OUTPUT;
++	snd_pcm_set_sync(substream);
 +
-+		snd_rawmidi_set_ops(rmidi, SNDRV_RAWMIDI_STREAM_OUTPUT,
-+					&midi_playback_ops);
++end:
++	return err;
++}
 +
-+		str = &rmidi->streams[SNDRV_RAWMIDI_STREAM_OUTPUT];
++static int
++pcm_close(struct snd_pcm_substream *substream)
++{
++	return 0;
++}
 +
-+		set_midi_substream_names(efw, str);
++static int
++pcm_hw_params(struct snd_pcm_substream *substream,
++	      struct snd_pcm_hw_params *hw_params)
++{
++	return snd_pcm_lib_alloc_vmalloc_buffer(substream,
++						params_buffer_bytes(hw_params));
++}
 +
-+		/*
-+		 * Fireworks ignores MIDI messages in greater than first 8 data
-+		 * blocks of an AMDTP packet.
-+		 */
-+		efw->rx_stream.blocks_for_midi = 8;
++static int
++pcm_hw_free(struct snd_pcm_substream *substream)
++{
++	struct snd_bebob *bebob = substream->private_data;
++
++	snd_bebob_stream_stop_duplex(bebob);
++
++	return snd_pcm_lib_free_vmalloc_buffer(substream);
++}
++
++static int
++pcm_capture_prepare(struct snd_pcm_substream *substream)
++{
++	struct snd_bebob *bebob = substream->private_data;
++	struct snd_pcm_runtime *runtime = substream->runtime;
++	int err;
++
++	err = snd_bebob_stream_start_duplex(bebob, &bebob->tx_stream,
++					    runtime->rate);
++	if (err < 0)
++		goto end;
++
++	amdtp_stream_set_pcm_format(&bebob->tx_stream, runtime->format);
++	amdtp_stream_pcm_prepare(&bebob->tx_stream);
++end:
++	return err;
++}
++static int
++pcm_playback_prepare(struct snd_pcm_substream *substream)
++{
++	struct snd_bebob *bebob = substream->private_data;
++	struct snd_pcm_runtime *runtime = substream->runtime;
++	int err;
++
++	err = snd_bebob_stream_start_duplex(bebob, &bebob->rx_stream,
++					    runtime->rate);
++	if (err < 0)
++		goto end;
++
++	amdtp_stream_set_pcm_format(&bebob->rx_stream, runtime->format);
++	amdtp_stream_pcm_prepare(&bebob->rx_stream);
++end:
++	return err;
++}
++
++static int
++pcm_capture_trigger(struct snd_pcm_substream *substream, int cmd)
++{
++	struct snd_bebob *bebob = substream->private_data;
++
++	switch (cmd) {
++	case SNDRV_PCM_TRIGGER_START:
++		amdtp_stream_pcm_trigger(&bebob->tx_stream, substream);
++		break;
++	case SNDRV_PCM_TRIGGER_STOP:
++		amdtp_stream_pcm_trigger(&bebob->tx_stream, NULL);
++		break;
++	default:
++		return -EINVAL;
 +	}
-+
-+	if ((efw->midi_out_ports > 0) && (efw->midi_in_ports > 0))
-+		rmidi->info_flags |= SNDRV_RAWMIDI_INFO_DUPLEX;
 +
 +	return 0;
++}
++static int
++pcm_playback_trigger(struct snd_pcm_substream *substream, int cmd)
++{
++	struct snd_bebob *bebob = substream->private_data;
++
++	switch (cmd) {
++	case SNDRV_PCM_TRIGGER_START:
++		amdtp_stream_pcm_trigger(&bebob->rx_stream, substream);
++		break;
++	case SNDRV_PCM_TRIGGER_STOP:
++		amdtp_stream_pcm_trigger(&bebob->rx_stream, NULL);
++		break;
++	default:
++		return -EINVAL;
++	}
++
++	return 0;
++}
++
++static snd_pcm_uframes_t
++pcm_capture_pointer(struct snd_pcm_substream *sbstrm)
++{
++	struct snd_bebob *bebob = sbstrm->private_data;
++	return amdtp_stream_pcm_pointer(&bebob->tx_stream);
++}
++static snd_pcm_uframes_t
++pcm_playback_pointer(struct snd_pcm_substream *sbstrm)
++{
++	struct snd_bebob *bebob = sbstrm->private_data;
++	return amdtp_stream_pcm_pointer(&bebob->rx_stream);
++}
++
++static struct snd_pcm_ops pcm_capture_ops = {
++	.open		= pcm_open,
++	.close		= pcm_close,
++	.ioctl		= snd_pcm_lib_ioctl,
++	.hw_params	= pcm_hw_params,
++	.hw_free	= pcm_hw_free,
++	.prepare	= pcm_capture_prepare,
++	.trigger	= pcm_capture_trigger,
++	.pointer	= pcm_capture_pointer,
++	.page		= snd_pcm_lib_get_vmalloc_page,
++};
++static struct snd_pcm_ops pcm_playback_ops = {
++	.open		= pcm_open,
++	.close		= pcm_close,
++	.ioctl		= snd_pcm_lib_ioctl,
++	.hw_params	= pcm_hw_params,
++	.hw_free	= pcm_hw_free,
++	.prepare	= pcm_playback_prepare,
++	.trigger	= pcm_playback_trigger,
++	.pointer	= pcm_playback_pointer,
++	.page		= snd_pcm_lib_get_vmalloc_page,
++	.mmap		= snd_pcm_lib_mmap_vmalloc,
++};
++
++int snd_bebob_create_pcm_devices(struct snd_bebob *bebob)
++{
++	struct snd_pcm *pcm;
++	int err;
++
++	err = snd_pcm_new(bebob->card, bebob->card->driver, 0, 1, 1, &pcm);
++	if (err < 0)
++		goto end;
++
++	pcm->private_data = bebob;
++	snprintf(pcm->name, sizeof(pcm->name),
++		 "%s PCM", bebob->card->shortname);
++	snd_pcm_set_ops(pcm, SNDRV_PCM_STREAM_PLAYBACK, &pcm_playback_ops);
++	snd_pcm_set_ops(pcm, SNDRV_PCM_STREAM_CAPTURE, &pcm_capture_ops);
++
++end:
++	return err;
 +}
 -- 
 1.8.3.2
