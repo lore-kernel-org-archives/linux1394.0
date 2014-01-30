@@ -1,57 +1,79 @@
-Date: Thu, 30 Jan 2014 14:01:06 +0300
-From: Dan Carpenter <dan.carpenter@oracle.com>
-Subject: re: firewire: net: use dev_printk API
-Message-ID: <20140130110106.GA29683@elgon.mountain>
-MIME-Version: 1.0
-Content-Type: text/plain; charset=us-ascii
+From: Takashi Sakamoto <o-takashi@sakamocchi.jp>
+Subject: About impacts to user-land
+Date: Thu, 30 Jan 2014 09:16:04 +0900
+Message-Id: <1391040964-4733-1-git-send-email-o-takashi@sakamocchi.jp>
+In-Reply-To: <1391003099-7109-1-git-send-email-o-takashi@sakamocchi.jp>
+References: <1391003099-7109-1-git-send-email-o-takashi@sakamocchi.jp>
+Content-Type: text/plain; charset="utf-8"
 Content-Transfer-Encoding: 8bit
-Content-Disposition: inline
 List-Id: <linux1394-devel.lists.sourceforge.net>
-To: stefanr@s5r6.in-berlin.de
-Cc: linux1394-devel@lists.sourceforge.net
+To: clemens@ladisch.de, tiwai@suse.de, perex@perex.cz
+Cc: alsa-devel@alsa-project.org, linux1394-devel@lists.sourceforge.net, ffado-devel@lists.sf.net
 
-Hello Stefan Richter,
+In this message, let me describe impacts to user-land by adding the drivers.
 
-The patch 8408dc1c14c1: "firewire: net: use dev_printk API" from Feb
-19, 2012, leads to the following static checker warning:
+(I'm sorry but I re-post because previous post is not archived.)
 
-	drivers/firewire/net.c:935 fwnet_write_complete()
-	warn: 'ptask' was already freed."
+[Supported devices]
+Currently snd-fireworks, snd-bebob and snd-oxfw totally supports 65 devices.
+But there are some models detected as the same device, there are some
+models whici is based on Fireworks/BeBoB/OXFW but its IDs are unknown.
+So they can totally supports 80-90 models.
 
-drivers/firewire/net.c
-   922  static void fwnet_write_complete(struct fw_card *card, int rcode,
-   923                                   void *payload, size_t length, void *data)
-   924  {
-   925          struct fwnet_packet_task *ptask = data;
-   926          static unsigned long j;
-   927          static int last_rcode, errors_skipped;
-   928  
-   929          if (rcode == RCODE_COMPLETE) {
-   930                  fwnet_transmit_packet_done(ptask);
-   931          } else {
-   932                  fwnet_transmit_packet_failed(ptask);
-                        ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
-Might free "ptask".
 
-   933  
-   934                  if (printk_timed_ratelimit(&j,  1000) || rcode != last_rcode) {
-   935                          dev_err(&ptask->dev->netdev->dev,
-                                        ^^^^^^^^^^^^^^^^^^^^^^^^
-Use after free.
+[The number of PCM channels is different depending on models and
+sampling rates]
+There are some models detected as the same device but the number of
+channels is different. (i.e. Mackie Onyx-i series)
+There are some models in which the number of channels are different at
+each sampling rate. (i.e. M-Audio Firewire 410)
+There are many variations for PCM channels/rates.
 
-   936                                  "fwnet_write_complete failed: %x (skipped %d)\n",
-   937                                  rcode, errors_skipped);
-   938  
-   939                          errors_skipped = 0;
-   940                          last_rcode = rcode;
-   941                  } else
-   942                          errors_skipped++;
-   943          }
-   944  }
+In this reason, I cannot write ALSA Configuration with 'route' plugin
+for 'front' or 'surround'.
+The 'route' plugin needs fixed value for the number of channels but I
+have no will to write Configurations for each devices.
+(Maybe 100 or more files I have to write...)
 
-regards,
-dan carpenter
+If ALSA applications don't resolve channel mismatch in application side,
+use 'plughw' device WITHOUT 'SND_PCM_NO_AUTO_CHANNELS' flag for
+snd_pcm_open().
 
+But PulseAudio has an issue. See:
+http://lists.freedesktop.org/archives/pulseaudio-discuss/2014-January/019685.html
+
+
+[Conflict against user-land driver]
+The supported devices can transmit one AMDTP stream and receive one
+AMDTP stream.
+Then there is a conflict between kernel-land drivers and user-land drivers.
+
+The supported devices manage their connection by Plug Register,
+according to IEC 61883-1.
+The drivers can know whether the device is used or not by reading this
+register.
+
+This mechanism is already implemented in kernel-land driver. So
+kernel-land driver never interrupt user-land driver.
+
+Currently I suggest a patch for this to FFADO project. See:
+http://sourceforge.net/mailarchive/message.php?msg_id=31856195
+
+
+[Both of PCM/MIDI functionality can starts streaming]
+An AMDTP can transfer PCM samples and MIDI messages as its data channel,
+according to IEC 61883-6 (in detail, MMA/AMEI RP-027).
+This means that both of PCM/MIDI stream can be joined into the same
+AMDTP stream.
+So both of PCM/MIDI functionality can start AMDTP stream.
+Then users can't simultaneously use ALSA's MIDI functionality and
+user-land driver.
+
+
+Regards
+
+Takashi Sakamoto
+o-takashi@sakamocchi.jp
 
 
 
