@@ -1,101 +1,57 @@
-Date: Fri, 31 Jan 2014 13:35:04 -0500
-From: Jay Fenlason <fenlason@redhat.com>
-Subject: [PATCH] make read_phy_reg more robust when dealing with flaky hardware
-Message-ID: <20140131183504.GC3312@redhat.com>
+Date: Thu, 30 Jan 2014 14:01:06 +0300
+From: Dan Carpenter <dan.carpenter@oracle.com>
+Subject: re: firewire: net: use dev_printk API
+Message-ID: <20140130110106.GA29683@elgon.mountain>
 MIME-Version: 1.0
 Content-Type: text/plain; charset=us-ascii
 Content-Transfer-Encoding: 8bit
 Content-Disposition: inline
 List-Id: <linux1394-devel.lists.sourceforge.net>
-To: linux1394-devel@lists.sourceforge.net
+To: stefanr@s5r6.in-berlin.de
+Cc: linux1394-devel@lists.sourceforge.net
 
-on a machine here with a LSI FW322/323 chip, firewire_ohci sometimes (~20% of
-the time or so) fails to probe successfully because it fails to read phy reg 4.
-Apparently, when there are no devices attached to the FireWire bus, the phy
-someties "forgets" read requests, so it never responds.  You can tell that this
-has happened because the register number region reads back as 0, rather than
-containing the number of the register you tried to read.  This patch makes
-read_phy_reg() more robust in the face of unreliable hardware.
+Hello Stefan Richter,
 
-I've tested that this allows firewire_ohci to always probe succesfully
-on the problematic machine I have here.  It also did not cause a
-regression on a machine with a
-"Texas Instruments XIO2200A IEEE-1394a-2000 Controller (PHY/Link) (rev 01)"
-but I have not yet tested it on other chips.  We may want to add a
-quirk to enable this functionality.
+The patch 8408dc1c14c1: "firewire: net: use dev_printk API" from Feb
+19, 2012, leads to the following static checker warning:
 
+	drivers/firewire/net.c:935 fwnet_write_complete()
+	warn: 'ptask' was already freed."
 
- ohci.c |   44 ++++++++++++++++++++++++++++++--------------
- ohci.h |    1 +
- 2 files changed, 31 insertions(+), 14 deletions(-)
+drivers/firewire/net.c
+   922  static void fwnet_write_complete(struct fw_card *card, int rcode,
+   923                                   void *payload, size_t length, void *data)
+   924  {
+   925          struct fwnet_packet_task *ptask = data;
+   926          static unsigned long j;
+   927          static int last_rcode, errors_skipped;
+   928  
+   929          if (rcode == RCODE_COMPLETE) {
+   930                  fwnet_transmit_packet_done(ptask);
+   931          } else {
+   932                  fwnet_transmit_packet_failed(ptask);
+                        ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+Might free "ptask".
 
---- a/drivers/firewire/ohci.h	2013-01-03 15:00:38.000000000 -0500
-+++ b/drivers/firewire/ohci.h	2014-01-31 13:20:54.229821559 -0500
-@@ -69,6 +69,7 @@
- #define   OHCI1394_PhyControl_ReadData(r)	(((r) & 0x00ff0000) >> 16)
- #define   OHCI1394_PhyControl_Write(addr, data)	(((addr) << 8) | (data) | 0x00004000)
- #define   OHCI1394_PhyControl_WritePending	0x00004000
-+#define   OHCI1394_PhyControl_Address(r)	((r>>8)&0xf)
- #define OHCI1394_IsochronousCycleTimer        0x0F0
- #define OHCI1394_AsReqFilterHiSet             0x100
- #define OHCI1394_AsReqFilterHiClear           0x104
---- a/drivers/firewire/ohci.c	2014-01-28 15:25:52.000000000 -0500
-+++ b/drivers/firewire/ohci.c	2014-01-31 13:24:46.116170551 -0500
-@@ -557,24 +557,40 @@ static int read_phy_reg(struct fw_ohci *
- {
- 	u32 val;
- 	int i;
-+	int j;
- 
--	reg_write(ohci, OHCI1394_PhyControl, OHCI1394_PhyControl_Read(addr));
--	for (i = 0; i < 3 + 100; i++) {
--		val = reg_read(ohci, OHCI1394_PhyControl);
--		if (!~val)
--			return -ENODEV; /* Card was ejected. */
-+	/*
-+	 * So far I've never seen a phy control register that needs more than two
-+	 * attempts to read it, plus one for paranoia.
-+	 */
-+	for (j = 0; j < 3; j++) {
-+		reg_write(ohci, OHCI1394_PhyControl, OHCI1394_PhyControl_Read(addr));
-+		for (i = 0; i < 3 + 100; i++) {
-+			val = reg_read(ohci, OHCI1394_PhyControl);
-+			if (!~val)
-+				return -ENODEV; /* Card was ejected. */
- 
--		if (val & OHCI1394_PhyControl_ReadDone)
--			return OHCI1394_PhyControl_ReadData(val);
-+			if (val & OHCI1394_PhyControl_ReadDone)
-+				return OHCI1394_PhyControl_ReadData(val);
- 
--		/*
--		 * Try a few times without waiting.  Sleeping is necessary
--		 * only when the link/PHY interface is busy.
--		 */
--		if (i >= 3)
--			msleep(1);
-+			/*
-+			 * If the phy control register does not contain the address of the
-+			 * register we attempted to read, the chip and/or phy glitched and
-+			 * we have to reattempt the read.  This has been observed on a
-+			 * "FireWire (IEEE 1394): LSI Corporation FW322/323 [TrueFire] 1394a Controller (rev 70)"
-+			 * when there are no other devices on the FireWire bus.
-+			 */
-+			if (OHCI1394_PhyControl_Address(val) != addr)
-+				break;
-+			/*
-+			 * Try a few times without waiting.  Sleeping is necessary
-+			 * only when the link/PHY interface is busy.
-+			 */
-+			if (i >= 3)
-+				msleep(1);
-+		}
- 	}
--	ohci_err(ohci, "failed to read phy reg %d\n", addr);
-+	ohci_err(ohci, "try #%d-%d: failed to read phy reg %d got %x\n", j, i, addr, val);
- 	dump_stack();
- 
- 	return -EBUSY;
+   933  
+   934                  if (printk_timed_ratelimit(&j,  1000) || rcode != last_rcode) {
+   935                          dev_err(&ptask->dev->netdev->dev,
+                                        ^^^^^^^^^^^^^^^^^^^^^^^^
+Use after free.
+
+   936                                  "fwnet_write_complete failed: %x (skipped %d)\n",
+   937                                  rcode, errors_skipped);
+   938  
+   939                          errors_skipped = 0;
+   940                          last_rcode = rcode;
+   941                  } else
+   942                          errors_skipped++;
+   943          }
+   944  }
+
+regards,
+dan carpenter
+
 
 
 
