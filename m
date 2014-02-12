@@ -1,159 +1,76 @@
-From: Peter Hurley <peter@hurleysoftware.com>
-Subject: Re: Race condition between fw_device_init/fw_device_shutdown
-Date: Sat, 15 Feb 2014 08:58:16 -0500
-Message-Id: <1392472696-7027-1-git-send-email-peter@hurleysoftware.com>
-In-Reply-To: <20140215005432.48f78593@stein>
-References: <20140215005432.48f78593@stein>
-Content-Type: text/plain; charset="utf-8"
-Content-Transfer-Encoding: 8bit
+Date: Wed, 12 Feb 2014 11:56:30 +0800 (CST)
+From: freecr  <gzucr@163.com>
+Subject: libraw1394 send and recv data
+Content-Type: multipart/alternative; 
+	boundary="----=_Part_143863_570473888.1392177390348"
+MIME-Version: 1.0
+Message-ID: <35e1c439.98e4.144243d230d.Coremail.gzucr@163.com>
 List-Id: <linux1394-devel.lists.sourceforge.net>
-To: Stefan Richter <stefanr@s5r6.in-berlin.de>
-Cc: linux1394-devel@lists.sourceforge.net
+To: linux1394-devel@lists.sourceforge.net
 
-On 02/14/2014 06:54 PM, Stefan Richter wrote:> On Feb 14 Peter Hurley wrote:
->> I disagree that the workqueue subsystem guarantees one and only one
->> execution context per work if the work is recycled (ie., the work function
->> is changed at some point after the work is first queued).
-> 
-> Well, if that's the case, a fundamental assumption in fw-core's and
-> fw-sbp2's way of using workqueues goes out the window indeed.  Could be
-> fixed rather easily though.
+------=_Part_143863_570473888.1392177390348
+Content-Type: text/plain; charset="GBK"
+Content-Transfer-Encoding: base64
 
-Hi Stefan,
+IGRlYXIgYXV0aG9yo7oKICAgICAgSSB3YW50IHVzZSBsaWJyYXcxMzk0IHRvIHNlbmQgYW5kIHJl
+Y2VpdmUgZmlsZXMgYXQgdGhlIHNhbWUgdGltZS4gbXkgaGFyZHdhcmUgaXM6CiAgICAgMSl0d28g
+UENzLGVhY2ggUEMgaGFzIGEgMTM5NCBwY2kgY2FyZCxUSSBjaGlwcy4gcmVkaGF0IGxpbnV4IDUu
+NSA2NGJpdAogICAgIDIpdXNlIGEgMTM5NCBjYWJsZSg2IHBpbiBzYW1lIHNpemUgZWFjaCBzaWRl
+KSBjb25uZWN0IHR3byBQQycxMzk0IGNhcmQuCiAgICAgSSB3cml0ZSBhIHByb2dyYW0gaGFzIHR3
+byB0aHJlYWQsb25lIHRocmVhZCBzZW5kIGZpbGUgdG8gb3RoZXIgc2lkZSxvdGhlciB0aHJlYWQg
+cmVjZWl2ZSBkYXRhIGZyb20gb3RoZXIgc2lkZS50d28gdGhyZWFkIGFsbCBkZWZpbmVkIE5FVyBz
+ZXBlcmF0ZSAxMzk0IGhhbmRsZS50aGUgcHJvZ3JhbSBhcmUgcnVubmluZyBpbiB0aGUgdHdvIFBD
+cy4KICAgc2VuZCBkYXRhIEkgdXNlIHJhdzEzOTRfaXNvX3htaXRfd3JpdGUoKQogICByZWN2IGRh
+dGEgSSB1c2UgY2FsbGJhY2sgZnVuYyBpc29faGFuZGxlcgogICAgIHdoZW4gSSBydW4gdGhlIHBy
+b2dyYW0gaW4gdGhlIHR3byBQQ3MsdGhlbiBJIHVzZSB0aGUgcHJvZ3JhbSBzZW5kIGFuZCByZWNl
+aXZlIGZpbGVzLmF0IHRoZSBzYW1lIHRpbWUgZWFjaCBzaWRlLCByZWN2IHRocmVhZCBibG9ja2Vk
+LCBzZXQgc3BlZWQgdG8gMTAwLCBhbHNlIGJsb2NrZWQuCiAgICAgYnV0IGlmIG9uZSBzaWRlIG9u
+bHkgc2VuZCAsb3RoZXIgc2lkZSBvbmx5IHJlY2VpdmUgLGZpbGVzIHNlbmQgYW5kIHJlY2VpdmUg
+c3VjY2Vzcy4KICAgICBzbyBjYW4geW91IGhlbHAgbWUgPyBkb3NlIGxpYnJhdzEzOTQuIHN1cHBv
+cnQgc2VuZCAmIHJlY3YgYXQgdGhlIHNhbWUgdGltZT8gaWYgc3VwcG9ydCAsaG93IHRvIHVzZSB0
+aGUgY29ycmVjdCBBUEk/dGhhbmtzLgogICBzaW5zZXJlbHkKICAgICAgICAgIAogICAgY2hlbnJ1
+aQoyMDE0LTItMTIKCiAgICAKCgoKCgoK
 
-Below is a test driver (worktest.ko) which shows that a recycled work
-can run concurrently with itself.
+------=_Part_143863_570473888.1392177390348
+Content-Transfer-Encoding: base64
+MIME-Version: 1.0
+Content-Type: text/plain; charset="GBK"
 
-The test driver:
-1. sets the work function to 'fw_device_shutdown'
-2. schedules that work
-3. starts the 'recycle' delayed work
+PGRpdiBzdHlsZT0ibGluZS1oZWlnaHQ6MS43O2NvbG9yOiMwMDAwMDA7Zm9udC1zaXplOjE0cHg7
+Zm9udC1mYW1pbHk6YXJpYWwiPjxkaXYgc3R5bGU9ImxpbmUtaGVpZ2h0OjEuNztjb2xvcjojMDAw
+MDAwO2ZvbnQtc2l6ZToxNHB4O2ZvbnQtZmFtaWx5OmFyaWFsIj48ZGl2IHN0eWxlPSJsaW5lLWhl
+aWdodDoxLjc7Y29sb3I6IzAwMDAwMDtmb250LXNpemU6MTRweDtmb250LWZhbWlseTphcmlhbCI+
+Jm5ic3A7ZGVhciBhdXRob3Kjujxicj4mbmJzcDsmbmJzcDsmbmJzcDsmbmJzcDsmbmJzcDsgSSB3
+YW50IHVzZSBsaWJyYXcxMzk0IHRvIHNlbmQgYW5kIHJlY2VpdmUgZmlsZXMgYXQgdGhlIHNhbWUg
+dGltZS4gbXkgaGFyZHdhcmUgaXM6PGJyPiZuYnNwOyZuYnNwOyZuYnNwOyZuYnNwOyAxKXR3byBQ
+Q3MsZWFjaCBQQyBoYXMgYSAxMzk0IHBjaSBjYXJkLFRJIGNoaXBzLiByZWRoYXQgbGludXggNS41
+IDY0Yml0IDxicj4mbmJzcDsgJm5ic3A7Jm5ic3A7IDIpdXNlIGEgMTM5NCBjYWJsZSg2IHBpbiBz
+YW1lIHNpemUgZWFjaCBzaWRlKSBjb25uZWN0IHR3byBQQycxMzk0IGNhcmQuPGJyPiZuYnNwOyZu
+YnNwOyZuYnNwOyZuYnNwOyBJIHdyaXRlIGEgcHJvZ3JhbSBoYXMgdHdvIHRocmVhZCxvbmUgdGhy
+ZWFkIHNlbmQgZmlsZSB0byBvdGhlciBzaWRlLG90aGVyIHRocmVhZCByZWNlaXZlIGRhdGEgZnJv
+bSBvdGhlciBzaWRlLnR3byB0aHJlYWQgYWxsIGRlZmluZWQgTkVXIHNlcGVyYXRlIDEzOTQgaGFu
+ZGxlLnRoZSBwcm9ncmFtIGFyZSBydW5uaW5nIGluIHRoZSB0d28gUENzLjxicj4mbmJzcDsmbmJz
+cDsgc2VuZCBkYXRhIEkgdXNlIHJhdzEzOTRfaXNvX3htaXRfd3JpdGUoKTxicj4mbmJzcDsmbmJz
+cDsgcmVjdiBkYXRhIEkgdXNlIGNhbGxiYWNrIGZ1bmMgaXNvX2hhbmRsZXI8YnI+Jm5ic3A7Jm5i
+c3A7Jm5ic3A7Jm5ic3A7IHdoZW4gSSBydW4gdGhlIHByb2dyYW0gaW4gdGhlIHR3byBQQ3MsdGhl
+biBJIHVzZSB0aGUgcHJvZ3JhbSBzZW5kIGFuZCByZWNlaXZlIGZpbGVzLmF0IHRoZSBzYW1lIHRp
+bWUgZWFjaCBzaWRlLCByZWN2IHRocmVhZCBibG9ja2VkLCBzZXQgc3BlZWQgdG8gMTAwLCBhbHNl
+IGJsb2NrZWQuPGJyPiZuYnNwOyZuYnNwOyZuYnNwOyZuYnNwOyBidXQgaWYgb25lIHNpZGUgb25s
+eSBzZW5kICxvdGhlciBzaWRlIG9ubHkgcmVjZWl2ZSAsZmlsZXMgc2VuZCBhbmQgcmVjZWl2ZSBz
+dWNjZXNzLjxicj4mbmJzcDsmbmJzcDsmbmJzcDsmbmJzcDsgc28gY2FuIHlvdSBoZWxwIG1lID8g
+ZG9zZSBsaWJyYXcxMzk0LiBzdXBwb3J0IHNlbmQgJmFtcDsgcmVjdiBhdCB0aGUgc2FtZSB0aW1l
+PyBpZiBzdXBwb3J0ICxob3cgdG8gdXNlIHRoZSBjb3JyZWN0IEFQST90aGFua3MuPGJyPiZuYnNw
+OyZuYnNwOyBzaW5zZXJlbHk8YnI+Jm5ic3A7Jm5ic3A7Jm5ic3A7Jm5ic3A7Jm5ic3A7Jm5ic3A7
+Jm5ic3A7Jm5ic3A7Jm5ic3A7Jm5ic3A7IDxicj4mbmJzcDsmbmJzcDsmbmJzcDsgY2hlbnJ1aTxi
+cj4yMDE0LTItMTI8YnI+PGJyPiZuYnNwOyZuYnNwOyZuYnNwOyZuYnNwOyA8YnI+PC9kaXY+PGJy
+Pjxicj48c3BhbiB0aXRsZT0ibmV0ZWFzZWZvb3RlciI+PHNwYW4gaWQ9Im5ldGVhc2VfbWFpbF9m
+b290ZXIiPjwvc3Bhbj48L3NwYW4+PC9kaXY+PGJyPjxicj48c3BhbiB0aXRsZT0ibmV0ZWFzZWZv
+b3RlciI+PHNwYW4gaWQ9Im5ldGVhc2VfbWFpbF9mb290ZXIiPjwvc3Bhbj48L3NwYW4+PC9kaXY+
+PGJyPjxicj48c3BhbiB0aXRsZT0ibmV0ZWFzZWZvb3RlciI+PHNwYW4gaWQ9Im5ldGVhc2VfbWFp
+bF9mb290ZXIiPjwvc3Bhbj48L3NwYW4+
 
-4. when 'recycle' runs,
-5.   the work is recycled to 'fw_device_update'
-6.   schedules that work
+------=_Part_143863_570473888.1392177390348--
 
-7. when 'fw_device_update' runs,
-8.   a diagnostic is printed
-
-This is the output on my 3.14-rc1 dev machine:
-  Feb 15 08:28:09 thor kernel: [ 5493.860752] [worktest] fw_device_shutdown running
-  Feb 15 08:28:09 thor kernel: [ 5493.864059] [worktest] queued fw_device_update
-  Feb 15 08:28:09 thor kernel: [ 5493.864066] [worktest] fw_device_update concurrent
-
-Regards,
-Peter Hurley
-
---- %< ---
-
---- /dev/null	2014-02-15 06:56:51.577559256 -0500
-+++ Makefile	2014-02-15 08:31:05.768379326 -0500
-@@ -0,0 +1,14 @@
-+obj-m := worktest.o
-+
-+# Out-of-tree make
-+KDIR ?= /usr/src/linux-headers-`uname -r`
-+
-+default:
-+	$(MAKE) -C $(KDIR) M=$$PWD
-+
-+clean:
-+	$(MAKE) -C $(KDIR) M=$$PWD clean
-+
-+install:
-+	$(MAKE) -C $(KDIR) M=$$PWD modules_install
-+	depmod -a
---- /dev/null	2014-02-15 06:56:51.577559256 -0500
-+++ worktest.c	2014-02-15 08:32:53.736384341 -0500
-@@ -0,0 +1,88 @@
-+/*
-+ * Test driver
-+ *
-+ *   Q. Can a single work run concurrently if the work is recycled
-+ *	(ie., the work function is changed after the work has been
-+ *	scheduled) ?
-+ *
-+ *   Test
-+ *	make
-+ *	sudo make install
-+ *	sudo modprobe worktest
-+ *	sudo modprobe -r worktest
-+ *
-+ *   Output from 3.14-rc1:
-+ *	Feb 15 08:28:09 thor kernel: [ 5493.860752] [worktest] fw_device_shutdown running
-+ *	Feb 15 08:28:09 thor kernel: [ 5493.864059] [worktest] queued fw_device_update
-+ *	Feb 15 08:28:09 thor kernel: [ 5493.864066] [worktest] fw_device_update concurrent
-+ */
-+
-+#define pr_fmt(fmt) "[" KBUILD_MODNAME "] " fmt
-+
-+#include <linux/kernel.h>
-+#include <linux/module.h>
-+#include <linux/workqueue.h>
-+#include <linux/completion.h>
-+#include <linux/atomic.h>
-+
-+static struct work_struct work;
-+static struct delayed_work recycle;
-+static struct completion exit_shutdown;
-+
-+#define RUNNING		1
-+#define DISABLE		3
-+unsigned long flags;
-+
-+static void fw_device_shutdown(struct work_struct *work)
-+{
-+	set_bit(RUNNING, &flags);
-+	pr_notice("fw_device_shutdown running\n");
-+	wait_for_completion(&exit_shutdown);
-+	clear_bit(RUNNING, &flags);
-+}
-+
-+static void fw_device_update(struct work_struct *work)
-+{
-+	if (test_bit(RUNNING, &flags))
-+		pr_notice("fw_device_update concurrent\n");
-+	else
-+		pr_notice("fw_device_update not concurrent\n");
-+	complete_all(&exit_shutdown);
-+}
-+
-+static void recycle_work(struct work_struct *ignored)
-+{
-+	if (!test_bit(DISABLE, &flags)) {
-+		PREPARE_WORK(&work, fw_device_update);
-+		if (!schedule_work(&work))
-+			pr_notice("fw_device_update already queued?\n");
-+		else
-+			pr_notice("queued fw_device_update\n");
-+	}
-+}
-+
-+static int __init worktest_init(void)
-+{
-+	init_completion(&exit_shutdown);
-+	INIT_WORK(&work, fw_device_shutdown);
-+	INIT_DELAYED_WORK(&recycle, recycle_work);
-+	schedule_work(&work);
-+	schedule_delayed_work(&recycle, 1);
-+
-+	return 0;
-+}
-+
-+static void __exit worktest_exit(void)
-+{
-+	set_bit(DISABLE, &flags);
-+	complete_all(&exit_shutdown);
-+	cancel_delayed_work_sync(&recycle);
-+	flush_work(&work);
-+}
-+
-+module_init(worktest_init);
-+module_exit(worktest_exit);
-+
-+MODULE_AUTHOR("Peter Hurley (peter@hurleysoftware.com)");
-+MODULE_DESCRIPTION("Worktest Driver");
-+MODULE_LICENSE("GPL");
 
 
 
