@@ -1,84 +1,157 @@
-Message-ID: <52FE6661.5030207@hurleysoftware.com>
-Date: Fri, 14 Feb 2014 13:54:25 -0500
 From: Peter Hurley <peter@hurleysoftware.com>
-MIME-Version: 1.0
-Subject: Re: Race condition between fw_device_init/fw_device_shutdown
-References: <c664e63df60d2716b9757f6c771865e6@gatzka.org>
-In-Reply-To: <c664e63df60d2716b9757f6c771865e6@gatzka.org>
-Content-Type: text/plain; charset=UTF-8; format=flowed
-Content-Transfer-Encoding: 7bit
+Subject: [PATCH] firewire: ohci: Fix config ROM overwrite race
+Date: Fri, 14 Feb 2014 11:52:25 -0500
+Message-Id: <1392396745-4279-1-git-send-email-peter@hurleysoftware.com>
+In-Reply-To: <d2b91d4000e7e3a8d8de01d1fa3e148c@gatzka.org>
+References: <d2b91d4000e7e3a8d8de01d1fa3e148c@gatzka.org>
+Content-Type: text/plain; charset="utf-8"
+Content-Transfer-Encoding: 8bit
 List-Id: <linux1394-devel.lists.sourceforge.net>
-To: stephan.gatzka@gmail.com, linux1394-devel@lists.sourceforge.net, Stefan Richter <stefanr@s5r6.in-berlin.de>
+To: Stephan Gatzka <stephan.gatzka@gmail.com>
+Cc: Stefan Richter <stefanr@s5r6.in-berlin.de>, linux1394-devel@lists.sourceforge.net
 
-On 12/18/2013 07:20 AM, Stephan Gatzka wrote:
-> I discovered a new race condition in core-device between
-> fw_device_shutdown and fw_device_init.
+Hi Stephan,
+
+On 01/15/2014 06:05 AM, Stephan Gatzka wrote:
+> I probably discovered a race condition when setting a new config ROM in
+> ohci.c.
 >
-> In case of an bus reset storm (bus resets > 100 ),
-> fw_core_handle_bus_reset() calls fw_destroy_nodes() if the bus reset
-> generation is not just one above the previous bus reset generation. This
-> leads to a call to fw_node_event(card, node, FW_NODE_DESTROYED), which
-> schedules fw_device_shutdown() after a certain delay.
+> Imagine that ohci_set_config_rom() is called and OHCI1394_ConfigROMmap
+> is written. Then, a bus reset is scheduled and ohci_set_config_rom()
+> exits.
+> The bus reset is not done immediately but scheduled after short delay
+> (which may be further delayed in br_work()).
 >
-> Meanwhile, a lot of FW_NODE_CREATED events are generated due to the bus
-> reset storm, leading to a minimal device initialization and a delayed
-> schedule of fw_device_init(). The queuing of this fw_device_init always
-> succeeds, because it is always a new work.
+> Then, a next call to ohci_set_config_rom() is made, probably due to
+> loading a driver like firewire_net. This second call reuses the DMA
+> buffer of the previous ohci_set_config_rom() call and more or less just
+> calls
 >
-> Typically, fw_device_init() gives up after some retries because it's not
-> able to access the config ROM due to the bus reset storm. Nevertheless,
-> after the bus reset storm ceases, there are 2-3 calls to
-> fw_device_init() that successfully can read the config ROM.
+> copy_config_rom(ohci->next_config_rom, config_rom, length);
 >
-> The first one revives the device that was scheduled for shutdown. The
-> second and third erroneously create new devices because the revive code
-> in lookup_existing_devices() only checks if the previous state in
-> FW_DEVICE_GONE. But due to the first successful revive the state in now
-> FW_DEVICE_RUNNING.
+> in line 2523 of ohci.c .
 >
-> Of course I can simply change the atomic_cmpxchg(&old->state,
-> FW_DEVICE_GONE, FW_DEVICE_RUNNING) == FW_DEVICE_GONE) to also check if
-> the previous state is FW_DEVICE_RUNNING. But this feels a bit ugly to
-> me.
-
-I think this is the right solution. The actual device is already in
-state FW_DEVICE_RUNNING so there is nothing to do but return a match,
-which will abort this device.
-
-A better solution would be to not generate all the FW_NODE_CREATED events
-in the first place, but I don't see how.
-
-> In my opinion a lot of complexity in this device code comes from
-> reviving "nearly dead" devices. What is the reason for this reviving? Is
-> a device shutdown followed by a new creation of a device really that
-> costly?
-
-There will a ton of config rom traffic. Plus the child device teardowns, etc.
-
-> For some time I was puzzled that I haven't seen a fw_device_shutdown
-> running to the end because I've seen it successfully queued into the
-> fw_work_queue. This is due to the fact that lookup_existing_devices()
-> just calls PREPARE_DELAYED_WORK(&old->work, fw_device_update) and then
-> tries to schedule this new work. In my case this queuing never succeeds,
-> but because we changed the pointer of the work to fw_device_update(),
-> this will be executed later because we originally scheduled
-> fw_device_shutdown(). Hopefully this "function pointer exchange" happens
-> atomically...
-
-Yep, I agree this is fragile. Recycling the device work to fw_device_update
-while racing with workqueue.c:process_one_work() seems unnecessary. Since
-the device state atomic already ensures a given work is not performing
-stale operations (or should), fw_device_update should just have its own
-work item, update_work.
-
-> Nevertheless, any advice how to resolve this race in a clean manner
-> would be really appreciated.
+> If a bus reset occurs (either our scheduled one or just due to another
+> firewire participant) during copy_config_rom() or right after
+> copy_config_rom() and _before_
 >
-> Please note that I'm still working on kernel 3.4.28, but I haven't seen
-> any differences int the linux1394 git regarding theses pieces of code.
+> ohci->next_config_rom[0] = 0;
+>
+> then the registers OHCI1394_BusOptions and OHCI1394_ConfigROMhdr will be
+> loaded with the wrong endianess.
+
+ISTM this situation is being caused by the overwrite of the header quadlet
+in copy_config_rom().
+
+IOW, when the 2nd ohci_set_config_rom() overwrites the config rom of the
+1st ohci_set_config_rom(), it likely starts with the header quadlet.
+
+The sequence would be something like:
+
+CPU 0                                           | CPU 1
+                                                |
+ohci_set_config_rom  <== 2nd call               |
+  spin_lock(ohci->lock)                         |
+                                                |
+  is ohci->next_config_rom == NULL ?            |
+  no -                                          |
+  copy_config_rom                               |
+    ohci->next_config_rom[0] <= config_rom[0]   |
+                                                | <bus reset>
+                                                |   <ConfigROMmap <= ConfigROMmap_Next>
+                                                |   is first ROM quadlet == 0?
+                                                |   no - allow config rom loading/reads
+                                                |
+
+> So at least between the bus reset and the end of bus_reset_work() the
+> config ROM seem to be in a wrong state.
+>
+> Unfortunately I've already seen remote accesses to configRom[0] and
+> configRom[2] where the endianess of both were wrong. I'm not sure if
+> this race condition alone is responsible for that but it might be.
+
+Does the patch below fix your observable error?
 
 Regards,
 Peter Hurley
+
+--- %< ---
+From: Peter Hurley <peter@hurleysoftware.com>
+Date: Fri, 14 Feb 2014 09:06:59 -0500
+Subject: [PATCH] firewire: ohci: Fix config ROM overwrite race
+
+As documented in ohci_set_config_rom(), the next config ROM header
+quadlet in memory must be 0 at bus reset time. However, a race
+is possible where a 2nd ohci_set_config_rom() can begin overwriting
+the next config ROM image as a bus reset occurs. Since
+copy_config_rom() copies the entire ROM including the ROM header
+quadlet, a window exists where the next config ROM will appear to
+be valid.
+
+Always initialize the config ROM header quadlet to 0 in
+copy_config_rom(). Never copy the source config ROM header quadlet;
+that should always only be loaded in ohci->next_header.
+
+Reported-by: Stephan Gatzka <stephan.gatzka@gmail.com>
+Signed-off-by: Peter Hurley <peter@hurleysoftware.com>
+---
+ drivers/firewire/ohci.c | 16 ++++++++++------
+ 1 file changed, 10 insertions(+), 6 deletions(-)
+
+diff --git a/drivers/firewire/ohci.c b/drivers/firewire/ohci.c
+index 6f74d8d..7afe3df 100644
+--- a/drivers/firewire/ohci.c
++++ b/drivers/firewire/ohci.c
+@@ -2198,7 +2198,12 @@ static void copy_config_rom(__be32 *dest, const __be32 *src, size_t length)
+ {
+ 	size_t size = length * 4;
+ 
+-	memcpy(dest, src, size);
++	/* Always initialize the next ROM header to 0 - the config ROM switch
++	 * depends on forcing config ROM unavailable until bus_reset_work can
++	 * manually update the ConfigROMHeader and BusOptions registers
++	 */
++	dest[0] = 0;
++	memcpy(&dest[1], &src[1], size - 4);
+ 	if (size < CONFIG_ROM_SIZE)
+ 		memset(&dest[length], 0, CONFIG_ROM_SIZE - size);
+ }
+@@ -2407,6 +2412,7 @@ static int ohci_enable(struct fw_card *card,
+ 		if (ohci->next_config_rom == NULL)
+ 			return -ENOMEM;
+ 
++		ohci->next_header = config_rom[0];
+ 		copy_config_rom(ohci->next_config_rom, config_rom, length);
+ 	} else {
+ 		/*
+@@ -2415,10 +2421,10 @@ static int ohci_enable(struct fw_card *card,
+ 		 */
+ 		ohci->next_config_rom = ohci->config_rom;
+ 		ohci->next_config_rom_bus = ohci->config_rom_bus;
++		ohci->next_header = ohci->next_config_rom[0];
++		ohci->next_config_rom[0] = 0;
+ 	}
+ 
+-	ohci->next_header = ohci->next_config_rom[0];
+-	ohci->next_config_rom[0] = 0;
+ 	reg_write(ohci, OHCI1394_ConfigROMhdr, 0);
+ 	reg_write(ohci, OHCI1394_BusOptions,
+ 		  be32_to_cpu(ohci->next_config_rom[2]));
+@@ -2520,10 +2526,8 @@ static int ohci_set_config_rom(struct fw_card *card,
+ 		next_config_rom = NULL;
+ 	}
+ 
+-	copy_config_rom(ohci->next_config_rom, config_rom, length);
+-
+ 	ohci->next_header = config_rom[0];
+-	ohci->next_config_rom[0] = 0;
++	copy_config_rom(ohci->next_config_rom, config_rom, length);
+ 
+ 	reg_write(ohci, OHCI1394_ConfigROMmap, ohci->next_config_rom_bus);
+ 
+-- 
+1.8.1.2
+
 
 
 
