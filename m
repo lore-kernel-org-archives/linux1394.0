@@ -1,67 +1,28 @@
-Date: Wed, 12 Feb 2014 10:04:50 +0800 (CST)
-From: freecr <gzucr@163.com>
-Subject: =?GBK?Q?how_to_use_libraw1394_to_send?=
-	=?GBK?Q?&recv_files_at_the_same_time=A3=BF=A3=BF?=
-Content-Type: multipart/alternative; 
-	boundary="----=_Part_306048_2133977334.1392170690146"
 MIME-Version: 1.0
-Message-ID: <3b232ab8.144cc.14423d6e663.Coremail.gzucr@163.com>
+Date: Sat, 15 Feb 2014 11:14:09 +0100
+From: Stephan Gatzka <stephan.gatzka@gmail.com>
+Subject: Re: [PATCH] firewire: ohci: Fix config ROM overwrite race
+In-Reply-To: <1392396745-4279-1-git-send-email-peter@hurleysoftware.com>
+References: <d2b91d4000e7e3a8d8de01d1fa3e148c@gatzka.org>
+	<1392396745-4279-1-git-send-email-peter@hurleysoftware.com>
+Message-ID: <e5273dd3910a9d55b902a5836a01b2ef@gatzka.org>
+Reply-To: stephan.gatzka@gmail.com
+Content-Type: text/plain; charset=UTF-8;
+ format=flowed
+Content-Transfer-Encoding: 7bit
 List-Id: <linux1394-devel.lists.sourceforge.net>
-To: linux1394-devel@lists.sourceforge.net
+To: Peter Hurley <peter@hurleysoftware.com>
+Cc: Stefan Richter <stefanr@s5r6.in-berlin.de>, linux1394-devel@lists.sourceforge.net
 
-------=_Part_306048_2133977334.1392170690146
-Content-Type: text/plain; charset="GBK"
-Content-Transfer-Encoding: base64
+Hi Peter
 
-IGRlYXIgYXV0aG9yo7oKICAgICAgSSB3YW50IHVzZSBsaWJyYXcxMzk0IHRvIHNlbmQgYW5kIHJl
-Y2VpdmUgZmlsZXMgYXQgdGhlIHNhbWUgdGltZS4gbXkgaGFyZHdhcmUgaXM6CiAgICAgMSl0d28g
-UENzLGVhY2ggUEMgaGFzIGEgMTM5NCBwY2kgY2FyZCxUSSBjaGlwcy4gcmVkaGF0IGxpbnV4IDUu
-NSA2NGJpdAogICAgIDIpdXNlIGEgMTM5NCBjYWJsZSg2IHBpbiBzYW1lIHNpemUgZWFjaCBzaWRl
-KSBjb25uZWN0IHR3byBQQycxMzk0IGNhcmQuCiAgICAgSSB3cml0ZSBhIHByb2dyYW0gaGFzIHR3
-byB0aHJlYWQsb25lIHRocmVhZCBzZW5kIGZpbGUgdG8gb3RoZXIgc2lkZSxvdGhlciB0aHJlYWQg
-cmVjZWl2ZSBkYXRhIGZyb20gb3RoZXIgc2lkZS50d28gdGhyZWFkIGFsbCBkZWZpbmVkIE5FVyBz
-ZXBlcmF0ZSAxMzk0IGhhbmRsZS50aGUgcHJvZ3JhbSBhcmUgcnVubmluZyBpbiB0aGUgdHdvIFBD
-cy4KICAgc2VuZCBkYXRhIEkgdXNlIHJhdzEzOTRfaXNvX3htaXRfd3JpdGUoKQogICByZWN2IGRh
-dGEgSSB1c2UgY2FsbGJhY2sgZnVuYyBpc29faGFuZGxlcgogICAgIHdoZW4gSSBydW4gdGhlIHBy
-b2dyYW0gaW4gdGhlIHR3byBQQ3MsdGhlbiBJIHVzZSB0aGUgcHJvZ3JhbSBzZW5kIGFuZCByZWNl
-aXZlIGZpbGVzLmF0IHRoZSBzYW1lIHRpbWUgZWFjaCBzaWRlLCByZWN2IHRocmVhZCBibG9ja2Vk
-LCBzZXQgc3BlZWQgdG8gMTAwLCBhbHNlIGJsb2NrZWQuCiAgICAgc28gY2FuIHlvdSBoZWxwIG1l
-ID8gZG9zZSBsaWJyYXcxMzk0LiBzdXBwb3J0IHNlbmQgJiByZWN2IGF0IHRoZSBzYW1lIHRpbWU/
-IGlmIHN1cHBvcnQgLGhvdyB0byB1c2UgdGhlIGNvcnJlY3QgQVBJP3RoYW5rcy4KICAgc2luc2Vy
-ZWx5CiAgICAgICAgICAKICAgIGNoZW5ydWkKMjAxNC0yLTEyCgogICAgCg==
+> Does the patch below fix your observable error?
 
-------=_Part_306048_2133977334.1392170690146
-Content-Transfer-Encoding: base64
-MIME-Version: 1.0
-Content-Type: text/plain; charset="GBK"
+I'll try it out next week.
 
-PGRpdiBzdHlsZT0ibGluZS1oZWlnaHQ6MS43O2NvbG9yOiMwMDAwMDA7Zm9udC1zaXplOjE0cHg7
-Zm9udC1mYW1pbHk6YXJpYWwiPiZuYnNwO2RlYXIgYXV0aG9yo7o8YnI+Jm5ic3A7Jm5ic3A7Jm5i
-c3A7Jm5ic3A7Jm5ic3A7IEkgd2FudCB1c2UgbGlicmF3MTM5NCB0byBzZW5kIGFuZCByZWNlaXZl
-IGZpbGVzIGF0IHRoZSBzYW1lIHRpbWUuIG15IGhhcmR3YXJlIGlzOjxicj4mbmJzcDsmbmJzcDsm
-bmJzcDsmbmJzcDsgMSl0d28gUENzLGVhY2ggUEMgaGFzIGEgMTM5NCBwY2kgY2FyZCxUSSBjaGlw
-cy4gcmVkaGF0IGxpbnV4IDUuNSA2NGJpdCA8YnI+Jm5ic3A7ICZuYnNwOyZuYnNwOyAyKXVzZSBh
-IDEzOTQgY2FibGUoNiBwaW4gc2FtZSBzaXplIGVhY2ggc2lkZSkgY29ubmVjdCB0d28gUEMnMTM5
-NCBjYXJkLjxicj4mbmJzcDsmbmJzcDsmbmJzcDsmbmJzcDsgSSB3cml0ZSBhIHByb2dyYW0gaGFz
-IHR3byB0aHJlYWQsb25lIHRocmVhZCBzZW5kIGZpbGUgdG8gb3RoZXIgc2lkZSxvdGhlciB0aHJl
-YWQgcmVjZWl2ZSBkYXRhIGZyb20gb3RoZXIgc2lkZS50d28gdGhyZWFkIGFsbCBkZWZpbmVkIE5F
-VyBzZXBlcmF0ZSAxMzk0IGhhbmRsZS50aGUgcHJvZ3JhbSBhcmUgcnVubmluZyBpbiB0aGUgdHdv
-IFBDcy48YnI+Jm5ic3A7Jm5ic3A7IHNlbmQgZGF0YSBJIHVzZSByYXcxMzk0X2lzb194bWl0X3dy
-aXRlKCk8YnI+Jm5ic3A7Jm5ic3A7IHJlY3YgZGF0YSBJIHVzZSBjYWxsYmFjayBmdW5jIGlzb19o
-YW5kbGVyPGJyPiZuYnNwOyZuYnNwOyZuYnNwOyZuYnNwOyB3aGVuIEkgcnVuIHRoZSBwcm9ncmFt
-IGluIHRoZSB0d28gUENzLHRoZW4gSSB1c2UgdGhlIHByb2dyYW0gc2VuZCBhbmQgcmVjZWl2ZSBm
-aWxlcy5hdCB0aGUgc2FtZSB0aW1lIGVhY2ggc2lkZSwgcmVjdiB0aHJlYWQgYmxvY2tlZCwgc2V0
-IHNwZWVkIHRvIDEwMCwgYWxzZSBibG9ja2VkLjxicj4mbmJzcDsmbmJzcDsmbmJzcDsmbmJzcDsg
-c28gY2FuIHlvdSBoZWxwIG1lID8gZG9zZSBsaWJyYXcxMzk0LiBzdXBwb3J0IHNlbmQgJmFtcDsg
-cmVjdiBhdCB0aGUgc2FtZSB0aW1lPyBpZiBzdXBwb3J0ICxob3cgdG8gdXNlIHRoZSBjb3JyZWN0
-IEFQST90aGFua3MuPGJyPiZuYnNwOyZuYnNwOyBzaW5zZXJlbHk8YnI+Jm5ic3A7Jm5ic3A7Jm5i
-c3A7Jm5ic3A7Jm5ic3A7Jm5ic3A7Jm5ic3A7Jm5ic3A7Jm5ic3A7Jm5ic3A7IDxicj4mbmJzcDsm
-bmJzcDsmbmJzcDsgY2hlbnJ1aTxicj4yMDE0LTItMTI8YnI+PGJyPiZuYnNwOyZuYnNwOyZuYnNw
-OyZuYnNwOyA8YnI+PC9kaXY+PGJyPjxicj48c3BhbiB0aXRsZT0ibmV0ZWFzZWZvb3RlciI+PHNw
-YW4gaWQ9Im5ldGVhc2VfbWFpbF9mb290ZXIiPjwvc3Bhbj48L3NwYW4+
+Thanks,
 
-------=_Part_306048_2133977334.1392170690146--
-
+Stephan
 
 
 
