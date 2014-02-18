@@ -1,60 +1,34 @@
-Date: Tue, 18 Feb 2014 22:25:15 +0100
-From: Stefan Richter <stefanr@s5r6.in-berlin.de>
-Subject: [PATCH] firewire: net: fix use after free
-Message-ID: <20140218222515.2203b511@stein>
-In-Reply-To: <20140130110106.GA29683@elgon.mountain>
-References: <20140130110106.GA29683@elgon.mountain>
-Mime-Version: 1.0
-Content-Type: text/plain; charset=US-ASCII
+MIME-Version: 1.0
+Date: Tue, 18 Feb 2014 15:41:58 +0100
+From: Stephan Gatzka <stephan.gatzka@gmail.com>
+Subject: Re: [PATCH] firewire: ohci: Fix config ROM overwrite race
+In-Reply-To: <530369E3.1020408@hurleysoftware.com>
+References: <d2b91d4000e7e3a8d8de01d1fa3e148c@gatzka.org>
+	<1392396745-4279-1-git-send-email-peter@hurleysoftware.com>
+	<611df9cbfde2cc5ff37b75b306afb9ba@gatzka.org>
+	<530369E3.1020408@hurleysoftware.com>
+Message-ID: <2ec834ae1ccaff3ef93a32e5d59d93c0@gatzka.org>
+Reply-To: stephan.gatzka@gmail.com
+Content-Type: text/plain; charset=UTF-8;
+ format=flowed
 Content-Transfer-Encoding: 7bit
 List-Id: <linux1394-devel.lists.sourceforge.net>
-To: linux1394-devel@lists.sourceforge.net
-Cc: Dan Carpenter <dan.carpenter@oracle.com>
+To: Peter Hurley <peter@hurleysoftware.com>
+Cc: Stefan Richter <stefanr@s5r6.in-berlin.de>, linux1394-devel@lists.sourceforge.net
 
-Commit 8408dc1c14c1 "firewire: net: use dev_printk API" introduced a
-use-after-free in a failure path.  fwnet_transmit_packet_failed(ptask)
-may free ptask, then the dev_err() call dereferenced it.  The fix is
-straight-forward; simply reorder the two calls.
+And I forgot something to mention.
 
-Reported-by: Dan Carpenter <dan.carpenter@oracle.com>
-Cc: stable@vger.kernel.org # v3.4+
-Signed-off-by: Stefan Richter <stefanr@s5r6.in-berlin.de>
----
- drivers/firewire/net.c |    6 +++---
- 1 file changed, 3 insertions(+), 3 deletions(-)
+In any case, if we have the "split config ROM update", we have to issue 
+a flush_writes() after setting register ConfigRomMap while holding the 
+spin lock.
+Otherwise, Host-PCI bridges might delay the PCI writes.
 
---- a/drivers/firewire/net.c
-+++ b/drivers/firewire/net.c
-@@ -928,19 +928,19 @@ static void fwnet_write_complete(struct
- 
- 	if (rcode == RCODE_COMPLETE) {
- 		fwnet_transmit_packet_done(ptask);
- 	} else {
--		fwnet_transmit_packet_failed(ptask);
--
- 		if (printk_timed_ratelimit(&j,  1000) || rcode != last_rcode) {
- 			dev_err(&ptask->dev->netdev->dev,
- 				"fwnet_write_complete failed: %x (skipped %d)\n",
- 				rcode, errors_skipped);
- 
- 			errors_skipped = 0;
- 			last_rcode = rcode;
--		} else
-+		} else {
- 			errors_skipped++;
-+		}
-+		fwnet_transmit_packet_failed(ptask);
- 	}
- }
- 
- static int fwnet_send_packet(struct fwnet_packet_task *ptask)
+Nevertheless, this only helps a bit.
 
+Regards,
 
+Stephan
 
--- 
-Stefan Richter
--=====-====- --=- =--=-
-http://arcgraph.de/sr/
 
 
 
