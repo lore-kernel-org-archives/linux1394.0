@@ -1,38 +1,60 @@
-Message-ID: <5305ED30.8030308@hurleysoftware.com>
-Date: Thu, 20 Feb 2014 06:55:28 -0500
-From: Peter Hurley <peter@hurleysoftware.com>
-MIME-Version: 1.0
-Subject: Re: Race condition between fw_device_init/fw_device_shutdown
-References: <20140215005432.48f78593@stein>	<1392472696-7027-1-git-send-email-peter@hurleysoftware.com>
-	<20140215172032.0d7db90c@stein>
-In-Reply-To: <20140215172032.0d7db90c@stein>
-Content-Type: text/plain; charset=UTF-8; format=flowed
+Date: Tue, 18 Feb 2014 22:25:15 +0100
+From: Stefan Richter <stefanr@s5r6.in-berlin.de>
+Subject: [PATCH] firewire: net: fix use after free
+Message-ID: <20140218222515.2203b511@stein>
+In-Reply-To: <20140130110106.GA29683@elgon.mountain>
+References: <20140130110106.GA29683@elgon.mountain>
+Mime-Version: 1.0
+Content-Type: text/plain; charset=US-ASCII
 Content-Transfer-Encoding: 7bit
 List-Id: <linux1394-devel.lists.sourceforge.net>
-To: Stefan Richter <stefanr@s5r6.in-berlin.de>
-Cc: linux1394-devel@lists.sourceforge.net
+To: linux1394-devel@lists.sourceforge.net
+Cc: Dan Carpenter <dan.carpenter@oracle.com>
 
-On 02/15/2014 11:20 AM, Stefan Richter wrote:
-> On Feb 15 Peter Hurley wrote:
->> On 02/14/2014 06:54 PM, Stefan Richter wrote:> On Feb 14 Peter Hurley wrote:
->>>> I disagree that the workqueue subsystem guarantees one and only one
->>>> execution context per work if the work is recycled (ie., the work function
->>>> is changed at some point after the work is first queued).
->>>
->>> Well, if that's the case, a fundamental assumption in fw-core's and
->>> fw-sbp2's way of using workqueues goes out the window indeed.  Could be
->>> fixed rather easily though.
->
-> Or rather, when an actual fix was written, it will likely look as if it
-> had been an easy one.
+Commit 8408dc1c14c1 "firewire: net: use dev_printk API" introduced a
+use-after-free in a failure path.  fwnet_transmit_packet_failed(ptask)
+may free ptask, then the dev_err() call dereferenced it.  The fix is
+straight-forward; simply reorder the two calls.
 
-Stefan,
+Reported-by: Dan Carpenter <dan.carpenter@oracle.com>
+Cc: stable@vger.kernel.org # v3.4+
+Signed-off-by: Stefan Richter <stefanr@s5r6.in-berlin.de>
+---
+ drivers/firewire/net.c |    6 +++---
+ 1 file changed, 3 insertions(+), 3 deletions(-)
 
-Did you have a solution in mind for this?
-It turns out I'm hitting this bug as well, so I'd be willing to code it up.
+--- a/drivers/firewire/net.c
++++ b/drivers/firewire/net.c
+@@ -928,19 +928,19 @@ static void fwnet_write_complete(struct
+ 
+ 	if (rcode == RCODE_COMPLETE) {
+ 		fwnet_transmit_packet_done(ptask);
+ 	} else {
+-		fwnet_transmit_packet_failed(ptask);
+-
+ 		if (printk_timed_ratelimit(&j,  1000) || rcode != last_rcode) {
+ 			dev_err(&ptask->dev->netdev->dev,
+ 				"fwnet_write_complete failed: %x (skipped %d)\n",
+ 				rcode, errors_skipped);
+ 
+ 			errors_skipped = 0;
+ 			last_rcode = rcode;
+-		} else
++		} else {
+ 			errors_skipped++;
++		}
++		fwnet_transmit_packet_failed(ptask);
+ 	}
+ }
+ 
+ static int fwnet_send_packet(struct fwnet_packet_task *ptask)
 
-Regards,
-Peter Hurley
+
+
+-- 
+Stefan Richter
+-=====-====- --=- =--=-
+http://arcgraph.de/sr/
 
 
 
