@@ -1,48 +1,37 @@
-From: Peter Hurley <peter@hurleysoftware.com>
-Subject: [PATCH 0/3] bm_work LOCK_COMPARE_SWAP fixes
-Date: Tue, 18 Feb 2014 08:19:43 -0500
-Message-Id: <1392729586-5021-1-git-send-email-peter@hurleysoftware.com>
-Content-Type: text/plain; charset="utf-8"
-Content-Transfer-Encoding: 8bit
+MIME-Version: 1.0
+Date: Tue, 18 Feb 2014 10:57:11 +0100
+From: Stephan Gatzka <stephan.gatzka@gmail.com>
+Subject: Re: [PATCH] firewire: ohci: Fix config ROM overwrite race
+In-Reply-To: <1392396745-4279-1-git-send-email-peter@hurleysoftware.com>
+References: <d2b91d4000e7e3a8d8de01d1fa3e148c@gatzka.org>
+	<1392396745-4279-1-git-send-email-peter@hurleysoftware.com>
+Message-ID: <611df9cbfde2cc5ff37b75b306afb9ba@gatzka.org>
+Reply-To: stephan.gatzka@gmail.com
+Content-Type: text/plain; charset=UTF-8;
+ format=flowed
+Content-Transfer-Encoding: 7bit
 List-Id: <linux1394-devel.lists.sourceforge.net>
-To: Stefan Richter <stefanr@s5r6.in-berlin.de>
-Cc: linux1394-devel@lists.sourceforge.net, Peter Hurley <peter@hurleysoftware.com>
+To: Peter Hurley <peter@hurleysoftware.com>
+Cc: Stefan Richter <stefanr@s5r6.in-berlin.de>, linux1394-devel@lists.sourceforge.net
 
-Stefan,
+Hi Peter,
 
-This series fixes a problem with BUS_MANAGER_ID transaction failures
-in bm_work causing needless bus resets.
+> Does the patch below fix your observable error?
 
-The situation arises most often when my TI TSB43AB22(A) is already
-the root + IRM and I attach a new node. After the first bus reset,
-if the TI remains root, then its bm_work calculates the new gap
-count and initiates a new bus reset. Meanwhile, the new node's
-bm_work starts and tries to perform a BUS_MANAGER_ID LOCK_COMPARE_SWAP
-to the TI, which fails, prompting yet another bus reset. Sometimes
-this cycle can go on for 5 or more bus reset + bm_work failures.
+unfortunately not. In addition, we now get CRC errors for several config 
+ROMs.
 
-This series fixes this problem by deferring bm_work if the CAS
-transaction fails. Only 3 unsuccessful deferrals are allowed before
-bm_work will force a new bus reset.
+Please note that we have upto 30 firewire nodes on a single bus.
 
-This series also fixes a problem where a deferred bm_work prevents
-an immediate bm_work from running.
+Let me investigate the stuff a bit further, I think in 2 weeks I will 
+come up with a solution that at least works reliable in my scenario.
+
+Right now it seems that only avoiding the "split config ROM update" by 
+forbidding block read request to config ROM will help.
 
 Regards,
 
-Peter Hurley (3):
-  firewire: core: Refactor BUS_MANAGER_ID txn result handling
-  firewire: core: Fix BUS_MANAGER_ID txn failure
-  firewire: core: Start delayed bm_work immediately if rescheduled
-
- drivers/firewire/core-card.c     | 82 ++++++++++++++++++++++++----------------
- drivers/firewire/core-topology.c |  1 +
- include/linux/firewire.h         |  1 +
- 3 files changed, 52 insertions(+), 32 deletions(-)
-
--- 
-1.8.1.2
-
+Stephan
 
 
 
