@@ -1,72 +1,83 @@
-Sender: Tejun Heo <htejun@gmail.com>
-Date: Fri, 21 Feb 2014 05:03:01 -0500
-From: Tejun Heo <tj@kernel.org>
+Message-ID: <5306E06C.5020805@hurleysoftware.com>
+Date: Fri, 21 Feb 2014 00:13:16 -0500
+From: Peter Hurley <peter@hurleysoftware.com>
+MIME-Version: 1.0
 Subject: Re: [PATCH 4/9] firewire: don't use PREPARE_DELAYED_WORK
-Message-ID: <20140221100301.GA14653@mtj.dyndns.org>
 References: <1392929071-16555-1-git-send-email-tj@kernel.org>
 	<1392929071-16555-5-git-send-email-tj@kernel.org>
 	<5306AF8E.3080006@hurleysoftware.com>
 	<20140221015935.GF6897@htj.dyndns.org>
 	<5306B4DF.4000901@hurleysoftware.com>
 	<20140221021341.GG6897@htj.dyndns.org>
-	<5306E06C.5020805@hurleysoftware.com>
-MIME-Version: 1.0
-In-Reply-To: <5306E06C.5020805@hurleysoftware.com>
-Content-Type: text/plain; charset=us-ascii
-Content-Transfer-Encoding: 8bit
-Content-Disposition: inline
+In-Reply-To: <20140221021341.GG6897@htj.dyndns.org>
+Content-Type: text/plain; charset=UTF-8; format=flowed
+Content-Transfer-Encoding: 7bit
 List-Id: <linux1394-devel.lists.sourceforge.net>
-To: Peter Hurley <peter@hurleysoftware.com>
+To: Tejun Heo <tj@kernel.org>
 Cc: laijs@cn.fujitsu.com, linux-scsi@vger.kernel.org, linux-kernel@vger.kernel.org, linux1394-devel@lists.sourceforge.net, target-devel@vger.kernel.org
 
-On Fri, Feb 21, 2014 at 12:13:16AM -0500, Peter Hurley wrote:
-> CPU 0                            | CPU 1
->                                  |
->  INIT_WORK(fw_device_workfn)     |
->                                  |
->  workfn = funcA                  |
->  queue_work_on()                 |
->  .                               | process_one_work()
->  .                               |   ..
->  .                               |   worker->current_func = work->func
->  .                               |
->  .                               |   speculative load of workfn = funcA
->  .                               |   .
->  workfn = funcB                  |   .
->  queue_work_on()                 |   .
->    local_irq_save()              |   .
->    test_and_set_bit() == 1       |   .
->                                  |   set_work_pool_and_clear_pending()
->    work is not queued            |     smp_wmb
->     funcB never runs             |     set_work_data()
->                                  |       atomic_set()
->                                  |   spin_unlock_irq()
->                                  |
->                                  |   worker->current_func(work)  @ fw_device_workfn
->                                  |      workfn()  @ funcA
-> 
-> 
-> The speculative load of workfn on CPU 1 is valid because no rmb will occur
-> between the load and the execution of workfn() on CPU 1.
-> 
-> Thus funcB will never execute because, in this circumstance, a second
-> worker is not queued (because PENDING had not yet been cleared).
+On 02/20/2014 09:13 PM, Tejun Heo wrote:
+> On Thu, Feb 20, 2014 at 09:07:27PM -0500, Peter Hurley wrote:
+>> On 02/20/2014 08:59 PM, Tejun Heo wrote:
+>>> Hello,
+>>>
+>>> On Thu, Feb 20, 2014 at 08:44:46PM -0500, Peter Hurley wrote:
+>>>>> +static void fw_device_workfn(struct work_struct *work)
+>>>>> +{
+>>>>> +	struct fw_device *device = container_of(to_delayed_work(work),
+>>>>> +						struct fw_device, work);
+>>>>
+>>>> I think this needs an smp_rmb() here.
+>>>
+>>> The patch is equivalent transformation and the whole thing is
+>>> guaranteed to have gone through pool->lock.  No explicit rmb
+>>> necessary.
+>>
+>> The spin_unlock_irq(&pool->lock) only guarantees completion of
+>> memory operations _before_ the unlock; memory operations which occur
+>> _after_ the unlock may be speculated before the unlock.
+>>
+>> IOW, unlock is not a memory barrier for operations that occur after.
+>
+> It's not just unlock.  It's lock / unlock pair on the same lock from
+> both sides.  Nothing can sip through that.
 
-There's no right or wrong execution.  Executions of either funcA or
-funcB are correct results.  The only memory ordering guarantee
-workqueue gives is that anything written before the work item is
-queued will be visible when that instance starts executing.  When a
-work item is not queued, no ordering is guaranteed between the
-queueing attempt and the execution of the existing instance.  We can
-add such guarantee, not sure how much it'd matter but it's not like
-it's gonna cost a lot either.
+CPU 0                            | CPU 1
+                                  |
+  INIT_WORK(fw_device_workfn)     |
+                                  |
+  workfn = funcA                  |
+  queue_work_on()                 |
+  .                               | process_one_work()
+  .                               |   ..
+  .                               |   worker->current_func = work->func
+  .                               |
+  .                               |   speculative load of workfn = funcA
+  .                               |   .
+  workfn = funcB                  |   .
+  queue_work_on()                 |   .
+    local_irq_save()              |   .
+    test_and_set_bit() == 1       |   .
+                                  |   set_work_pool_and_clear_pending()
+    work is not queued            |     smp_wmb
+     funcB never runs             |     set_work_data()
+                                  |       atomic_set()
+                                  |   spin_unlock_irq()
+                                  |
+                                  |   worker->current_func(work)  @ fw_device_workfn
+                                  |      workfn()  @ funcA
 
-This doesn't have much to do with the current series tho.  In fact,
-PREPARE_WORK can't ever be made to give such guarantee.  The function
-pointer has to fetched before clearing of PENDING.
 
--- 
-tejun
+The speculative load of workfn on CPU 1 is valid because no rmb will occur
+between the load and the execution of workfn() on CPU 1.
+
+Thus funcB will never execute because, in this circumstance, a second
+worker is not queued (because PENDING had not yet been cleared).
+
+Regards,
+Peter Hurley
+
+
 
 
 
