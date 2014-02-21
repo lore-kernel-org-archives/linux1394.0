@@ -1,46 +1,49 @@
-Sender: Tejun Heo <htejun@gmail.com>
-Date: Fri, 21 Feb 2014 11:57:30 -0500
-From: Tejun Heo <tj@kernel.org>
-Subject: Re: [PATCH 4/9] firewire: don't use PREPARE_DELAYED_WORK
-Message-ID: <20140221165730.GA10929@htj.dyndns.org>
-References: <1392929071-16555-5-git-send-email-tj@kernel.org>
-	<5306AF8E.3080006@hurleysoftware.com>
-	<20140221015935.GF6897@htj.dyndns.org>
-	<5306B4DF.4000901@hurleysoftware.com>
-	<20140221021341.GG6897@htj.dyndns.org>
-	<5306E06C.5020805@hurleysoftware.com>
-	<20140221100301.GA14653@mtj.dyndns.org>
-	<53074BE4.1020307@hurleysoftware.com>
-	<20140221130614.GH6897@htj.dyndns.org>
-	<5307849A.9050209@hurleysoftware.com>
+Date: Fri, 21 Feb 2014 11:54:44 -0500
+From: Jay Fenlason <fenlason@redhat.com>
+Subject: Re: [FFADO-devel] [RFC v3] [PATCH 00/52] Enhancement for support of
+	firewire devices
+Message-ID: <20140221165444.GA25817@redhat.com>
+References: <1391003099-7109-1-git-send-email-o-takashi@sakamocchi.jp>
 MIME-Version: 1.0
-In-Reply-To: <5307849A.9050209@hurleysoftware.com>
+In-Reply-To: <1391003099-7109-1-git-send-email-o-takashi@sakamocchi.jp>
 Content-Type: text/plain; charset=us-ascii
 Content-Transfer-Encoding: 8bit
 Content-Disposition: inline
 List-Id: <linux1394-devel.lists.sourceforge.net>
-To: Peter Hurley <peter@hurleysoftware.com>
-Cc: laijs@cn.fujitsu.com, linux-scsi@vger.kernel.org, linux-kernel@vger.kernel.org, linux1394-devel@lists.sourceforge.net, target-devel@vger.kernel.org
+To: Takashi Sakamoto <o-takashi@sakamocchi.jp>
+Cc: alsa-devel@alsa-project.org, tiwai@suse.de, perex@perex.cz, ffado-devel@lists.sf.net, linux1394-devel@lists.sourceforge.net
 
-Yo,
+I finally got a chance to try this patch set on one of my machines
+with a Griffin FireWave and a Presonus Inspire1394.
 
-On Fri, Feb 21, 2014 at 11:53:46AM -0500, Peter Hurley wrote:
-> Ok, I can do that. But AFAIK it'll have to be an smp_rmb(); there is
-> no mb__after unlock.
+I was able to play audio to the Inspire1394, however when I started to
+attempt recording from it, the machine crashed.  I have not yet
+debugged the crash.  Also, the driver did not find any of the mixer or
+volume control elements on the device, which was slightly frustrating
+because it has no physical controls and ffado also doesn't know about
+the mixer controls.  I'll have to try the userspace mixer application
+I wrote, but I haven't had a chance yet.
 
-We do have smp_mb__after_unlock_lock().
+I could not play audio through the FireWave (either directly via aplay
+or through PulseAudio).  This is a regression from the fwspkr driver,
+which worked on this machine.  I have not yet bisected the regression,
+but alsa refers to the device as "Surrou", which suggests that
+something is overflowing a buffer or truncating the name somewhere.
 
-> [ After thinking about it some, I don't think preventing speculative
->   writes before clearing PENDING if useful or necessary, so that's
->   why I'm suggesting only the rmb. ]
+sysdefault:CARD=Surrou
+    Griffin FireWave Surrou, Griffin FireWave Surrou
+    Default Audio Device
 
-But smp_mb__after_unlock_lock() would be cheaper on most popular
-archs, I think.
+With luck I will be able to do some more debugging this weekend.
+I also need to hook up my iSight and make sure its audio still works.
 
-Thanks.
+		-- JF
 
--- 
-tejun
+P.S.  On Fedora (at least) the udev configuration has bitrotted
+somewhere in the past two years so that the audio devices show up
+as the firewire card and not themselves.  The udev maintainers had
+fixed that a couple of years ago, but somewhere between then and now
+it seems to have stopped working.
 
 
 
