@@ -1,8 +1,7 @@
 From: Peter Hurley <peter@hurleysoftware.com>
-Subject: [PATCH 4/5] firewire: core: Fix spinlock flavor in
-	fw_core_handle_bus_reset()
-Date: Mon, 24 Feb 2014 16:41:54 -0500
-Message-Id: <1393278115-4269-5-git-send-email-peter@hurleysoftware.com>
+Subject: [PATCH 2/5] firewire: core: Abandon bm_work() with generation change
+Date: Mon, 24 Feb 2014 16:41:52 -0500
+Message-Id: <1393278115-4269-3-git-send-email-peter@hurleysoftware.com>
 In-Reply-To: <1393278115-4269-1-git-send-email-peter@hurleysoftware.com>
 References: <1393278115-4269-1-git-send-email-peter@hurleysoftware.com>
 Content-Type: text/plain; charset="utf-8"
@@ -11,40 +10,45 @@ List-Id: <linux1394-devel.lists.sourceforge.net>
 To: Stefan Richter <stefanr@s5r6.in-berlin.de>
 Cc: linux1394-devel@lists.sourceforge.net, Peter Hurley <peter@hurleysoftware.com>
 
-The lone caller of fw_core_handle_bus_reset(), bus_reset_work(),
-calls from workqueue worker context; thus the interrupt state is
-known to be on, and the interrupt state need not be saved and restored.
-
-Use spin_lock_irq()/spin_unlock_irq().
+If the BUS_MANAGER LOCK_COMPARE_SWAP transaction succeeded, but upon
+re-acquiring the card->lock, the current generation has changed, exit
+the current bm_work() as a new bm_work() has already been re-scheduled.
 
 Signed-off-by: Peter Hurley <peter@hurleysoftware.com>
 ---
- drivers/firewire/core-topology.c | 5 ++---
- 1 file changed, 2 insertions(+), 3 deletions(-)
+ drivers/firewire/core-card.c | 12 +++++++-----
+ 1 file changed, 7 insertions(+), 5 deletions(-)
 
-diff --git a/drivers/firewire/core-topology.c b/drivers/firewire/core-topology.c
-index 31e838d..391acda 100644
---- a/drivers/firewire/core-topology.c
-+++ b/drivers/firewire/core-topology.c
-@@ -569,9 +569,8 @@ void fw_core_handle_bus_reset(struct fw_card *card, int node_id, int generation,
- 			      int self_id_count, u32 *self_ids, bool bm_abdicate)
- {
- 	struct fw_node *local_node;
--	unsigned long flags;
+diff --git a/drivers/firewire/core-card.c b/drivers/firewire/core-card.c
+index e71d4a6..4e365d0 100644
+--- a/drivers/firewire/core-card.c
++++ b/drivers/firewire/core-card.c
+@@ -386,18 +386,20 @@ static void bm_work(struct work_struct *work)
  
--	spin_lock_irqsave(&card->lock, flags);
-+	spin_lock_irq(&card->lock);
+ 		switch (rcode) {
+ 		case RCODE_COMPLETE:
+-			bm_id = be32_to_cpu(transaction_data[0]);
+-
+ 			spin_lock_irq(&card->lock);
+-			if (generation == card->generation)
+-				card->bm_node_id =
+-					bm_id == 0x3f ? local_id : 0xffc0 | bm_id;
++			if (generation != card->generation) {
++				spin_unlock_irq(&card->lock);
++				goto out;
++			}
  
- 	/*
- 	 * If the selfID buffer is not the immediate successor of the
-@@ -614,6 +613,6 @@ void fw_core_handle_bus_reset(struct fw_card *card, int node_id, int generation,
- 		update_tree(card, local_node);
- 	}
++			bm_id = be32_to_cpu(transaction_data[0]);
+ 			if (bm_id != 0x3f) {
+ 				/* Somebody else is BM.  Only act as IRM. */
++				card->bm_node_id = 0xffc0 | bm_id;
+ 				spin_unlock_irq(&card->lock);
+ 				goto irm_only;
+ 			}
++			card->bm_node_id = local_id;
+ 			break;
  
--	spin_unlock_irqrestore(&card->lock, flags);
-+	spin_unlock_irq(&card->lock);
- }
- EXPORT_SYMBOL(fw_core_handle_bus_reset);
+ 		case RCODE_SEND_ERROR:
 -- 
 1.8.1.2
 
