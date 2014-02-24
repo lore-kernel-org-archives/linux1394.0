@@ -1,7 +1,7 @@
 From: Peter Hurley <peter@hurleysoftware.com>
-Subject: [PATCH 2/5] firewire: core: Abandon bm_work() with generation change
-Date: Mon, 24 Feb 2014 16:41:52 -0500
-Message-Id: <1393278115-4269-3-git-send-email-peter@hurleysoftware.com>
+Subject: [PATCH 3/5] firewire: core: Hold card->lock for entire topology change
+Date: Mon, 24 Feb 2014 16:41:53 -0500
+Message-Id: <1393278115-4269-4-git-send-email-peter@hurleysoftware.com>
 In-Reply-To: <1393278115-4269-1-git-send-email-peter@hurleysoftware.com>
 References: <1393278115-4269-1-git-send-email-peter@hurleysoftware.com>
 Content-Type: text/plain; charset="utf-8"
@@ -10,45 +10,72 @@ List-Id: <linux1394-devel.lists.sourceforge.net>
 To: Stefan Richter <stefanr@s5r6.in-berlin.de>
 Cc: linux1394-devel@lists.sourceforge.net, Peter Hurley <peter@hurleysoftware.com>
 
-If the BUS_MANAGER LOCK_COMPARE_SWAP transaction succeeded, but upon
-re-acquiring the card->lock, the current generation has changed, exit
-the current bm_work() as a new bm_work() has already been re-scheduled.
+If bus generation(s) have been skipped, the topology is
+torn down then rebuilt. The card->lock is needlessly dropped
+and reacquired after the teardown.
+
+Refactor fw_destroy_nodes() into __fw_destroy_nodes() for
+callers already holding card->lock. Claim card->lock only
+once in fw_core_handle_bus_reset().
 
 Signed-off-by: Peter Hurley <peter@hurleysoftware.com>
 ---
- drivers/firewire/core-card.c | 12 +++++++-----
- 1 file changed, 7 insertions(+), 5 deletions(-)
+ drivers/firewire/core-topology.c | 20 +++++++++++++-------
+ 1 file changed, 13 insertions(+), 7 deletions(-)
 
-diff --git a/drivers/firewire/core-card.c b/drivers/firewire/core-card.c
-index e71d4a6..4e365d0 100644
---- a/drivers/firewire/core-card.c
-+++ b/drivers/firewire/core-card.c
-@@ -386,18 +386,20 @@ static void bm_work(struct work_struct *work)
+diff --git a/drivers/firewire/core-topology.c b/drivers/firewire/core-topology.c
+index 7571d36..31e838d 100644
+--- a/drivers/firewire/core-topology.c
++++ b/drivers/firewire/core-topology.c
+@@ -416,15 +416,21 @@ static void report_found_node(struct fw_card *card,
+ 	card->bm_retries = 0;
+ }
  
- 		switch (rcode) {
- 		case RCODE_COMPLETE:
--			bm_id = be32_to_cpu(transaction_data[0]);
+-void fw_destroy_nodes(struct fw_card *card)
++/* caller must hold card->lock */
++void __fw_destroy_nodes(struct fw_card *card)
+ {
+-	unsigned long flags;
 -
- 			spin_lock_irq(&card->lock);
--			if (generation == card->generation)
--				card->bm_node_id =
--					bm_id == 0x3f ? local_id : 0xffc0 | bm_id;
-+			if (generation != card->generation) {
-+				spin_unlock_irq(&card->lock);
-+				goto out;
-+			}
+-	spin_lock_irqsave(&card->lock, flags);
+ 	card->color++;
+ 	if (card->local_node != NULL)
+ 		for_each_fw_node(card, card->local_node, report_lost_node);
+ 	card->local_node = NULL;
++}
++
++void fw_destroy_nodes(struct fw_card *card)
++{
++	unsigned long flags;
++
++	spin_lock_irqsave(&card->lock, flags);
++	__fw_destroy_nodes(card);
+ 	spin_unlock_irqrestore(&card->lock, flags);
+ }
  
-+			bm_id = be32_to_cpu(transaction_data[0]);
- 			if (bm_id != 0x3f) {
- 				/* Somebody else is BM.  Only act as IRM. */
-+				card->bm_node_id = 0xffc0 | bm_id;
- 				spin_unlock_irq(&card->lock);
- 				goto irm_only;
- 			}
-+			card->bm_node_id = local_id;
- 			break;
+@@ -565,6 +571,8 @@ void fw_core_handle_bus_reset(struct fw_card *card, int node_id, int generation,
+ 	struct fw_node *local_node;
+ 	unsigned long flags;
  
- 		case RCODE_SEND_ERROR:
++	spin_lock_irqsave(&card->lock, flags);
++
+ 	/*
+ 	 * If the selfID buffer is not the immediate successor of the
+ 	 * previously processed one, we cannot reliably compare the
+@@ -572,12 +580,10 @@ void fw_core_handle_bus_reset(struct fw_card *card, int node_id, int generation,
+ 	 */
+ 	if (!is_next_generation(generation, card->generation) &&
+ 	    card->local_node != NULL) {
+-		fw_destroy_nodes(card);
++		__fw_destroy_nodes(card);
+ 		card->bm_retries = 0;
+ 	}
+ 
+-	spin_lock_irqsave(&card->lock, flags);
+-
+ 	card->broadcast_channel_allocated = card->broadcast_channel_auto_allocated;
+ 	card->node_id = node_id;
+ 	/*
 -- 
 1.8.1.2
 
