@@ -1,283 +1,84 @@
-Date: Mon, 24 Feb 2014 08:26:06 -0800
-From: "Paul E. McKenney" <paulmck@linux.vnet.ibm.com>
-Subject: Re: memory-barriers.txt again (was Re: [PATCH 4/9] firewire: don't
-	use PREPARE_DELAYED_WORK)
-Message-ID: <20140224162605.GM8264@linux.vnet.ibm.com>
-References: <5307DAC9.2020103@hurleysoftware.com>
-	<1393094608.11497.1.camel@dabdike.int.hansenpartnership.com>
-	<5308F0E2.3030804@hurleysoftware.com>
-	<1393095138.11497.5.camel@dabdike.int.hansenpartnership.com>
-	<5308F48C.8080609@hurleysoftware.com>
-	<20140223022303.3240093c@stein>
-	<20140223163743.GU4250@linux.vnet.ibm.com>
-	<530A5B93.7010304@hurleysoftware.com>
-	<20140223235012.GB8264@linux.vnet.ibm.com>
-	<530A8DD3.8060404@hurleysoftware.com>
+Message-ID: <530B61D1.3070402@hurleysoftware.com>
+Date: Mon, 24 Feb 2014 10:14:25 -0500
+From: Peter Hurley <peter@hurleysoftware.com>
 MIME-Version: 1.0
-In-Reply-To: <530A8DD3.8060404@hurleysoftware.com>
-Reply-To: paulmck@linux.vnet.ibm.com
-Content-Type: text/plain; charset=us-ascii
-Content-Transfer-Encoding: 8bit
-Content-Disposition: inline
+Subject: Re: read_phy_reg failures
+References: <20140131183504.GC3312@redhat.com>
+	<1392663971-4379-1-git-send-email-peter@hurleysoftware.com>
+	<20140221212146.GB25817@redhat.com>
+In-Reply-To: <20140221212146.GB25817@redhat.com>
+Content-Type: text/plain; charset=UTF-8; format=flowed
+Content-Transfer-Encoding: 7bit
 List-Id: <linux1394-devel.lists.sourceforge.net>
-To: Peter Hurley <peter@hurleysoftware.com>
-Cc: laijs@cn.fujitsu.com, linux-scsi@vger.kernel.org, linux-kernel@vger.kernel.org, James Bottomley <James.Bottomley@HansenPartnership.com>, Tejun Heo <tj@kernel.org>, linux1394-devel@lists.sourceforge.net, target-devel@vger.kernel.org
+To: Jay Fenlason <fenlason@redhat.com>
+Cc: linux1394-devel@lists.sourceforge.net
 
-On Sun, Feb 23, 2014 at 07:09:55PM -0500, Peter Hurley wrote:
-> On 02/23/2014 06:50 PM, Paul E. McKenney wrote:
-> >On Sun, Feb 23, 2014 at 03:35:31PM -0500, Peter Hurley wrote:
-> >>Hi Paul,
-> >>
-> >>On 02/23/2014 11:37 AM, Paul E. McKenney wrote:
-> >>>commit aba6b0e82c9de53eb032844f1932599f148ff68d
-> >>>Author: Paul E. McKenney <paulmck@linux.vnet.ibm.com>
-> >>>Date:   Sun Feb 23 08:34:24 2014 -0800
-> >>>
-> >>>     Documentation/memory-barriers.txt: Clarify release/acquire ordering
-> >>>
-> >>>     This commit fixes a couple of typos and clarifies what happens when
-> >>>     the CPU chooses to execute a later lock acquisition before a prior
-> >>>     lock release, in particular, why deadlock is avoided.
-> >>>
-> >>>     Reported-by: Peter Hurley <peter@hurleysoftware.com>
-> >>>     Reported-by: James Bottomley <James.Bottomley@HansenPartnership.com>
-> >>>     Reported-by: Stefan Richter <stefanr@s5r6.in-berlin.de>
-> >>>     Signed-off-by: Paul E. McKenney <paulmck@linux.vnet.ibm.com>
-> >>>
-> >>>diff --git a/Documentation/memory-barriers.txt b/Documentation/memory-barriers.txt
-> >>>index 9dde54c55b24..c8932e06edf1 100644
-> >>>--- a/Documentation/memory-barriers.txt
-> >>>+++ b/Documentation/memory-barriers.txt
-> >>>@@ -1674,12 +1674,12 @@ for each construct.  These operations all imply certain barriers:
-> >>>       Memory operations issued after the ACQUIRE will be completed after the
-> >>>       ACQUIRE operation has completed.
-> >>>
-> >>>-     Memory operations issued before the ACQUIRE may be completed after the
-> >>>-     ACQUIRE operation has completed.  An smp_mb__before_spinlock(), combined
-> >>>-     with a following ACQUIRE, orders prior loads against subsequent stores and
-> >>>-     stores and prior stores against subsequent stores.  Note that this is
-> >>>-     weaker than smp_mb()!  The smp_mb__before_spinlock() primitive is free on
-> >>>-     many architectures.
-> >>>+     Memory operations issued before the ACQUIRE may be completed after
-> >>>+     the ACQUIRE operation has completed.  An smp_mb__before_spinlock(),
-> >>>+     combined with a following ACQUIRE, orders prior loads against
-> >>>+     subsequent loads and stores and also orders prior stores against
-> >>>+     subsequent stores.  Note that this is weaker than smp_mb()!  The
-> >>>+     smp_mb__before_spinlock() primitive is free on many architectures.
-> >>>
-> >>>   (2) RELEASE operation implication:
-> >>>
-> >>>@@ -1717,23 +1717,47 @@ the two accesses can themselves then cross:
-> >>>
-> >>>  	*A = a;
-> >>>  	ACQUIRE M
-> >>>-	RELEASE M
-> >>>+	RELEASE N
-> >>>  	*B = b;
-> >>>
-> >>>  may occur as:
-> >>>
-> >>>-	ACQUIRE M, STORE *B, STORE *A, RELEASE M
-> >>
-> >>This example should remain as is; it refers to the porosity of a critical
-> >>section to loads and stores occurring outside that critical section, and
-> >>importantly that LOCK + UNLOCK is not a full barrier. It documents that
-> >>memory operations from either side of the critical section may cross
-> >>(in the absence of other specific memory barriers). IOW, it is the example
-> >>to implication #1 above.
-> >
-> >Good point, I needed to apply the changes further down.  How does the
-> >following updated patch look?
-> >
-> >							Thanx, Paul
-> >
-> >------------------------------------------------------------------------
-> >
-> >commit 528c2771288df7f98f9224a56b93bdb2db27ec70
-> >Author: Paul E. McKenney <paulmck@linux.vnet.ibm.com>
-> >Date:   Sun Feb 23 08:34:24 2014 -0800
-> >
-> >     Documentation/memory-barriers.txt: Clarify release/acquire ordering
-> >
-> >     This commit fixes a couple of typos and clarifies what happens when
-> >     the CPU chooses to execute a later lock acquisition before a prior
-> >     lock release, in particular, why deadlock is avoided.
-> >
-> >     Reported-by: Peter Hurley <peter@hurleysoftware.com>
-> >     Reported-by: James Bottomley <James.Bottomley@HansenPartnership.com>
-> >     Reported-by: Stefan Richter <stefanr@s5r6.in-berlin.de>
-> >     Signed-off-by: Paul E. McKenney <paulmck@linux.vnet.ibm.com>
-> >
-> >diff --git a/Documentation/memory-barriers.txt b/Documentation/memory-barriers.txt
-> >index 9dde54c55b24..9ea6de4eb252 100644
-> >--- a/Documentation/memory-barriers.txt
-> >+++ b/Documentation/memory-barriers.txt
-> >@@ -1674,12 +1674,12 @@ for each construct.  These operations all imply certain barriers:
-> >       Memory operations issued after the ACQUIRE will be completed after the
-> >       ACQUIRE operation has completed.
-> >
-> >-     Memory operations issued before the ACQUIRE may be completed after the
-> >-     ACQUIRE operation has completed.  An smp_mb__before_spinlock(), combined
-> >-     with a following ACQUIRE, orders prior loads against subsequent stores and
-> >-     stores and prior stores against subsequent stores.  Note that this is
-> >-     weaker than smp_mb()!  The smp_mb__before_spinlock() primitive is free on
-> >-     many architectures.
-> >+     Memory operations issued before the ACQUIRE may be completed after
-> >+     the ACQUIRE operation has completed.  An smp_mb__before_spinlock(),
-> >+     combined with a following ACQUIRE, orders prior loads against
-> >+     subsequent loads and stores and also orders prior stores against
-> >+     subsequent stores.  Note that this is weaker than smp_mb()!  The
-> >+     smp_mb__before_spinlock() primitive is free on many architectures.
-> >
-> >   (2) RELEASE operation implication:
-> >
-> >@@ -1724,24 +1724,20 @@ may occur as:
-> >
-> >  	ACQUIRE M, STORE *B, STORE *A, RELEASE M
-> >
-> >-This same reordering can of course occur if the lock's ACQUIRE and RELEASE are
-> >-to the same lock variable, but only from the perspective of another CPU not
-> >-holding that lock.
-> >-
-> >-In short, a RELEASE followed by an ACQUIRE may -not- be assumed to be a full
-> >-memory barrier because it is possible for a preceding RELEASE to pass a
-> >-later ACQUIRE from the viewpoint of the CPU, but not from the viewpoint
-> >-of the compiler.  Note that deadlocks cannot be introduced by this
-> >-interchange because if such a deadlock threatened, the RELEASE would
-> >-simply complete.
-> >+When the ACQUIRE and RELEASE are a lock acquisition and release,
-> >+respectively, this same reordering can of course occur if the lock's
->                                            ^^^^^^^
->                                           [delete?]
+Hi Jay,
 
-If you insist.  ;-)  Done.
+On 02/21/2014 04:21 PM, Jay Fenlason wrote:
+> I tried your tracing patch on one of the problematic machines.  Of the
+> four times I insmoded firewire-ohci.ko, two produced huge numbers of
+> tracebacks, and two didn't.  Afterward, the /sys/kernel/debug/tracing/trace
+> file contained:
+>            insmod-11691 [009] ....   395.340585: : firewire_ohci 0000:09:05.0: Reset loop count: 0
+>            insmod-11691 [009] ....   395.341779: : firewire_ohci 0000:09:05.0: LPS de-asserted 1x
+>            insmod-11691 [009] ....   395.341788: : firewire_ohci 0000:09:05.0: HCControl: 000c0000
+>            insmod-11691 [009] ....   395.341790: : firewire_ohci 0000:09:05.0: PhyControl: 00000000
+>            insmod-11701 [008] ....   523.316801: ohci_enable: firewire_ohci 0000:09:05.0: Reset loop count: 0
+>            insmod-11701 [001] ....   523.317931: ohci_enable: firewire_ohci 0000:09:05.0: LPS de-asserted 1x
+>            insmod-11701 [001] ....   523.317940: ohci_enable: firewire_ohci 0000:09:05.0: HCControl: 000c0000
+>            insmod-11701 [001] ....   523.317942: ohci_enable: firewire_ohci 0000:09:05.0: PhyControl: 05100540
+>            insmod-11706 [012] ....   538.098864: : firewire_ohci 0000:09:05.0: Reset loop count: 0
+>            insmod-11706 [012] ....   538.100254: : firewire_ohci 0000:09:05.0: LPS de-asserted 1x
+>            insmod-11706 [012] ....   538.100263: : firewire_ohci 0000:09:05.0: HCControl: 000c0000
+>            insmod-11706 [012] ....   538.100265: : firewire_ohci 0000:09:05.0: PhyControl: 05100540
+>            insmod-11711 [013] ....   543.968985: ohci_enable: firewire_ohci 0000:09:05.0: Reset loop count: 0
+>            insmod-11711 [013] ....   543.970199: ohci_enable: firewire_ohci 0000:09:05.0: LPS de-asserted 1x
+>            insmod-11711 [013] ....   543.970208: ohci_enable: firewire_ohci 0000:09:05.0: HCControl: 000c0000
+>            insmod-11711 [013] ....   543.970210: ohci_enable: firewire_ohci 0000:09:05.0: PhyControl: 00000000
+>
+> The first and fourth tries were the ones that failed.  The first traceback begins:
+> Feb 21 15:49:35 hp-z620-01 kernel: [  395.341793] firewire_ohci 0000:09:05.0: phy reg select readback 0 != 4
+> Feb 21 15:49:35 hp-z620-01 kernel: [  395.348310] CPU: 9 PID: 11691 Comm: insmod Tainted: GF          O--------------   3.10.0-89.el7.x86_64 #1
+> Feb 21 15:49:35 hp-z620-01 kernel: firewire_ohci 0000:09:05.0: phy reg select readback 0 != 4
+> Feb 21 15:49:35 hp-z620-01 kernel: CPU: 9 PID: 11691 Comm: insmod Tainted: GF          O--------------   3.10.0-89.el7.x86_64 #1
+>
+> All the others begin with
+> Feb 21 15:49:35 hp-z620-01 kernel: [  395.554669] firewire_ohci 0000:09:05.0: phy reg select readback 5 != 4
+> Feb 21 15:49:35 hp-z620-01 kernel: [<ffffffff815d03d9>] system_call_fastpath+0x16/0x1b
+> Feb 21 15:49:35 hp-z620-01 kernel: firewire_ohci 0000:09:05.0: phy reg select readback 5 != 4
+> Feb 21 15:49:35 hp-z620-01 kernel: CPU: 9 PID: 11691 Comm: insmod Tainted: GF          O--------------   3.10.0-89.el7.x86_64 #1
+> Feb 21 15:49:35 hp-z620-01 kernel: [  395.561182] CPU: 9 PID: 11691 Comm: insmod Tainted: GF          O--------------   3.10.0-89.el7.x86_64 #1
+>
+> I hope this information is useful for telling what's really going on.
 
-> >+ACQUIRE and RELEASE are to the same lock variable, but only from the
-> >+perspective of another CPU not holding that lock.
-> 
-> In the above, are you introducing UNLOCK + LOCK not being a full barrier
-> or are you further elaborating the non-barrier that is LOCK + UNLOCK.
-> 
-> If you mean the first, might I suggest something like,
-> 
-> "Similarly, a RELEASE followed by an ACQUIRE may -not- be assumed to be a full
-> memory barrier."
-> 
-> as the introductory sentence.
+Yes, very helpful. [ In fact, it'd be great if I could get data for
+other hardware with this test patch from other community members :) ]
 
-Nope, just got the "ACQUIRE" and "RELEASE" backwards.  The sentence
-below now reads:
+ From the trace, I realized that msleep(1) is highly variable since
+it's tied to scheduler ticks (as documented in
+Documentation/timers/timers-howto.txt).
 
-	In short, a ACQUIRE followed by an RELEASE may -not- be assumed
-	to be a full memory barrier.
+So in my earlier testing leading up to
+commit bd972688eb2404239a8f1255db26b0bb6b604686,
+'firewire: ohci: Fix 'failed to read phy reg' on FW643 rev8'
+I mistakenly concluded that 1ms was sufficient delay on
+an FW323 for the PHY to become enabled (because msleep(1) for
+many of my machines is much longer than 1ms since I don't
+use CONFIG_HZ=1000).
 
-> > In short, a RELEASE
-> >+followed by an ACQUIRE may -not- be assumed to be a full memory barrier.
+Now that the software reset is timed properly (> 1.2us and < 25us
+and the PHY is not being powered off), I'm not getting FW643e PHY
+access failures when using 10+ms delays after enabling LPS.
+10+ms (accurately measured) should be the minimum wait after
+enabling LPS.
 
-But I do need an transition sentence before the following paragraph.
+I still have more matrix testing to do with the FW643e, FW323 & old TI
+[cold boot, warm boot, resume, ports connected/not connected, etc].
+I should be finished with those tests today.
 
-I added this to the beginning of the following paragraph:
-
-	Similarly, the reverse case of a RELEASE followed by an ACQUIRE
-	does not imply a full memory barrier.
-
-> >  If it is necessary for a RELEASE-ACQUIRE pair to produce a full barrier, the
-> >  ACQUIRE can be followed by an smp_mb__after_unlock_lock() invocation.  This
-> >  will produce a full barrier if either (a) the RELEASE and the ACQUIRE are
-> >  executed by the same CPU or task, or (b) the RELEASE and ACQUIRE act on the
-> >  same variable.  The smp_mb__after_unlock_lock() primitive is free on many
-> >-architectures.  Without smp_mb__after_unlock_lock(), the critical sections
-> >-corresponding to the RELEASE and the ACQUIRE can cross:
-> >+architectures.  Without smp_mb__after_unlock_lock(), the CPU's execution of
-> >+the critical sections corresponding to the RELEASE and the ACQUIRE can cross,
-> >+so that:
-> >
-> >  	*A = a;
-> >  	RELEASE M
-> >@@ -1752,7 +1748,36 @@ could occur as:
-> >
-> >  	ACQUIRE N, STORE *B, STORE *A, RELEASE M
-> >
-> >-With smp_mb__after_unlock_lock(), they cannot, so that:
-> >+It might appear that this rearrangement could introduce a deadlock.
-> >+However, this cannot happen because if such a deadlock threatened,
-> >+the RELEASE would simply complete, thereby avoiding the deadlock.
-> >+
-> >+	Why does this work?
-> >+
-> >+	One key point is that we are only talking about the CPU doing
-> >+	the interchanging, not the compiler.  If the compiler (or, for
->                  ^
->             reordering?
-> >+	that matter, the developer) switched the operations, deadlock
-> >+	-could- occur.
-> >+
-> >+	But suppose the CPU interchanged the operations.  In this case,
->                                  ^
->                               reordered?
-
-Agreed, avoiding random use of synonyms makes it clearer.  These are
-now changed as you suggest.
-
-> >+	the unlock precedes the lock in the assembly code.  The CPU simply
-> >+	elected to try executing the later lock operation first.  If there
-> >+	is a deadlock, this lock operation will simply spin (or try to
-> >+	sleep, but more on that later).  The CPU will eventually execute
-> >+	the unlock operation (which again preceded the lock operation
->                                       ^^
->                                     [delete?]
-
-I guess I didn't explicitly call out this before, so agree on deleting
-"again".  Done.
-
-> >+	in the assembly code), which will unravel the potential deadlock,
-> >+	allowing the lock operation to succeed.
-> >+
-> >+	But what if the lock is a sleeplock?  In that case, the code will
-> >+	try to enter the scheduler, where it will eventually encounter
-> >+	a memory barrier, which will force the earlier unlock operation
-> >+	to complete, again unraveling the deadlock.  There might be
-> >+	a sleep-unlock race, but the locking primitive needs to resolve
-> >+	such races properly in any case.
-> >+
-> >+With smp_mb__after_unlock_lock(), the two critical sections cannot overlap.
-> >+For example, with the following code, the store to *A will always be
-> >+seen by other CPUs before the store to *B:
-> >
-> >  	*A = a;
-> >  	RELEASE M
-> >@@ -1760,13 +1785,18 @@ With smp_mb__after_unlock_lock(), they cannot, so that:
-> >  	smp_mb__after_unlock_lock();
-> >  	*B = b;
-> >
-> >-will always occur as either of the following:
-> >+The operations will always occur in one of the following orders:
-> >
-> >-	STORE *A, RELEASE, ACQUIRE, STORE *B
-> >-	STORE *A, ACQUIRE, RELEASE, STORE *B
-> >+	STORE *A, RELEASE, ACQUIRE, smp_mb__after_unlock_lock(), STORE *B
-> >+	STORE *A, ACQUIRE, RELEASE, smp_mb__after_unlock_lock(), STORE *B
-> >+	ACQUIRE, STORE *A, RELEASE, smp_mb__after_unlock_lock(), STORE *B
-> >
-> >-If the RELEASE and ACQUIRE were instead both operating on the same lock
-> >-variable, only the first of these two alternatives can occur.
-> >+If the RELEASE and ACQUIRE were instead both operating on the
-> >+same lock variable, only the first of these two alternatives can
-> >+occur.  In addition, the more strongly ordered systems may rule out
-> >+some of the above orders.  But in any case, as noted earlier, the
-> >+smp_mb__after_unlock_lock() ensures that the store to *A will always be
-> >+seen as happening before the store to *B.
-> >
-> >  Locks and semaphores may not provide any guarantee of ordering on UP compiled
-> >  systems, and so cannot be counted on in such a situation to actually achieve
-> 
-> Thanks for your work on these docs (and rcu and locks and multi-arch barriers
-> in general :) )
-
-Glad you like them, and thank you for your review and comments!
-
-							Thanx, Paul
-
+Regards,
+Peter Hurley
 
 
 
