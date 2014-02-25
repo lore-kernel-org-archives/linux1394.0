@@ -1,51 +1,49 @@
-Message-ID: <530CF745.40309@ladisch.de>
-Date: Tue, 25 Feb 2014 21:04:21 +0100
-From: Clemens Ladisch <clemens@ladisch.de>
+Message-ID: <530CCC34.7080009@hurleysoftware.com>
+Date: Tue, 25 Feb 2014 12:00:36 -0500
+From: Peter Hurley <peter@hurleysoftware.com>
 MIME-Version: 1.0
-Subject: Re: [alsa-devel] [PATCH 52/52] bebob: Add support for M-Audio special
-	Firewire series
-References: <1391003099-7109-1-git-send-email-o-takashi@sakamocchi.jp>
-	<1391006977-11572-3-git-send-email-o-takashi@sakamocchi.jp>
-	<530CA27D.2000306@sakamocchi.jp>
-In-Reply-To: <530CA27D.2000306@sakamocchi.jp>
-Content-Type: text/plain; charset=ISO-8859-1
+Subject: Re: [PATCH v2 0/3] fix OHCI reset/LPS enable timing
+References: <1393277903-4161-1-git-send-email-peter@hurleysoftware.com>	<1393340264-5537-1-git-send-email-peter@hurleysoftware.com>
+	<20140225164658.12fc22f7@stein>
+In-Reply-To: <20140225164658.12fc22f7@stein>
+Content-Type: text/plain; charset=UTF-8; format=flowed
 Content-Transfer-Encoding: 7bit
 List-Id: <linux1394-devel.lists.sourceforge.net>
-To: Takashi Sakamoto <o-takashi@sakamocchi.jp>
-Cc: alsa-devel@alsa-project.org, linux1394-devel@lists.sourceforge.net, ffado-devel@lists.sf.net
+To: Stefan Richter <stefanr@s5r6.in-berlin.de>
+Cc: linux1394-devel@lists.sourceforge.net, Jay Fenlason <fenlason@redhat.com>
 
-Takashi Sakamoto wrote:
-> Can I request your comment for this patch about a quirk of transaction?
+On 02/25/2014 10:46 AM, Stefan Richter wrote:
+> On Feb 25 Peter Hurley wrote:
+>> Stefan,
+>>
+>> This v2 series which fixes the LSI FW323 register access failures
+>> separates the software_reset() into two versions:
+> [...]
+>> Jay,
+>>
+>> Can you test this on your FW323 (I already did on mine) and verify
+>> this fixes the issue?
 >
-> M-Audio Firewire 1814 and ProjectMix I/O often send no response against
-> driver's request, even if the device handle the request.
+> BTW, did I ask you two already this question:  How frequently does this
+> failure occur?  I believe to have it seen one single time on my FW323
+> [11c1:5811] (rev 61).  And I believe this happened some time after
+> bd972688eb24 "firewire: ohci: Fix 'failed to read phy reg' on FW643
+> rev8".  I am rebuilding the kernel with CONFIG_HZ=100 instead of 1000 and
+> will see whether this increases chance to reproduce the issue that this
+> series is to address.
 >
-> For CMP and Isochronous Resource Management, this quirk works badly.
-> When a request from driver is handled by the device but the device
-> don't respond, the drivers (firewire_core/snd-firewire-lib) retry the
-> request. Then a response for the second request brings error because
-> the operation for connection or isochronous resource management is
-> already done in device side.
+> There was one other reporter from whom I haven't gotten additional detail
+> yet (https://bugzilla.kernel.org/show_bug.cgi?id=65151).
 
-Maybe we should change how these functions handle timeouts.  Any other
-error code indicates that the lock transaction failed definitely, but
-after a timeout, we don't know if it was the request or the response
-that got lost.
+Stefan,
 
-We could try to read the register, and, if we see that the change that we
-tried to do actually happend, assume that our driver's transaction did
-this change.
+I'm wondering if this patch series might address the msi quirk for
+the FW643 rev 6?
 
-Are read transactions more reliable than locks?  If not, we might need
-to increase the number of retries for these devices.
-
-> Against this quirk, I want to merge this patch for upstream
-
-This patch (no. 52) does not change the CMP code.
-
+What were the symptoms with that?
 
 Regards,
-Clemens
+Peter Hurley
 
 
 
