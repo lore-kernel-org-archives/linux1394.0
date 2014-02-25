@@ -1,49 +1,45 @@
-Message-ID: <530CCC34.7080009@hurleysoftware.com>
-Date: Tue, 25 Feb 2014 12:00:36 -0500
+Message-ID: <530CCBC1.6060703@hurleysoftware.com>
+Date: Tue, 25 Feb 2014 11:58:41 -0500
 From: Peter Hurley <peter@hurleysoftware.com>
 MIME-Version: 1.0
-Subject: Re: [PATCH v2 0/3] fix OHCI reset/LPS enable timing
-References: <1393277903-4161-1-git-send-email-peter@hurleysoftware.com>	<1393340264-5537-1-git-send-email-peter@hurleysoftware.com>
-	<20140225164658.12fc22f7@stein>
-In-Reply-To: <20140225164658.12fc22f7@stein>
+Subject: Re: read_phy_reg failures
+References: <20140131183504.GC3312@redhat.com>	<1392663971-4379-1-git-send-email-peter@hurleysoftware.com>	<20140221212146.GB25817@redhat.com>	<530B61D1.3070402@hurleysoftware.com>
+	<20140225030440.6ddc4176@stein>
+In-Reply-To: <20140225030440.6ddc4176@stein>
 Content-Type: text/plain; charset=UTF-8; format=flowed
 Content-Transfer-Encoding: 7bit
 List-Id: <linux1394-devel.lists.sourceforge.net>
 To: Stefan Richter <stefanr@s5r6.in-berlin.de>
 Cc: linux1394-devel@lists.sourceforge.net, Jay Fenlason <fenlason@redhat.com>
 
-On 02/25/2014 10:46 AM, Stefan Richter wrote:
-> On Feb 25 Peter Hurley wrote:
->> Stefan,
->>
->> This v2 series which fixes the LSI FW323 register access failures
->> separates the software_reset() into two versions:
+On 02/24/2014 09:04 PM, Stefan Richter wrote:
+> On Feb 24 Peter Hurley wrote:
+>> On 02/21/2014 04:21 PM, Jay Fenlason wrote:
+>>> I tried your tracing patch on one of the problematic machines.
 > [...]
->> Jay,
->>
->> Can you test this on your FW323 (I already did on mine) and verify
->> this fixes the issue?
+>> Yes, very helpful. [ In fact, it'd be great if I could get data for
+>> other hardware with this test patch from other community members :) ]
 >
-> BTW, did I ask you two already this question:  How frequently does this
-> failure occur?  I believe to have it seen one single time on my FW323
-> [11c1:5811] (rev 61).  And I believe this happened some time after
-> bd972688eb24 "firewire: ohci: Fix 'failed to read phy reg' on FW643
-> rev8".  I am rebuilding the kernel with CONFIG_HZ=100 instead of 1000 and
-> will see whether this increases chance to reproduce the issue that this
-> series is to address.
->
-> There was one other reporter from whom I haven't gotten additional detail
-> yet (https://bugzilla.kernel.org/show_bug.cgi?id=65151).
+> I am wondering whether
+>    - O2Micro PCIe combo controllers in Dell laptops
+>      (https://bugzilla.kernel.org/show_bug.cgi?id=43247, I don't have one
+>      of those),
 
-Stefan,
+Possibly, but this could also be a design oversight that requires sdhci and
+firewire to be initialized serially (eg., concurrent initialization
+could exceed the designed max current draw).
 
-I'm wondering if this patch series might address the msi quirk for
-the FW643 rev 6?
+>    - ALi PCI link layer controllers plus separate phy
+>      (https://bugzilla.kernel.org/show_bug.cgi?id=10935, I have got one
+>      with TSB41AB3, but don't have time to play with it)
+> are somehow affected by those phy--link interface bringup timings.
 
-What were the symptoms with that?
+I would not mess with that adapter. Bus undercurrent could end
+badly for the whole machine.
 
 Regards,
 Peter Hurley
+
 
 
 
