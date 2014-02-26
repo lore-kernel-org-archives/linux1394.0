@@ -1,66 +1,37 @@
-From: bugzilla-daemon@bugzilla.kernel.org
-Subject: [Bug 43247] O2 micro SD/MMC+1394 controller: 1394 device can't work
-	(Register access failure)
-Date: Wed, 26 Feb 2014 22:52:46 +0000
-Message-ID: <bug-43247-52301-XTuIofnf2N@https.bugzilla.kernel.org/>
-In-Reply-To: <bug-43247-52301@https.bugzilla.kernel.org/>
-References: <bug-43247-52301@https.bugzilla.kernel.org/>
+Message-ID: <530E44A4.3010200@hurleysoftware.com>
+Date: Wed, 26 Feb 2014 14:46:44 -0500
+From: Peter Hurley <peter@hurleysoftware.com>
 MIME-Version: 1.0
-Content-Type: text/plain; charset="UTF-8"
+Subject: Re: [PATCH v2 0/3] fix OHCI reset/LPS enable timing
+References: <1393277903-4161-1-git-send-email-peter@hurleysoftware.com>	<1393340264-5537-1-git-send-email-peter@hurleysoftware.com>
+	<20140226192850.GE880@redhat.com>
+In-Reply-To: <20140226192850.GE880@redhat.com>
+Content-Type: text/plain; charset=UTF-8; format=flowed
 Content-Transfer-Encoding: 7bit
 List-Id: <linux1394-devel.lists.sourceforge.net>
-To: linux1394-devel@lists.sourceforge.net
+To: Jay Fenlason <fenlason@redhat.com>
+Cc: linux1394-devel@lists.sourceforge.net
 
-https://bugzilla.kernel.org/show_bug.cgi?id=43247
+On 02/26/2014 02:28 PM, Jay Fenlason wrote:
+> On Tue, Feb 25, 2014 at 09:57:41AM -0500, Peter Hurley wrote:
+>> Can you test this on your FW323 (I already did on mine) and verify
+>> this fixes the issue?
+>
+> It definitely made the problem go away on my test machine, however
+> after about three hours of
+> 	rmmod firewire-ohci ; modprobe firewire-ohci ; sleep 2
+> the machine suffered a softlockup.  On the other hand firewire_ohci
+> wasn't loaded at the time, and there are no firewire functions in the
+> backtraces, so I'm tempted to blame other untested code in that
+> kernel.
 
-Peter Hurley <peter@hurleysoftware.com> changed:
+Jay,
 
-           What    |Removed                     |Added
-----------------------------------------------------------------------------
-                 CC|                            |peter@hurleysoftware.com
+Thanks for testing, despite the mixed results.
+I'll run that same test overnight to see if I get anything similar.
 
---- Comment #30 from Peter Hurley <peter@hurleysoftware.com> ---
-(In reply to Bjorn Helgaas from comment #23)
-> > From what I can tell, there is no driver bug but an unfortunate interaction
-> > between parts of a combo controller which in theory should functionally be
-> > totally unrelated.
-> 
-> That's plausible.  But I can't think of anything useful the PCI core
-> can do here.  If you can identify a hardware issue in the device, it's
-> possible you could write a quirk to work around it.  But after the
-> driver has called pci_enable_device() (the last point at which quirks
-> are applied), the PCI core is pretty much out of the picture.
-> 
-> Maybe something could be added to one or both drivers to look for
-> these devices and try deal with them?  I'm afraid I don't have any
-> good ideas here.
-
-I think this may be a hardware bug with concurrent PCI Configuration
-transactions to different functions of the O2 multi-function device.
-
-Either the PCI-to-PCI bridge is conflating different transactions to different
-functions on the same device or the device is.
-
-When sdhci and firewire-ohci are probing simultaneously, the sdhci driver gets
-a bad BAR size (in addition to the firewire-ohci error):
-
-sdhci: Secure Digital Host Controller Interface driver
-sdhci: Copyright(c) Pierre Ossman
-firewire_ohci: Register access failure - please notify
-linux1394-dev@lists.sf.net
-firewire_ohci: Added fw-ohci device 0000:09:00.0, OHCI v1.10, 8 IR + 8 IT
-contexts, quirks 0x10
-sdhci-pci 0000:09:00.1: SDHCI controller found [1217:8321] (rev 5)
-sdhci-pci 0000:09:00.1: Invalid iomem size. You may experience problems.
-mmc0: SDHCI controller on PCI [0000:09:00.1] using DMA
-
-Would anyone with this hardware be willing to run an instrumentation patch I
-could supply?
-
--- 
-You are receiving this mail because:
-You are on the CC list for the bug.
-You are watching the assignee of the bug.
+Regards,
+Peter Hurley
 
 
 
