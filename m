@@ -1,8 +1,8 @@
 From: bugzilla-daemon@bugzilla.kernel.org
 Subject: [Bug 43247] O2 micro SD/MMC+1394 controller: 1394 device can't work
 	(Register access failure)
-Date: Fri, 28 Feb 2014 10:36:56 +0000
-Message-ID: <bug-43247-52301-1NIQ07Z42Q@https.bugzilla.kernel.org/>
+Date: Thu, 27 Feb 2014 17:45:26 +0000
+Message-ID: <bug-43247-52301-FMcUe5c6A7@https.bugzilla.kernel.org/>
 In-Reply-To: <bug-43247-52301@https.bugzilla.kernel.org/>
 References: <bug-43247-52301@https.bugzilla.kernel.org/>
 MIME-Version: 1.0
@@ -13,19 +13,44 @@ To: linux1394-devel@lists.sourceforge.net
 
 https://bugzilla.kernel.org/show_bug.cgi?id=43247
 
---- Comment #32 from Stefan Richter <stefanr@s5r6.in-berlin.de> ---
-If concurrent initialization is the problem, could a simple
+--- Comment #31 from Peter Hurley <peter@hurleysoftware.com> ---
+(In reply to Bjorn Helgaas from comment #23)
+> > Jennifer and the other reporters of the issue most certainly all used
+> > modular kernels, i.e. got the drivers loaded by udev.
+> >
+> > module_init() doesn't matter, but
+> >   - .probe(),
+> >   - .resume()
+> > do.  So as you say, if the drivers were statically linked, then at least
+> > .probe() would be performed serially, one PCI device after another,
+> > right?  But AFAIK .resume() would still be performed in parallel by a
+> > pool of kernel threads in current kernels.
+> 
+> OK, I see.  When both drivers are loaded near the same time via udev,
+> the firewire driver doesn't work correctly.  I don't know of anything
+> that serializes driver registration from dynamically loaded modules.
 
-        if (dev->vendor == 0x1217 &&
-            (dev->device == 0x11f7 || dev->device == 0x13f7))
-                ssleep(7); /* 7 is lucky */
+I think there is a way to serialize these probes:
 
-right at the top of firewire-ohci's pci_probe() and pci_resume() do the trick? 
-Or is it already too late at the time when PCI core calls the driver methods?
+1. load the pci-stub driver early to claim one of the PCI ids, eg. the firewire
+id 1217:13f7
+2. create a udev rule that matches the other PCI id, eg. the SD host controller
+id 1217:8321, but runs a script that unbinds pci-stub and modprobes
+firewire-ohci
 
-Is probing and PM resume parallelized in _all_ kernel configurations, or would
-this hack to be dependent on some CONFIG_XYZ variable to avoid a global stall
-by this hack?
+This may even be possible without pci-stub, and only using udev rules by
+matching the pci MODALIAS for one of the pci functions but doing nothing, like:
+
+ACTION=="add", SUBSYSTEM=="pci", ENV{MODALIAS}=="pci:v000011C1d00005811*",
+RUN:=""
+
+and then doing step 2 above (maybe in the same udev rules file):
+
+ACTION=="add", DRIVER="sdhci", ATTR{idVendor}=="1217", ATTR{idProduct}=="8321",
+RUN+="/sbin/modprobe firewire-ohci"
+
+This won't work for a built-in firewire-ohci but that's not very common,
+and this doesn't fix resume.
 
 -- 
 You are receiving this mail because:
