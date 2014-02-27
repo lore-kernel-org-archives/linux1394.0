@@ -1,61 +1,51 @@
-From: bugzilla-daemon@bugzilla.kernel.org
-Subject: [Bug 43247] O2 micro SD/MMC+1394 controller: 1394 device can't work
-	(Register access failure)
-Date: Thu, 27 Feb 2014 17:45:26 +0000
-Message-ID: <bug-43247-52301-FMcUe5c6A7@https.bugzilla.kernel.org/>
-In-Reply-To: <bug-43247-52301@https.bugzilla.kernel.org/>
-References: <bug-43247-52301@https.bugzilla.kernel.org/>
+Message-ID: <530F9495.5020302@hurleysoftware.com>
+Date: Thu, 27 Feb 2014 14:40:05 -0500
+From: Peter Hurley <peter@hurleysoftware.com>
 MIME-Version: 1.0
-Content-Type: text/plain; charset="UTF-8"
+Subject: Re: [PATCH v2 0/3] fix OHCI reset/LPS enable timing
+References: <1393277903-4161-1-git-send-email-peter@hurleysoftware.com>
+	<1393340264-5537-1-git-send-email-peter@hurleysoftware.com>
+	<20140226192850.GE880@redhat.com>
+	<530E44A4.3010200@hurleysoftware.com>
+	<20140227193548.GA23674@redhat.com>
+In-Reply-To: <20140227193548.GA23674@redhat.com>
+Content-Type: text/plain; charset=UTF-8; format=flowed
 Content-Transfer-Encoding: 7bit
 List-Id: <linux1394-devel.lists.sourceforge.net>
-To: linux1394-devel@lists.sourceforge.net
+To: Jay Fenlason <fenlason@redhat.com>
+Cc: linux1394-devel@lists.sourceforge.net
 
-https://bugzilla.kernel.org/show_bug.cgi?id=43247
+On 02/27/2014 02:35 PM, Jay Fenlason wrote:
+> On Wed, Feb 26, 2014 at 02:46:44PM -0500, Peter Hurley wrote:
+>> On 02/26/2014 02:28 PM, Jay Fenlason wrote:
+>>> On Tue, Feb 25, 2014 at 09:57:41AM -0500, Peter Hurley wrote:
+>>>> Can you test this on your FW323 (I already did on mine) and verify
+>>>> this fixes the issue?
+>>>
+>>> It definitely made the problem go away on my test machine, however
+>>> after about three hours of
+>>> 	rmmod firewire-ohci ; modprobe firewire-ohci ; sleep 2
+>>> the machine suffered a softlockup.  On the other hand firewire_ohci
+>>> wasn't loaded at the time, and there are no firewire functions in the
+>>> backtraces, so I'm tempted to blame other untested code in that
+>>> kernel.
+>>
+>> Jay,
+>>
+>> Thanks for testing, despite the mixed results.
+>> I'll run that same test overnight to see if I get anything similar.
+>
+> I re-ran the test with a sleep 2 between the rmmod and the modprobe,
+> and it ran overnight without problems, so I'm going to claim there's
+> an unrelated race in module unloading that is unlikely to hit anyone
+> not using an artificial test like this.
 
---- Comment #31 from Peter Hurley <peter@hurleysoftware.com> ---
-(In reply to Bjorn Helgaas from comment #23)
-> > Jennifer and the other reporters of the issue most certainly all used
-> > modular kernels, i.e. got the drivers loaded by udev.
-> >
-> > module_init() doesn't matter, but
-> >   - .probe(),
-> >   - .resume()
-> > do.  So as you say, if the drivers were statically linked, then at least
-> > .probe() would be performed serially, one PCI device after another,
-> > right?  But AFAIK .resume() would still be performed in parallel by a
-> > pool of kernel threads in current kernels.
-> 
-> OK, I see.  When both drivers are loaded near the same time via udev,
-> the firewire driver doesn't work correctly.  I don't know of anything
-> that serializes driver registration from dynamically loaded modules.
+Thanks for re-running this. (I got distracted last night and forgot to
+run this test).
 
-I think there is a way to serialize these probes:
+Regards,
+Peter Hurley
 
-1. load the pci-stub driver early to claim one of the PCI ids, eg. the firewire
-id 1217:13f7
-2. create a udev rule that matches the other PCI id, eg. the SD host controller
-id 1217:8321, but runs a script that unbinds pci-stub and modprobes
-firewire-ohci
-
-This may even be possible without pci-stub, and only using udev rules by
-matching the pci MODALIAS for one of the pci functions but doing nothing, like:
-
-ACTION=="add", SUBSYSTEM=="pci", ENV{MODALIAS}=="pci:v000011C1d00005811*",
-RUN:=""
-
-and then doing step 2 above (maybe in the same udev rules file):
-
-ACTION=="add", DRIVER="sdhci", ATTR{idVendor}=="1217", ATTR{idProduct}=="8321",
-RUN+="/sbin/modprobe firewire-ohci"
-
-This won't work for a built-in firewire-ohci but that's not very common,
-and this doesn't fix resume.
-
--- 
-You are receiving this mail because:
-You are on the CC list for the bug.
-You are watching the assignee of the bug.
 
 
 
