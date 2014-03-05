@@ -1,61 +1,38 @@
-Date: Wed, 5 Mar 2014 22:34:32 +0100
+Date: Wed, 5 Mar 2014 22:26:25 +0100
 From: Stefan Richter <stefanr@s5r6.in-berlin.de>
-Subject: Re: [PATCH 4/9] firewire: don't use PREPARE_DELAYED_WORK
-Message-ID: <20140305223432.61b79278@stein>
-In-Reply-To: <20140221214548.4dd6373c@stein>
-References: <1392929071-16555-1-git-send-email-tj@kernel.org>
-	<1392929071-16555-5-git-send-email-tj@kernel.org>
-	<20140221214548.4dd6373c@stein>
+Subject: Re: Race condition between fw_device_init/fw_device_shutdown
+Message-ID: <20140305222625.1ca0469d@stein>
+In-Reply-To: <bd127a635afc3fcbfeb9eb8281c4c21e@gatzka.org>
+References: <c664e63df60d2716b9757f6c771865e6@gatzka.org>
+	<5311F319.5000009@hurleysoftware.com>
+	<bd127a635afc3fcbfeb9eb8281c4c21e@gatzka.org>
 Mime-Version: 1.0
-Content-Type: text/plain; charset=US-ASCII
-Content-Transfer-Encoding: 7bit
+Content-Type: text/plain; charset="UTF-8"
+Content-Transfer-Encoding: quoted-printable
 List-Id: <linux1394-devel.lists.sourceforge.net>
-To: Tejun Heo <tj@kernel.org>
-Cc: linux1394-devel@lists.sourceforge.net, laijs@cn.fujitsu.com, linux-kernel@vger.kernel.org
+To: stephan.gatzka@gmail.com
+Cc: linux1394-devel@lists.sourceforge.net, Peter Hurley <peter@hurleysoftware.com>
 
-On Feb 21 Stefan Richter wrote:
-> On Feb 20 Tejun Heo wrote:
-> > PREPARE_[DELAYED_]WORK() are being phased out.  They have few users
-> > and a nasty surprise in terms of reentrancy guarantee as workqueue
-> > considers work items to be different if they don't have the same work
-> > function.
-> > 
-> > firewire core-device and sbp2 have been been multiplexing work items
-> > with multiple work functions.  Introduce fw_device_workfn() and
-> > sbp2_lu_workfn() which invoke fw_device->workfn and
-> > sbp2_logical_unit->workfn respectively and always use the two
-> > functions as the work functions and update the users to set the
-> > ->workfn fields instead of overriding work functions using
-> > PREPARE_DELAYED_WORK().
-> > 
-> > It would probably be best to route this with other related updates
-> > through the workqueue tree.
-> > 
-> > Compile tested.
-> > 
-> > Signed-off-by: Tejun Heo <tj@kernel.org>
-> > Cc: Stefan Richter <stefanr@s5r6.in-berlin.de>
-> > Cc: linux1394-devel@lists.sourceforge.net
-> 
-> Acked-by: Stefan Richter <stefanr@s5r6.in-berlin.de>
+On Mar 05 Stephan Gatzka wrote:
+>=20
+> > I'm sorry to say this is a small fraction of the number of problems
+> > with device work.
+> >=20
+> ...
+>=20
+> Understood. And I'm absolutely willing to help to sort this out.
+> But ATM I don't know how to approach this.
 
-Actually, there is something missing in the changelog:
+Perhaps we attempt to solve this small fraction=C2=B9 first, and look at the
+rest=C2=B2 later.  Maybe I will find some spare time for this at the weeken=
+d.
 
-   This fixes a variety of possible regressions since a2c1c57be8d9
-   "workqueue: consider work function when searching for busy work items"
-   due to which fw_workqueue lost its required non-reentrancy property.
-
-   Cc: stable@kernel.org # v3.9+
-   Cc: stable@kernel.org # v3.8.2+
-   Cc: stable@kernel.org # v3.4.60+
-   Cc: stable@kernel.org # v3.2.40+
-
-Tejun, will you be adding these and push the patch at the latest before
-v3.15-rc1?  Otherwise, I will take over the patch and push it still this
-week, i.e. before v3.14-rc6.
--- 
+--------
+=C2=B9) the observed problem
+=C2=B2) the presumed problems
+--=20
 Stefan Richter
--=====-====- --== --=-=
+-=3D=3D=3D=3D=3D-=3D=3D=3D=3D- --=3D=3D --=3D-=3D
 http://arcgraph.de/sr/
 
 
