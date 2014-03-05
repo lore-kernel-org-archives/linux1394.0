@@ -1,62 +1,64 @@
-Message-ID: <531738F2.2020308@hurleysoftware.com>
-Date: Wed, 05 Mar 2014 09:47:14 -0500
+Message-ID: <5317375D.40601@hurleysoftware.com>
+Date: Wed, 05 Mar 2014 09:40:29 -0500
 From: Peter Hurley <peter@hurleysoftware.com>
 MIME-Version: 1.0
-Subject: Re: [PATCH] firewire: ohci: replace msleep(1) by usleep_range in
-	software_reset
+Subject: Re: [PATCH] firewire: ohci: ensure phy-link interface reset before
+	LPS enable
 References: <1393277903-4161-1-git-send-email-peter@hurleysoftware.com>	<1393340264-5537-1-git-send-email-peter@hurleysoftware.com>	<20140302125259.0bdc6f4d@stein>	<53132516.9020003@hurleysoftware.com>	<20140302144403.35bd35bd@stein>
-	<20140302163511.342b13da@stein> <20140302163608.0e9bad78@stein>
-In-Reply-To: <20140302163608.0e9bad78@stein>
+	<20140302163511.342b13da@stein>
+In-Reply-To: <20140302163511.342b13da@stein>
 Content-Type: text/plain; charset=UTF-8; format=flowed
 Content-Transfer-Encoding: 7bit
 List-Id: <linux1394-devel.lists.sourceforge.net>
 To: Stefan Richter <stefanr@s5r6.in-berlin.de>, linux1394-devel@lists.sourceforge.net
 Cc: Jay Fenlason <fenlason@redhat.com>
 
-On 03/02/2014 10:36 AM, Stefan Richter wrote:
-> msleep(1) will typically sleep a lot longer than expected,
-> see Documentation/timers/timers-howto.txt.
+On 03/02/2014 10:35 AM, Stefan Richter wrote:
+> When ohci_enable() is entered, which happens in the pci_driver.probe and
+> .resume methods of firewire-ohci, LPS surely starts out disabled.  Hence
+> when ohci_enable raises LPS, the phy-link interface comes out of reset
+> state or, most likely, out of disabled state.
 >
-> With usleep_range, we know what we will get.
-> The range can be rather lax; precision is not required here.
+> However, to be really really sure, let > 2.75 microseconds pass between
+> software_reset() (which among else pulls down LPS if it already wasn't)
+> and enabling LPS.
 >
+> I don't think that we need to go to extra length to prevent that more
+> than T_LPS_DISABLE (25...30 us) are passing between reg_write(ohci,
+> OHCI1394_HCControlSet, OHCI1394_HCControl_softReset) and LPS enable.
+> After all, the phy-link interface is supposed to be coming out of
+> disabled state at this point anyway.
+
+Maybe we should assert that before performing the reset?
+
 > Signed-off-by: Stefan Richter <stefanr@s5r6.in-berlin.de>
 > ---
->   drivers/firewire/ohci.c |    2 +-
->   1 file changed, 1 insertion(+), 1 deletion(-)
+>   drivers/firewire/ohci.c |    5 ++++-
+>   1 file changed, 4 insertions(+), 1 deletion(-)
 >
 > --- a/drivers/firewire/ohci.c
 > +++ b/drivers/firewire/ohci.c
-> @@ -2183,17 +2183,17 @@ static int software_reset(struct fw_ohci
->   	for (i = 0; i < 500; i++) {
->   		val = reg_read(ohci, OHCI1394_HCControlSet);
->   		if (!~val)
->   			return -ENODEV; /* Card was ejected. */
->
->   		if (!(val & OHCI1394_HCControl_softReset))
->   			return 0;
->
-> -		msleep(1);
-> +		usleep_range(1000, 2000);
+> @@ -2302,8 +2302,11 @@ static int ohci_enable(struct fw_card *c
+>   	 *
+>   	 * But do not wait for 50msec on Agere/LSI cards.  Their phy
+>   	 * arbitration state machine may time out during such a long wait.
 
-If the scheduler wakes up at 999us, this will continue to sleep until either
-the scheduler wakes again or the hpet timer goes off at 2000us.
+I think we should remove the above comment until I can reproduce
+the failure and discover the underlying problem.
 
-If I understand this change correctly, you're hoping to catch the natural
-scheduler wake for CONFIG_HZ=1000, but what about other CONFIG_HZ settings?
+> +	 *
+> +	 * Raise LPS >T_LPS_RESET (2.75 us) after software_reset() to
+> +	 * ensure cleanly reset state of the phy-link interface.
+>   	 */
+> -
+> +	udelay(3);
 
-I think maybe doing this as a time_after() conditional rather than 500x 1ms sleeps.
-That way regardless of the CONFIG_HZ setting, no more than 1/2 sec. elapses, and
-only scheduler wakes recheck this.
+I have no idea how accurate udelay() is; maybe this should be udelay(5)
+to be certain that at least 2.75us have elapsed?
 
->   	}
->
->   	return -EBUSY;
->   }
->
->   static void copy_config_rom(__be32 *dest, const __be32 *src, size_t length)
->   {
->   	size_t size = length * 4;
+>   	reg_write(ohci, OHCI1394_HCControlSet,
+>   		  OHCI1394_HCControl_LPS |
+>   		  OHCI1394_HCControl_postedWriteEnable);
 
 Regards,
 Peter Hurley
