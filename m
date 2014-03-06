@@ -1,68 +1,38 @@
-Date: Thu, 6 Mar 2014 19:26:28 +0100
-From: Stefan Richter <stefanr@s5r6.in-berlin.de>
-Subject: Re: [PATCH] firewire: ohci: ensure phy-link interface reset before
-	LPS enable
-Message-ID: <20140306192628.3ec674db@stein>
-In-Reply-To: <5317375D.40601@hurleysoftware.com>
-References: <1393277903-4161-1-git-send-email-peter@hurleysoftware.com>
-	<1393340264-5537-1-git-send-email-peter@hurleysoftware.com>
-	<20140302125259.0bdc6f4d@stein>
-	<53132516.9020003@hurleysoftware.com>
-	<20140302144403.35bd35bd@stein> <20140302163511.342b13da@stein>
-	<5317375D.40601@hurleysoftware.com>
-Mime-Version: 1.0
-Content-Type: text/plain; charset=US-ASCII
+MIME-Version: 1.0
+Date: Thu, 06 Mar 2014 10:15:56 +0100
+From: Stephan Gatzka <stephan.gatzka@gmail.com>
+Subject: Re: Race condition between =?UTF-8?Q?fw=5Fdevice=5Finit/fw=5Fdevi?=
+	=?UTF-8?Q?ce=5Fshutdown?=
+In-Reply-To: <5317701D.4030809@hurleysoftware.com>
+References: " <c664e63df60d2716b9757f6c771865e6@gatzka.org>"
+	<5311F319.5000009@hurleysoftware.com>
+	<bd127a635afc3fcbfeb9eb8281c4c21e@gatzka.org>
+	<5317701D.4030809@hurleysoftware.com>
+Message-ID: <23bf61c06219f80ea8a1c402c9b62fd9@gatzka.org>
+Reply-To: stephan.gatzka@gmail.com
+Content-Type: text/plain; charset=UTF-8;
+ format=flowed
 Content-Transfer-Encoding: 7bit
 List-Id: <linux1394-devel.lists.sourceforge.net>
 To: Peter Hurley <peter@hurleysoftware.com>
-Cc: linux1394-devel@lists.sourceforge.net, Jay Fenlason <fenlason@redhat.com>
+Cc: linux1394-devel@lists.sourceforge.net
 
-On Mar 05 Peter Hurley wrote:
-> On 03/02/2014 10:35 AM, Stefan Richter wrote:
-> > When ohci_enable() is entered, which happens in the pci_driver.probe and
-> > .resume methods of firewire-ohci, LPS surely starts out disabled.  Hence
-> > when ohci_enable raises LPS, the phy-link interface comes out of reset
-> > state or, most likely, out of disabled state.
-[...]
-> Maybe we should assert that before performing the reset?
 
-I was wrong:  The firmware (notably Apple's) or init_ohci1394_dma.c may
-have enabled and used the phy--link interface before fw-ohci.  I don't
-know though whether this constitutes a reason to reset the interface.
-
-> > Signed-off-by: Stefan Richter <stefanr@s5r6.in-berlin.de>
-> > ---
-> >   drivers/firewire/ohci.c |    5 ++++-
-> >   1 file changed, 4 insertions(+), 1 deletion(-)
-> >
-> > --- a/drivers/firewire/ohci.c
-> > +++ b/drivers/firewire/ohci.c
-> > @@ -2302,8 +2302,11 @@ static int ohci_enable(struct fw_card *c
-> >   	 *
-> >   	 * But do not wait for 50msec on Agere/LSI cards.  Their phy
-> >   	 * arbitration state machine may time out during such a long wait.
 > 
-> I think we should remove the above comment until I can reproduce
-> the failure and discover the underlying problem.
+> I'm not sure this is the right approach because it may require
+> significantly more interim states defined to work properly.
 
-I will rework "firewire: ohci: fix probe failure with Agere/LSI
-controllers".
+Yeah, but this reflects the complexity of the device handling stuff.
+I would definitely prefer a clean state machine that handles all the use 
+cases (and can be proved to be complete and consistent), even if this 
+might end up in lots of states.
 
-> > +	 *
-> > +	 * Raise LPS >T_LPS_RESET (2.75 us) after software_reset() to
-> > +	 * ensure cleanly reset state of the phy-link interface.
-> >   	 */
-> > -
-> > +	udelay(3);
-> 
-> I have no idea how accurate udelay() is; maybe this should be udelay(5)
-> to be certain that at least 2.75us have elapsed?
+Maybe its worth to depict the state machine in a graphical manner. Then 
+it's probably easier to discuss the stuff.
 
-Sounds reasonable.
--- 
-Stefan Richter
--=====-====- --== --==-
-http://arcgraph.de/sr/
+Regards,
+
+Stephan
 
 
 
