@@ -1,69 +1,46 @@
-Sender: Tejun Heo <htejun@gmail.com>
-Date: Fri, 7 Mar 2014 10:18:20 -0500
-From: Tejun Heo <tj@kernel.org>
-Subject: Re: [PATCH 4/9] firewire: don't use PREPARE_DELAYED_WORK
-Message-ID: <20140307151820.GD30778@htj.dyndns.org>
-References: <1392929071-16555-1-git-send-email-tj@kernel.org>
-	<1392929071-16555-5-git-send-email-tj@kernel.org>
-	<20140221214548.4dd6373c@stein> <20140305223432.61b79278@stein>
+Message-ID: <5319D842.2010409@hurleysoftware.com>
+Date: Fri, 07 Mar 2014 09:31:30 -0500
+From: Peter Hurley <peter@hurleysoftware.com>
 MIME-Version: 1.0
-In-Reply-To: <20140305223432.61b79278@stein>
-Content-Type: text/plain; charset=us-ascii
+Subject: Re: Race condition between fw_device_init/fw_device_shutdown
+References: <c664e63df60d2716b9757f6c771865e6@gatzka.org>	<5311F319.5000009@hurleysoftware.com>	<bd127a635afc3fcbfeb9eb8281c4c21e@gatzka.org>
+	<20140305222625.1ca0469d@stein>
+In-Reply-To: <20140305222625.1ca0469d@stein>
+Content-Type: text/plain; charset=UTF-8; format=flowed
 Content-Transfer-Encoding: 8bit
-Content-Disposition: inline
 List-Id: <linux1394-devel.lists.sourceforge.net>
-To: Stefan Richter <stefanr@s5r6.in-berlin.de>
-Cc: linux1394-devel@lists.sourceforge.net, laijs@cn.fujitsu.com, linux-kernel@vger.kernel.org
+To: Stefan Richter <stefanr@s5r6.in-berlin.de>, stephan.gatzka@gmail.com
+Cc: linux1394-devel@lists.sourceforge.net
 
-On Wed, Mar 05, 2014 at 10:34:32PM +0100, Stefan Richter wrote:
-> On Feb 21 Stefan Richter wrote:
-> > On Feb 20 Tejun Heo wrote:
-> > > PREPARE_[DELAYED_]WORK() are being phased out.  They have few users
-> > > and a nasty surprise in terms of reentrancy guarantee as workqueue
-> > > considers work items to be different if they don't have the same work
-> > > function.
-> > > 
-> > > firewire core-device and sbp2 have been been multiplexing work items
-> > > with multiple work functions.  Introduce fw_device_workfn() and
-> > > sbp2_lu_workfn() which invoke fw_device->workfn and
-> > > sbp2_logical_unit->workfn respectively and always use the two
-> > > functions as the work functions and update the users to set the
-> > > ->workfn fields instead of overriding work functions using
-> > > PREPARE_DELAYED_WORK().
-> > > 
-> > > It would probably be best to route this with other related updates
-> > > through the workqueue tree.
-> > > 
-> > > Compile tested.
-> > > 
-> > > Signed-off-by: Tejun Heo <tj@kernel.org>
-> > > Cc: Stefan Richter <stefanr@s5r6.in-berlin.de>
-> > > Cc: linux1394-devel@lists.sourceforge.net
-> > 
-> > Acked-by: Stefan Richter <stefanr@s5r6.in-berlin.de>
-> 
-> Actually, there is something missing in the changelog:
-> 
->    This fixes a variety of possible regressions since a2c1c57be8d9
->    "workqueue: consider work function when searching for busy work items"
->    due to which fw_workqueue lost its required non-reentrancy property.
-> 
->    Cc: stable@kernel.org # v3.9+
->    Cc: stable@kernel.org # v3.8.2+
->    Cc: stable@kernel.org # v3.4.60+
->    Cc: stable@kernel.org # v3.2.40+
-> 
-> Tejun, will you be adding these and push the patch at the latest before
-> v3.15-rc1?  Otherwise, I will take over the patch and push it still this
-> week, i.e. before v3.14-rc6.
+On 03/05/2014 04:26 PM, Stefan Richter wrote:
+> On Mar 05 Stephan Gatzka wrote:
+>>
+>>> I'm sorry to say this is a small fraction of the number of problems
+>>> with device work.
+>>>
+>> ...
+>>
+>> Understood. And I'm absolutely willing to help to sort this out.
+>> But ATM I don't know how to approach this.
+>
+> Perhaps we attempt to solve this small fraction¹ first, and look at the
+> rest² later.  Maybe I will find some spare time for this at the weekend.
+>
+> --------
+> ¹) the observed problem
+> ²) the presumed problems
 
-I'll push this one through wq/for-3.14-fixes and route the others
-through wq/for-3.15.
+The observed problem is that multiple devices in the RUNNING state exist
+for the same firewire node. I doubt that the single race condition
+identified is the only way to produce the observed problem.
 
-Thanks.
+The only way to eliminate race conditions is by reasoning the possibilities
+and designing away the races. Most race conditions will never be "observed"
+even if they're happening frequently.
 
--- 
-tejun
+Regards,
+Peter Hurley
+
 
 
 
