@@ -1,100 +1,37 @@
-Date: Tue, 11 Mar 2014 10:39:01 +0100
-From: Stefan Richter <stefanr@s5r6.in-berlin.de>
-Subject: Re: [PATCH] firewire: Fix unsafe 64-bit timestamp
-Message-ID: <20140311103901.2c071b15@stein>
-In-Reply-To: <1394497764-10844-1-git-send-email-peter@hurleysoftware.com>
-References: <1394497764-10844-1-git-send-email-peter@hurleysoftware.com>
-Mime-Version: 1.0
-Content-Type: text/plain; charset=US-ASCII
+MIME-Version: 1.0
+Date: Tue, 11 Mar 2014 08:08:06 +0100
+From: Stephan Gatzka <stephan.gatzka@gmail.com>
+Subject: Re: [PATCH] firewire: ohci: Fix config ROM overwrite race
+In-Reply-To: <531E579C.6080506@hurleysoftware.com>
+References: "\"<d2b91d4000e7e3a8d8de01d1fa3e148c@gatzka.org>	<1392396745-4279-1-git-send-email-peter@hurleysoftware.com>"
+	<611df9cbfde2cc5ff37b75b306afb9ba@gatzka.org>"
+	<530369E3.1020408@hurleysoftware.com>
+	<2ec834ae1ccaff3ef93a32e5d59d93c0@gatzka.org>
+	<531E579C.6080506@hurleysoftware.com>
+Message-ID: <86e312110fc6c885e7139838bd874d5b@gatzka.org>
+Reply-To: stephan.gatzka@gmail.com
+Content-Type: text/plain; charset=UTF-8;
+ format=flowed
 Content-Transfer-Encoding: 7bit
 List-Id: <linux1394-devel.lists.sourceforge.net>
 To: Peter Hurley <peter@hurleysoftware.com>
 Cc: linux1394-devel@lists.sourceforge.net
 
-On Mar 10 Peter Hurley wrote:
-> On 32-bit archs, the 64-bit timestamp, fw_card.reset_jiffies, cannot
-> be loaded or stored atomically without locks.
+
+> Stephan,
 > 
-> Add fw_card_reset_jiffies() accessor which on 32-bit archs uses a
-> seqlock to prevent split reads. Add fw_card_timestamp_bus_reset()
-> to use the seqlock for updates on 32-bit archs. Add
-> fw_card_after_bus_reset() helper to simplify elapsed time comparisons
-> since last bus reset.
-> 
-> Signed-off-by: Peter Hurley <peter@hurleysoftware.com>
-> ---
->  drivers/firewire/core-card.c   | 34 ++++++++++++++++++++++++++++++----
->  drivers/firewire/core-cdev.c   |  3 +--
->  drivers/firewire/core-device.c |  5 ++---
->  drivers/firewire/core.h        |  9 +++++++++
->  include/linux/firewire.h       | 29 ++++++++++++++++++++++++++++-
->  sound/firewire/iso-resources.c |  2 +-
->  6 files changed, 71 insertions(+), 11 deletions(-)
+> PCI write flushing shouldn't be necessary because the actual 
+> ConfigROMmap
+> update takes place on the bus reset (and writes are flushed as a side
+> effect of the initiated reset), and thus is really orthogonal
+> to the ohci->lock (which is strictly a cpu construct).
 
-There are a few issues with this patch.  In no particular oder:
-  - It introduces alternative architecture-dependent implementations
-    of atomics into device driver code.
-  - The implementation for 64 bit architectures is not future-proof, or
-    maybe already broken.  (See PPC64's implementation of atomic64_set; I
-    don't know whether they just wanted to share the implementation with
-    PPC32 or actually require this for PPC64.)
-  - Why add a seqlock for what a spinlock would do just as well, notably
-    an already existing one like card->lock?  (Downside of using the
-    latter one is that interactions with other locks needs to be kept in
-    mind, e.g. core-cdev.c's client->lock.  But more on that below.)
-  - There is atomic64_read/write also.  (But read below; atomic access to
-    card->reset_jiffies on its own is not going to cut it.)
-  - Symbols are exported without using them.
-    (BTW, as far as firewire-core's API to protocol drivers is concerned,
-    EXPORT_SYMBOL and EXPORT_SYMBOL_GPL are arguably synonymous.)
-  - #include <linux/jiffies.h> should be removed from files which no
-    longer use it.
+I don't agree. Write combining is a feature of a PCI/Host or PCI/PCI 
+bridge and has nothing to do with OCHI (which is just a PCI device).
 
-But the biggest issue:  What is the patch meant to achieve?  Obviously it
-is not about fixing kernel panics or user memory corruption or such.  If
-it is about strictly ensuring the intended behavior as observed by peers on
-the wire, then the patch achieves little with a whole lot of LOC:
+Regards,
 
-  - core-card.c::bm_work is already safe because card->generation and
-    card->reset_jiffies are read in a single card->lock protected
-    section, while core-topology.c::fw_core_handle_bus_reset writes
-    card->generation and card->reset_jiffies in a single card->lock
-    protected section too.
-
-  - To make core-cdev.c::iso_resource_work strictly compliant,
-    card->reset_jiffies and device->generation need to be
-    accessed as dependent data.  That is, fw_core_handle_bus_reset must
-    write card->reset_jiffies before card->generation, and
-    iso_resource_work needs to device->generation before
-    card->reset_jiffies.
-
-    Alternatively, let iso_resource_work access device->generation and
-    card->reset_jiffies within a single card->lock protected section.
-
-    Either way ensures that iso_resource_work never emits transactions
-    within a generation which is newer than the one in which reset_jiffies
-    was set.
-
-  - Similar in core-card.c::br_work, but there are additional questions:
-    Does reset_bus need to be made generation safe?  If yes, how, and what
-    about rescheduling br_work?
-
-  - Not sure right now what it takes in core-device.c::fw_device_shutdown.
-    Basically, it is supposed to be timed against core-topology.c's
-    emission of node detections.
-
-Without these measures, the patch takes care only of a fraction of the
-actual window of races against new bus resets.
-
-(I believe I have not thought about this race before.  The whole thing was
-still race-free when Kristian introduced reset_jiffies to
-fw_core_handle_bus_reset and fw_card_bm_work in commit 931c4834c8d1.
-I haven't look through the subsequent history, but I guess I was the one
-who added race-prone accesses to reset_jiffies.)
--- 
-Stefan Richter
--=====-====- --== -=-==
-http://arcgraph.de/sr/
+Stephan
 
 
 
