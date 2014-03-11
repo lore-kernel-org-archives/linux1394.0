@@ -1,227 +1,167 @@
-From: Luis Henriques <luis.henriques@canonical.com>
-Subject: [3.5.y.z extended stable] Patch "firewire: don't use
-	PREPARE_DELAYED_WORK" has been added to staging queue
-Date: Thu, 13 Mar 2014 11:01:07 +0000
-Message-Id: <1394708467-11430-1-git-send-email-luis.henriques@canonical.com>
-Content-Type: text/plain; charset="utf-8"
-Content-Transfer-Encoding: 8bit
+Date: Tue, 11 Mar 2014 15:27:35 +0100
+From: Stefan Richter <stefanr@s5r6.in-berlin.de>
+Subject: Re: [PATCH] firewire: Fix unsafe 64-bit timestamp
+Message-ID: <20140311152735.1d724269@stein>
+In-Reply-To: <531EF092.6030501@hurleysoftware.com>
+References: <1394497764-10844-1-git-send-email-peter@hurleysoftware.com>
+	<20140311103901.2c071b15@stein>
+	<531EF092.6030501@hurleysoftware.com>
+Mime-Version: 1.0
+Content-Type: text/plain; charset="UTF-8"
+Content-Transfer-Encoding: quoted-printable
 List-Id: <linux1394-devel.lists.sourceforge.net>
-To: Tejun Heo <tj@kernel.org>
-Cc: Luis Henriques <luis.henriques@canonical.com>, kernel-team@lists.ubuntu.com, linux1394-devel@lists.sourceforge.net
-
-This is a note to let you know that I have just added a patch titled
-
-    firewire: don't use PREPARE_DELAYED_WORK
-
-to the linux-3.5.y-queue branch of the 3.5.y.z extended stable tree 
-which can be found at:
-
- http://kernel.ubuntu.com/git?p=ubuntu/linux.git;a=shortlog;h=refs/heads/linux-3.5.y-queue
-
-If you, or anyone else, feels it should not be added to this tree, please 
-reply to this email.
-
-For more information about the 3.5.y.z tree, see
-https://wiki.ubuntu.com/Kernel/Dev/ExtendedStable
-
-Thanks.
--Luis
-
-------
-
->>>From a3f46d1628c232deff4cb66420bd42cf91acc81d Mon Sep 17 00:00:00 2001
-From: Tejun Heo <tj@kernel.org>
-Date: Fri, 7 Mar 2014 10:19:57 -0500
-Subject: firewire: don't use PREPARE_DELAYED_WORK
-
-commit 70044d71d31d6973665ced5be04ef39ac1c09a48 upstream.
-
-PREPARE_[DELAYED_]WORK() are being phased out.  They have few users
-and a nasty surprise in terms of reentrancy guarantee as workqueue
-considers work items to be different if they don't have the same work
-function.
-
-firewire core-device and sbp2 have been been multiplexing work items
-with multiple work functions.  Introduce fw_device_workfn() and
-sbp2_lu_workfn() which invoke fw_device->workfn and
-sbp2_logical_unit->workfn respectively and always use the two
-functions as the work functions and update the users to set the
-->workfn fields instead of overriding work functions using
-PREPARE_DELAYED_WORK().
-
-This fixes a variety of possible regressions since a2c1c57be8d9
-"workqueue: consider work function when searching for busy work items"
-due to which fw_workqueue lost its required non-reentrancy property.
-
-Signed-off-by: Tejun Heo <tj@kernel.org>
-Acked-by: Stefan Richter <stefanr@s5r6.in-berlin.de>
+To: Peter Hurley <peter@hurleysoftware.com>
 Cc: linux1394-devel@lists.sourceforge.net
-Signed-off-by: Luis Henriques <luis.henriques@canonical.com>
----
- drivers/firewire/core-device.c | 22 +++++++++++++++-------
- drivers/firewire/sbp2.c        | 17 +++++++++++++----
- include/linux/firewire.h       |  1 +
- 3 files changed, 29 insertions(+), 11 deletions(-)
 
-diff --git a/drivers/firewire/core-device.c b/drivers/firewire/core-device.c
-index ee901e2..05cf73b 100644
---- a/drivers/firewire/core-device.c
-+++ b/drivers/firewire/core-device.c
-@@ -887,7 +887,7 @@ static int lookup_existing_device(struct device *dev, void *data)
- 		old->config_rom_retries = 0;
- 		fw_notice(card, "rediscovered device %s\n", dev_name(dev));
+On Mar 11 Peter Hurley wrote:
+> On 03/11/2014 05:39 AM, Stefan Richter wrote:
+> > There are a few issues with this patch.  In no particular oder:
+> >    - It introduces alternative architecture-dependent implementations
+> >      of atomics into device driver code.
+>=20
+> No different than if using a spinlock to protect split access.
+> Some mechanism for 32-bit arches which is not required by 64-bit arches
+> is necessary to use 64-bit timestamps.
 
--		PREPARE_DELAYED_WORK(&old->work, fw_device_update);
-+		old->workfn = fw_device_update;
- 		fw_schedule_device_work(old, 0);
+I conflated two comments into one.
+   + It adds #if/#else/#endif code sections.  Are the gains of two
+     implementations greater than the cost of carrying both?  I am not
+     convinced of that, but I am biased due to my belief that generation
+     and reset_jiffies are dependent.
+   + It adds implementation(s) of atomic64_t (although of a lighter-weight
+     variant of it which only needs read and write accesses, no inc, no
+     cmpxchg, etc.).
+The latter comment is connected with the one about atomic64_t being there
+for consideration.
 
- 		if (current_node == card->root_node)
-@@ -1051,7 +1051,7 @@ static void fw_device_init(struct work_struct *work)
- 	if (atomic_cmpxchg(&device->state,
- 			   FW_DEVICE_INITIALIZING,
- 			   FW_DEVICE_RUNNING) == FW_DEVICE_GONE) {
--		PREPARE_DELAYED_WORK(&device->work, fw_device_shutdown);
-+		device->workfn = fw_device_shutdown;
- 		fw_schedule_device_work(device, SHUTDOWN_DELAY);
- 	} else {
- 		fw_notice(card, "created device %s: GUID %08x%08x, S%d00\n",
-@@ -1170,13 +1170,20 @@ static void fw_device_refresh(struct work_struct *work)
- 		  dev_name(&device->device), fw_rcode_string(ret));
-  gone:
- 	atomic_set(&device->state, FW_DEVICE_GONE);
--	PREPARE_DELAYED_WORK(&device->work, fw_device_shutdown);
-+	device->workfn = fw_device_shutdown;
- 	fw_schedule_device_work(device, SHUTDOWN_DELAY);
-  out:
- 	if (node_id == card->root_node->node_id)
- 		fw_schedule_bm_work(card, 0);
- }
+[...]
+> >    - Symbols are exported without using them.
+> >      (BTW, as far as firewire-core's API to protocol drivers is concern=
+ed,
+> >      EXPORT_SYMBOL and EXPORT_SYMBOL_GPL are arguably synonymous.)
+>=20
+> Initially, I didn't provide a helper for sound. After adding the
+> sound helper, leaving the raw accessor seemed like a good idea.
 
-+static void fw_device_workfn(struct work_struct *work)
-+{
-+	struct fw_device *device = container_of(to_delayed_work(work),
-+						struct fw_device, work);
-+	device->workfn(work);
-+}
-+
- void fw_node_event(struct fw_card *card, struct fw_node *node, int event)
- {
- 	struct fw_device *device;
-@@ -1226,7 +1233,8 @@ void fw_node_event(struct fw_card *card, struct fw_node *node, int event)
- 		 * power-up after getting plugged in.  We schedule the
- 		 * first config rom scan half a second after bus reset.
- 		 */
--		INIT_DELAYED_WORK(&device->work, fw_device_init);
-+		device->workfn = fw_device_init;
-+		INIT_DELAYED_WORK(&device->work, fw_device_workfn);
- 		fw_schedule_device_work(device, INITIAL_DELAY);
- 		break;
+Oops, my mistake, the single EXPORT_SYMBOL_GPL that you added is in fact
+being used.
 
-@@ -1242,7 +1250,7 @@ void fw_node_event(struct fw_card *card, struct fw_node *node, int event)
- 		if (atomic_cmpxchg(&device->state,
- 			    FW_DEVICE_RUNNING,
- 			    FW_DEVICE_INITIALIZING) == FW_DEVICE_RUNNING) {
--			PREPARE_DELAYED_WORK(&device->work, fw_device_refresh);
-+			device->workfn = fw_device_refresh;
- 			fw_schedule_device_work(device,
- 				device->is_local ? 0 : INITIAL_DELAY);
- 		}
-@@ -1257,7 +1265,7 @@ void fw_node_event(struct fw_card *card, struct fw_node *node, int event)
- 		smp_wmb();  /* update node_id before generation */
- 		device->generation = card->generation;
- 		if (atomic_read(&device->state) == FW_DEVICE_RUNNING) {
--			PREPARE_DELAYED_WORK(&device->work, fw_device_update);
-+			device->workfn = fw_device_update;
- 			fw_schedule_device_work(device, 0);
- 		}
- 		break;
-@@ -1282,7 +1290,7 @@ void fw_node_event(struct fw_card *card, struct fw_node *node, int event)
- 		device = node->data;
- 		if (atomic_xchg(&device->state,
- 				FW_DEVICE_GONE) == FW_DEVICE_RUNNING) {
--			PREPARE_DELAYED_WORK(&device->work, fw_device_shutdown);
-+			device->workfn = fw_device_shutdown;
- 			fw_schedule_device_work(device,
- 				list_empty(&card->link) ? 0 : SHUTDOWN_DELAY);
- 		}
-diff --git a/drivers/firewire/sbp2.c b/drivers/firewire/sbp2.c
-index 1162d6b..7d4eba0 100644
---- a/drivers/firewire/sbp2.c
-+++ b/drivers/firewire/sbp2.c
-@@ -146,6 +146,7 @@ struct sbp2_logical_unit {
- 	 */
- 	int generation;
- 	int retries;
-+	work_func_t workfn;
- 	struct delayed_work work;
- 	bool has_sdev;
- 	bool blocked;
-@@ -864,7 +865,7 @@ static void sbp2_login(struct work_struct *work)
- 	/* set appropriate retry limit(s) in BUSY_TIMEOUT register */
- 	sbp2_set_busy_timeout(lu);
+[...]
+> >    - core-card.c::bm_work is already safe because card->generation and
+> >      card->reset_jiffies are read in a single card->lock protected
+> >      section, while core-topology.c::fw_core_handle_bus_reset writes
+> >      card->generation and card->reset_jiffies in a single card->lock
+> >      protected section too.
+>=20
+> You're not seriously suggesting that unlocked access should be special-ca=
+sed
+> here simply because these two particular areas of code _currently_ happen
+> to be mutually exclusive?
 
--	PREPARE_DELAYED_WORK(&lu->work, sbp2_reconnect);
-+	lu->workfn = sbp2_reconnect;
- 	sbp2_agent_reset(lu);
+No, I am not suggesting this, neither seriously nor in jest.
+I am only stating the fact that the core-card.c::bm_work and
+core-topology.c::fw_core_handle_bus_reset reader-writer pair works
+correctly.
 
- 	/* This was a re-login. */
-@@ -918,7 +919,7 @@ static void sbp2_login(struct work_struct *work)
- 	 * If a bus reset happened, sbp2_update will have requeued
- 	 * lu->work already.  Reset the work from reconnect to login.
- 	 */
--	PREPARE_DELAYED_WORK(&lu->work, sbp2_login);
-+	lu->workfn = sbp2_login;
- }
+Why this is correct is of secondary importance.  It may be correct because
+Kristian thought about it and I accidentally did not break it. or it may
+be correct because Kristian got it right by accident and I accidentally
+did not break it.
 
- static void sbp2_reconnect(struct work_struct *work)
-@@ -952,7 +953,7 @@ static void sbp2_reconnect(struct work_struct *work)
- 		    lu->retries++ >= 5) {
- 			dev_err(tgt_dev(tgt), "failed to reconnect\n");
- 			lu->retries = 0;
--			PREPARE_DELAYED_WORK(&lu->work, sbp2_login);
-+			lu->workfn = sbp2_login;
- 		}
- 		sbp2_queue_work(lu, DIV_ROUND_UP(HZ, 5));
+> >    - To make core-cdev.c::iso_resource_work strictly compliant,
+> >      card->reset_jiffies and device->generation need to be
+> >      accessed as dependent data.  That is, fw_core_handle_bus_reset must
+> >      write card->reset_jiffies before card->generation, and
+> >      iso_resource_work needs to device->generation before
+> >      card->reset_jiffies.
+>=20
+> I disagree.
+>=20
+> Everything that is not in bus_reset_work context has a stale view; the
+> time computations accurately reflect the stale view.
 
-@@ -972,6 +973,13 @@ static void sbp2_reconnect(struct work_struct *work)
- 	sbp2_conditionally_unblock(lu);
- }
+bus_reset_work has a stale view as well.  We just need to make sure that
+  - the rest of the software stack is even further behind than
+    bus_reset_work,
+  - hardware assists to not send requests for an outdated generation out
+    to the wire.
 
-+static void sbp2_lu_workfn(struct work_struct *work)
-+{
-+	struct sbp2_logical_unit *lu = container_of(to_delayed_work(work),
-+						struct sbp2_logical_unit, work);
-+	lu->workfn(work);
-+}
-+
- static int sbp2_add_logical_unit(struct sbp2_target *tgt, int lun_entry)
- {
- 	struct sbp2_logical_unit *lu;
-@@ -998,7 +1006,8 @@ static int sbp2_add_logical_unit(struct sbp2_target *tgt, int lun_entry)
- 	lu->blocked  = false;
- 	++tgt->dont_block;
- 	INIT_LIST_HEAD(&lu->orb_list);
--	INIT_DELAYED_WORK(&lu->work, sbp2_login);
-+	lu->workfn = sbp2_login;
-+	INIT_DELAYED_WORK(&lu->work, sbp2_lu_workfn);
+card->reset_jiffies may be named misleadingly.  I am pretending now that
+it is actually called card->birthdate_of_generation.
 
- 	list_add_tail(&lu->link, &tgt->lu_list);
- 	return 0;
-diff --git a/include/linux/firewire.h b/include/linux/firewire.h
-index babdb98..4eaa633 100644
---- a/include/linux/firewire.h
-+++ b/include/linux/firewire.h
-@@ -200,6 +200,7 @@ struct fw_device {
- 	unsigned irmc:1;
- 	unsigned bc_implemented:2;
+So here is my bug in core-cdev.c::iso_resource_work:
 
-+	work_func_t workfn;
- 	struct delayed_work work;
- 	struct fw_attribute_group attribute_group;
- };
---
-1.9.0
+  - The operations in the self-id-complete event handler could be
+    reordered such that a device->generation is written before
+    card->birthdate_of_generation.  (Unlikely, but it seems from a
+    superficial look that it is theoretically possible.)
 
+  - Or/and the operations in the allocate-isoch-resource worker could be
+    reordered such that the worker reads card->birthdate_of_generation
+    before device->generation.
+
+  - Either one of these can cause that the allocate-isoch-resource worker
+    reads the timestamp of generation "n or older than n" and the
+    generation sequence number of generation "n".
+
+  - If the birthdate of generation "n or older than n" is more than 1000 ms
+    in the past=C2=B9, then the worker will wait no longer and try to access
+    the IRM.  If generation "n" is current, worker will probably succeed in
+    doing so.  That way, worker may have disobeyed the 1000 ms waiting
+    period in which only reallocations, not allocations, are supposed to
+    happen.
+
+    (But if generation "n" is not current anymore, no harm is done because
+    the requests will be held back, with the OHCI hardware being the last
+    but reliable safeguard.)
+
+=C2=B9) actually, more than HZ jiffies in the past
+
+sound/firewire/iso-resources.c::fw_iso_resources_allocate is not prone to
+the reordering bug:
+
+  - Its access to card->birthdate_of_generation could be reordered to
+    happen within its spin_{,un}lock_irq(card->lock) protected section, in
+    which case everything will be alright because this is serialized
+    against the likewise protected writer section of the self-id-complete
+    handler.
+
+  - On the other hand, if there is no reordering going on in
+    fw_iso_resources_allocate, then it might read
+    card->birthdate_of_generation nonatomically exactly at the same time
+    when core's write side updates it nonatomically.  This could cause
+    fw_iso_resources_allocate to assume the birthdate to be far more
+    behind than it really is.  But in this case, it invariably already has
+    set r->generation to a generation number which is definitely not the
+    current one.  Hence, the subsequent attempts to talk with the IRM will
+    fail due to the outdated request generation.
+
+Hence, fw_iso_resources_allocate is safe from this race condition.
+Whether it is this way by deliberation or by accident, I don't know.
+
+Anyway.  Just like the card:generation:node_id tuple, the
+card:generation:birthdate_of_generation tuple is a connected dataset which
+needs to be accessed in ways that achieve consistent results.  In case of
+card:generation:node_id, firewire-core's topology and node management
+offers two access methods to readers:
+
+	/* the sophisticated lockless method */
+	g =3D {card,device}->generation;
+	smp_rmb();
+	n =3D {whatever}->node_id;
+or
+	/* the old-fashioned but easy to understand serialized method */
+	spin_lock(topology_lock);  /* currently, topology_lock =3D &card->lock */
+	g =3D {card,device}->generation;
+	n =3D {whatever}->node_id;
+	spin_unlock(topology_lock);
+
+At this time, firewire-core's topology management offers only the latter
+way for safe access to the card:generation:birthdate_of_generation tuple.
+--=20
+Stefan Richter
+-=3D=3D=3D=3D=3D-=3D=3D=3D=3D- --=3D=3D -=3D-=3D=3D
+http://arcgraph.de/sr/
 
 
 
