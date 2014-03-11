@@ -1,84 +1,57 @@
 From: Peter Hurley <peter@hurleysoftware.com>
-Subject: [PATCH 1/2] firewire: ohci: Fix config ROM overwrite race
-Date: Mon, 10 Mar 2014 20:10:00 -0400
-Message-Id: <1394496601-30332-1-git-send-email-peter@hurleysoftware.com>
-In-Reply-To: <d2b91d4000e7e3a8d8de01d1fa3e148c@gatzka.org>
+Subject: [PATCH 2/2] firewire: ohci: Fix config ROM update race
+Date: Mon, 10 Mar 2014 20:10:01 -0400
+Message-Id: <1394496601-30332-2-git-send-email-peter@hurleysoftware.com>
+In-Reply-To: <1394496601-30332-1-git-send-email-peter@hurleysoftware.com>
 References: <d2b91d4000e7e3a8d8de01d1fa3e148c@gatzka.org>
+	<1394496601-30332-1-git-send-email-peter@hurleysoftware.com>
 Content-Type: text/plain; charset="utf-8"
 Content-Transfer-Encoding: 8bit
 List-Id: <linux1394-devel.lists.sourceforge.net>
 To: Stefan Richter <stefanr@s5r6.in-berlin.de>
 Cc: linux1394-devel@lists.sourceforge.net, Peter Hurley <peter@hurleysoftware.com>
 
-As documented in ohci_set_config_rom(), the next config ROM header
-quadlet in memory must be 0 at bus reset time. However, a race
-is possible where a 2nd ohci_set_config_rom() can begin overwriting
-the next config ROM image as a bus reset occurs. Since
-copy_config_rom() copies the entire ROM including the ROM header
-quadlet, a window exists where the next config ROM will appear to
-be valid.
+bus_reset_work mistakenly assumes if ohci_set_config_rom() has
+setup a next config rom, that the current bus reset reflects those
+changes. However, the current bus reset might be unrelated and
+the next config ROM address not yet written, in which case the
+the atomic config ROM update did not yet happen.
 
-Always initialize the config ROM header quadlet to 0 in
-copy_config_rom(). Never copy the source config ROM header quadlet;
-that should always only be loaded in ohci->next_header.
+Verify the config ROM address was changed before performing the
+remainder of the config ROM fixups. Special case resume from suspend
+where the config rom update reuses the old config rom address.
 
-Reported-by: Stephan Gatzka <stephan.gatzka@gmail.com>
+In addition, fix the following confusing sequence where the current
+and next config rom addresses are compared and reloaded if equal.
+
 Signed-off-by: Peter Hurley <peter@hurleysoftware.com>
 ---
- drivers/firewire/ohci.c | 16 ++++++++++------
- 1 file changed, 10 insertions(+), 6 deletions(-)
+ drivers/firewire/ohci.c | 8 +++++---
+ 1 file changed, 5 insertions(+), 3 deletions(-)
 
 diff --git a/drivers/firewire/ohci.c b/drivers/firewire/ohci.c
-index 6f74d8d..7afe3df 100644
+index 7afe3df..1bfcb77 100644
 --- a/drivers/firewire/ohci.c
 +++ b/drivers/firewire/ohci.c
-@@ -2198,7 +2198,12 @@ static void copy_config_rom(__be32 *dest, const __be32 *src, size_t length)
- {
- 	size_t size = length * 4;
+@@ -2032,13 +2032,15 @@ static void bus_reset_work(struct work_struct *work)
+ 	 * next_config_rom pointer so a new update can take place.
+ 	 */
  
--	memcpy(dest, src, size);
-+	/* Always initialize the next ROM header to 0 - the config ROM switch
-+	 * depends on forcing config ROM unavailable until bus_reset_work can
-+	 * manually update the ConfigROMHeader and BusOptions registers
-+	 */
-+	dest[0] = 0;
-+	memcpy(&dest[1], &src[1], size - 4);
- 	if (size < CONFIG_ROM_SIZE)
- 		memset(&dest[length], 0, CONFIG_ROM_SIZE - size);
- }
-@@ -2407,6 +2412,7 @@ static int ohci_enable(struct fw_card *card,
- 		if (ohci->next_config_rom == NULL)
- 			return -ENOMEM;
+-	if (ohci->next_config_rom != NULL) {
++	if (ohci->next_config_rom != NULL &&
++	    (ohci->config_rom == ohci->next_config_rom ||
++	     ohci->next_config_rom_bus == reg_read(ohci, OHCI1394_ConfigROMmap))) {
+ 		if (ohci->next_config_rom != ohci->config_rom) {
+ 			free_rom      = ohci->config_rom;
+ 			free_rom_bus  = ohci->config_rom_bus;
++			ohci->config_rom      = ohci->next_config_rom;
++			ohci->config_rom_bus  = ohci->next_config_rom_bus;
+ 		}
+-		ohci->config_rom      = ohci->next_config_rom;
+-		ohci->config_rom_bus  = ohci->next_config_rom_bus;
+ 		ohci->next_config_rom = NULL;
  
-+		ohci->next_header = config_rom[0];
- 		copy_config_rom(ohci->next_config_rom, config_rom, length);
- 	} else {
  		/*
-@@ -2415,10 +2421,10 @@ static int ohci_enable(struct fw_card *card,
- 		 */
- 		ohci->next_config_rom = ohci->config_rom;
- 		ohci->next_config_rom_bus = ohci->config_rom_bus;
-+		ohci->next_header = ohci->next_config_rom[0];
-+		ohci->next_config_rom[0] = 0;
- 	}
- 
--	ohci->next_header = ohci->next_config_rom[0];
--	ohci->next_config_rom[0] = 0;
- 	reg_write(ohci, OHCI1394_ConfigROMhdr, 0);
- 	reg_write(ohci, OHCI1394_BusOptions,
- 		  be32_to_cpu(ohci->next_config_rom[2]));
-@@ -2520,10 +2526,8 @@ static int ohci_set_config_rom(struct fw_card *card,
- 		next_config_rom = NULL;
- 	}
- 
--	copy_config_rom(ohci->next_config_rom, config_rom, length);
--
- 	ohci->next_header = config_rom[0];
--	ohci->next_config_rom[0] = 0;
-+	copy_config_rom(ohci->next_config_rom, config_rom, length);
- 
- 	reg_write(ohci, OHCI1394_ConfigROMmap, ohci->next_config_rom_bus);
- 
 -- 
 1.8.1.2
 
