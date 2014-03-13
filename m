@@ -1,157 +1,226 @@
-Message-ID: <53219AAB.4050605@hurleysoftware.com>
-Date: Thu, 13 Mar 2014 07:46:51 -0400
-From: Peter Hurley <peter@hurleysoftware.com>
-MIME-Version: 1.0
-Subject: Re: [PATCH v2] firewire: ohci: fix probe failure with Agere/LSI
-	controllers
-References: <1393277903-4161-1-git-send-email-peter@hurleysoftware.com>	<1393340264-5537-1-git-send-email-peter@hurleysoftware.com>	<20140302125259.0bdc6f4d@stein>	<53132516.9020003@hurleysoftware.com>	<20140302144403.35bd35bd@stein>	<53173618.6070105@hurleysoftware.com>
-	<20140306203904.256ac82a@stein>
-In-Reply-To: <20140306203904.256ac82a@stein>
-Content-Type: text/plain; charset=UTF-8; format=flowed
+From: Luis Henriques <luis.henriques@canonical.com>
+Subject: [3.5.y.z extended stable] Patch "firewire: don't use
+	PREPARE_DELAYED_WORK" has been added to staging queue
+Date: Thu, 13 Mar 2014 11:01:07 +0000
+Message-Id: <1394708467-11430-1-git-send-email-luis.henriques@canonical.com>
+Content-Type: text/plain; charset="utf-8"
 Content-Transfer-Encoding: 8bit
 List-Id: <linux1394-devel.lists.sourceforge.net>
-To: Stefan Richter <stefanr@s5r6.in-berlin.de>, linux1394-devel@lists.sourceforge.net
-Cc: Jay Fenlason <fenlason@redhat.com>, "stable@vger.kernel.org" <stable@vger.kernel.org>
+To: Tejun Heo <tj@kernel.org>
+Cc: Luis Henriques <luis.henriques@canonical.com>, kernel-team@lists.ubuntu.com, linux1394-devel@lists.sourceforge.net
 
-On 03/06/2014 02:39 PM, Stefan Richter wrote:
-> Since commit bd972688eb24
-> "firewire: ohci: Fix 'failed to read phy reg' on FW643 rev8",
-> there is a high chance that firewire-ohci fails to initialize LSI née
-> Agere controllers.
-> https://bugzilla.kernel.org/show_bug.cgi?id=65151
->
-> Peter Hurley points out the reason:  IEEE 1394a:2000 clause 5A.1 (or
-> IEEE 1394:2008 clause 17.2.1) say:  "The PHY shall insure that no more
-> than 10 ms elapse from the reassertion of LPS until the interface is
-> reset.  The link shall not assert LReq until the reset is complete."
-> In other words, the link needs to give the PHY at least 10 ms to get
-> the interface operational.
->
-> With just the msleep(1) in bd972688eb24, the first read_phy_reg()
-> during ohci_enable() may happen before the phy-link interface reset was
-> finished, and fail.  Due to the high variability of msleep(n) with small
-> n, this failure was not fully reproducible, and not apparent at all with
-> low CONFIG_HZ setting.
->
-> On the other hand, Peter can no longer reproduce the issue with FW643
-> rev8.  The read phy reg failures that happened back then may have had an
-> unrelated cause.  So, just revert bd972688eb24, except for the valid
-> comment on TSB82AA2 cards.
+This is a note to let you know that I have just added a patch titled
 
-With patch applied, happened last night but I just noticed this am:
+    firewire: don't use PREPARE_DELAYED_WORK
 
-Mar 12 20:47:40 thor kernel: [    2.516017] firewire_ohci 0000:01:00.0: failed to read phy reg 1
-Mar 12 20:47:40 thor kernel: [    2.516043] CPU: 2 PID: 62 Comm: kworker/2:1 Not tainted 3.14.0-rc1+fwconsole-xeon #rc1+fwconsole
-Mar 12 20:47:40 thor kernel: [    2.516055] Hardware name: Dell Inc. Precision WorkStation T5400  /0RW203, BIOS A11 04/30/2012
-Mar 12 20:47:40 thor kernel: [    2.516077] Workqueue: firewire br_work [firewire_core]
-Mar 12 20:47:40 thor kernel: [    2.516088]  ffff8802af718000 ffff8802b3231d48 ffffffff81704b05 0000000000000001
-Mar 12 20:47:40 thor kernel: [    2.516112]  0000000000000067 ffff8802b3231d78 ffffffffa003bb69 ffff8802b3231da8
-Mar 12 20:47:40 thor kernel: [    2.516127]  ffff8802af718630 ffff8802af718000 0000000000000001 ffff8802b3231da8
-Mar 12 20:47:40 thor kernel: [    2.516142] Call Trace:
-Mar 12 20:47:40 thor kernel: [    2.516154]  [<ffffffff81704b05>] dump_stack+0x4f/0x7c
-Mar 12 20:47:40 thor kernel: [    2.516165]  [<ffffffffa003bb69>] read_phy_reg+0x89/0xd0 [firewire_ohci]
-Mar 12 20:47:40 thor kernel: [    2.516175]  [<ffffffffa003bcd9>] ohci_read_phy_reg+0x39/0x60 [firewire_ohci]
-Mar 12 20:47:40 thor kernel: [    2.516187]  [<ffffffffa000f30f>] fw_send_phy_config+0xbf/0xe0 [firewire_core]
-Mar 12 20:47:40 thor kernel: [    2.516198]  [<ffffffffa000752c>] br_work+0x6c/0xe0 [firewire_core]
-Mar 12 20:47:40 thor kernel: [    2.516209]  [<ffffffff8106975f>] process_one_work+0x16f/0x440
-Mar 12 20:47:40 thor kernel: [    2.516217]  [<ffffffff81069ea2>] worker_thread+0x122/0x380
-Mar 12 20:47:40 thor kernel: [    2.516225]  [<ffffffff81069d80>] ? rescuer_thread+0x310/0x310
-Mar 12 20:47:40 thor kernel: [    2.516234]  [<ffffffff81071119>] kthread+0xc9/0xe0
-Mar 12 20:47:40 thor kernel: [    2.516242]  [<ffffffff81700000>] ? pcpu_dump_alloc_info+0x154/0x271
-Mar 12 20:47:40 thor kernel: [    2.516251]  [<ffffffff81071050>] ? flush_kthread_worker+0x80/0x80
-Mar 12 20:47:40 thor kernel: [    2.516261]  [<ffffffff8171812c>] ret_from_fork+0x7c/0xb0
-Mar 12 20:47:40 thor kernel: [    2.516269]  [<ffffffff81071050>] ? flush_kthread_worker+0x80/0x80
+to the linux-3.5.y-queue branch of the 3.5.y.z extended stable tree 
+which can be found at:
 
-....
+ http://kernel.ubuntu.com/git?p=ubuntu/linux.git;a=shortlog;h=refs/heads/linux-3.5.y-queue
 
-Mar 12 20:47:40 thor kernel: [    3.316012] firewire_ohci 0000:01:00.0: failed to read phy reg 5
-Mar 12 20:47:40 thor kernel: [    3.316027] CPU: 2 PID: 62 Comm: kworker/2:1 Not tainted 3.14.0-rc1+fwconsole-xeon #rc1+fwconsole
-Mar 12 20:47:40 thor kernel: [    3.316365] Hardware name: Dell Inc. Precision WorkStation T5400  /0RW203, BIOS A11 04/30/2012
-Mar 12 20:47:40 thor kernel: [    3.316643] Workqueue: firewire br_work [firewire_core]
-Mar 12 20:47:40 thor kernel: [    3.317009]  ffff8802af718000 ffff8802b3231d38 ffffffff81704b05 0000000000000001
-Mar 12 20:47:40 thor kernel: [    3.317485]  0000000000000067 ffff8802b3231d68 ffffffffa003bb69 ffff8802b3231d78
-Mar 12 20:47:40 thor kernel: [    3.317970]  0000000000000005 ffff8802af718000 0000000000000000 ffff8802b3231d98
-Mar 12 20:47:40 thor kernel: [    3.318452] Call Trace:
-Mar 12 20:47:40 thor kernel: [    3.318934]  [<ffffffff81704b05>] dump_stack+0x4f/0x7c
-Mar 12 20:47:40 thor kernel: [    3.319427]  [<ffffffffa003bb69>] read_phy_reg+0x89/0xd0 [firewire_ohci]
-Mar 12 20:47:40 thor kernel: [    3.319922]  [<ffffffffa003bbdd>] update_phy_reg+0x2d/0x70 [firewire_ohci]
-Mar 12 20:47:40 thor kernel: [    3.320426]  [<ffffffffa003bc6d>] ohci_update_phy_reg+0x4d/0x80 [firewire_ohci]
-Mar 12 20:47:40 thor kernel: [    3.320927]  [<ffffffffa000754f>] br_work+0x8f/0xe0 [firewire_core]
-Mar 12 20:47:40 thor kernel: [    3.321434]  [<ffffffff8106975f>] process_one_work+0x16f/0x440
-Mar 12 20:47:40 thor kernel: [    3.321940]  [<ffffffff81069ea2>] worker_thread+0x122/0x380
-Mar 12 20:47:40 thor kernel: [    3.322444]  [<ffffffff81069d80>] ? rescuer_thread+0x310/0x310
-Mar 12 20:47:40 thor kernel: [    3.322940]  [<ffffffff81071119>] kthread+0xc9/0xe0
-Mar 12 20:47:40 thor kernel: [    3.323433]  [<ffffffff81700000>] ? pcpu_dump_alloc_info+0x154/0x271
-Mar 12 20:47:40 thor kernel: [    3.323924]  [<ffffffff81071050>] ? flush_kthread_worker+0x80/0x80
-Mar 12 20:47:40 thor kernel: [    3.324417]  [<ffffffff8171812c>] ret_from_fork+0x7c/0xb0
-Mar 12 20:47:40 thor kernel: [    3.324901]  [<ffffffff81071050>] ? flush_kthread_worker+0x80/0x80
+If you, or anyone else, feels it should not be added to this tree, please 
+reply to this email.
 
+For more information about the 3.5.y.z tree, see
+https://wiki.ubuntu.com/Kernel/Dev/ExtendedStable
 
-> Reported-by: Mikhail Gavrilov
-> Reported-by: Jay Fenlason <fenlason@redhat.com>
-> Reported-by: Clemens Ladisch <clemens@ladisch.de>
-> Reported-by: Peter Hurley <peter@hurleysoftware.com>
-> Cc: stable@vger.kernel.org # v3.10+
-> Signed-off-by: Stefan Richter <stefanr@s5r6.in-berlin.de>
-> ---
->   drivers/firewire/ohci.c |   15 ++-------------
->   1 file changed, 2 insertions(+), 13 deletions(-)
->
-> --- a/drivers/firewire/ohci.c
-> +++ b/drivers/firewire/ohci.c
-> @@ -290,7 +290,6 @@ static char ohci_driver_name[] = KBUILD_
->   #define QUIRK_NO_MSI			0x10
->   #define QUIRK_TI_SLLZ059		0x20
->   #define QUIRK_IR_WAKE			0x40
-> -#define QUIRK_PHY_LCTRL_TIMEOUT		0x80
->
->   /* In case of multiple matches in ohci_quirks[], only the first one is used. */
->   static const struct {
-> @@ -303,10 +302,7 @@ static const struct {
->   		QUIRK_BE_HEADERS},
->
->   	{PCI_VENDOR_ID_ATT, PCI_DEVICE_ID_AGERE_FW643, 6,
-> -		QUIRK_PHY_LCTRL_TIMEOUT | QUIRK_NO_MSI},
-> -
-> -	{PCI_VENDOR_ID_ATT, PCI_ANY_ID, PCI_ANY_ID,
-> -		QUIRK_PHY_LCTRL_TIMEOUT},
-> +		QUIRK_NO_MSI},
->
->   	{PCI_VENDOR_ID_CREATIVE, PCI_DEVICE_ID_CREATIVE_SB1394, PCI_ANY_ID,
->   		QUIRK_RESET_PACKET},
-> @@ -353,7 +349,6 @@ MODULE_PARM_DESC(quirks, "Chip quirks (d
->   	", disable MSI = "		__stringify(QUIRK_NO_MSI)
->   	", TI SLLZ059 erratum = "	__stringify(QUIRK_TI_SLLZ059)
->   	", IR wake unreliable = "	__stringify(QUIRK_IR_WAKE)
-> -	", phy LCtrl timeout = "	__stringify(QUIRK_PHY_LCTRL_TIMEOUT)
->   	")");
->
->   #define OHCI_PARAM_DEBUG_AT_AR		1
-> @@ -2299,9 +2294,6 @@ static int ohci_enable(struct fw_card *c
->   	 * TI TSB82AA2 + TSB81BA3(A) cards signal LPS enabled early but
->   	 * cannot actually use the phy at that time.  These need tens of
->   	 * millisecods pause between LPS write and first phy access too.
-> -	 *
-> -	 * But do not wait for 50msec on Agere/LSI cards.  Their phy
-> -	 * arbitration state machine may time out during such a long wait.
->   	 */
->
->   	reg_write(ohci, OHCI1394_HCControlSet,
-> @@ -2309,11 +2301,8 @@ static int ohci_enable(struct fw_card *c
->   		  OHCI1394_HCControl_postedWriteEnable);
->   	flush_writes(ohci);
->
-> -	if (!(ohci->quirks & QUIRK_PHY_LCTRL_TIMEOUT))
-> +	for (lps = 0, i = 0; !lps && i < 3; i++) {
->   		msleep(50);
-> -
-> -	for (lps = 0, i = 0; !lps && i < 150; i++) {
-> -		msleep(1);
->   		lps = reg_read(ohci, OHCI1394_HCControlSet) &
->   		      OHCI1394_HCControl_LPS;
->   	}
->
->
+Thanks.
+-Luis
+
+------
+
+>>>From a3f46d1628c232deff4cb66420bd42cf91acc81d Mon Sep 17 00:00:00 2001
+From: Tejun Heo <tj@kernel.org>
+Date: Fri, 7 Mar 2014 10:19:57 -0500
+Subject: firewire: don't use PREPARE_DELAYED_WORK
+
+commit 70044d71d31d6973665ced5be04ef39ac1c09a48 upstream.
+
+PREPARE_[DELAYED_]WORK() are being phased out.  They have few users
+and a nasty surprise in terms of reentrancy guarantee as workqueue
+considers work items to be different if they don't have the same work
+function.
+
+firewire core-device and sbp2 have been been multiplexing work items
+with multiple work functions.  Introduce fw_device_workfn() and
+sbp2_lu_workfn() which invoke fw_device->workfn and
+sbp2_logical_unit->workfn respectively and always use the two
+functions as the work functions and update the users to set the
+->workfn fields instead of overriding work functions using
+PREPARE_DELAYED_WORK().
+
+This fixes a variety of possible regressions since a2c1c57be8d9
+"workqueue: consider work function when searching for busy work items"
+due to which fw_workqueue lost its required non-reentrancy property.
+
+Signed-off-by: Tejun Heo <tj@kernel.org>
+Acked-by: Stefan Richter <stefanr@s5r6.in-berlin.de>
+Cc: linux1394-devel@lists.sourceforge.net
+Signed-off-by: Luis Henriques <luis.henriques@canonical.com>
+---
+ drivers/firewire/core-device.c | 22 +++++++++++++++-------
+ drivers/firewire/sbp2.c        | 17 +++++++++++++----
+ include/linux/firewire.h       |  1 +
+ 3 files changed, 29 insertions(+), 11 deletions(-)
+
+diff --git a/drivers/firewire/core-device.c b/drivers/firewire/core-device.c
+index ee901e2..05cf73b 100644
+--- a/drivers/firewire/core-device.c
++++ b/drivers/firewire/core-device.c
+@@ -887,7 +887,7 @@ static int lookup_existing_device(struct device *dev, void *data)
+ 		old->config_rom_retries = 0;
+ 		fw_notice(card, "rediscovered device %s\n", dev_name(dev));
+
+-		PREPARE_DELAYED_WORK(&old->work, fw_device_update);
++		old->workfn = fw_device_update;
+ 		fw_schedule_device_work(old, 0);
+
+ 		if (current_node == card->root_node)
+@@ -1051,7 +1051,7 @@ static void fw_device_init(struct work_struct *work)
+ 	if (atomic_cmpxchg(&device->state,
+ 			   FW_DEVICE_INITIALIZING,
+ 			   FW_DEVICE_RUNNING) == FW_DEVICE_GONE) {
+-		PREPARE_DELAYED_WORK(&device->work, fw_device_shutdown);
++		device->workfn = fw_device_shutdown;
+ 		fw_schedule_device_work(device, SHUTDOWN_DELAY);
+ 	} else {
+ 		fw_notice(card, "created device %s: GUID %08x%08x, S%d00\n",
+@@ -1170,13 +1170,20 @@ static void fw_device_refresh(struct work_struct *work)
+ 		  dev_name(&device->device), fw_rcode_string(ret));
+  gone:
+ 	atomic_set(&device->state, FW_DEVICE_GONE);
+-	PREPARE_DELAYED_WORK(&device->work, fw_device_shutdown);
++	device->workfn = fw_device_shutdown;
+ 	fw_schedule_device_work(device, SHUTDOWN_DELAY);
+  out:
+ 	if (node_id == card->root_node->node_id)
+ 		fw_schedule_bm_work(card, 0);
+ }
+
++static void fw_device_workfn(struct work_struct *work)
++{
++	struct fw_device *device = container_of(to_delayed_work(work),
++						struct fw_device, work);
++	device->workfn(work);
++}
++
+ void fw_node_event(struct fw_card *card, struct fw_node *node, int event)
+ {
+ 	struct fw_device *device;
+@@ -1226,7 +1233,8 @@ void fw_node_event(struct fw_card *card, struct fw_node *node, int event)
+ 		 * power-up after getting plugged in.  We schedule the
+ 		 * first config rom scan half a second after bus reset.
+ 		 */
+-		INIT_DELAYED_WORK(&device->work, fw_device_init);
++		device->workfn = fw_device_init;
++		INIT_DELAYED_WORK(&device->work, fw_device_workfn);
+ 		fw_schedule_device_work(device, INITIAL_DELAY);
+ 		break;
+
+@@ -1242,7 +1250,7 @@ void fw_node_event(struct fw_card *card, struct fw_node *node, int event)
+ 		if (atomic_cmpxchg(&device->state,
+ 			    FW_DEVICE_RUNNING,
+ 			    FW_DEVICE_INITIALIZING) == FW_DEVICE_RUNNING) {
+-			PREPARE_DELAYED_WORK(&device->work, fw_device_refresh);
++			device->workfn = fw_device_refresh;
+ 			fw_schedule_device_work(device,
+ 				device->is_local ? 0 : INITIAL_DELAY);
+ 		}
+@@ -1257,7 +1265,7 @@ void fw_node_event(struct fw_card *card, struct fw_node *node, int event)
+ 		smp_wmb();  /* update node_id before generation */
+ 		device->generation = card->generation;
+ 		if (atomic_read(&device->state) == FW_DEVICE_RUNNING) {
+-			PREPARE_DELAYED_WORK(&device->work, fw_device_update);
++			device->workfn = fw_device_update;
+ 			fw_schedule_device_work(device, 0);
+ 		}
+ 		break;
+@@ -1282,7 +1290,7 @@ void fw_node_event(struct fw_card *card, struct fw_node *node, int event)
+ 		device = node->data;
+ 		if (atomic_xchg(&device->state,
+ 				FW_DEVICE_GONE) == FW_DEVICE_RUNNING) {
+-			PREPARE_DELAYED_WORK(&device->work, fw_device_shutdown);
++			device->workfn = fw_device_shutdown;
+ 			fw_schedule_device_work(device,
+ 				list_empty(&card->link) ? 0 : SHUTDOWN_DELAY);
+ 		}
+diff --git a/drivers/firewire/sbp2.c b/drivers/firewire/sbp2.c
+index 1162d6b..7d4eba0 100644
+--- a/drivers/firewire/sbp2.c
++++ b/drivers/firewire/sbp2.c
+@@ -146,6 +146,7 @@ struct sbp2_logical_unit {
+ 	 */
+ 	int generation;
+ 	int retries;
++	work_func_t workfn;
+ 	struct delayed_work work;
+ 	bool has_sdev;
+ 	bool blocked;
+@@ -864,7 +865,7 @@ static void sbp2_login(struct work_struct *work)
+ 	/* set appropriate retry limit(s) in BUSY_TIMEOUT register */
+ 	sbp2_set_busy_timeout(lu);
+
+-	PREPARE_DELAYED_WORK(&lu->work, sbp2_reconnect);
++	lu->workfn = sbp2_reconnect;
+ 	sbp2_agent_reset(lu);
+
+ 	/* This was a re-login. */
+@@ -918,7 +919,7 @@ static void sbp2_login(struct work_struct *work)
+ 	 * If a bus reset happened, sbp2_update will have requeued
+ 	 * lu->work already.  Reset the work from reconnect to login.
+ 	 */
+-	PREPARE_DELAYED_WORK(&lu->work, sbp2_login);
++	lu->workfn = sbp2_login;
+ }
+
+ static void sbp2_reconnect(struct work_struct *work)
+@@ -952,7 +953,7 @@ static void sbp2_reconnect(struct work_struct *work)
+ 		    lu->retries++ >= 5) {
+ 			dev_err(tgt_dev(tgt), "failed to reconnect\n");
+ 			lu->retries = 0;
+-			PREPARE_DELAYED_WORK(&lu->work, sbp2_login);
++			lu->workfn = sbp2_login;
+ 		}
+ 		sbp2_queue_work(lu, DIV_ROUND_UP(HZ, 5));
+
+@@ -972,6 +973,13 @@ static void sbp2_reconnect(struct work_struct *work)
+ 	sbp2_conditionally_unblock(lu);
+ }
+
++static void sbp2_lu_workfn(struct work_struct *work)
++{
++	struct sbp2_logical_unit *lu = container_of(to_delayed_work(work),
++						struct sbp2_logical_unit, work);
++	lu->workfn(work);
++}
++
+ static int sbp2_add_logical_unit(struct sbp2_target *tgt, int lun_entry)
+ {
+ 	struct sbp2_logical_unit *lu;
+@@ -998,7 +1006,8 @@ static int sbp2_add_logical_unit(struct sbp2_target *tgt, int lun_entry)
+ 	lu->blocked  = false;
+ 	++tgt->dont_block;
+ 	INIT_LIST_HEAD(&lu->orb_list);
+-	INIT_DELAYED_WORK(&lu->work, sbp2_login);
++	lu->workfn = sbp2_login;
++	INIT_DELAYED_WORK(&lu->work, sbp2_lu_workfn);
+
+ 	list_add_tail(&lu->link, &tgt->lu_list);
+ 	return 0;
+diff --git a/include/linux/firewire.h b/include/linux/firewire.h
+index babdb98..4eaa633 100644
+--- a/include/linux/firewire.h
++++ b/include/linux/firewire.h
+@@ -200,6 +200,7 @@ struct fw_device {
+ 	unsigned irmc:1;
+ 	unsigned bc_implemented:2;
+
++	work_func_t workfn;
+ 	struct delayed_work work;
+ 	struct fw_attribute_group attribute_group;
+ };
+--
+1.9.0
 
 
 
