@@ -1,48 +1,39 @@
-Message-ID: <532450F8.10202@sakamocchi.jp>
-Date: Sat, 15 Mar 2014 22:09:12 +0900
-From: Takashi Sakamoto <o-takashi@sakamocchi.jp>
+Message-ID: <532381B7.3030903@ladisch.de>
+Date: Fri, 14 Mar 2014 23:24:55 +0100
+From: Clemens Ladisch <clemens@ladisch.de>
 MIME-Version: 1.0
-Subject: Re: [RFC] [PATCH] firewire-lib: add support for AV/C deferred
-	transaction
-References: <5323151D.3010706@sakamocchi.jp> <532381B7.3030903@ladisch.de>
-In-Reply-To: <532381B7.3030903@ladisch.de>
-Content-Type: text/plain; charset=UTF-8; format=flowed
+Subject: Re: [alsa-devel] [RFC] [PATCH] firewire-lib: add support for AV/C
+	deferred transaction
+References: <5323151D.3010706@sakamocchi.jp>
+In-Reply-To: <5323151D.3010706@sakamocchi.jp>
+Content-Type: text/plain; charset=UTF-8
 Content-Transfer-Encoding: 7bit
 List-Id: <linux1394-devel.lists.sourceforge.net>
-To: Clemens Ladisch <clemens@ladisch.de>
+To: Takashi Sakamoto <o-takashi@sakamocchi.jp>
 Cc: "alsa-devel@alsa-project.org" <alsa-devel@alsa-project.org>, linux1394-devel@lists.sourceforge.net, "ffado-devel@lists.sf.net" <ffado-devel@lists.sf.net>
 
-Hi Clemens,
+Takashi Sakamoto wrote:
+> Can I request your comments about attached patch?
+>
+> This is for adding support of deferred transaction into
+> snd-firewire-lib. I confirm some BeBoB devices use this type of
+> transaction. If you have no negative comments, I'll add this patch for
+> my series.
 
-(Mar 15 2014 07:24), Clemens Ladisch wrote:
-> Looks OK.
+Looks OK.
 
-Thanks for your quick review.
+> For 'undefined interval' between INTERIM and final response, I want to
+> use 'FCP_TIMEOUT_MS' (=125msec) again. In specifications which I can
+> read, there is no limit for this interval. But I need to promise to
+> finish this function for callers.
 
-> In theory, a device that uses INTERIM is likely to need a larger timeout
-> than the FCP default, but as long as 125 ms works for those BeBoB devices,
-> increasing the timeout is not necessary.
-
-With this value and BeBoB devices which I own, I have experienced no 
-retry/timeout.
-
-As long as I know, BeBoB based devices need much time to complete 
-immediate/deferred transaction for changing sampling rate during 
-streaming. In this case, immediate transactions need 150 msec or more 
-and deferred transactions need 40/240msec or more to complete. But BeBoB 
-driver must not change sampling rate in this case because sampling rate 
-should not be changed during streaming. The driver should stop streaming 
-once then change sampling rate.
-
-I suggest that we will change this value when finding devices which need 
-more timeout.
+In theory, a device that uses INTERIM is likely to need a larger timeout
+than the FCP default, but as long as 125 ms works for those BeBoB devices,
+increasing the timeout is not necessary.
 
 
-Thanks
-
-Takashi Sakamoto
-o-takashi@sakamocchi.jp
-
+Regards,
+Clemens
 
 
 
