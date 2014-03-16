@@ -1,83 +1,93 @@
-Message-ID: <5325ABE6.2060303@hurleysoftware.com>
-Date: Sun, 16 Mar 2014 09:49:26 -0400
+Message-ID: <53259683.1020607@hurleysoftware.com>
+Date: Sun, 16 Mar 2014 08:18:11 -0400
 From: Peter Hurley <peter@hurleysoftware.com>
 MIME-Version: 1.0
-Subject: Re: [PATCH v2] firewire: ohci: fix probe failure with Agere/LSI
-	controllers
-References: <1393277903-4161-1-git-send-email-peter@hurleysoftware.com>	<1393340264-5537-1-git-send-email-peter@hurleysoftware.com>	<20140302125259.0bdc6f4d@stein>	<53132516.9020003@hurleysoftware.com>	<20140302144403.35bd35bd@stein>	<53173618.6070105@hurleysoftware.com>	<20140306203904.256ac82a@stein>	<53219AAB.4050605@hurleysoftware.com>	<20140313145925.24db83a7@stein>	<5321E9DB.7050200@hurleysoftware.com>	<20140313203920.4d91b481@stein>	<53220C62.1070201@hurleysoftware.com>	<20140314155537.59b213a1@stein>
-	<20140314190057.524d4a9a@stein>
-In-Reply-To: <20140314190057.524d4a9a@stein>
+Subject: Re: [PATCH v2 0/3] fix OHCI reset/LPS enable timing
+References: <1393277903-4161-1-git-send-email-peter@hurleysoftware.com>	<1393340264-5537-1-git-send-email-peter@hurleysoftware.com>	<20140226192850.GE880@redhat.com>
+	<53232846.4040704@hurleysoftware.com>
+In-Reply-To: <53232846.4040704@hurleysoftware.com>
 Content-Type: text/plain; charset=UTF-8; format=flowed
 Content-Transfer-Encoding: 7bit
 List-Id: <linux1394-devel.lists.sourceforge.net>
 To: Stefan Richter <stefanr@s5r6.in-berlin.de>
 Cc: linux1394-devel@lists.sourceforge.net, Jay Fenlason <fenlason@redhat.com>
 
-On 03/14/2014 02:00 PM, Stefan Richter wrote:
-> (dropped Cc: stable)
-> On Mar 14 Stefan Richter wrote:
->> Meanwhile I tried to reproduce the issue with my two newly added FW643-e2,
->> doing several cold boots, several warm boots, and a large number of
->> modprobe -r/ modprobe cycles, but the failure did not come up yet.
+On 03/14/2014 12:03 PM, Peter Hurley wrote:
+> Hi Jay,
 >
-> PS:
-> I tried with CONFIG_HZ=1000 as well as with 100, which I presume has
-> negligible effect on msleep(50) in ohci_enable but could affect
-> read/write_phy_reg with their  msleep(1).  Furthermore I had one of
-> the two FW643-e2 connected with a Terratec Phase X24FW with TSB41AB2 1394a
-> phy during the tests, and the other one not connected to any other phy.
+> On 02/26/2014 02:28 PM, Jay Fenlason wrote:
+>> however after about three hours of
+>> 	rmmod firewire-ohci ; modprobe firewire-ohci ; sleep 2
+>> the machine suffered a softlockup.  On the other hand firewire_ohci
+>> wasn't loaded at the time, and there are no firewire functions in the
+>> backtraces, so I'm tempted to blame other untested code in that
+>> kernel.
 >
-> Anyone have an idea how I could increase the likelihood to hit the
-> problem?
+> I think this [1] is soft lockup that happened to you on removal.
+>
+> On teardown, a bus reset is initiated but then the dummy driver
+> is immediately swapped in so the phy programming goes to nowhere
+> with a card reference held.
 
-I've made some discoveries by instrumenting the phy reg functions
-and changing the delay to wait for LPS.
+<replying to self>
 
-1. The reason the phy register accesses fail _after_ enabling the link
-    is because the PHY is in bus reset mode so the PHY-link interface
-    is stuck with the PHY indicating bus reset.
+... which wouldn't cause it to hang though, because the card reference is
+presumably released in br_work, even though none of the operations
+actually occur.
 
-    cat /proc/interrupts shows about 1M interrupts on that IRQ
+So, still a bug to schedule a bus reset but then remove the necessary
+interface to actually perform the reset. I'll send a fix for that and
+continue to research how a card reference might never be released.
 
-    The bus reset is never acked by us because either we missed the self ID
-    already (because the link was disabled) or there wasn't a self ID
-    phase.
 
-    [Aside: this open interrupt design in 1394 is a flaw. We should ack the
-     interrupt if it would otherwise never be acked. Ideas? ]
+> Regards,
+> Peter Hurley
+>
+> [1]
+>
+> [92401.172095] modprobe        D ffff8802bfd13140     0 11550  11549 0x00000004
+> [92401.172109]  ffff880256221bc8 0000000000000086 ffff8800b306f700 0000000000013140
+> [92401.172118]  ffff8802997e6180 ffff880256221fd8 0000000000013140 0000000000013140
+> [92401.172125]  ffff8802b3546180 ffff8802997e6180 ffff8802997e6180 ffff8802af37a018
+> [92401.172134] Call Trace:
+> [92401.172144]  [<ffffffff8170c229>] schedule+0x29/0x70
+> [92401.172151]  [<ffffffff8170b3f4>] schedule_timeout+0x234/0x2d0
+> [92401.172155]  [<ffffffff8170c1d7>] ? preempt_schedule+0x37/0x60
+> [92401.172163]  [<ffffffff8100c0d6>] ? ___preempt_schedule+0x56/0xb0
+> [92401.172169]  [<ffffffff8107fbc1>] ? get_parent_ip+0x11/0x50
+> [92401.172174]  [<ffffffff8107fbc1>] ? get_parent_ip+0x11/0x50
+> [92401.172179]  [<ffffffff8170cf67>] wait_for_completion+0x97/0x100
+> [92401.172184]  [<ffffffff8170f84a>] ? _raw_spin_unlock_irqrestore+0x2a/0x60
+> [92401.172190]  [<ffffffff81081ee0>] ? try_to_wake_up+0x2c0/0x2c0
+> [92401.172216]  [<ffffffffa001d47c>] fw_core_remove_card+0x12c/0x170 [firewire_core]
+> [92401.172223]  [<ffffffffa001d000>] ? 0xffffffffa001cfff
+> [92401.172230]  [<ffffffffa001d010>] ? dummy_read_phy_reg+0x10/0x10 [firewire_core]
+> [92401.172237]  [<ffffffffa001d020>] ? dummy_update_phy_reg+0x10/0x10 [firewire_core]
+> [92401.172245]  [<ffffffffa001d040>] ? dummy_send_request+0x20/0x20 [firewire_core]
+> [92401.172252]  [<ffffffffa001d060>] ? dummy_send_response+0x20/0x20 [firewire_core]
+> [92401.172259]  [<ffffffffa001d070>] ? dummy_cancel_packet+0x10/0x10 [firewire_core]
+> [92401.172266]  [<ffffffffa001d080>] ? dummy_enable_phys_dma+0x10/0x10 [firewire_core]
+> [92401.172274]  [<ffffffffa0090cd0>] ? context_release+0xc0/0xc0 [firewire_ohci]
+> [92401.172281]  [<ffffffffa001d0a0>] ? dummy_allocate_iso_context+0x20/0x20 [firewire_core]
+> [92401.172288]  [<ffffffffa001d0b0>] ? dummy_start_iso+0x10/0x10 [firewire_core]
+> [92401.172294]  [<ffffffffa001d0c0>] ? dummy_set_iso_channels+0x10/0x10 [firewire_core]
+> [92401.172301]  [<ffffffffa001d0d0>] ? dummy_queue_iso+0x10/0x10 [firewire_core]
+> [92401.172307]  [<ffffffffa001d0e0>] ? dummy_flush_queue_iso+0x10/0x10 [firewire_core]
+> [92401.172313]  [<ffffffffa008f730>] ? context_stop+0xa0/0xa0 [firewire_ohci]
+> [92401.172320]  [<ffffffffa009232b>] pci_remove+0x6b/0x2c0 [firewire_ohci]
+> [92401.172328]  [<ffffffff81399096>] pci_device_remove+0x46/0xc0
+> [92401.172336]  [<ffffffff8147dbcf>] __device_release_driver+0x7f/0xf0
+> [92401.172342]  [<ffffffff8147e718>] driver_detach+0xc8/0xd0
+> [92401.172349]  [<ffffffff8147d939>] bus_remove_driver+0x59/0xd0
+> [92401.172354]  [<ffffffff8147edce>] driver_unregister+0x2e/0x60
+> [92401.172358]  [<ffffffff81398af6>] pci_unregister_driver+0x26/0xa0
+> [92401.172365]  [<ffffffffa0095378>] fw_ohci_cleanup+0x10/0xc98 [firewire_ohci]
+> [92401.172388]  [<ffffffff810cd63e>] SyS_delete_module+0x14e/0x1f0
+> [92401.172396]  [<ffffffff813676fe>] ? trace_hardirqs_on_thunk+0x3a/0x3c
+> [92401.172401]  [<ffffffff817181d2>] system_call_fastpath+0x16/0x1b
+>
 
-2. Clearing spurious bus reset interrupts after enabling the link is
-    pointless; I have captured failures where phy reg 1 read is successful
-    but phy reg 5 read unsuccessful, and where both were successful but
-    no self id occurred (see #3 below).
 
-3. After some length of time with the PHY in bus reset mode, it quits
-    bus reset mode and parks the PHY state machine, indicating a state
-    machine timeout.
-
-    The phy regs can be read and written again, but initiating a bus
-    reset does not generate a self id (and I'm not sure if it even
-    actually initiates a bus reset).
-
-    The PHY state machine timeout is not cleared by software reset.
-    We should clear this as part of the ohci_enable(). Currently,
-    only a cold boot will reset this.
-
-I'm still experimenting.
-
-I don't know why the PHY enters bus reset mode -- maybe because after some
-length of time without a bus reset after software reset->LPS->link enable,
-the PHY self-initiates on the FW643e2.
-
-In any event, it's definitely related to the delay before LPS read.
-
-Also, #3 above explains why when I was testing the original fix for the
-problem, I had so much variation in test results -- testing if
-a lower wait time was effective didn't work if the PHY state machine was
-already parked.
-
-Regards,
-Peter Hurley
 
 
 
