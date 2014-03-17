@@ -1,102 +1,227 @@
-Date: Mon, 17 Mar 2014 15:00:49 +0100
-From: Stefan Richter <stefanr@s5r6.in-berlin.de>
-Subject: Re: Generating bus-reset by kernel module in the other subsystem
-Message-ID: <20140317150049.746e82e1@stein>
-In-Reply-To: <5326B651.4070309@sakamocchi.jp>
-References: <5326B651.4070309@sakamocchi.jp>
-Mime-Version: 1.0
-Content-Type: text/plain; charset=US-ASCII
-Content-Transfer-Encoding: 7bit
+From: Luis Henriques <luis.henriques@canonical.com>
+Subject: [3.11.y.z extended stable] Patch "firewire: don't use
+	PREPARE_DELAYED_WORK" has been added to staging queue
+Date: Mon, 17 Mar 2014 11:06:24 +0000
+Message-Id: <1395054384-20049-1-git-send-email-luis.henriques@canonical.com>
+Content-Type: text/plain; charset="utf-8"
+Content-Transfer-Encoding: 8bit
 List-Id: <linux1394-devel.lists.sourceforge.net>
-To: Takashi Sakamoto <o-takashi@sakamocchi.jp>
+To: Tejun Heo <tj@kernel.org>
+Cc: Luis Henriques <luis.henriques@canonical.com>, kernel-team@lists.ubuntu.com, linux1394-devel@lists.sourceforge.net
+
+This is a note to let you know that I have just added a patch titled
+
+    firewire: don't use PREPARE_DELAYED_WORK
+
+to the linux-3.11.y-queue branch of the 3.11.y.z extended stable tree 
+which can be found at:
+
+ http://kernel.ubuntu.com/git?p=ubuntu/linux.git;a=shortlog;h=refs/heads/linux-3.11.y-queue
+
+If you, or anyone else, feels it should not be added to this tree, please 
+reply to this email.
+
+For more information about the 3.11.y.z tree, see
+https://wiki.ubuntu.com/Kernel/Dev/ExtendedStable
+
+Thanks.
+-Luis
+
+------
+
+>>>From 51d5fd99b4b2b6f3897ac4e7cbd7375bad201a58 Mon Sep 17 00:00:00 2001
+From: Tejun Heo <tj@kernel.org>
+Date: Fri, 7 Mar 2014 10:19:57 -0500
+Subject: firewire: don't use PREPARE_DELAYED_WORK
+
+commit 70044d71d31d6973665ced5be04ef39ac1c09a48 upstream.
+
+PREPARE_[DELAYED_]WORK() are being phased out.  They have few users
+and a nasty surprise in terms of reentrancy guarantee as workqueue
+considers work items to be different if they don't have the same work
+function.
+
+firewire core-device and sbp2 have been been multiplexing work items
+with multiple work functions.  Introduce fw_device_workfn() and
+sbp2_lu_workfn() which invoke fw_device->workfn and
+sbp2_logical_unit->workfn respectively and always use the two
+functions as the work functions and update the users to set the
+->workfn fields instead of overriding work functions using
+PREPARE_DELAYED_WORK().
+
+This fixes a variety of possible regressions since a2c1c57be8d9
+"workqueue: consider work function when searching for busy work items"
+due to which fw_workqueue lost its required non-reentrancy property.
+
+Signed-off-by: Tejun Heo <tj@kernel.org>
+Acked-by: Stefan Richter <stefanr@s5r6.in-berlin.de>
 Cc: linux1394-devel@lists.sourceforge.net
+Signed-off-by: Luis Henriques <luis.henriques@canonical.com>
+---
+ drivers/firewire/core-device.c | 22 +++++++++++++++-------
+ drivers/firewire/sbp2.c        | 17 +++++++++++++----
+ include/linux/firewire.h       |  1 +
+ 3 files changed, 29 insertions(+), 11 deletions(-)
 
-On Mar 17 Takashi Sakamoto wrote:
-> 1.Currently, I want to use 'fw_schedule_bus_reset()' in my drivers. This
-> symbol is exported but there is no headers to other subsystem. Are there
-> any reasons?
+diff --git a/drivers/firewire/core-device.c b/drivers/firewire/core-device.c
+index de4aa40..2c6d5e1 100644
+--- a/drivers/firewire/core-device.c
++++ b/drivers/firewire/core-device.c
+@@ -916,7 +916,7 @@ static int lookup_existing_device(struct device *dev, void *data)
+ 		old->config_rom_retries = 0;
+ 		fw_notice(card, "rediscovered device %s\n", dev_name(dev));
 
-As Clemens already wrote, the symbol is currently used by the core itself
-and by the low-level driver ( = link-layer controller driver, i.e.
-firewire-ohci), but not by any high-level driver ( = protocol driver or
-unit architecture driver, i.e. SBP-2 initiator or target, firewire-net,
-DVB or sound drivers).  firewire-core's API to the low-level driver is
-mainly provided by drivers/firewire/core.h, which is why
-fw_schedule_bus_reset is declared in core.h rather than <linux/firewire.h>.
+-		PREPARE_DELAYED_WORK(&old->work, fw_device_update);
++		old->workfn = fw_device_update;
+ 		fw_schedule_device_work(old, 0);
 
-So, if you indeed need it in a sound driver, move the declaration from
-core.h to <linux/firewire.h>, best in the same patch in which you begin to
-use the symbol.
+ 		if (current_node == card->root_node)
+@@ -1075,7 +1075,7 @@ static void fw_device_init(struct work_struct *work)
+ 	if (atomic_cmpxchg(&device->state,
+ 			   FW_DEVICE_INITIALIZING,
+ 			   FW_DEVICE_RUNNING) == FW_DEVICE_GONE) {
+-		PREPARE_DELAYED_WORK(&device->work, fw_device_shutdown);
++		device->workfn = fw_device_shutdown;
+ 		fw_schedule_device_work(device, SHUTDOWN_DELAY);
+ 	} else {
+ 		fw_notice(card, "created device %s: GUID %08x%08x, S%d00\n",
+@@ -1196,13 +1196,20 @@ static void fw_device_refresh(struct work_struct *work)
+ 		  dev_name(&device->device), fw_rcode_string(ret));
+  gone:
+ 	atomic_set(&device->state, FW_DEVICE_GONE);
+-	PREPARE_DELAYED_WORK(&device->work, fw_device_shutdown);
++	device->workfn = fw_device_shutdown;
+ 	fw_schedule_device_work(device, SHUTDOWN_DELAY);
+  out:
+ 	if (node_id == card->root_node->node_id)
+ 		fw_schedule_bm_work(card, 0);
+ }
 
-> 2.I have a plan to use this function with wait_queue in driver's probe()
-> function. Once generating bus-reset in probe(), the driver's update() is
-> called. Then the wait_queue is completed and probe() continue to
-> process. But I'm afraid of race condition between probe() and update().
-> Does this way work well?
++static void fw_device_workfn(struct work_struct *work)
++{
++	struct fw_device *device = container_of(to_delayed_work(work),
++						struct fw_device, work);
++	device->workfn(work);
++}
++
+ void fw_node_event(struct fw_card *card, struct fw_node *node, int event)
+ {
+ 	struct fw_device *device;
+@@ -1252,7 +1259,8 @@ void fw_node_event(struct fw_card *card, struct fw_node *node, int event)
+ 		 * power-up after getting plugged in.  We schedule the
+ 		 * first config rom scan half a second after bus reset.
+ 		 */
+-		INIT_DELAYED_WORK(&device->work, fw_device_init);
++		device->workfn = fw_device_init;
++		INIT_DELAYED_WORK(&device->work, fw_device_workfn);
+ 		fw_schedule_device_work(device, INITIAL_DELAY);
+ 		break;
 
-It is not going to work in this exact way.  fw_driver.probe(), .update(),
-and .remove() are strictly serialized against each other.   This means
-among else that .update() will not be called before .probe() returned
-successfully.
+@@ -1268,7 +1276,7 @@ void fw_node_event(struct fw_card *card, struct fw_node *node, int event)
+ 		if (atomic_cmpxchg(&device->state,
+ 			    FW_DEVICE_RUNNING,
+ 			    FW_DEVICE_INITIALIZING) == FW_DEVICE_RUNNING) {
+-			PREPARE_DELAYED_WORK(&device->work, fw_device_refresh);
++			device->workfn = fw_device_refresh;
+ 			fw_schedule_device_work(device,
+ 				device->is_local ? 0 : INITIAL_DELAY);
+ 		}
+@@ -1283,7 +1291,7 @@ void fw_node_event(struct fw_card *card, struct fw_node *node, int event)
+ 		smp_wmb();  /* update node_id before generation */
+ 		device->generation = card->generation;
+ 		if (atomic_read(&device->state) == FW_DEVICE_RUNNING) {
+-			PREPARE_DELAYED_WORK(&device->work, fw_device_update);
++			device->workfn = fw_device_update;
+ 			fw_schedule_device_work(device, 0);
+ 		}
+ 		break;
+@@ -1308,7 +1316,7 @@ void fw_node_event(struct fw_card *card, struct fw_node *node, int event)
+ 		device = node->data;
+ 		if (atomic_xchg(&device->state,
+ 				FW_DEVICE_GONE) == FW_DEVICE_RUNNING) {
+-			PREPARE_DELAYED_WORK(&device->work, fw_device_shutdown);
++			device->workfn = fw_device_shutdown;
+ 			fw_schedule_device_work(device,
+ 				list_empty(&card->link) ? 0 : SHUTDOWN_DELAY);
+ 		}
+diff --git a/drivers/firewire/sbp2.c b/drivers/firewire/sbp2.c
+index 281029d..7aef911 100644
+--- a/drivers/firewire/sbp2.c
++++ b/drivers/firewire/sbp2.c
+@@ -146,6 +146,7 @@ struct sbp2_logical_unit {
+ 	 */
+ 	int generation;
+ 	int retries;
++	work_func_t workfn;
+ 	struct delayed_work work;
+ 	bool has_sdev;
+ 	bool blocked;
+@@ -864,7 +865,7 @@ static void sbp2_login(struct work_struct *work)
+ 	/* set appropriate retry limit(s) in BUSY_TIMEOUT register */
+ 	sbp2_set_busy_timeout(lu);
 
-I think scheduling the bus reset would have to be the very last step that
-your .probe() performs; then it needs to return and leave the rest of the
-work to .update().  While it wouldn't be a problem to let .probe() wait
-for as long as it can take to receive the bus reset, .probe() wouldn't
-receive the updated generation and node ID from firewire-core.  You get
-these only in .update().
+-	PREPARE_DELAYED_WORK(&lu->work, sbp2_reconnect);
++	lu->workfn = sbp2_reconnect;
+ 	sbp2_agent_reset(lu);
 
-An alternative would be to implement this device quirk in firewire-core
-instead of in the device driver.  I would prefer if device quirk handling
-is done in the device driver, not in core.  However, in some cases we had
-to put the device quirk handling into the core because there was simply no
-other way to do it:
-  - firewire: core: handle ack_busy when fetching the Config ROM
-    https://git.kernel.org/linus/aaff12039ffd
-    (This is only a partial solution though; the rest is implemented
-    in userspace.)
-  - firewire: core: fix unstable I/O with Canon camcorder
-    https://git.kernel.org/linus/6044565af458
-  - firewire: core: check for 1394a compliant IRM, fix inaccessibility of Sony camcorder
-    https://git.kernel.org/linus/10389536742c
-  - firewire: core: fix "giving up on config rom" with Panasonic AG-DV2500
-    https://git.kernel.org/linus/d54423c62c2f
+ 	/* This was a re-login. */
+@@ -918,7 +919,7 @@ static void sbp2_login(struct work_struct *work)
+ 	 * If a bus reset happened, sbp2_update will have requeued
+ 	 * lu->work already.  Reset the work from reconnect to login.
+ 	 */
+-	PREPARE_DELAYED_WORK(&lu->work, sbp2_login);
++	lu->workfn = sbp2_login;
+ }
 
-> Let me describe a reason to generating bus-reset by my drivers.
-> 
-> I've confirmed two devices often send no response in asynchronous
-> transactions. This frequently causes transaction timeouts and a lack of
-> smooth operation. Please see:
-> [alsa-devel] [PATCH 39/39] bebob: Add support for M-Audio special
-> Firewire series
-> http://mailman.alsa-project.org/pipermail/alsa-devel/2014-February/073484.html
-> [alsa-devel] [PATCH 18/39] firewire-lib: Add a fallback at RCODE_CANCELLED
-> http://mailman.alsa-project.org/pipermail/alsa-devel/2014-February/073463.html
+ static void sbp2_reconnect(struct work_struct *work)
+@@ -952,7 +953,7 @@ static void sbp2_reconnect(struct work_struct *work)
+ 		    lu->retries++ >= 5) {
+ 			dev_err(tgt_dev(tgt), "failed to reconnect\n");
+ 			lu->retries = 0;
+-			PREPARE_DELAYED_WORK(&lu->work, sbp2_login);
++			lu->workfn = sbp2_login;
+ 		}
+ 		sbp2_queue_work(lu, DIV_ROUND_UP(HZ, 5));
 
-This quirk (ack_pending but no response packet) is obviously different
-from the examples above (pause needed between ack_busy and request retry;
-bus reset storms; malformed Configuration ROM).
+@@ -972,6 +973,13 @@ static void sbp2_reconnect(struct work_struct *work)
+ 	sbp2_conditionally_unblock(lu);
+ }
 
-> But a few days ago, I experienced that bus-reset changes this state.
-> Once I generate bus-reset by FFADO tools or jujuutils, my device
-> correctly send responses against requests from drivers.
-> 
-> The person who has another one also experienced similar situation.
-> According to his experience, any AV/C transactions seem to cause this
-> situation.
-> 
-> I don't know the reason that the devices need several bus reset. For me,
-> all of devices are like 'black box'. But I guess bus-reset from other
-> devices initializes device's internal queue and device's firmware
-> requires this initialization.
++static void sbp2_lu_workfn(struct work_struct *work)
++{
++	struct sbp2_logical_unit *lu = container_of(to_delayed_work(work),
++						struct sbp2_logical_unit, work);
++	lu->workfn(work);
++}
++
+ static int sbp2_add_logical_unit(struct sbp2_target *tgt, int lun_entry)
+ {
+ 	struct sbp2_logical_unit *lu;
+@@ -998,7 +1006,8 @@ static int sbp2_add_logical_unit(struct sbp2_target *tgt, int lun_entry)
+ 	lu->blocked  = false;
+ 	++tgt->dont_block;
+ 	INIT_LIST_HEAD(&lu->orb_list);
+-	INIT_DELAYED_WORK(&lu->work, sbp2_login);
++	lu->workfn = sbp2_login;
++	INIT_DELAYED_WORK(&lu->work, sbp2_lu_workfn);
 
-Does this bus reset, which unjams the device, also cause a change of
-bus topology?  In other words, is the root node after the reset
-different from the one before the reset?
--- 
-Stefan Richter
--=====-====- --== =---=
-http://arcgraph.de/sr/
+ 	list_add_tail(&lu->link, &tgt->lu_list);
+ 	return 0;
+diff --git a/include/linux/firewire.h b/include/linux/firewire.h
+index 5d7782e..c3683bd 100644
+--- a/include/linux/firewire.h
++++ b/include/linux/firewire.h
+@@ -200,6 +200,7 @@ struct fw_device {
+ 	unsigned irmc:1;
+ 	unsigned bc_implemented:2;
+
++	work_func_t workfn;
+ 	struct delayed_work work;
+ 	struct fw_attribute_group attribute_group;
+ };
+--
+1.9.0
+
 
 
 
