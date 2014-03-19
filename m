@@ -1,82 +1,99 @@
-Date: Wed, 19 Mar 2014 15:19:36 +0100
-From: Stefan Richter <stefanr@s5r6.in-berlin.de>
+Message-ID: <53298CE2.9000704@sakamocchi.jp>
+Date: Wed, 19 Mar 2014 21:26:10 +0900
+From: Takashi Sakamoto <o-takashi@sakamocchi.jp>
+MIME-Version: 1.0
 Subject: Re: Generating bus-reset by kernel module in the other subsystem
-Message-ID: <20140319151936.4938fe32@stein>
-In-Reply-To: <5329886E.50708@sakamocchi.jp>
 References: <5326B651.4070309@sakamocchi.jp> <20140317150049.746e82e1@stein>
-	<53279837.9000100@sakamocchi.jp>
-	<89d82d32-87b4-418f-8d93-64821939270c@email.android.com>
-	<20140318143703.20e6ca15@stein> <5329886E.50708@sakamocchi.jp>
-Mime-Version: 1.0
-Content-Type: text/plain; charset=US-ASCII
+In-Reply-To: <20140317150049.746e82e1@stein>
+Content-Type: text/plain; charset=ISO-8859-1; format=flowed
 Content-Transfer-Encoding: 7bit
 List-Id: <linux1394-devel.lists.sourceforge.net>
-To: Takashi Sakamoto <o-takashi@sakamocchi.jp>
+To: Stefan Richter <stefanr@s5r6.in-berlin.de>
 Cc: linux1394-devel@lists.sourceforge.net
 
-On Mar 19 Takashi Sakamoto wrote:
-> [ 6968.146765] firewire_ohci 0000:0c:06.0: AR evt_bus_reset, generation 27
-> [ 6968.146791] firewire_ohci 0000:0c:06.0: 2 selfIDs, generation 27, local node ID ffc0
-> [ 6968.146795] firewire_ohci 0000:0c:06.0: selfID 0: 807f8c58, phy 0 [--p] S400 gc=63 -3W Lc
-> [ 6968.146799] firewire_ohci 0000:0c:06.0: selfID 0: 81458872, phy 1 [-c.] S400 gc=5 +0W Lci
-> ...schedule bus reset...
-> [ 6981.329685] firewire_core 0000:0c:06.0: refreshed device fw1
-> [ 6981.329719] firewire_ohci 0000:0c:06.0: AR evt_bus_reset, generation 28
-> [ 6981.329736] firewire_ohci 0000:0c:06.0: 2 selfIDs, generation 28, local node ID ffc0
-> [ 6981.329740] firewire_ohci 0000:0c:06.0: selfID 0: 807f8c5a, phy 0 [--p] S400 gc=63 -3W Lci
-> [ 6981.329744] firewire_ohci 0000:0c:06.0: selfID 0: 817f8870, phy 1 [-c.] S400 gc=63 +0W Lc
+Stefan and Clemens,
 
-It is not very surprising that you get I/O failures before the bus reset.
-As you can see, the gc (gap count) of the nodes differ before the reset but
-are the same after reset.  Gap count is a timing parameter for the PHYs
-which govern arbitration.  If gap count is not identical across all PHYs
-on a bus, there will be arbitration failures and consequently I/O failures.
+(Mar 17 2014 23:00), Stefan Richter wrote:
+> I think scheduling the bus reset would have to be the very last step that
+> your .probe() performs; then it needs to return and leave the rest of the
+> work to .update().  While it wouldn't be a problem to let .probe() wait
+> for as long as it can take to receive the bus reset, .probe() wouldn't
+> receive the updated generation and node ID from firewire-core.  You get
+> these only in .update().
 
-The maximum and default gap count is 63, which is a conservative default
-which works with all bus topologies.  After two bus resets, all PHYs
-switch their gap count back to 63.
+I agree with this way. I code fw_schedule_bus_reset() in probe() and 
+snd_card_register() in update() for these devices. I think this is the 
+best way which I can do in Sound subsystem.
 
-A phy adopts a gap count other than 63 if it receives a PHY configuration
-packet with respective parameters.  Such a configuration packet is
-broadcast and received by all PHYs, hence all PHYs adopt the same value.
+> An alternative would be to implement this device quirk in firewire-core
+> instead of in the device driver.  I would prefer if device quirk handling
+> is done in the device driver, not in core.  However, in some cases we had
+> to put the device quirk handling into the core because there was simply no
+> other way to do it:
 
-If all hardware and firmware complies with the standard, different gap
-counts on the same bus can only happen if a PHY is newly connected to a
-bus, if the formerly present PHYs had a gap count different from 63, and
-if the act of connecting the new PHY results in less than 2 bus resets in
-sequence.  This is quite unlikely.
+Hm. This quirk also brings transaction timeout for Firewire subsystem. 
+but I think this is not a big problem because Firewire subsystem retries 
+when timeout.
 
-If a Bus Manager node is present on the bus, then this node shall watch
-all gap counts after each bus reset.  If gap counts differ between nodes,
-the Bus Manager shall issue a bus reset in order to equalize gap counts.
+But it often takes a long time to refresh this device. See:
+[ 6968.146765] firewire_ohci 0000:0c:06.0: AR evt_bus_reset, generation 27
+[ 6968.146791] firewire_ohci 0000:0c:06.0: 2 selfIDs, generation 27, 
+local node ID ffc0
+[ 6968.146795] firewire_ohci 0000:0c:06.0: selfID 0: 807f8c58, phy 0 
+[--p] S400 gc=63 -3W Lc
+[ 6968.146799] firewire_ohci 0000:0c:06.0: selfID 0: 81458872, phy 1 
+[-c.] S400 gc=5 +0W Lci
+[ 6968.391802] firewire_ohci 0000:0c:06.0: AT spd 0 tl 0b, ffc0 -> ffc1, 
+ack_pending , Lk req, fffff000021c 8,2
+[ 6968.392325] firewire_ohci 0000:0c:06.0: AR spd 2 tl 0b, ffc1 -> ffc0, 
+ack_complete, Lk resp 4,2
+[ 6971.151092] firewire_ohci 0000:0c:06.0: AT spd 0 tl 0c, ffc0 -> ffc1, 
+ack_pending , QR req, fffff0000400
+[ 6971.151524] firewire_ohci 0000:0c:06.0: AR spd 2 tl 0c, ffc1 -> ffc0, 
+ack_complete, QR resp = 04208724
+...
+[ 6971.159174] firewire_ohci 0000:0c:06.0: AT spd 2 tl 21, ffc0 -> ffc1, 
+ack_pending , QR req, fffff0000478
+[ 6971.159465] firewire_ohci 0000:0c:06.0: AR spd 2 tl 21, ffc1 -> ffc0, 
+ack_complete, QR resp = 00000000
+[ 6971.159517] firewire_ohci 0000:0c:06.0: AT spd 2 tl 22, ffc0 -> ffc1, 
+ack_pending , QR req, fffff000047c
+(wait for timeout)
+[ 6976.164002] firewire_ohci 0000:0c:06.0: AT spd 2 tl 23, ffc0 -> ffc1, 
+ack_pending , QR req, fffff0000400
+[ 6976.164504] firewire_ohci 0000:0c:06.0: AR spd 2 tl 23, ffc1 -> ffc0, 
+ack_complete, QR resp = 04208724
+[ 6976.164561] firewire_ohci 0000:0c:06.0: AT spd 0 tl 24, ffc0 -> ffc1, 
+ack_pending , QR req, fffff0000400
+[ 6976.164897] firewire_ohci 0000:0c:06.0: AR spd 2 tl 24, ffc1 -> ffc0, 
+ack_complete, QR resp = 04208724
+...
+[ 6976.173593] firewire_ohci 0000:0c:06.0: AT spd 2 tl 3d, ffc0 -> ffc1, 
+ack_pending , QR req, fffff0000464
+[ 6976.173910] firewire_ohci 0000:0c:06.0: AR spd 2 tl 3d, ffc1 -> ffc0, 
+ack_complete, QR resp = 00000000
+[ 6976.173961] firewire_ohci 0000:0c:06.0: AT spd 2 tl 3e, ffc0 -> ffc1, 
+ack_pending , QR req, fffff0000468
+(wait for timeout)
+[ 6981.184913] firewire_ohci 0000:0c:06.0: AT spd 2 tl 3f, ffc0 -> ffc1, 
+ack_pending , QR req, fffff0000400
+[ 6981.185323] firewire_ohci 0000:0c:06.0: AR spd 2 tl 3f, ffc1 -> ffc0, 
+ack_complete, QR resp = 04208724
+[ 6981.185381] firewire_ohci 0000:0c:06.0: AT spd 0 tl 00, ffc0 -> ffc1, 
+ack_pending , QR req, fffff0000400
+[ 6981.185837] firewire_ohci 0000:0c:06.0: AR spd 2 tl 00, ffc1 -> ffc0, 
+ack_complete, QR resp = 04208724
+...
+[ 6981.329685] firewire_core 0000:0c:06.0: refreshed device fw1
 
-As it happens, Linux firewire-core implements Bus Manager (most of it),
-including this cross-comparison of gap counts.
+And I sometimes experienced 'giving up on refresh of device'.
 
-Either we have a bug in our implementation which prevents this gap count
-equalization from working as intended.  Or the Linux node is not Bus
-Manager on your bus, and the node which is Bus Manager in your situation
-neglects to check and equalize gap counts.
+This is just an report, not request.
 
-You can learn which node is Bus Manager by sending a quadlet read request
-to the BUS_MANAGER_ID register of the IRM node.  The register address is
-ffff'f000'021c.  IRM node is the node with the highest physical ID of all
-nodes with c = contender bit set in their selfID packet.  In the example
-of your log, the remote node ffc1 is IRM in both generations.  The lowest
-6 bits of the 32 bits wide BUS_MANAGER_ID register contain the physical
-ID of the Bus Manager.  A value of 0x3f means that there is no Bus Manager
-elected.
 
-Note, with gap counts being initially different, it could happen that the
-Linux node succeeds to write its own physical ID into the IRM's
-BUS_MANAGER_ID register, but does not get a response due to bus
-arbitration malfunctioning, hence does not know that it became Bus
-Manager, hence does not perform Bus Manager duties even though its node ID
-went into that register.
--- 
-Stefan Richter
--=====-====- --== =--==
-http://arcgraph.de/sr/
+Takashi Sakamoto
+o-takashi@sakamocchi.jp
+
 
 
 
