@@ -1,11 +1,10 @@
 From: Jiri Slaby <jslaby@suse.cz>
-Subject: [PATCH 3.12 121/175] firewire: don't use PREPARE_DELAYED_WORK
-Date: Sat, 22 Mar 2014 11:44:10 +0100
-Message-Id: <dd7ac846cc3213467c06ed4c3a152d50160728d1.1395484467.git.jslaby@suse.cz>
-In-Reply-To: <0351e018d8ec46d04c4bd9d056c8538a8deda73f.1395484467.git.jslaby@suse.cz>
-References: <0351e018d8ec46d04c4bd9d056c8538a8deda73f.1395484467.git.jslaby@suse.cz>
-In-Reply-To: <cover.1395484467.git.jslaby@suse.cz>
-References: <cover.1395484467.git.jslaby@suse.cz>
+Subject: [patch added to the 3.12 stable tree] firewire: don't use
+	PREPARE_DELAYED_WORK
+Date: Fri, 21 Mar 2014 23:29:39 +0100
+Message-Id: <1395441033-4101-22-git-send-email-jslaby@suse.cz>
+In-Reply-To: <1395441033-4101-1-git-send-email-jslaby@suse.cz>
+References: <1395441033-4101-1-git-send-email-jslaby@suse.cz>
 Content-Type: text/plain; charset="utf-8"
 Content-Transfer-Encoding: 8bit
 List-Id: <linux1394-devel.lists.sourceforge.net>
@@ -14,7 +13,8 @@ Cc: Tejun Heo <tj@kernel.org>, linux1394-devel@lists.sourceforge.net, Jiri Slaby
 
 From: Tejun Heo <tj@kernel.org>
 
-3.12-stable review patch.  If anyone has any objections, please let me know.
+This patch has been added to the 3.12 stable tree. If you have any
+objections, please let us know.
 
 ===============
 
