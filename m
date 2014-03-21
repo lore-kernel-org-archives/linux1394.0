@@ -1,9 +1,9 @@
 From: Greg Kroah-Hartman <gregkh@linuxfoundation.org>
-Subject: [PATCH 3.4 20/35] firewire: dont use PREPARE_DELAYED_WORK
-Date: Thu, 20 Mar 2014 17:11:11 -0700
-Message-Id: <20140321001054.829592114@linuxfoundation.org>
-In-Reply-To: <20140321001054.038170009@linuxfoundation.org>
-References: <20140321001054.038170009@linuxfoundation.org>
+Subject: [PATCH 3.10 47/85] firewire: dont use PREPARE_DELAYED_WORK
+Date: Thu, 20 Mar 2014 17:09:50 -0700
+Message-Id: <20140321000605.424382486@linuxfoundation.org>
+In-Reply-To: <20140321000558.606667505@linuxfoundation.org>
+References: <20140321000558.606667505@linuxfoundation.org>
 MIME-Version: 1.0
 Content-Type: text/plain; charset=UTF-8
 Content-Transfer-Encoding: 8bit
@@ -11,7 +11,7 @@ List-Id: <linux1394-devel.lists.sourceforge.net>
 To: linux-kernel@vger.kernel.org
 Cc: Tejun Heo <tj@kernel.org>, Greg Kroah-Hartman <gregkh@linuxfoundation.org>, linux1394-devel@lists.sourceforge.net, stable@vger.kernel.org
 
-3.4-stable review patch.  If anyone has any objections, please let me know.
+3.10-stable review patch.  If anyone has any objections, please let me know.
 
 ------------------
 
@@ -49,7 +49,7 @@ Signed-off-by: Greg Kroah-Hartman <gregkh@linuxfoundation.org>
 
 --- a/drivers/firewire/core-device.c
 +++ b/drivers/firewire/core-device.c
-@@ -878,7 +878,7 @@ static int lookup_existing_device(struct
+@@ -895,7 +895,7 @@ static int lookup_existing_device(struct
  		old->config_rom_retries = 0;
  		fw_notice(card, "rediscovered device %s\n", dev_name(dev));
  
@@ -58,7 +58,7 @@ Signed-off-by: Greg Kroah-Hartman <gregkh@linuxfoundation.org>
  		fw_schedule_device_work(old, 0);
  
  		if (current_node == card->root_node)
-@@ -1040,7 +1040,7 @@ static void fw_device_init(struct work_s
+@@ -1054,7 +1054,7 @@ static void fw_device_init(struct work_s
  	if (atomic_cmpxchg(&device->state,
  			   FW_DEVICE_INITIALIZING,
  			   FW_DEVICE_RUNNING) == FW_DEVICE_GONE) {
@@ -67,8 +67,8 @@ Signed-off-by: Greg Kroah-Hartman <gregkh@linuxfoundation.org>
  		fw_schedule_device_work(device, SHUTDOWN_DELAY);
  	} else {
  		fw_notice(card, "created device %s: GUID %08x%08x, S%d00\n",
-@@ -1172,13 +1172,20 @@ static void fw_device_refresh(struct wor
- 		  dev_name(&device->device));
+@@ -1175,13 +1175,20 @@ static void fw_device_refresh(struct wor
+ 		  dev_name(&device->device), fw_rcode_string(ret));
   gone:
  	atomic_set(&device->state, FW_DEVICE_GONE);
 -	PREPARE_DELAYED_WORK(&device->work, fw_device_shutdown);
@@ -89,7 +89,7 @@ Signed-off-by: Greg Kroah-Hartman <gregkh@linuxfoundation.org>
  void fw_node_event(struct fw_card *card, struct fw_node *node, int event)
  {
  	struct fw_device *device;
-@@ -1228,7 +1235,8 @@ void fw_node_event(struct fw_card *card,
+@@ -1231,7 +1238,8 @@ void fw_node_event(struct fw_card *card,
  		 * power-up after getting plugged in.  We schedule the
  		 * first config rom scan half a second after bus reset.
  		 */
@@ -99,7 +99,7 @@ Signed-off-by: Greg Kroah-Hartman <gregkh@linuxfoundation.org>
  		fw_schedule_device_work(device, INITIAL_DELAY);
  		break;
  
-@@ -1244,7 +1252,7 @@ void fw_node_event(struct fw_card *card,
+@@ -1247,7 +1255,7 @@ void fw_node_event(struct fw_card *card,
  		if (atomic_cmpxchg(&device->state,
  			    FW_DEVICE_RUNNING,
  			    FW_DEVICE_INITIALIZING) == FW_DEVICE_RUNNING) {
@@ -108,7 +108,7 @@ Signed-off-by: Greg Kroah-Hartman <gregkh@linuxfoundation.org>
  			fw_schedule_device_work(device,
  				device->is_local ? 0 : INITIAL_DELAY);
  		}
-@@ -1259,7 +1267,7 @@ void fw_node_event(struct fw_card *card,
+@@ -1262,7 +1270,7 @@ void fw_node_event(struct fw_card *card,
  		smp_wmb();  /* update node_id before generation */
  		device->generation = card->generation;
  		if (atomic_read(&device->state) == FW_DEVICE_RUNNING) {
@@ -117,7 +117,7 @@ Signed-off-by: Greg Kroah-Hartman <gregkh@linuxfoundation.org>
  			fw_schedule_device_work(device, 0);
  		}
  		break;
-@@ -1284,7 +1292,7 @@ void fw_node_event(struct fw_card *card,
+@@ -1287,7 +1295,7 @@ void fw_node_event(struct fw_card *card,
  		device = node->data;
  		if (atomic_xchg(&device->state,
  				FW_DEVICE_GONE) == FW_DEVICE_RUNNING) {
@@ -136,7 +136,7 @@ Signed-off-by: Greg Kroah-Hartman <gregkh@linuxfoundation.org>
  	struct delayed_work work;
  	bool has_sdev;
  	bool blocked;
-@@ -865,7 +866,7 @@ static void sbp2_login(struct work_struc
+@@ -864,7 +865,7 @@ static void sbp2_login(struct work_struc
  	/* set appropriate retry limit(s) in BUSY_TIMEOUT register */
  	sbp2_set_busy_timeout(lu);
  
@@ -145,7 +145,7 @@ Signed-off-by: Greg Kroah-Hartman <gregkh@linuxfoundation.org>
  	sbp2_agent_reset(lu);
  
  	/* This was a re-login. */
-@@ -919,7 +920,7 @@ static void sbp2_login(struct work_struc
+@@ -918,7 +919,7 @@ static void sbp2_login(struct work_struc
  	 * If a bus reset happened, sbp2_update will have requeued
  	 * lu->work already.  Reset the work from reconnect to login.
  	 */
@@ -154,7 +154,7 @@ Signed-off-by: Greg Kroah-Hartman <gregkh@linuxfoundation.org>
  }
  
  static void sbp2_reconnect(struct work_struct *work)
-@@ -953,7 +954,7 @@ static void sbp2_reconnect(struct work_s
+@@ -952,7 +953,7 @@ static void sbp2_reconnect(struct work_s
  		    lu->retries++ >= 5) {
  			dev_err(tgt_dev(tgt), "failed to reconnect\n");
  			lu->retries = 0;
@@ -163,7 +163,7 @@ Signed-off-by: Greg Kroah-Hartman <gregkh@linuxfoundation.org>
  		}
  		sbp2_queue_work(lu, DIV_ROUND_UP(HZ, 5));
  
-@@ -973,6 +974,13 @@ static void sbp2_reconnect(struct work_s
+@@ -972,6 +973,13 @@ static void sbp2_reconnect(struct work_s
  	sbp2_conditionally_unblock(lu);
  }
  
@@ -177,7 +177,7 @@ Signed-off-by: Greg Kroah-Hartman <gregkh@linuxfoundation.org>
  static int sbp2_add_logical_unit(struct sbp2_target *tgt, int lun_entry)
  {
  	struct sbp2_logical_unit *lu;
-@@ -999,7 +1007,8 @@ static int sbp2_add_logical_unit(struct
+@@ -998,7 +1006,8 @@ static int sbp2_add_logical_unit(struct
  	lu->blocked  = false;
  	++tgt->dont_block;
  	INIT_LIST_HEAD(&lu->orb_list);
@@ -189,7 +189,7 @@ Signed-off-by: Greg Kroah-Hartman <gregkh@linuxfoundation.org>
  	return 0;
 --- a/include/linux/firewire.h
 +++ b/include/linux/firewire.h
-@@ -186,6 +186,7 @@ struct fw_device {
+@@ -200,6 +200,7 @@ struct fw_device {
  	unsigned irmc:1;
  	unsigned bc_implemented:2;
  
