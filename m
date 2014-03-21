@@ -1,7 +1,8 @@
 From: Takashi Sakamoto <o-takashi@sakamocchi.jp>
-Subject: [PATCH 15/44] firewire-lib: Add some AV/C general commands
-Date: Fri, 21 Mar 2014 20:10:00 +0900
-Message-Id: <1395400229-22957-16-git-send-email-o-takashi@sakamocchi.jp>
+Subject: [PATCH 22/44] fireworks/firewire-libs: Add a quirk for fixed interval
+	of reported dbc
+Date: Fri, 21 Mar 2014 20:10:07 +0900
+Message-Id: <1395400229-22957-23-git-send-email-o-takashi@sakamocchi.jp>
 In-Reply-To: <1395400229-22957-1-git-send-email-o-takashi@sakamocchi.jp>
 References: <1395400229-22957-1-git-send-email-o-takashi@sakamocchi.jp>
 Content-Type: text/plain; charset="utf-8"
@@ -10,368 +11,119 @@ List-Id: <linux1394-devel.lists.sourceforge.net>
 To: clemens@ladisch.de, tiwai@suse.de, perex@perex.cz
 Cc: alsa-devel@alsa-project.org, linux1394-devel@lists.sourceforge.net, ffado-devel@lists.sf.net
 
-This commit adds three commands, which may be used by some firewire device
-drivers. These commands are defined in 'AV/C Digital Interface Command Set
-General Specification Version 4.2 (2004006, 1394TA)'.
+Fireworks firmware version 5.5 reports fix interval for dbc in each packet.
 
-1. PLUG INFO command (10.1)
-2. INPUT PLUG SIGNAL FORMAT command (10.10)
-3. OUTPUT PLUG SIGNAL FORMAT command (10.11)
+For example, AudioFire4:
+CIP0     CIP1     Payload
+00070000 900484FF 72
+00070008 9004A8FF 72
+00070008 90FFFFFF 02
+00070010 9004D0FF 72
+00070018 9004C4FF 72
+00070020 9004E8FF 72
+00070020 90FFFFFF 02
+00070028 900410FE 72
 
-By the command 1, the drivers can get the number of plugs for AV/C unit or
-subunit.
-By the command 2 and 3, the drivers can get/set sampling frequency.
+The interval of each dbc should be 16 except for empty packet but it's still 8.
 
-The 'firewire-speakers' already uses INPUT PLUG SIGNAL FORMAT command to set
-sampling rate. So this commit also affects the driver.
+This commit adds a flag for this quirk and codes to refer to a fixed value.
 
 Signed-off-by: Takashi Sakamoto <o-takashi@sakamocchi.jp>
 ---
- sound/firewire/amdtp.c    |  24 +++----
- sound/firewire/amdtp.h    |   1 +
- sound/firewire/fcp.c      | 157 ++++++++++++++++++++++++++++++++++++++++++++++
- sound/firewire/fcp.h      |  21 +++++++
- sound/firewire/speakers.c |  43 ++-----------
- 5 files changed, 197 insertions(+), 49 deletions(-)
+ sound/firewire/amdtp.c                      | 15 +++++++++++----
+ sound/firewire/amdtp.h                      |  3 +++
+ sound/firewire/fireworks/fireworks.c        |  1 +
+ sound/firewire/fireworks/fireworks.h        |  1 +
+ sound/firewire/fireworks/fireworks_stream.c |  3 +++
+ 5 files changed, 19 insertions(+), 4 deletions(-)
 
 diff --git a/sound/firewire/amdtp.c b/sound/firewire/amdtp.c
-index a216729..ef43b93 100644
+index 33501b4..53a7845 100644
 --- a/sound/firewire/amdtp.c
 +++ b/sound/firewire/amdtp.c
-@@ -104,6 +104,17 @@ const unsigned int amdtp_syt_intervals[CIP_SFC_COUNT] = {
- };
- EXPORT_SYMBOL(amdtp_syt_intervals);
- 
-+const unsigned int amdtp_rate_table[] = {
-+	[CIP_SFC_32000]  =  32000,
-+	[CIP_SFC_44100]  =  44100,
-+	[CIP_SFC_48000]  =  48000,
-+	[CIP_SFC_88200]  =  88200,
-+	[CIP_SFC_96000]  =  96000,
-+	[CIP_SFC_176400] = 176400,
-+	[CIP_SFC_192000] = 192000,
-+};
-+EXPORT_SYMBOL(amdtp_rate_table);
-+
- /**
-  * amdtp_stream_set_parameters - set stream parameters
-  * @s: the AMDTP stream to configure
-@@ -120,15 +131,6 @@ void amdtp_stream_set_parameters(struct amdtp_stream *s,
- 				 unsigned int pcm_channels,
- 				 unsigned int midi_ports)
+@@ -698,7 +698,8 @@ static void handle_in_packet(struct amdtp_stream *s,
+ 			     __be32 *buffer)
  {
--	static const unsigned int rates[] = {
--		[CIP_SFC_32000]  =  32000,
--		[CIP_SFC_44100]  =  44100,
--		[CIP_SFC_48000]  =  48000,
--		[CIP_SFC_88200]  =  88200,
--		[CIP_SFC_96000]  =  96000,
--		[CIP_SFC_176400] = 176400,
--		[CIP_SFC_192000] = 192000,
--	};
- 	unsigned int i, sfc, midi_channels;
+ 	u32 cip_header[2];
+-	unsigned int data_blocks, data_block_quadlets, data_block_counter;
++	unsigned int data_blocks, data_block_quadlets, data_block_counter,
++		     dbc_interval;
+ 	struct snd_pcm_substream *pcm = NULL;
+ 	bool lost;
  
- 	midi_channels = DIV_ROUND_UP(midi_ports, 8);
-@@ -138,8 +140,8 @@ void amdtp_stream_set_parameters(struct amdtp_stream *s,
- 	    WARN_ON(midi_channels > AMDTP_MAX_CHANNELS_FOR_MIDI))
- 		return;
+@@ -741,11 +742,17 @@ static void handle_in_packet(struct amdtp_stream *s,
  
--	for (sfc = 0; sfc < CIP_SFC_COUNT; ++sfc)
--		if (rates[sfc] == rate)
-+	for (sfc = 0; sfc < sizeof(amdtp_rate_table); ++sfc)
-+		if (amdtp_rate_table[sfc] == rate)
- 			goto sfc_found;
- 	WARN_ON(1);
- 	return;
+ 	/* Check data block counter continuity */
+ 	data_block_counter = cip_header[0] & AMDTP_DBC_MASK;
+-	if (!(s->flags & CIP_DBC_IS_END_EVENT))
++	if (!(s->flags & CIP_DBC_IS_END_EVENT)) {
+ 		lost = data_block_counter != s->data_block_counter;
+-	else
++	} else {
++		if ((data_blocks > 0) && (s->tx_dbc_interval > 0))
++			dbc_interval = s->tx_dbc_interval;
++		else
++			dbc_interval = data_blocks;
++
+ 		lost = data_block_counter !=
+-		       ((s->data_block_counter + data_blocks) & 0xff);
++		       ((s->data_block_counter + dbc_interval) & 0xff);
++	}
+ 	if (lost) {
+ 		dev_info(&s->unit->device,
+ 			 "Detect discontinuity of CIP: %02X %02X\n",
 diff --git a/sound/firewire/amdtp.h b/sound/firewire/amdtp.h
-index 46ad53c..67c2f97 100644
+index 99e9644..4a703d4 100644
 --- a/sound/firewire/amdtp.h
 +++ b/sound/firewire/amdtp.h
-@@ -141,6 +141,7 @@ unsigned long amdtp_stream_pcm_pointer(struct amdtp_stream *s);
- void amdtp_stream_pcm_abort(struct amdtp_stream *s);
+@@ -122,6 +122,9 @@ struct amdtp_stream {
  
- extern const unsigned int amdtp_syt_intervals[CIP_SFC_COUNT];
-+extern const unsigned int amdtp_rate_table[CIP_SFC_COUNT];
+ 	struct snd_rawmidi_substream *midi[AMDTP_MAX_CHANNELS_FOR_MIDI * 8];
  
- /**
-  * amdtp_stream_running - check stream is running or not
-diff --git a/sound/firewire/fcp.c b/sound/firewire/fcp.c
-index 6876bfa..ce2c482 100644
---- a/sound/firewire/fcp.c
-+++ b/sound/firewire/fcp.c
-@@ -10,12 +10,14 @@
- #include <linux/firewire-constants.h>
- #include <linux/list.h>
- #include <linux/module.h>
-+#include <linux/slab.h>
- #include <linux/sched.h>
- #include <linux/spinlock.h>
- #include <linux/wait.h>
- #include <linux/delay.h>
- #include "fcp.h"
- #include "lib.h"
-+#include "amdtp.h"
++	/* quirk: fixed interval of dbc between previos/current packets. */
++	unsigned int tx_dbc_interval;
++
+ 	bool callbacked;
+ 	wait_queue_head_t callback_wait;
+ 	struct amdtp_stream *sync_slave;
+diff --git a/sound/firewire/fireworks/fireworks.c b/sound/firewire/fireworks/fireworks.c
+index 51f1117..f7bce25 100644
+--- a/sound/firewire/fireworks/fireworks.c
++++ b/sound/firewire/fireworks/fireworks.c
+@@ -84,6 +84,7 @@ get_hardware_info(struct snd_efw *efw)
+ 		      (hwinfo->arm_version >> 16) & 0xff);
+ 	if (err < 0)
+ 		goto end;
++	efw->firmware_version = hwinfo->arm_version;
  
- #define CTS_AVC 0x00
+ 	strcpy(efw->card->driver, "Fireworks");
+ 	strcpy(efw->card->shortname, hwinfo->model_name);
+diff --git a/sound/firewire/fireworks/fireworks.h b/sound/firewire/fireworks/fireworks.h
+index c5f9885..49547b9 100644
+--- a/sound/firewire/fireworks/fireworks.h
++++ b/sound/firewire/fireworks/fireworks.h
+@@ -54,6 +54,7 @@ struct snd_efw {
  
-@@ -23,6 +25,161 @@
- #define ERROR_DELAY_MS	5
- #define FCP_TIMEOUT_MS	125
+ 	/* for quirks */
+ 	bool is_af9;
++	u32 firmware_version;
  
-+int avc_general_set_sig_fmt(struct fw_unit *unit, unsigned int rate,
-+			    enum avc_general_plug_dir dir,
-+			    unsigned short pid)
-+{
-+	unsigned int sfc;
-+	u8 *buf;
-+	bool flag;
-+	int err;
-+
-+	flag = false;
-+	for (sfc = 0; sfc < CIP_SFC_COUNT; sfc++) {
-+		if (amdtp_rate_table[sfc] == rate) {
-+			flag = true;
-+			break;
-+		}
-+	}
-+	if (!flag)
-+		return -EINVAL;
-+
-+	buf = kzalloc(8, GFP_KERNEL);
-+	if (buf == NULL)
-+		return -ENOMEM;
-+
-+	buf[0] = 0x00;		/* AV/C CONTROL */
-+	buf[1] = 0xff;		/* UNIT */
-+	if (dir == AVC_GENERAL_PLUG_DIR_IN)
-+		buf[2] = 0x19;	/* INPUT PLUG SIGNAL FORMAT */
-+	else
-+		buf[2] = 0x18;	/* OUTPUT PLUG SIGNAL FORMAT */
-+	buf[3] = 0xff & pid;	/* plug id */
-+	buf[4] = 0x90;		/* EOH_1, Form_1, FMT. AM824 */
-+	buf[5] = 0x07 & sfc;	/* FDF-hi. AM824, frequency */
-+	buf[6] = 0xff;		/* FDF-mid. AM824, SYT hi (not used)*/
-+	buf[7] = 0xff;		/* FDF-low. AM824, SYT lo (not used) */
-+
-+	/* do transaction and check buf[1-5] are the same against command */
-+	err = fcp_avc_transaction(unit, buf, 8, buf, 8,
-+				  BIT(1) | BIT(2) | BIT(3) | BIT(4) | BIT(5));
-+	if (err > 0 && err < 8)
-+		err = -EIO;
-+	else if (buf[0] == 0x08) /* NOT IMPLEMENTED */
-+		err = -ENOSYS;
-+	else if (buf[0] == 0x0a) /* REJECTED */
-+		err = -EINVAL;
-+	if (err < 0)
-+		goto end;
-+
-+	err = 0;
-+end:
-+	kfree(buf);
-+	return err;
-+}
-+EXPORT_SYMBOL(avc_general_set_sig_fmt);
-+
-+int avc_general_get_sig_fmt(struct fw_unit *unit, unsigned int *rate,
-+			    enum avc_general_plug_dir dir,
-+			    unsigned short pid)
-+{
-+	unsigned int sfc;
-+	u8 *buf;
-+	int err;
-+
-+	buf = kzalloc(8, GFP_KERNEL);
-+	if (buf == NULL)
-+		return -ENOMEM;
-+
-+	buf[0] = 0x01;		/* AV/C STATUS */
-+	buf[1] = 0xff;		/* Unit */
-+	if (dir == AVC_GENERAL_PLUG_DIR_IN)
-+		buf[2] = 0x19;	/* INPUT PLUG SIGNAL FORMAT */
-+	else
-+		buf[2] = 0x18;	/* OUTPUT PLUG SIGNAL FORMAT */
-+	buf[3] = 0xff & pid;	/* plug id */
-+	buf[4] = 0x90;		/* EOH_1, Form_1, FMT. AM824 */
-+	buf[5] = 0xff;		/* FDF-hi. AM824, frequency */
-+	buf[6] = 0xff;		/* FDF-mid. AM824, SYT hi (not used) */
-+	buf[7] = 0xff;		/* FDF-low. AM824, SYT lo (not used) */
-+
-+	/* do transaction and check buf[1-4] are the same against command */
-+	err = fcp_avc_transaction(unit, buf, 8, buf, 8,
-+				  BIT(1) | BIT(2) | BIT(3) | BIT(4));
-+	if (err > 0 && err < 8)
-+		err = -EIO;
-+	else if (buf[0] == 0x08) /* NOT IMPLEMENTED */
-+		err = -ENOSYS;
-+	else if (buf[0] == 0x0a) /* REJECTED */
-+		err = -EINVAL;
-+	else if (buf[0] == 0x0b) /* IN TRANSITION */
-+		err = -EAGAIN;
-+	if (err < 0)
-+		goto end;
-+
-+	/* check sfc field and pick up rate */
-+	sfc = 0x07 & buf[5];
-+	if (sfc >= CIP_SFC_COUNT) {
-+		err = -EAGAIN;	/* also in transition */
-+		goto end;
-+	}
-+
-+	*rate = amdtp_rate_table[sfc];
-+	err = 0;
-+end:
-+	kfree(buf);
-+	return err;
-+}
-+EXPORT_SYMBOL(avc_general_get_sig_fmt);
-+
-+int avc_general_get_plug_info(struct fw_unit *unit, unsigned int subunit_type,
-+			      unsigned int subunit_id, unsigned int subfunction,
-+			      u8 info[AVC_PLUG_INFO_BUF_COUNT])
-+{
-+	u8 *buf;
-+	int err;
-+
-+	/* extended subunit in spec.4.2 is not supported */
-+	if ((subunit_type == 0x1E) || (subunit_id == 5))
-+		return -EINVAL;
-+
-+	buf = kzalloc(8, GFP_KERNEL);
-+	if (buf == NULL)
-+		return -ENOMEM;
-+
-+	buf[0] = 0x01;	/* AV/C STATUS */
-+	/* UNIT or Subunit, Functionblock */
-+	buf[1] = ((subunit_type & 0x1f) << 3) | (subunit_id & 0x7);
-+	buf[2] = 0x02;	/* PLUG INFO */
-+	buf[3] = 0xff & subfunction;
-+
-+	err = fcp_avc_transaction(unit, buf, 8, buf, 8, BIT(1) | BIT(2));
-+	if (err < 0)
-+		goto end;
-+
-+	if (err != 8)
-+		err = -EIO;
-+	else if (buf[0] == 0x08) /* NOT IMPLEMENTED */
-+		err = -ENOSYS;
-+	else if (buf[0] == 0x0a) /* REJECTED */
-+		err = -EINVAL;
-+	else if (buf[0] == 0x0b) /* IN TRANSITION */
-+		err = -EAGAIN;
-+	if (err < 0)
-+		goto end;
-+
-+	info[0] = buf[4];
-+	info[1] = buf[5];
-+	info[2] = buf[6];
-+	info[3] = buf[7];
-+
-+	err = 0;
-+end:
-+	kfree(buf);
-+	return err;
-+}
-+EXPORT_SYMBOL(avc_general_get_plug_info);
-+
- static DEFINE_SPINLOCK(transactions_lock);
- static LIST_HEAD(transactions);
+ 	unsigned int midi_in_ports;
+ 	unsigned int midi_out_ports;
+diff --git a/sound/firewire/fireworks/fireworks_stream.c b/sound/firewire/fireworks/fireworks_stream.c
+index f7a5ad5..ee9a038 100644
+--- a/sound/firewire/fireworks/fireworks_stream.c
++++ b/sound/firewire/fireworks/fireworks_stream.c
+@@ -188,6 +188,9 @@ int snd_efw_stream_init_duplex(struct snd_efw *efw)
+ 	/* AudioFire9 always reports wrong dbs. */
+ 	if (efw->is_af9)
+ 		efw->tx_stream.flags |= CIP_WRONG_DBS;
++	/* Firmware version 5.5 reports fixed interval for dbc. */
++	if (efw->firmware_version == 0x5050000)
++		efw->tx_stream.tx_dbc_interval = 8;
  
-diff --git a/sound/firewire/fcp.h b/sound/firewire/fcp.h
-index 8659568..cb62eb6 100644
---- a/sound/firewire/fcp.h
-+++ b/sound/firewire/fcp.h
-@@ -1,8 +1,29 @@
- #ifndef SOUND_FIREWIRE_FCP_H_INCLUDED
- #define SOUND_FIREWIRE_FCP_H_INCLUDED
- 
-+#define	AVC_PLUG_INFO_BUF_COUNT	4
-+
- struct fw_unit;
- 
-+/*
-+ * AV/C Digital Interface Command Set General Specification 4.2
-+ * (Sep 2004, 1394TA)
-+ */
-+enum avc_general_plug_dir {
-+	AVC_GENERAL_PLUG_DIR_IN		= 0,
-+	AVC_GENERAL_PLUG_DIR_OUT	= 1,
-+	AVC_GENERAL_PLUG_DIR_COUNT
-+};
-+int avc_general_set_sig_fmt(struct fw_unit *unit, unsigned int rate,
-+			    enum avc_general_plug_dir dir,
-+			    unsigned short plug);
-+int avc_general_get_sig_fmt(struct fw_unit *unit, unsigned int *rate,
-+			    enum avc_general_plug_dir dir,
-+			    unsigned short plug);
-+int avc_general_get_plug_info(struct fw_unit *unit, unsigned int subunit_type,
-+			      unsigned int subunit_id, unsigned int subfunction,
-+			      u8 info[AVC_PLUG_INFO_BUF_COUNT]);
-+
- int fcp_avc_transaction(struct fw_unit *unit,
- 			const void *command, unsigned int command_size,
- 			void *response, unsigned int response_size,
-diff --git a/sound/firewire/speakers.c b/sound/firewire/speakers.c
-index 4a9b48b..0180252 100644
---- a/sound/firewire/speakers.c
-+++ b/sound/firewire/speakers.c
-@@ -193,42 +193,6 @@ static void fwspk_stop_stream(struct fwspk *fwspk)
- 	}
- }
- 
--static int fwspk_set_rate(struct fwspk *fwspk, unsigned int sfc)
--{
--	u8 *buf;
--	int err;
--
--	buf = kmalloc(8, GFP_KERNEL);
--	if (!buf)
--		return -ENOMEM;
--
--	buf[0] = 0x00;		/* AV/C, CONTROL */
--	buf[1] = 0xff;		/* unit */
--	buf[2] = 0x19;		/* INPUT PLUG SIGNAL FORMAT */
--	buf[3] = 0x00;		/* plug 0 */
--	buf[4] = 0x90;		/* format: audio */
--	buf[5] = 0x00 | sfc;	/* AM824, frequency */
--	buf[6] = 0xff;		/* SYT (not used) */
--	buf[7] = 0xff;
--
--	err = fcp_avc_transaction(fwspk->unit, buf, 8, buf, 8,
--				  BIT(1) | BIT(2) | BIT(3) | BIT(4) | BIT(5));
--	if (err < 0)
--		goto error;
--	if (err < 6 || buf[0] != 0x09 /* ACCEPTED */) {
--		dev_err(&fwspk->unit->device, "failed to set sample rate\n");
--		err = -EIO;
--		goto error;
--	}
--
--	err = 0;
--
--error:
--	kfree(buf);
--
--	return err;
--}
--
- static int fwspk_hw_params(struct snd_pcm_substream *substream,
- 			   struct snd_pcm_hw_params *hw_params)
- {
-@@ -252,9 +216,12 @@ static int fwspk_hw_params(struct snd_pcm_substream *substream,
- 	amdtp_stream_set_pcm_format(&fwspk->stream,
- 				    params_format(hw_params));
- 
--	err = fwspk_set_rate(fwspk, fwspk->stream.sfc);
--	if (err < 0)
-+	err = avc_general_set_sig_fmt(fwspk->unit, params_rate(hw_params),
-+				      AVC_GENERAL_PLUG_DIR_IN, 0);
-+	if (err < 0) {
-+		dev_err(&fwspk->unit->device, "failed to set sample rate\n");
- 		goto err_buffer;
-+	}
- 
- 	return 0;
- 
+ 	err = init_stream(efw, &efw->rx_stream);
+ 	if (err < 0)
 -- 
 1.8.3.2
 
