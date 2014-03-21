@@ -1,9 +1,9 @@
 From: Greg Kroah-Hartman <gregkh@linuxfoundation.org>
-Subject: [PATCH 3.10 47/85] firewire: dont use PREPARE_DELAYED_WORK
-Date: Thu, 20 Mar 2014 17:09:50 -0700
-Message-Id: <20140321000605.424382486@linuxfoundation.org>
-In-Reply-To: <20140321000558.606667505@linuxfoundation.org>
-References: <20140321000558.606667505@linuxfoundation.org>
+Subject: [PATCH 3.13 077/149] firewire: dont use PREPARE_DELAYED_WORK
+Date: Thu, 20 Mar 2014 17:04:00 -0700
+Message-Id: <20140321000439.632091848@linuxfoundation.org>
+In-Reply-To: <20140321000436.377902063@linuxfoundation.org>
+References: <20140321000436.377902063@linuxfoundation.org>
 MIME-Version: 1.0
 Content-Type: text/plain; charset=UTF-8
 Content-Transfer-Encoding: 8bit
@@ -11,7 +11,7 @@ List-Id: <linux1394-devel.lists.sourceforge.net>
 To: linux-kernel@vger.kernel.org
 Cc: Tejun Heo <tj@kernel.org>, Greg Kroah-Hartman <gregkh@linuxfoundation.org>, linux1394-devel@lists.sourceforge.net, stable@vger.kernel.org
 
-3.10-stable review patch.  If anyone has any objections, please let me know.
+3.13-stable review patch.  If anyone has any objections, please let me know.
 
 ------------------
 
@@ -49,7 +49,7 @@ Signed-off-by: Greg Kroah-Hartman <gregkh@linuxfoundation.org>
 
 --- a/drivers/firewire/core-device.c
 +++ b/drivers/firewire/core-device.c
-@@ -895,7 +895,7 @@ static int lookup_existing_device(struct
+@@ -916,7 +916,7 @@ static int lookup_existing_device(struct
  		old->config_rom_retries = 0;
  		fw_notice(card, "rediscovered device %s\n", dev_name(dev));
  
@@ -58,7 +58,7 @@ Signed-off-by: Greg Kroah-Hartman <gregkh@linuxfoundation.org>
  		fw_schedule_device_work(old, 0);
  
  		if (current_node == card->root_node)
-@@ -1054,7 +1054,7 @@ static void fw_device_init(struct work_s
+@@ -1075,7 +1075,7 @@ static void fw_device_init(struct work_s
  	if (atomic_cmpxchg(&device->state,
  			   FW_DEVICE_INITIALIZING,
  			   FW_DEVICE_RUNNING) == FW_DEVICE_GONE) {
@@ -67,7 +67,7 @@ Signed-off-by: Greg Kroah-Hartman <gregkh@linuxfoundation.org>
  		fw_schedule_device_work(device, SHUTDOWN_DELAY);
  	} else {
  		fw_notice(card, "created device %s: GUID %08x%08x, S%d00\n",
-@@ -1175,13 +1175,20 @@ static void fw_device_refresh(struct wor
+@@ -1196,13 +1196,20 @@ static void fw_device_refresh(struct wor
  		  dev_name(&device->device), fw_rcode_string(ret));
   gone:
  	atomic_set(&device->state, FW_DEVICE_GONE);
@@ -89,7 +89,7 @@ Signed-off-by: Greg Kroah-Hartman <gregkh@linuxfoundation.org>
  void fw_node_event(struct fw_card *card, struct fw_node *node, int event)
  {
  	struct fw_device *device;
-@@ -1231,7 +1238,8 @@ void fw_node_event(struct fw_card *card,
+@@ -1252,7 +1259,8 @@ void fw_node_event(struct fw_card *card,
  		 * power-up after getting plugged in.  We schedule the
  		 * first config rom scan half a second after bus reset.
  		 */
@@ -99,7 +99,7 @@ Signed-off-by: Greg Kroah-Hartman <gregkh@linuxfoundation.org>
  		fw_schedule_device_work(device, INITIAL_DELAY);
  		break;
  
-@@ -1247,7 +1255,7 @@ void fw_node_event(struct fw_card *card,
+@@ -1268,7 +1276,7 @@ void fw_node_event(struct fw_card *card,
  		if (atomic_cmpxchg(&device->state,
  			    FW_DEVICE_RUNNING,
  			    FW_DEVICE_INITIALIZING) == FW_DEVICE_RUNNING) {
@@ -108,7 +108,7 @@ Signed-off-by: Greg Kroah-Hartman <gregkh@linuxfoundation.org>
  			fw_schedule_device_work(device,
  				device->is_local ? 0 : INITIAL_DELAY);
  		}
-@@ -1262,7 +1270,7 @@ void fw_node_event(struct fw_card *card,
+@@ -1283,7 +1291,7 @@ void fw_node_event(struct fw_card *card,
  		smp_wmb();  /* update node_id before generation */
  		device->generation = card->generation;
  		if (atomic_read(&device->state) == FW_DEVICE_RUNNING) {
@@ -117,7 +117,7 @@ Signed-off-by: Greg Kroah-Hartman <gregkh@linuxfoundation.org>
  			fw_schedule_device_work(device, 0);
  		}
  		break;
-@@ -1287,7 +1295,7 @@ void fw_node_event(struct fw_card *card,
+@@ -1308,7 +1316,7 @@ void fw_node_event(struct fw_card *card,
  		device = node->data;
  		if (atomic_xchg(&device->state,
  				FW_DEVICE_GONE) == FW_DEVICE_RUNNING) {
