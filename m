@@ -1,7 +1,7 @@
 From: Takashi Sakamoto <o-takashi@sakamocchi.jp>
-Subject: [PATCH 27/44] fireworks: Add hwdep interface
-Date: Fri, 21 Mar 2014 20:10:12 +0900
-Message-Id: <1395400229-22957-28-git-send-email-o-takashi@sakamocchi.jp>
+Subject: [PATCH 18/44] fireworks: Add connection and stream management
+Date: Fri, 21 Mar 2014 20:10:03 +0900
+Message-Id: <1395400229-22957-19-git-send-email-o-takashi@sakamocchi.jp>
 In-Reply-To: <1395400229-22957-1-git-send-email-o-takashi@sakamocchi.jp>
 References: <1395400229-22957-1-git-send-email-o-takashi@sakamocchi.jp>
 Content-Type: text/plain; charset="utf-8"
@@ -10,502 +10,508 @@ List-Id: <linux1394-devel.lists.sourceforge.net>
 To: clemens@ladisch.de, tiwai@suse.de, perex@perex.cz
 Cc: alsa-devel@alsa-project.org, linux1394-devel@lists.sourceforge.net, ffado-devel@lists.sf.net
 
-This interface is designed for mixer/control application. To use hwdep
-interface, the application can get information about firewire node, can
-lock/unlock kernel streaming and can get notification at starting/stopping
-kernel streaming.
+Fireworks manages connections by CMP and can transmit/receive AMDTP streams
+with a few quirks. This commit adds functionality to start/stop the streams.
+
+Major Fireworks products don't support 'SYT-Match' modes, except for
+AudioFire12/8(till 2009 July) with firmware version 1.0. Already in previous
+commit, this driver don't support such old firmwares. So this commit adds
+support for non 'SYT-Match' modes.
+
+I note that this driver has a short gap for MIDI streams when starting PCM
+stream. When AMDTP streams are running only for MIDI data and PCM data is
+going to be joined at different sampling rate, then AMDTP streams are
+stopped once and started again after changing sampling rate.
+
+Unfortunately, Fireworks is not fully compliant to IEC 61883-1/6. Some commits
+following to this commit add these quirks.
 
 Signed-off-by: Takashi Sakamoto <o-takashi@sakamocchi.jp>
 ---
- include/uapi/sound/asound.h                 |   3 +-
- include/uapi/sound/firewire.h               |   3 +-
- sound/firewire/Kconfig                      |   1 +
- sound/firewire/fireworks/Makefile           |   2 +-
- sound/firewire/fireworks/fireworks.c        |   5 +
- sound/firewire/fireworks/fireworks.h        |  12 ++
- sound/firewire/fireworks/fireworks_hwdep.c  | 197 ++++++++++++++++++++++++++++
- sound/firewire/fireworks/fireworks_midi.c   |  25 +++-
- sound/firewire/fireworks/fireworks_pcm.c    |  15 ++-
- sound/firewire/fireworks/fireworks_stream.c |  39 ++++++
- 10 files changed, 294 insertions(+), 8 deletions(-)
- create mode 100644 sound/firewire/fireworks/fireworks_hwdep.c
+ sound/firewire/fireworks/Makefile           |   3 +-
+ sound/firewire/fireworks/fireworks.c        |  45 ++++
+ sound/firewire/fireworks/fireworks.h        |  28 +++
+ sound/firewire/fireworks/fireworks_stream.c | 331 ++++++++++++++++++++++++++++
+ 4 files changed, 406 insertions(+), 1 deletion(-)
+ create mode 100644 sound/firewire/fireworks/fireworks_stream.c
 
-diff --git a/include/uapi/sound/asound.h b/include/uapi/sound/asound.h
-index 9fc6219..5dfbfdf 100644
---- a/include/uapi/sound/asound.h
-+++ b/include/uapi/sound/asound.h
-@@ -94,9 +94,10 @@ enum {
- 	SNDRV_HWDEP_IFACE_HDA,		/* HD-audio */
- 	SNDRV_HWDEP_IFACE_USB_STREAM,	/* direct access to usb stream */
- 	SNDRV_HWDEP_IFACE_FW_DICE,	/* TC DICE FireWire device */
-+	SNDRV_HWDEP_IFACE_FW_FIREWORKS,	/* Echo Audio Fireworks based device */
- 
- 	/* Don't forget to change the following: */
--	SNDRV_HWDEP_IFACE_LAST = SNDRV_HWDEP_IFACE_FW_DICE
-+	SNDRV_HWDEP_IFACE_LAST = SNDRV_HWDEP_IFACE_FW_FIREWORKS
- };
- 
- struct snd_hwdep_info {
-diff --git a/include/uapi/sound/firewire.h b/include/uapi/sound/firewire.h
-index 59f5961..fc9afb2 100644
---- a/include/uapi/sound/firewire.h
-+++ b/include/uapi/sound/firewire.h
-@@ -34,7 +34,8 @@ union snd_firewire_event {
- #define SNDRV_FIREWIRE_IOCTL_UNLOCK    _IO('H', 0xfa)
- 
- #define SNDRV_FIREWIRE_TYPE_DICE	1
--/* Fireworks, AV/C, RME, MOTU, ... */
-+#define SNDRV_FIREWIRE_TYPE_FIREWORKS	2
-+/* AV/C, RME, MOTU, ... */
- 
- struct snd_firewire_get_info {
- 	unsigned int type; /* SNDRV_FIREWIRE_TYPE_xxx */
-diff --git a/sound/firewire/Kconfig b/sound/firewire/Kconfig
-index fb39f9c..875af02 100644
---- a/sound/firewire/Kconfig
-+++ b/sound/firewire/Kconfig
-@@ -66,6 +66,7 @@ config SND_FIREWORKS
- 	select SND_FIREWIRE_LIB
- 	select SND_RAWMIDI
- 	select SND_PCM
-+	select SND_HWDEP
- 	help
- 	  Say Y here to include support for FireWire devices based
- 	  on Echo Digital Audio Fireworks board:
 diff --git a/sound/firewire/fireworks/Makefile b/sound/firewire/fireworks/Makefile
-index d7ebf83..0c74408 100644
+index a6ce214..1bccb65 100644
 --- a/sound/firewire/fireworks/Makefile
 +++ b/sound/firewire/fireworks/Makefile
-@@ -1,4 +1,4 @@
- snd-fireworks-objs := fireworks_transaction.o fireworks_command.o \
- 		      fireworks_stream.o fireworks_proc.o fireworks_midi.o \
--		      fireworks_pcm.o fireworks.o
-+		      fireworks_pcm.o fireworks_hwdep.o fireworks.o
+@@ -1,2 +1,3 @@
+-snd-fireworks-objs := fireworks_transaction.o fireworks_command.o fireworks.o
++snd-fireworks-objs := fireworks_transaction.o fireworks_command.o \
++		      fireworks_stream.o fireworks.o
  obj-m += snd-fireworks.o
 diff --git a/sound/firewire/fireworks/fireworks.c b/sound/firewire/fireworks/fireworks.c
-index 3c4351f..2c7ef3a 100644
+index c7e7f46..af83204 100644
 --- a/sound/firewire/fireworks/fireworks.c
 +++ b/sound/firewire/fireworks/fireworks.c
-@@ -195,6 +195,7 @@ efw_probe(struct fw_unit *unit,
- 	efw->card_index = -1;
- 	mutex_init(&efw->mutex);
- 	spin_lock_init(&efw->lock);
-+	init_waitqueue_head(&efw->hwdep_wait);
+@@ -96,6 +96,42 @@ get_hardware_info(struct snd_efw *efw)
  
- 	err = get_hardware_info(efw);
- 	if (err < 0)
-@@ -218,6 +219,10 @@ efw_probe(struct fw_unit *unit,
+ 	if (hwinfo->flags & BIT(FLAG_RESP_ADDR_CHANGABLE))
+ 		efw->resp_addr_changable = true;
++
++	efw->supported_sampling_rate = 0;
++	if ((hwinfo->min_sample_rate <= 22050)
++	 && (22050 <= hwinfo->max_sample_rate))
++		efw->supported_sampling_rate |= SNDRV_PCM_RATE_22050;
++	if ((hwinfo->min_sample_rate <= 32000)
++	 && (32000 <= hwinfo->max_sample_rate))
++		efw->supported_sampling_rate |= SNDRV_PCM_RATE_32000;
++	if ((hwinfo->min_sample_rate <= 44100)
++	 && (44100 <= hwinfo->max_sample_rate))
++		efw->supported_sampling_rate |= SNDRV_PCM_RATE_44100;
++	if ((hwinfo->min_sample_rate <= 48000)
++	 && (48000 <= hwinfo->max_sample_rate))
++		efw->supported_sampling_rate |= SNDRV_PCM_RATE_48000;
++	if ((hwinfo->min_sample_rate <= 88200)
++	 && (88200 <= hwinfo->max_sample_rate))
++		efw->supported_sampling_rate |= SNDRV_PCM_RATE_88200;
++	if ((hwinfo->min_sample_rate <= 96000)
++	 && (96000 <= hwinfo->max_sample_rate))
++		efw->supported_sampling_rate |= SNDRV_PCM_RATE_96000;
++	if ((hwinfo->min_sample_rate <= 176400)
++	 && (176400 <= hwinfo->max_sample_rate))
++		efw->supported_sampling_rate |= SNDRV_PCM_RATE_176400;
++	if ((hwinfo->min_sample_rate <= 192000)
++	 && (192000 <= hwinfo->max_sample_rate))
++		efw->supported_sampling_rate |= SNDRV_PCM_RATE_192000;
++
++	efw->midi_out_ports = hwinfo->midi_out_ports;
++	efw->midi_in_ports = hwinfo->midi_in_ports;
++
++	efw->pcm_capture_channels[0] = hwinfo->amdtp_tx_pcm_channels;
++	efw->pcm_capture_channels[1] = hwinfo->amdtp_tx_pcm_channels_2x;
++	efw->pcm_capture_channels[2] = hwinfo->amdtp_tx_pcm_channels_4x;
++	efw->pcm_playback_channels[0] = hwinfo->amdtp_rx_pcm_channels;
++	efw->pcm_playback_channels[1] = hwinfo->amdtp_rx_pcm_channels_2x;
++	efw->pcm_playback_channels[2] = hwinfo->amdtp_rx_pcm_channels_4x;
+ end:
+ 	kfree(hwinfo);
+ 	return err;
+@@ -153,6 +189,10 @@ efw_probe(struct fw_unit *unit,
  	if (err < 0)
  		goto error;
  
-+	err = snd_efw_create_hwdep_device(efw);
++	err = snd_efw_stream_init_duplex(efw);
 +	if (err < 0)
 +		goto error;
 +
  	err = snd_card_register(card);
  	if (err < 0)
  		goto error;
+@@ -170,12 +210,17 @@ error:
+ static void efw_update(struct fw_unit *unit)
+ {
+ 	struct snd_efw *efw = dev_get_drvdata(&unit->device);
++
+ 	snd_efw_transaction_bus_reset(efw->unit);
++	snd_efw_stream_update_duplex(efw);
+ }
+ 
+ static void efw_remove(struct fw_unit *unit)
+ {
+ 	struct snd_efw *efw = dev_get_drvdata(&unit->device);
++
++	snd_efw_stream_destroy_duplex(efw);
++
+ 	snd_card_disconnect(efw->card);
+ 	snd_card_free_when_closed(efw->card);
+ }
 diff --git a/sound/firewire/fireworks/fireworks.h b/sound/firewire/fireworks/fireworks.h
-index 86d6cfb..9c57dbe 100644
+index 751302d..c022c71 100644
 --- a/sound/firewire/fireworks/fireworks.h
 +++ b/sound/firewire/fireworks/fireworks.h
-@@ -24,6 +24,8 @@
- #include <sound/info.h>
- #include <sound/rawmidi.h>
- #include <sound/pcm_params.h>
-+#include <sound/firewire.h>
-+#include <sound/hwdep.h>
+@@ -22,9 +22,15 @@
+ #include <sound/initval.h>
+ #include <sound/pcm.h>
  
- #include "../packets-buffer.h"
- #include "../iso-resources.h"
-@@ -80,6 +82,11 @@ struct snd_efw {
- 	unsigned int phys_in_grp_count;
- 	struct snd_efw_phys_grp phys_out_grps[HWINFO_MAX_CAPS_GROUPS];
- 	struct snd_efw_phys_grp phys_in_grps[HWINFO_MAX_CAPS_GROUPS];
++#include "../packets-buffer.h"
++#include "../iso-resources.h"
++#include "../amdtp.h"
+ #include "../cmp.h"
+ #include "../lib.h"
+ 
++#define SND_EFW_MAX_MIDI_OUT_PORTS	2
++#define SND_EFW_MAX_MIDI_IN_PORTS	2
 +
-+	/* for uapi */
-+	int dev_lock_count;
-+	bool dev_lock_changed;
-+	wait_queue_head_t hwdep_wait;
+ #define SND_EFW_MUITIPLIER_MODES	3
+ #define HWINFO_NAME_SIZE_BYTES		32
+ #define HWINFO_MAX_CAPS_GROUPS		8
+@@ -45,6 +51,20 @@ struct snd_efw {
+ 	/* for transaction */
+ 	u32 seqnum;
+ 	bool resp_addr_changable;
++
++	unsigned int midi_in_ports;
++	unsigned int midi_out_ports;
++
++	unsigned int supported_sampling_rate;
++	unsigned int pcm_capture_channels[SND_EFW_MUITIPLIER_MODES];
++	unsigned int pcm_playback_channels[SND_EFW_MUITIPLIER_MODES];
++
++	struct amdtp_stream tx_stream;
++	struct amdtp_stream rx_stream;
++	struct cmp_connection out_conn;
++	struct cmp_connection in_conn;
++	unsigned int capture_substreams;
++	unsigned int playback_substreams;
  };
  
  struct snd_efw_transaction {
-@@ -192,6 +199,9 @@ int snd_efw_stream_start_duplex(struct snd_efw *efw,
- int snd_efw_stream_stop_duplex(struct snd_efw *efw);
- void snd_efw_stream_update_duplex(struct snd_efw *efw);
- void snd_efw_stream_destroy_duplex(struct snd_efw *efw);
-+void snd_efw_stream_lock_changed(struct snd_efw *efw);
-+int snd_efw_stream_lock_try(struct snd_efw *efw);
-+void snd_efw_stream_lock_release(struct snd_efw *efw);
+@@ -150,6 +170,14 @@ int snd_efw_command_set_clock_source(struct snd_efw *efw,
+ int snd_efw_command_get_sampling_rate(struct snd_efw *efw, unsigned int *rate);
+ int snd_efw_command_set_sampling_rate(struct snd_efw *efw, unsigned int rate);
  
- void snd_efw_proc_init(struct snd_efw *efw);
- 
-@@ -200,6 +210,8 @@ int snd_efw_create_midi_devices(struct snd_efw *efw);
- int snd_efw_create_pcm_devices(struct snd_efw *efw);
- int snd_efw_get_multiplier_mode(unsigned int sampling_rate, unsigned int *mode);
- 
-+int snd_efw_create_hwdep_device(struct snd_efw *efw);
++int snd_efw_stream_init_duplex(struct snd_efw *efw);
++int snd_efw_stream_start_duplex(struct snd_efw *efw,
++				struct amdtp_stream *request,
++				int sampling_rate);
++int snd_efw_stream_stop_duplex(struct snd_efw *efw);
++void snd_efw_stream_update_duplex(struct snd_efw *efw);
++void snd_efw_stream_destroy_duplex(struct snd_efw *efw);
 +
  #define SND_EFW_DEV_ENTRY(vendor, model) \
  { \
  	.match_flags	= IEEE1394_MATCH_VENDOR_ID | \
-diff --git a/sound/firewire/fireworks/fireworks_hwdep.c b/sound/firewire/fireworks/fireworks_hwdep.c
+diff --git a/sound/firewire/fireworks/fireworks_stream.c b/sound/firewire/fireworks/fireworks_stream.c
 new file mode 100644
-index 0000000..4c28b6c
+index 0000000..f41aee4
 --- /dev/null
-+++ b/sound/firewire/fireworks/fireworks_hwdep.c
-@@ -0,0 +1,197 @@
++++ b/sound/firewire/fireworks/fireworks_stream.c
+@@ -0,0 +1,331 @@
 +/*
-+ * fireworks_hwdep.c - a part of driver for Fireworks based devices
++ * fireworks_stream.c - a part of driver for Fireworks based devices
 + *
 + * Copyright (c) 2013 Takashi Sakamoto
 + *
 + * Licensed under the terms of the GNU General Public License, version 2.
 + */
++#include "./fireworks.h"
 +
-+/*
-+ * This codes have three functionalities.
-+ *
-+ * 1.get information about firewire node
-+ * 2.get notification about starting/stopping stream
-+ * 3.lock/unlock streaming
-+ */
++#define CALLBACK_TIMEOUT	100
 +
-+#include "fireworks.h"
-+
-+static long
-+hwdep_read(struct snd_hwdep *hwdep, char __user *buf,  long count,
-+	   loff_t *offset)
-+{
-+	struct snd_efw *efw = hwdep->private_data;
-+	DEFINE_WAIT(wait);
-+	union snd_firewire_event event;
-+
-+	spin_lock_irq(&efw->lock);
-+
-+	while (!efw->dev_lock_changed) {
-+		prepare_to_wait(&efw->hwdep_wait, &wait, TASK_INTERRUPTIBLE);
-+		spin_unlock_irq(&efw->lock);
-+		schedule();
-+		finish_wait(&efw->hwdep_wait, &wait);
-+		if (signal_pending(current))
-+			return -ERESTARTSYS;
-+		spin_lock_irq(&efw->lock);
-+	}
-+
-+	memset(&event, 0, sizeof(event));
-+	if (efw->dev_lock_changed) {
-+		event.lock_status.type = SNDRV_FIREWIRE_EVENT_LOCK_STATUS;
-+		event.lock_status.status = (efw->dev_lock_count > 0);
-+		efw->dev_lock_changed = false;
-+
-+		count = min_t(long, count, sizeof(event.lock_status));
-+	}
-+
-+	spin_unlock_irq(&efw->lock);
-+
-+	if (copy_to_user(buf, &event, count))
-+		return -EFAULT;
-+
-+	return count;
-+}
-+
-+static unsigned int
-+hwdep_poll(struct snd_hwdep *hwdep, struct file *file, poll_table *wait)
-+{
-+	struct snd_efw *efw = hwdep->private_data;
-+	unsigned int events;
-+
-+	poll_wait(file, &efw->hwdep_wait, wait);
-+
-+	spin_lock_irq(&efw->lock);
-+	if (efw->dev_lock_changed)
-+		events = POLLIN | POLLRDNORM;
-+	else
-+		events = 0;
-+	spin_unlock_irq(&efw->lock);
-+
-+	return events;
-+}
-+
-+static int
-+hwdep_get_info(struct snd_efw *efw, void __user *arg)
-+{
-+	struct fw_device *dev = fw_parent_device(efw->unit);
-+	struct snd_firewire_get_info info;
-+
-+	memset(&info, 0, sizeof(info));
-+	info.type = SNDRV_FIREWIRE_TYPE_FIREWORKS;
-+	info.card = dev->card->index;
-+	*(__be32 *)&info.guid[0] = cpu_to_be32(dev->config_rom[3]);
-+	*(__be32 *)&info.guid[4] = cpu_to_be32(dev->config_rom[4]);
-+	strlcpy(info.device_name, dev_name(&dev->device),
-+		sizeof(info.device_name));
-+
-+	if (copy_to_user(arg, &info, sizeof(info)))
-+		return -EFAULT;
-+
-+	return 0;
-+}
-+
-+static int
-+hwdep_lock(struct snd_efw *efw)
-+{
-+	int err;
-+
-+	spin_lock_irq(&efw->lock);
-+
-+	if (efw->dev_lock_count == 0) {
-+		efw->dev_lock_count = -1;
-+		err = 0;
-+	} else
-+		err = -EBUSY;
-+
-+	spin_unlock_irq(&efw->lock);
-+
-+	return err;
-+}
-+
-+static int
-+hwdep_unlock(struct snd_efw *efw)
-+{
-+	int err;
-+
-+	spin_lock_irq(&efw->lock);
-+
-+	if (efw->dev_lock_count == -1) {
-+		efw->dev_lock_count = 0;
-+		err = 0;
-+	} else
-+		err = -EBADFD;
-+
-+	spin_unlock_irq(&efw->lock);
-+
-+	return err;
-+}
-+
-+static int
-+hwdep_release(struct snd_hwdep *hwdep, struct file *file)
-+{
-+	struct snd_efw *efw = hwdep->private_data;
-+
-+	spin_lock_irq(&efw->lock);
-+	if (efw->dev_lock_count == -1)
-+		efw->dev_lock_count = 0;
-+	spin_unlock_irq(&efw->lock);
-+
-+	return 0;
-+}
-+
-+static int
-+hwdep_ioctl(struct snd_hwdep *hwdep, struct file *file,
-+	    unsigned int cmd, unsigned long arg)
-+{
-+	struct snd_efw *efw = hwdep->private_data;
-+
-+	switch (cmd) {
-+	case SNDRV_FIREWIRE_IOCTL_GET_INFO:
-+		return hwdep_get_info(efw, (void __user *)arg);
-+	case SNDRV_FIREWIRE_IOCTL_LOCK:
-+		return hwdep_lock(efw);
-+	case SNDRV_FIREWIRE_IOCTL_UNLOCK:
-+		return hwdep_unlock(efw);
-+	default:
-+		return -ENOIOCTLCMD;
-+	}
-+}
-+
-+#ifdef CONFIG_COMPAT
-+static int
-+hwdep_compat_ioctl(struct snd_hwdep *hwdep, struct file *file,
-+		   unsigned int cmd, unsigned long arg)
-+{
-+	return hwdep_ioctl(hwdep, file, cmd,
-+			   (unsigned long)compat_ptr(arg));
-+}
-+#else
-+#define hwdep_compat_ioctl NULL
-+#endif
-+
-+static const struct snd_hwdep_ops hwdep_ops = {
-+	.read		= hwdep_read,
-+	.release	= hwdep_release,
-+	.poll		= hwdep_poll,
-+	.ioctl		= hwdep_ioctl,
-+	.ioctl_compat	= hwdep_compat_ioctl,
++static unsigned int freq_table[] = {
++	/* multiplier mode 0 */
++	[0] = 32000,
++	[1] = 44100,
++	[2] = 48000,
++	/* multiplier mode 1 */
++	[3] = 88200,
++	[4] = 96000,
++	/* multiplier mode 2 */
++	[5] = 176400,
++	[6] = 192000,
 +};
 +
-+int snd_efw_create_hwdep_device(struct snd_efw *efw)
++static inline unsigned int
++get_multiplier_mode_with_index(unsigned int index)
 +{
-+	struct snd_hwdep *hwdep;
-+	int err;
-+
-+	err = snd_hwdep_new(efw->card, "Fireworks", 0, &hwdep);
-+	if (err < 0)
-+		goto end;
-+	strcpy(hwdep->name, "Fireworks");
-+	hwdep->iface = SNDRV_HWDEP_IFACE_FW_FIREWORKS;
-+	hwdep->ops = hwdep_ops;
-+	hwdep->private_data = efw;
-+	hwdep->exclusive = true;
-+end:
-+	return err;
++	return ((int)index - 1) / 2;
 +}
 +
-diff --git a/sound/firewire/fireworks/fireworks_midi.c b/sound/firewire/fireworks/fireworks_midi.c
-index d96840f..05a12ed 100644
---- a/sound/firewire/fireworks/fireworks_midi.c
-+++ b/sound/firewire/fireworks/fireworks_midi.c
-@@ -11,17 +11,36 @@
- static int midi_capture_open(struct snd_rawmidi_substream *substream)
- {
- 	struct snd_efw *efw = substream->rmidi->private_data;
-+	int err;
-+
-+	err = snd_efw_stream_lock_try(efw);
-+	if (err < 0)
-+		goto end;
- 
- 	efw->capture_substreams++;
--	return snd_efw_stream_start_duplex(efw, &efw->tx_stream, 0);
-+	err = snd_efw_stream_start_duplex(efw, &efw->tx_stream, 0);
-+	if (err < 0)
-+		snd_efw_stream_lock_release(efw);
-+
-+end:
-+	return err;
- }
- 
- static int midi_playback_open(struct snd_rawmidi_substream *substream)
- {
- 	struct snd_efw *efw = substream->rmidi->private_data;
-+	int err;
-+
-+	err = snd_efw_stream_lock_try(efw);
-+	if (err < 0)
-+		goto end;
- 
- 	efw->playback_substreams++;
--	return snd_efw_stream_start_duplex(efw, &efw->rx_stream, 0);
-+	err = snd_efw_stream_start_duplex(efw, &efw->rx_stream, 0);
-+	if (err < 0)
-+		snd_efw_stream_lock_release(efw);
-+end:
-+	return err;
- }
- 
- static int midi_capture_close(struct snd_rawmidi_substream *substream)
-@@ -31,6 +50,7 @@ static int midi_capture_close(struct snd_rawmidi_substream *substream)
- 	efw->capture_substreams--;
- 	snd_efw_stream_stop_duplex(efw);
- 
-+	snd_efw_stream_lock_release(efw);
- 	return 0;
- }
- 
-@@ -41,6 +61,7 @@ static int midi_playback_close(struct snd_rawmidi_substream *substream)
- 	efw->playback_substreams--;
- 	snd_efw_stream_stop_duplex(efw);
- 
-+	snd_efw_stream_lock_release(efw);
- 	return 0;
- }
- 
-diff --git a/sound/firewire/fireworks/fireworks_pcm.c b/sound/firewire/fireworks/fireworks_pcm.c
-index 88c1d53..5ea33b9 100644
---- a/sound/firewire/fireworks/fireworks_pcm.c
-+++ b/sound/firewire/fireworks/fireworks_pcm.c
-@@ -273,13 +273,17 @@ static int pcm_open(struct snd_pcm_substream *substream)
- 	unsigned int clock_source;
- 	int err;
- 
--	err = pcm_init_hw_params(efw, substream);
-+	err = snd_efw_stream_lock_try(efw);
- 	if (err < 0)
- 		goto end;
- 
-+	err = pcm_init_hw_params(efw, substream);
-+	if (err < 0)
-+		goto err_locked;
-+
- 	err = snd_efw_command_get_clock_source(efw, &clock_source);
- 	if (err < 0)
--		goto end;
-+		goto err_locked;
- 
- 	/*
- 	 * When source of clock is not internal or any PCM streams are running,
-@@ -290,7 +294,7 @@ static int pcm_open(struct snd_pcm_substream *substream)
- 	    amdtp_stream_pcm_running(&efw->rx_stream)) {
- 		err = snd_efw_command_get_sampling_rate(efw, &sampling_rate);
- 		if (err < 0)
--			goto end;
-+			goto err_locked;
- 		substream->runtime->hw.rate_min = sampling_rate;
- 		substream->runtime->hw.rate_max = sampling_rate;
- 	}
-@@ -298,10 +302,15 @@ static int pcm_open(struct snd_pcm_substream *substream)
- 	snd_pcm_set_sync(substream);
- end:
- 	return err;
-+err_locked:
-+	snd_efw_stream_lock_release(efw);
-+	return err;
- }
- 
- static int pcm_close(struct snd_pcm_substream *substream)
- {
-+	struct snd_efw *efw = substream->private_data;
-+	snd_efw_stream_lock_release(efw);
- 	return 0;
- }
- 
-diff --git a/sound/firewire/fireworks/fireworks_stream.c b/sound/firewire/fireworks/fireworks_stream.c
-index d6adb22..63e12f3 100644
---- a/sound/firewire/fireworks/fireworks_stream.c
-+++ b/sound/firewire/fireworks/fireworks_stream.c
-@@ -306,3 +306,42 @@ void snd_efw_stream_destroy_duplex(struct snd_efw *efw)
- 
- 	mutex_unlock(&efw->mutex);
- }
-+
-+void snd_efw_stream_lock_changed(struct snd_efw *efw)
++int snd_efw_get_multiplier_mode(unsigned int sampling_rate, unsigned int *mode)
 +{
-+	efw->dev_lock_changed = true;
-+	wake_up(&efw->hwdep_wait);
-+}
++	unsigned int i;
 +
-+int snd_efw_stream_lock_try(struct snd_efw *efw)
-+{
-+	int err;
-+
-+	spin_lock_irq(&efw->lock);
-+
-+	/* user land lock this */
-+	if (efw->dev_lock_count < 0) {
-+		err = -EBUSY;
-+		goto end;
++	for (i = 0; i < sizeof(freq_table); i++) {
++		if (freq_table[i] == sampling_rate) {
++			*mode = get_multiplier_mode_with_index(i);
++			return 0;
++		}
 +	}
 +
-+	/* this is the first time */
-+	if (efw->dev_lock_count++ == 0)
-+		snd_efw_stream_lock_changed(efw);
-+	err = 0;
++	return -EINVAL;
++}
++
++static int
++init_stream(struct snd_efw *efw, struct amdtp_stream *stream)
++{
++	struct cmp_connection *conn;
++	enum cmp_direction c_dir;
++	enum amdtp_stream_direction s_dir;
++	int err;
++
++	if (stream == &efw->tx_stream) {
++		conn = &efw->out_conn;
++		c_dir = CMP_OUTPUT;
++		s_dir = AMDTP_IN_STREAM;
++	} else {
++		conn = &efw->in_conn;
++		c_dir = CMP_INPUT;
++		s_dir = AMDTP_OUT_STREAM;
++	}
++
++	err = cmp_connection_init(conn, efw->unit, c_dir, 0);
++	if (err < 0)
++		goto end;
++
++	err = amdtp_stream_init(stream, efw->unit, s_dir, CIP_BLOCKING);
++	if (err < 0)
++		cmp_connection_destroy(conn);
 +end:
-+	spin_unlock_irq(&efw->lock);
 +	return err;
 +}
 +
-+void snd_efw_stream_lock_release(struct snd_efw *efw)
++static void
++stop_stream(struct snd_efw *efw, struct amdtp_stream *stream)
 +{
-+	spin_lock_irq(&efw->lock);
++	amdtp_stream_stop(stream);
 +
-+	if (WARN_ON(efw->dev_lock_count <= 0))
++	if (stream == &efw->tx_stream)
++		cmp_connection_break(&efw->out_conn);
++	else
++		cmp_connection_break(&efw->in_conn);
++}
++
++static int
++start_stream(struct snd_efw *efw, struct amdtp_stream *stream,
++	     unsigned int sampling_rate)
++{
++	struct cmp_connection *conn;
++	unsigned int mode, pcm_channels, midi_ports;
++	int err;
++
++	err = snd_efw_get_multiplier_mode(sampling_rate, &mode);
++	if (err < 0)
 +		goto end;
-+	if (--efw->dev_lock_count == 0)
-+		snd_efw_stream_lock_changed(efw);
++	if (stream == &efw->tx_stream) {
++		conn = &efw->out_conn;
++		pcm_channels = efw->pcm_capture_channels[mode];
++		midi_ports = efw->midi_out_ports;
++	} else {
++		conn = &efw->in_conn;
++		pcm_channels = efw->pcm_playback_channels[mode];
++		midi_ports = efw->midi_in_ports;
++	}
++
++	amdtp_stream_set_parameters(stream, sampling_rate,
++				    pcm_channels, midi_ports);
++
++	/*  establish connection via CMP */
++	err = cmp_connection_establish(conn,
++				amdtp_stream_get_max_payload(stream));
++	if (err < 0)
++		goto end;
++
++	/* start amdtp stream */
++	err = amdtp_stream_start(stream,
++				 conn->resources.channel,
++				 conn->speed);
++	if (err < 0)
++		stop_stream(efw, stream);
++
++	/* wait first callback */
++	if (!amdtp_stream_wait_callback(stream, CALLBACK_TIMEOUT)) {
++		stop_stream(efw, stream);
++		err = -ETIMEDOUT;
++	}
 +end:
-+	spin_unlock_irq(&efw->lock);
++	return err;
++}
++
++static int
++get_roles(struct snd_efw *efw, enum cip_flags *sync_mode,
++	  struct amdtp_stream **master, struct amdtp_stream **slave)
++{
++	enum snd_efw_clock_source clock_source;
++	int err;
++
++	err = snd_efw_command_get_clock_source(efw, &clock_source);
++	if (err < 0)
++		goto end;
++
++	if (clock_source != SND_EFW_CLOCK_SOURCE_SYTMATCH) {
++		*master = &efw->tx_stream;
++		*slave = &efw->rx_stream;
++		*sync_mode = CIP_SYNC_TO_DEVICE;
++	} else {
++		err = -ENOSYS;
++	}
++end:
++	return err;
++}
++
++static int
++check_connection_used_by_others(struct snd_efw *efw, struct amdtp_stream *s)
++{
++	struct cmp_connection *conn;
++	bool used;
++	int err;
++
++	if (s == &efw->tx_stream)
++		conn = &efw->out_conn;
++	else
++		conn = &efw->in_conn;
++
++	err = cmp_connection_check_used(conn, &used);
++	if ((err >= 0) && used && !amdtp_stream_running(s)) {
++		dev_err(&efw->unit->device,
++			"Connection established by others: %cPCR[%d]\n",
++			(conn->direction == CMP_OUTPUT) ? 'o' : 'i',
++			conn->pcr_index);
++		err = -EBUSY;
++	}
++
++	return err;
++}
++
++int snd_efw_stream_init_duplex(struct snd_efw *efw)
++{
++	int err;
++
++	err = init_stream(efw, &efw->tx_stream);
++	if (err < 0)
++		goto end;
++
++	err = init_stream(efw, &efw->rx_stream);
++	if (err < 0)
++		goto end;
++
++	/* set IEC61883 compliant mode */
++	err = snd_efw_command_set_tx_mode(efw, SND_EFW_TRANSPORT_MODE_IEC61883);
++end:
++	return err;
++}
++
++int snd_efw_stream_start_duplex(struct snd_efw *efw,
++				struct amdtp_stream *request,
++				int rate)
++{
++	struct amdtp_stream *master, *slave;
++	enum cip_flags sync_mode;
++	unsigned int curr_rate;
++	bool slave_flag;
++	int err;
++
++	mutex_lock(&efw->mutex);
++
++	err = get_roles(efw, &sync_mode, &master, &slave);
++	if (err < 0)
++		goto end;
++
++	/*
++	 * Considering JACK/FFADO streaming:
++	 * TODO: This can be removed hwdep functionality becomes popular.
++	 */
++	err = check_connection_used_by_others(efw, master);
++	if (err < 0)
++		goto end;
++
++	/* need to touch slave stream */
++	slave_flag = (request == slave) || amdtp_stream_running(slave);
++
++	/* packet queueing error */
++	if (amdtp_streaming_error(slave))
++		stop_stream(efw, slave);
++	if (amdtp_streaming_error(master))
++		stop_stream(efw, master);
++
++	/* stop streams if rate is different */
++	err = snd_efw_command_get_sampling_rate(efw, &curr_rate);
++	if (err < 0)
++		goto end;
++	if (rate == 0)
++		rate = curr_rate;
++	if (rate != curr_rate) {
++		stop_stream(efw, slave);
++		stop_stream(efw, master);
++	}
++
++	/* master should be always running */
++	if (!amdtp_stream_running(master)) {
++		amdtp_stream_set_sync(sync_mode, master, slave);
++
++		err = snd_efw_command_set_sampling_rate(efw, rate);
++		if (err < 0)
++			goto end;
++
++		err = start_stream(efw, master, rate);
++		if (err < 0) {
++			dev_err(&efw->unit->device,
++				"fail to start AMDTP master stream:%d\n", err);
++			goto end;
++		}
++	}
++
++	/* start slave if needed */
++	if (slave_flag && !amdtp_stream_running(slave)) {
++		err = start_stream(efw, slave, rate);
++		if (err < 0) {
++			dev_err(&efw->unit->device,
++				"fail to start AMDTP slave stream:%d\n", err);
++			stop_stream(efw, master);
++		}
++	}
++end:
++	mutex_unlock(&efw->mutex);
++	return err;
++}
++
++int snd_efw_stream_stop_duplex(struct snd_efw *efw)
++{
++	struct amdtp_stream *master, *slave;
++	enum cip_flags sync_mode;
++	unsigned int slave_substreams;
++	int err;
++
++	mutex_lock(&efw->mutex);
++
++	err = get_roles(efw, &sync_mode, &master, &slave);
++	if (err < 0)
++		goto end;
++
++	if (slave == &efw->tx_stream)
++		slave_substreams = efw->capture_substreams;
++	else
++		slave_substreams = efw->playback_substreams;
++
++	if (slave_substreams > 0)
++		goto end;
++
++	stop_stream(efw, slave);
++
++	if ((efw->capture_substreams > 0) || (efw->playback_substreams > 0))
++		goto end;
++
++	stop_stream(efw, master);
++end:
++	mutex_unlock(&efw->mutex);
++	return err;
++}
++
++void snd_efw_stream_update_duplex(struct snd_efw *efw)
++{
++	if ((cmp_connection_update(&efw->out_conn) < 0) ||
++	    (cmp_connection_update(&efw->in_conn) < 0)) {
++		amdtp_stream_pcm_abort(&efw->rx_stream);
++		amdtp_stream_pcm_abort(&efw->tx_stream);
++		mutex_lock(&efw->mutex);
++		stop_stream(efw, &efw->rx_stream);
++		stop_stream(efw, &efw->tx_stream);
++		mutex_unlock(&efw->mutex);
++	} else {
++		amdtp_stream_update(&efw->rx_stream);
++		amdtp_stream_update(&efw->tx_stream);
++	}
++}
++
++void snd_efw_stream_destroy_duplex(struct snd_efw *efw)
++{
++	mutex_lock(&efw->mutex);
++
++	amdtp_stream_pcm_abort(&efw->rx_stream);
++	amdtp_stream_pcm_abort(&efw->tx_stream);
++
++	stop_stream(efw, &efw->tx_stream);
++	cmp_connection_destroy(&efw->out_conn);
++
++	stop_stream(efw, &efw->rx_stream);
++	cmp_connection_destroy(&efw->in_conn);
++
++	mutex_unlock(&efw->mutex);
 +}
 -- 
 1.8.3.2
