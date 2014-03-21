@@ -1,7 +1,8 @@
 From: Takashi Sakamoto <o-takashi@sakamocchi.jp>
-Subject: [PATCH 32/44] bebob: Add proc interface for debugging purpose
-Date: Fri, 21 Mar 2014 20:10:17 +0900
-Message-Id: <1395400229-22957-33-git-send-email-o-takashi@sakamocchi.jp>
+Subject: [PATCH 42/44] bebob/firewire-lib: Add a quirk of wrong dbc in empty
+	packet for M-Audio special Firewire series
+Date: Fri, 21 Mar 2014 20:10:27 +0900
+Message-Id: <1395400229-22957-43-git-send-email-o-takashi@sakamocchi.jp>
 In-Reply-To: <1395400229-22957-1-git-send-email-o-takashi@sakamocchi.jp>
 References: <1395400229-22957-1-git-send-email-o-takashi@sakamocchi.jp>
 Content-Type: text/plain; charset="utf-8"
@@ -10,223 +11,95 @@ List-Id: <linux1394-devel.lists.sourceforge.net>
 To: clemens@ladisch.de, tiwai@suse.de, perex@perex.cz
 Cc: alsa-devel@alsa-project.org, linux1394-devel@lists.sourceforge.net, ffado-devel@lists.sf.net
 
-This commit adds proc interface to get information for debugging.
- - firmware information
- - stream formation
- - current clock source and sampling rate
+M-Audio Firewire 1814 has a quirk, ProjectMix I/O also has. They transmit
+empty packet with wrong value of dbc incremented by 8 at high sampling rate.
+According to IEC 61883-1, this value should be the same as the one in
+previous packet.
+
+This commit adds a flag named as CIP_EMPTY_HAS_WRONG_DBC. With flag, the value
+of dbc in empty packet is overwittern by the one in expected value.
+
+This is an example of this quirk:
+CIP Header 0	CIP Header 1	Payload size
+010D0000	9004F759	210
+010D0010	90040B59	210
+010D0020	90042359	210
+01020028	9004FFFF	2  <-
+010D0030	90043759	210
+010D0040	90044B59	210
+010D0050	90046359	210
+01020058	9004FFFF	2  <-
+010D0060	90047759	210
+010D0070	90048B59	210
+010D0080	9004A359	210
+01020088	9004FFFF	2  <-
+010D0090	9004B759	210
+010D00A0	9004CB59	210
+010D00B0	9004E359	210
+010200B8	9004FFFF	2  <-
+010D00C0	9004F759	210
+010D00D0	90040B59	210
+010D00E0	90042359	210
 
 Signed-off-by: Takashi Sakamoto <o-takashi@sakamocchi.jp>
 ---
- sound/firewire/bebob/Makefile     |   2 +-
- sound/firewire/bebob/bebob.c      |   2 +
- sound/firewire/bebob/bebob.h      |   3 +
- sound/firewire/bebob/bebob_proc.c | 155 ++++++++++++++++++++++++++++++++++++++
- 4 files changed, 161 insertions(+), 1 deletion(-)
- create mode 100644 sound/firewire/bebob/bebob_proc.c
+ sound/firewire/amdtp.c              | 2 ++
+ sound/firewire/amdtp.h              | 3 +++
+ sound/firewire/bebob/bebob_stream.c | 7 +++++++
+ 3 files changed, 12 insertions(+)
 
-diff --git a/sound/firewire/bebob/Makefile b/sound/firewire/bebob/Makefile
-index 5cece62..757c40e 100644
---- a/sound/firewire/bebob/Makefile
-+++ b/sound/firewire/bebob/Makefile
-@@ -1,2 +1,2 @@
--snd-bebob-objs := bebob_command.o bebob_stream.o bebob.o
-+snd-bebob-objs := bebob_command.o bebob_stream.o bebob_proc.o bebob.o
- obj-m += snd-bebob.o
-diff --git a/sound/firewire/bebob/bebob.c b/sound/firewire/bebob/bebob.c
-index 0c113b6..a4f8a29 100644
---- a/sound/firewire/bebob/bebob.c
-+++ b/sound/firewire/bebob/bebob.c
-@@ -167,6 +167,8 @@ bebob_probe(struct fw_unit *unit,
- 	if (err < 0)
- 		goto error;
+diff --git a/sound/firewire/amdtp.c b/sound/firewire/amdtp.c
+index 820d790..c443a3a 100644
+--- a/sound/firewire/amdtp.c
++++ b/sound/firewire/amdtp.c
+@@ -745,6 +745,8 @@ static void handle_in_packet(struct amdtp_stream *s,
  
-+	snd_bebob_proc_init(bebob);
-+
- 	err = snd_card_register(card);
- 	if (err < 0)
- 		goto error;
-diff --git a/sound/firewire/bebob/bebob.h b/sound/firewire/bebob/bebob.h
-index 590a49e..e641e90 100644
---- a/sound/firewire/bebob/bebob.h
-+++ b/sound/firewire/bebob/bebob.h
-@@ -20,6 +20,7 @@
+ 	/* Check data block counter continuity */
+ 	data_block_counter = cip_header[0] & AMDTP_DBC_MASK;
++	if (data_blocks == 0 && (s->flags & CIP_EMPTY_HAS_WRONG_DBC))
++		data_block_counter = s->data_block_counter;
+ 	if (!(s->flags & CIP_DBC_IS_END_EVENT)) {
+ 		lost = data_block_counter != s->data_block_counter;
+ 	} else {
+diff --git a/sound/firewire/amdtp.h b/sound/firewire/amdtp.h
+index e3ee739..7981f4d 100644
+--- a/sound/firewire/amdtp.h
++++ b/sound/firewire/amdtp.h
+@@ -29,6 +29,8 @@
+  *	The value of data_block_quadlets is used instead of reported value.
+  * @CIP_SKIP_INIT_DBC_CHECK: Only for in-stream. The value of dbc in first
+  *	packet is not continuous from an initial value.
++ * @CIP_EMPTY_HAS_WRONG_DBC: Only for in-stream. The value of dbc in empty
++ *	packet is wrong but the others are correct.
+  */
+ enum cip_flags {
+ 	CIP_NONBLOCKING		= 0x00,
+@@ -39,6 +41,7 @@ enum cip_flags {
+ 	CIP_DBC_IS_END_EVENT	= 0x10,
+ 	CIP_WRONG_DBS		= 0x20,
+ 	CIP_SKIP_INIT_DBC_CHECK	= 0x40,
++	CIP_EMPTY_HAS_WRONG_DBC	= 0x80,
+ };
  
- #include <sound/core.h>
- #include <sound/initval.h>
-+#include <sound/info.h>
- 
- #include "../lib.h"
- #include "../fcp.h"
-@@ -171,6 +172,8 @@ int snd_bebob_stream_stop_duplex(struct snd_bebob *bebob);
- void snd_bebob_stream_update_duplex(struct snd_bebob *bebob);
- void snd_bebob_stream_destroy_duplex(struct snd_bebob *bebob);
- 
-+void snd_bebob_proc_init(struct snd_bebob *bebob);
-+
- #define SND_BEBOB_DEV_ENTRY(vendor, model) \
- { \
- 	.match_flags	= IEEE1394_MATCH_VENDOR_ID | \
-diff --git a/sound/firewire/bebob/bebob_proc.c b/sound/firewire/bebob/bebob_proc.c
-new file mode 100644
-index 0000000..f4aa240
---- /dev/null
-+++ b/sound/firewire/bebob/bebob_proc.c
-@@ -0,0 +1,155 @@
-+/*
-+ * bebob_proc.c - a part of driver for BeBoB based devices
-+ *
-+ * Copyright (c) 2013 Takashi Sakamoto
-+ *
-+ * Licensed under the terms of the GNU General Public License, version 2.
-+ */
-+
-+#include "./bebob.h"
-+
-+/* contents of information register */
-+struct hw_info {
-+	u64 manufacturer;
-+	u32 protocol_ver;
-+	u32 bld_ver;
-+	u32 guid[2];
-+	u32 model_id;
-+	u32 model_rev;
-+	u64 fw_date;
-+	u64 fw_time;
-+	u32 fw_id;
-+	u32 fw_ver;
-+	u32 base_addr;
-+	u32 max_size;
-+	u64 bld_date;
-+	u64 bld_time;
-+/* may not used in product
-+	u64 dbg_date;
-+	u64 dbg_time;
-+	u32 dbg_id;
-+	u32 dbg_version;
-+*/
-+} __packed;
-+
-+static void
-+proc_read_hw_info(struct snd_info_entry *entry,
-+		  struct snd_info_buffer *buffer)
-+{
-+	struct snd_bebob *bebob = entry->private_data;
-+	struct hw_info *info;
-+	int err;
-+
-+	info = kzalloc(sizeof(struct hw_info), GFP_KERNEL);
-+	if (info == NULL)
-+		return;
-+
-+	err = snd_bebob_read_block(bebob->unit, 0,
-+				   info, sizeof(struct hw_info));
-+	if (err < 0)
-+		goto end;
-+
-+	snd_iprintf(buffer, "Manufacturer:\t%.8s\n",
-+		    (char *)&info->manufacturer);
-+	snd_iprintf(buffer, "Protocol Ver:\t%d\n", info->protocol_ver);
-+	snd_iprintf(buffer, "Build Ver:\t%d\n", info->bld_ver);
-+	snd_iprintf(buffer, "GUID:\t\t0x%.8X%.8X\n",
-+		    info->guid[0], info->guid[1]);
-+	snd_iprintf(buffer, "Model ID:\t0x%02X\n", info->model_id);
-+	snd_iprintf(buffer, "Model Rev:\t%d\n", info->model_rev);
-+	snd_iprintf(buffer, "Firmware Date:\t%.8s\n", (char *)&info->fw_date);
-+	snd_iprintf(buffer, "Firmware Time:\t%.8s\n", (char *)&info->fw_time);
-+	snd_iprintf(buffer, "Firmware ID:\t0x%X\n", info->fw_id);
-+	snd_iprintf(buffer, "Firmware Ver:\t%d\n", info->fw_ver);
-+	snd_iprintf(buffer, "Base Addr:\t0x%X\n", info->base_addr);
-+	snd_iprintf(buffer, "Max Size:\t%d\n", info->max_size);
-+	snd_iprintf(buffer, "Loader Date:\t%.8s\n", (char *)&info->bld_date);
-+	snd_iprintf(buffer, "Loader Time:\t%.8s\n", (char *)&info->bld_time);
-+
-+end:
-+	kfree(info);
-+}
-+
-+static void
-+proc_read_formation(struct snd_info_entry *entry,
-+		struct snd_info_buffer *buffer)
-+{
-+	struct snd_bebob *bebob = entry->private_data;
-+	struct snd_bebob_stream_formation *formation;
-+	unsigned int i;
-+
-+	snd_iprintf(buffer, "Output Stream from device:\n");
-+	snd_iprintf(buffer, "\tRate\tPCM\tMIDI\n");
-+	formation = bebob->tx_stream_formations;
-+	for (i = 0; i < SND_BEBOB_STRM_FMT_ENTRIES; i++) {
-+		snd_iprintf(buffer,
-+			"\t%d\t%d\t%d\n", snd_bebob_rate_table[i],
-+			formation[i].pcm, formation[i].midi);
-+	}
-+
-+	snd_iprintf(buffer, "Input Stream to device:\n");
-+	snd_iprintf(buffer, "\tRate\tPCM\tMIDI\n");
-+	formation = bebob->rx_stream_formations;
-+	for (i = 0; i < SND_BEBOB_STRM_FMT_ENTRIES; i++) {
-+		snd_iprintf(buffer,
-+			"\t%d\t%d\t%d\n", snd_bebob_rate_table[i],
-+			formation[i].pcm, formation[i].midi);
-+	}
-+}
-+
-+static void
-+proc_read_clock(struct snd_info_entry *entry,
-+		struct snd_info_buffer *buffer)
-+{
-+	struct snd_bebob *bebob = entry->private_data;
-+	unsigned int rate;
-+	bool internal;
-+
-+	if (snd_bebob_stream_get_rate(bebob, &rate) < 0)
-+		return;
-+	if (snd_bebob_stream_check_internal_clock(bebob, &internal) < 0)
-+		return;
-+
-+	snd_iprintf(buffer, "Clock Source: %s (MSU-dest: %d)",
-+		    (internal) ? "Internal" : "External",
-+		    bebob->sync_input_plug);
-+	snd_iprintf(buffer, "Sampling rate: %d\n", rate);
-+}
-+
-+static void
-+add_node(struct snd_bebob *bebob, struct snd_info_entry *root, const char *name,
-+	 void (*op)(struct snd_info_entry *e, struct snd_info_buffer *b))
-+{
-+	struct snd_info_entry *entry;
-+
-+	entry = snd_info_create_card_entry(bebob->card, name, root);
-+	if (entry == NULL)
-+		return;
-+
-+	snd_info_set_text_ops(entry, bebob, op);
-+	if (snd_info_register(entry) < 0)
-+		snd_info_free_entry(entry);
-+}
-+
-+void snd_bebob_proc_init(struct snd_bebob *bebob)
-+{
-+	struct snd_info_entry *root;
-+
+ /**
+diff --git a/sound/firewire/bebob/bebob_stream.c b/sound/firewire/bebob/bebob_stream.c
+index 95d82f4..5be82f1 100644
+--- a/sound/firewire/bebob/bebob_stream.c
++++ b/sound/firewire/bebob/bebob_stream.c
+@@ -436,6 +436,13 @@ int snd_bebob_stream_init_duplex(struct snd_bebob *bebob)
+ 	}
+ 	/* See comments in next function */
+ 	bebob->tx_stream.flags |= CIP_SKIP_INIT_DBC_CHECK;
 +	/*
-+	 * All nodes are automatically removed at snd_card_disconnect(),
-+	 * by following to link list.
++	 * At high sampling rate, M-Audio special firmware transmits empty
++	 * packet with the value of dbc incremented by 8 but the others are
++	 * valid to IEC 61883-1.
 +	 */
-+	root = snd_info_create_card_entry(bebob->card, "firewire",
-+					  bebob->card->proc_root);
-+	if (root == NULL)
-+		return;
-+	root->mode = S_IFDIR | S_IRUGO | S_IXUGO;
-+	if (snd_info_register(root) < 0) {
-+		snd_info_free_entry(root);
-+		return;
-+	}
-+
-+	add_node(bebob, root, "clock", proc_read_clock);
-+	add_node(bebob, root, "firmware", proc_read_hw_info);
-+	add_node(bebob, root, "formation", proc_read_formation);
-+}
++	if (bebob->maudio_special_quirk)
++		bebob->tx_stream.flags |= CIP_EMPTY_HAS_WRONG_DBC;
+ 
+ 	err = amdtp_stream_init(&bebob->rx_stream, bebob->unit,
+ 				AMDTP_OUT_STREAM, CIP_BLOCKING);
 -- 
 1.8.3.2
 
