@@ -1,110 +1,96 @@
 From: Takashi Sakamoto <o-takashi@sakamocchi.jp>
-Subject: [PATCH 02/44] firewire-lib: Add 'direction' member to 'amdtp_stream'
-	structure
-Date: Fri, 21 Mar 2014 20:09:47 +0900
-Message-Id: <1395400229-22957-3-git-send-email-o-takashi@sakamocchi.jp>
+Subject: [PATCH 01/44] firewire-lib: Add macros instead of fixed value for
+	AMDTP
+Date: Fri, 21 Mar 2014 20:09:46 +0900
+Message-Id: <1395400229-22957-2-git-send-email-o-takashi@sakamocchi.jp>
 In-Reply-To: <1395400229-22957-1-git-send-email-o-takashi@sakamocchi.jp>
 References: <1395400229-22957-1-git-send-email-o-takashi@sakamocchi.jp>
-Content-Type: text/plain; charset="utf-8"
-Content-Transfer-Encoding: 8bit
+MIME-Version: 1.0
+Content-Type: text/plain; charset="UTF-8"
+Content-Transfer-Encoding: quoted-printable
 List-Id: <linux1394-devel.lists.sourceforge.net>
 To: clemens@ladisch.de, tiwai@suse.de, perex@perex.cz
 Cc: alsa-devel@alsa-project.org, linux1394-devel@lists.sourceforge.net, ffado-devel@lists.sf.net
 
-This patch adds 'direction' member to amdtp_stream structure to indicate its
-direction. This patch also adds 'direction' argument to amdtp_stream_init()
-function to determine its direction.
-
-The amdtp_stream_init() function is exported and used by firewire-speakers and
-dice so this patch also affects them.
-
-This patch just add them. Actual implementation will be done by followed
-patches.
+This patch adds some macros instead of fixed value for AMDTP in IEC 61883-6.
+These macros will also be used by followed patches.
 
 Signed-off-by: Takashi Sakamoto <o-takashi@sakamocchi.jp>
 ---
- sound/firewire/amdtp.c    | 4 +++-
- sound/firewire/amdtp.h    | 7 +++++++
- sound/firewire/dice.c     | 2 +-
- sound/firewire/speakers.c | 3 ++-
- 4 files changed, 13 insertions(+), 3 deletions(-)
+ sound/firewire/amdtp.c | 30 +++++++++++++++++++++++-------
+ 1 file changed, 23 insertions(+), 7 deletions(-)
 
 diff --git a/sound/firewire/amdtp.c b/sound/firewire/amdtp.c
-index 38013f9..95c5a15 100644
+index 16fe858..38013f9 100644
 --- a/sound/firewire/amdtp.c
 +++ b/sound/firewire/amdtp.c
-@@ -53,12 +53,14 @@ static void pcm_period_tasklet(unsigned long data);
-  * amdtp_stream_init - initialize an AMDTP stream structure
-  * @s: the AMDTP stream to initialize
-  * @unit: the target of the stream
-+ * @dir: the direction of stream
-  * @flags: the packet transmission method to use
-  */
- int amdtp_stream_init(struct amdtp_stream *s, struct fw_unit *unit,
--		      enum cip_flags flags)
-+		      enum amdtp_stream_direction dir, enum cip_flags flags)
- {
- 	s->unit = fw_unit_get(unit);
-+	s->direction = dir;
- 	s->flags = flags;
- 	s->context = ERR_PTR(-1);
- 	mutex_init(&s->mutex);
-diff --git a/sound/firewire/amdtp.h b/sound/firewire/amdtp.h
-index 60028c7..019134e 100644
---- a/sound/firewire/amdtp.h
-+++ b/sound/firewire/amdtp.h
-@@ -48,9 +48,15 @@ struct fw_unit;
- struct fw_iso_context;
- struct snd_pcm_substream;
- 
-+enum amdtp_stream_direction {
-+	AMDTP_OUT_STREAM = 0,
-+	AMDTP_IN_STREAM
-+};
+@@ -20,12 +20,28 @@
+=20
+ #define TRANSFER_DELAY_TICKS	0x2e00 /* 479.17 =C2=B5s */
+=20
++/* isochronous header parameters */
++#define ISO_DATA_LENGTH_SHIFT	16
+ #define TAG_CIP			1
+=20
++/* common isochronous packet header parameters */
+ #define CIP_EOH			(1u << 31)
++#define CIP_EOH_MASK		0x80000000
+ #define CIP_FMT_AM		(0x10 << 24)
+-#define AMDTP_FDF_AM824		(0 << 19)
+-#define AMDTP_FDF_SFC_SHIFT	16
++#define CIP_FMT_MASK		0x3f000000
++#define CIP_SYT_MASK		0x0000ffff
++#define CIP_SYT_NO_INFO		0xffff
++#define CIP_FDF_MASK		0x00ff0000
++#define CIP_FDF_SFC_SHIFT	16
 +
- struct amdtp_stream {
- 	struct fw_unit *unit;
- 	enum cip_flags flags;
-+	enum amdtp_stream_direction direction;
- 	struct fw_iso_context *context;
- 	struct mutex mutex;
- 
-@@ -85,6 +91,7 @@ struct amdtp_stream {
- };
- 
- int amdtp_stream_init(struct amdtp_stream *s, struct fw_unit *unit,
-+		      enum amdtp_stream_direction dir,
- 		      enum cip_flags flags);
- void amdtp_stream_destroy(struct amdtp_stream *s);
- 
-diff --git a/sound/firewire/dice.c b/sound/firewire/dice.c
-index ca12fcb..26b2158 100644
---- a/sound/firewire/dice.c
-+++ b/sound/firewire/dice.c
-@@ -1360,7 +1360,7 @@ static int dice_probe(struct fw_unit *unit, const struct ieee1394_device_id *id)
- 		goto err_owner;
- 	dice->resources.channels_mask = 0x00000000ffffffffuLL;
- 
--	err = amdtp_stream_init(&dice->stream, unit,
-+	err = amdtp_stream_init(&dice->stream, unit, AMDTP_OUT_STREAM,
- 				CIP_BLOCKING | CIP_HI_DUALWIRE);
- 	if (err < 0)
- 		goto err_resources;
-diff --git a/sound/firewire/speakers.c b/sound/firewire/speakers.c
-index 2096ad7..c07e7cd 100644
---- a/sound/firewire/speakers.c
-+++ b/sound/firewire/speakers.c
-@@ -683,7 +683,8 @@ static int fwspk_probe(struct fw_unit *unit,
- 	if (err < 0)
- 		goto err_unit;
- 
--	err = amdtp_stream_init(&fwspk->stream, unit, CIP_NONBLOCKING);
-+	err = amdtp_stream_init(&fwspk->stream, unit, AMDTP_OUT_STREAM,
-+				CIP_NONBLOCKING);
- 	if (err < 0)
- 		goto err_connection;
- 
--- 
++/*
++ * Audio and Music transfer protocol specific parameters
++ * only "Clock-based rate control mode" is supported
++ */
++#define AMDTP_FDF_AM824		(0 << (CIP_FDF_SFC_SHIFT + 3))
++#define AMDTP_DBS_MASK		0x00ff0000
++#define AMDTP_DBS_SHIFT		16
++#define AMDTP_DBC_MASK		0x000000ff
+=20
+ /* TODO: make these configurable */
+ #define INTERRUPT_INTERVAL	16
+@@ -280,9 +296,9 @@ static unsigned int calculate_syt(struct amdtp_stream *=
+s,
+ 		syt =3D (cycle + syt_offset / TICKS_PER_CYCLE) << 12;
+ 		syt +=3D syt_offset % TICKS_PER_CYCLE;
+=20
+-		return syt & 0xffff;
++		return syt & CIP_SYT_MASK;
+ 	} else {
+-		return 0xffff; /* no info */
++		return CIP_SYT_NO_INFO;
+ 	}
+ }
+=20
+@@ -438,17 +454,17 @@ static void queue_out_packet(struct amdtp_stream *s, =
+unsigned int cycle)
+ 	syt =3D calculate_syt(s, cycle);
+ 	if (!(s->flags & CIP_BLOCKING))
+ 		data_blocks =3D calculate_data_blocks(s);
+-	else if (syt !=3D 0xffff)
++	else if (syt !=3D CIP_SYT_NO_INFO)
+ 		data_blocks =3D s->syt_interval;
+ 	else
+ 		data_blocks =3D 0;
+=20
+ 	buffer =3D s->buffer.packets[index].buffer;
+ 	buffer[0] =3D cpu_to_be32(ACCESS_ONCE(s->source_node_id_field) |
+-				(s->data_block_quadlets << 16) |
++				(s->data_block_quadlets << AMDTP_DBS_SHIFT) |
+ 				s->data_block_counter);
+ 	buffer[1] =3D cpu_to_be32(CIP_EOH | CIP_FMT_AM | AMDTP_FDF_AM824 |
+-				(s->sfc << AMDTP_FDF_SFC_SHIFT) | syt);
++				(s->sfc << CIP_FDF_SFC_SHIFT) | syt);
+ 	buffer +=3D 2;
+=20
+ 	pcm =3D ACCESS_ONCE(s->pcm);
+--=20
 1.8.3.2
 
 
