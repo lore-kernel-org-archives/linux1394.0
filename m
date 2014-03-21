@@ -1,7 +1,8 @@
 From: Takashi Sakamoto <o-takashi@sakamocchi.jp>
-Subject: [PATCH 23/44] fireworks: Add proc interface for debugging purpose
-Date: Fri, 21 Mar 2014 20:10:08 +0900
-Message-Id: <1395400229-22957-24-git-send-email-o-takashi@sakamocchi.jp>
+Subject: [PATCH 19/44] fireworks/firewire-lib: Add a quirk for empty packet
+	with TAG0
+Date: Fri, 21 Mar 2014 20:10:04 +0900
+Message-Id: <1395400229-22957-20-git-send-email-o-takashi@sakamocchi.jp>
 In-Reply-To: <1395400229-22957-1-git-send-email-o-takashi@sakamocchi.jp>
 References: <1395400229-22957-1-git-send-email-o-takashi@sakamocchi.jp>
 Content-Type: text/plain; charset="utf-8"
@@ -10,316 +11,76 @@ List-Id: <linux1394-devel.lists.sourceforge.net>
 To: clemens@ladisch.de, tiwai@suse.de, perex@perex.cz
 Cc: alsa-devel@alsa-project.org, linux1394-devel@lists.sourceforge.net, ffado-devel@lists.sf.net
 
-This commit adds proc interface to output infomation for debugging.
- - firmware information
- - sampling rate and clock source
- - physical metering (linear value)
+Fireworks has a quirk to tranmit empty packets with TAG0. This commit
+adds handling this quirk for full duplex stream synchronization.
 
 Signed-off-by: Takashi Sakamoto <o-takashi@sakamocchi.jp>
 ---
- sound/firewire/fireworks/Makefile         |   2 +-
- sound/firewire/fireworks/fireworks.c      |  12 ++
- sound/firewire/fireworks/fireworks.h      |  11 ++
- sound/firewire/fireworks/fireworks_proc.c | 215 ++++++++++++++++++++++++++++++
- 4 files changed, 239 insertions(+), 1 deletion(-)
- create mode 100644 sound/firewire/fireworks/fireworks_proc.c
+ sound/firewire/amdtp.c                      | 9 ++++++---
+ sound/firewire/amdtp.h                      | 2 ++
+ sound/firewire/fireworks/fireworks_stream.c | 2 ++
+ 3 files changed, 10 insertions(+), 3 deletions(-)
 
-diff --git a/sound/firewire/fireworks/Makefile b/sound/firewire/fireworks/Makefile
-index 1bccb65..52bd15e 100644
---- a/sound/firewire/fireworks/Makefile
-+++ b/sound/firewire/fireworks/Makefile
-@@ -1,3 +1,3 @@
- snd-fireworks-objs := fireworks_transaction.o fireworks_command.o \
--		      fireworks_stream.o fireworks.o
-+		      fireworks_stream.o fireworks_proc.o fireworks.o
- obj-m += snd-fireworks.o
-diff --git a/sound/firewire/fireworks/fireworks.c b/sound/firewire/fireworks/fireworks.c
-index f7bce25..f2dc12e 100644
---- a/sound/firewire/fireworks/fireworks.c
-+++ b/sound/firewire/fireworks/fireworks.c
-@@ -133,6 +133,16 @@ get_hardware_info(struct snd_efw *efw)
- 	efw->pcm_playback_channels[0] = hwinfo->amdtp_rx_pcm_channels;
- 	efw->pcm_playback_channels[1] = hwinfo->amdtp_rx_pcm_channels_2x;
- 	efw->pcm_playback_channels[2] = hwinfo->amdtp_rx_pcm_channels_4x;
-+
-+	/* hardware metering */
-+	efw->phys_out = hwinfo->phys_out;
-+	efw->phys_in = hwinfo->phys_in;
-+	efw->phys_out_grp_count = hwinfo->phys_out_grp_count;
-+	efw->phys_in_grp_count = hwinfo->phys_in_grp_count;
-+	memcpy(&efw->phys_out_grps, hwinfo->phys_out_grps,
-+	       sizeof(struct snd_efw_phys_grp) * HWINFO_MAX_CAPS_GROUPS);
-+	memcpy(&efw->phys_in_grps, hwinfo->phys_in_grps,
-+	       sizeof(struct snd_efw_phys_grp) * HWINFO_MAX_CAPS_GROUPS);
- end:
- 	kfree(hwinfo);
- 	return err;
-@@ -196,6 +206,8 @@ efw_probe(struct fw_unit *unit,
- 	if (err < 0)
- 		goto error;
+diff --git a/sound/firewire/amdtp.c b/sound/firewire/amdtp.c
+index ef43b93..820f7c7 100644
+--- a/sound/firewire/amdtp.c
++++ b/sound/firewire/amdtp.c
+@@ -890,7 +890,7 @@ int amdtp_stream_start(struct amdtp_stream *s, int channel, int speed)
+ 	};
+ 	unsigned int header_size;
+ 	enum dma_data_direction dir;
+-	int type, err;
++	int type, tag, err;
  
-+	snd_efw_proc_init(efw);
-+
- 	err = snd_card_register(card);
- 	if (err < 0)
- 		goto error;
-diff --git a/sound/firewire/fireworks/fireworks.h b/sound/firewire/fireworks/fireworks.h
-index 49547b9..d32724f 100644
---- a/sound/firewire/fireworks/fireworks.h
-+++ b/sound/firewire/fireworks/fireworks.h
-@@ -21,6 +21,7 @@
- #include <sound/core.h>
- #include <sound/initval.h>
- #include <sound/pcm.h>
-+#include <sound/info.h>
+ 	mutex_lock(&s->mutex);
  
- #include "../packets-buffer.h"
- #include "../iso-resources.h"
-@@ -69,6 +70,14 @@ struct snd_efw {
- 	struct cmp_connection in_conn;
- 	unsigned int capture_substreams;
- 	unsigned int playback_substreams;
+@@ -944,9 +944,12 @@ int amdtp_stream_start(struct amdtp_stream *s, int channel, int speed)
+ 	} while (s->packet_index > 0);
+ 
+ 	/* NOTE: TAG1 matches CIP. This just affects in stream. */
++	tag = FW_ISO_CONTEXT_MATCH_TAG1;
++	if (s->flags & CIP_EMPTY_WITH_TAG0)
++		tag |= FW_ISO_CONTEXT_MATCH_TAG0;
 +
-+	/* hardware metering parameters */
-+	unsigned int phys_out;
-+	unsigned int phys_in;
-+	unsigned int phys_out_grp_count;
-+	unsigned int phys_in_grp_count;
-+	struct snd_efw_phys_grp phys_out_grps[HWINFO_MAX_CAPS_GROUPS];
-+	struct snd_efw_phys_grp phys_in_grps[HWINFO_MAX_CAPS_GROUPS];
+ 	s->callbacked = false;
+-	err = fw_iso_context_start(s->context, -1, 0,
+-				   FW_ISO_CONTEXT_MATCH_TAG1);
++	err = fw_iso_context_start(s->context, -1, 0, tag);
+ 	if (err < 0)
+ 		goto err_context;
+ 
+diff --git a/sound/firewire/amdtp.h b/sound/firewire/amdtp.h
+index 67c2f97..523883c 100644
+--- a/sound/firewire/amdtp.h
++++ b/sound/firewire/amdtp.h
+@@ -22,12 +22,14 @@
+  *	Requires blocking mode and SYT_INTERVAL-aligned PCM buffer size.
+  * @CIP_SYNC_TO_DEVICE: In sync to device mode, time stamp in out packets is
+  *	generated by in packets. Defaultly this driver generates timestamp.
++ * @CIP_EMPTY_WITH_TAG0: Only for in-stream. Empty in-packets have TAG0.
+  */
+ enum cip_flags {
+ 	CIP_NONBLOCKING		= 0x00,
+ 	CIP_BLOCKING		= 0x01,
+ 	CIP_HI_DUALWIRE		= 0x02,
+ 	CIP_SYNC_TO_DEVICE	= 0x04,
++	CIP_EMPTY_WITH_TAG0	= 0x08,
  };
  
- struct snd_efw_transaction {
-@@ -182,6 +191,8 @@ int snd_efw_stream_stop_duplex(struct snd_efw *efw);
- void snd_efw_stream_update_duplex(struct snd_efw *efw);
- void snd_efw_stream_destroy_duplex(struct snd_efw *efw);
+ /**
+diff --git a/sound/firewire/fireworks/fireworks_stream.c b/sound/firewire/fireworks/fireworks_stream.c
+index f41aee4..15b8a8b 100644
+--- a/sound/firewire/fireworks/fireworks_stream.c
++++ b/sound/firewire/fireworks/fireworks_stream.c
+@@ -181,6 +181,8 @@ int snd_efw_stream_init_duplex(struct snd_efw *efw)
+ 	err = init_stream(efw, &efw->tx_stream);
+ 	if (err < 0)
+ 		goto end;
++	/* Fireworks transmits NODATA packets with TAG0. */
++	efw->tx_stream.flags |= CIP_EMPTY_WITH_TAG0;
  
-+void snd_efw_proc_init(struct snd_efw *efw);
-+
- #define SND_EFW_DEV_ENTRY(vendor, model) \
- { \
- 	.match_flags	= IEEE1394_MATCH_VENDOR_ID | \
-diff --git a/sound/firewire/fireworks/fireworks_proc.c b/sound/firewire/fireworks/fireworks_proc.c
-new file mode 100644
-index 0000000..54b2ee0
---- /dev/null
-+++ b/sound/firewire/fireworks/fireworks_proc.c
-@@ -0,0 +1,215 @@
-+/*
-+ * fireworks_proc.c - a part of driver for Fireworks based devices
-+ *
-+ * Copyright (c) 2009-2010 Clemens Ladisch
-+ * Copyright (c) 2013 Takashi Sakamoto
-+ *
-+ * Licensed under the terms of the GNU General Public License, version 2.
-+ */
-+
-+#include "./fireworks.h"
-+
-+static inline const char*
-+get_phys_name(struct snd_efw_phys_grp *grp)
-+{
-+	const char *ch_type[] = {
-+		"Analog", "S/PDIF", "ADAT", "S/PDIF or ADAT",
-+		"Mirroring", "Headphones", "I2S", "Guitar",
-+		"Pirzo Guitar", "Guitar String", "Virtual", "Dummy"
-+	};
-+
-+	if (grp->type < 10)
-+		return ch_type[grp->type];
-+	else if (grp->type == 0x10000)
-+		return ch_type[10];
-+	else
-+		return ch_type[11];
-+}
-+
-+static void
-+proc_read_hwinfo(struct snd_info_entry *entry, struct snd_info_buffer *buffer)
-+{
-+	struct snd_efw *efw = entry->private_data;
-+	unsigned short i;
-+	struct snd_efw_hwinfo *hwinfo;
-+
-+	hwinfo = kmalloc(sizeof(struct snd_efw_hwinfo), GFP_KERNEL);
-+	if (hwinfo == NULL)
-+		return;
-+
-+	if (snd_efw_command_get_hwinfo(efw, hwinfo) < 0)
-+		goto end;
-+
-+	snd_iprintf(buffer, "guid_hi: 0x%X\n", hwinfo->guid_hi);
-+	snd_iprintf(buffer, "guid_lo: 0x%X\n", hwinfo->guid_lo);
-+	snd_iprintf(buffer, "type: 0x%X\n", hwinfo->type);
-+	snd_iprintf(buffer, "version: 0x%X\n", hwinfo->version);
-+	snd_iprintf(buffer, "vendor_name: %s\n", hwinfo->vendor_name);
-+	snd_iprintf(buffer, "model_name: %s\n", hwinfo->model_name);
-+
-+	snd_iprintf(buffer, "dsp_version: 0x%X\n", hwinfo->dsp_version);
-+	snd_iprintf(buffer, "arm_version: 0x%X\n", hwinfo->arm_version);
-+	snd_iprintf(buffer, "fpga_version: 0x%X\n", hwinfo->fpga_version);
-+
-+	snd_iprintf(buffer, "flags: 0x%X\n", hwinfo->flags);
-+
-+	snd_iprintf(buffer, "max_sample_rate: 0x%X\n", hwinfo->max_sample_rate);
-+	snd_iprintf(buffer, "min_sample_rate: 0x%X\n", hwinfo->min_sample_rate);
-+	snd_iprintf(buffer, "supported_clock: 0x%X\n",
-+		    hwinfo->supported_clocks);
-+
-+	snd_iprintf(buffer, "phys out: 0x%X\n", hwinfo->phys_out);
-+	snd_iprintf(buffer, "phys in: 0x%X\n", hwinfo->phys_in);
-+
-+	snd_iprintf(buffer, "phys in grps: 0x%X\n",
-+		    hwinfo->phys_in_grp_count);
-+	for (i = 0; i < hwinfo->phys_in_grp_count; i++) {
-+		snd_iprintf(buffer,
-+			    "phys in grp[0x%d]: type 0x%d, count 0x%d\n",
-+			    i, hwinfo->phys_out_grps[i].type,
-+			    hwinfo->phys_out_grps[i].count);
-+	}
-+
-+	snd_iprintf(buffer, "phys out grps: 0x%X\n",
-+		    hwinfo->phys_out_grp_count);
-+	for (i = 0; i < hwinfo->phys_out_grp_count; i++) {
-+		snd_iprintf(buffer,
-+			    "phys out grps[0x%d]: type 0x%d, count 0x%d\n",
-+			    i, hwinfo->phys_out_grps[i].type,
-+			    hwinfo->phys_out_grps[i].count);
-+	}
-+
-+	snd_iprintf(buffer, "amdtp rx pcm channels 1x: 0x%X\n",
-+		    hwinfo->amdtp_rx_pcm_channels);
-+	snd_iprintf(buffer, "amdtp tx pcm channels 1x: 0x%X\n",
-+		    hwinfo->amdtp_tx_pcm_channels);
-+	snd_iprintf(buffer, "amdtp rx pcm channels 2x: 0x%X\n",
-+		    hwinfo->amdtp_rx_pcm_channels_2x);
-+	snd_iprintf(buffer, "amdtp tx pcm channels 2x: 0x%X\n",
-+		    hwinfo->amdtp_tx_pcm_channels_2x);
-+	snd_iprintf(buffer, "amdtp rx pcm channels 4x: 0x%X\n",
-+		    hwinfo->amdtp_rx_pcm_channels_4x);
-+	snd_iprintf(buffer, "amdtp tx pcm channels 4x: 0x%X\n",
-+		    hwinfo->amdtp_tx_pcm_channels_4x);
-+
-+	snd_iprintf(buffer, "midi out ports: 0x%X\n", hwinfo->midi_out_ports);
-+	snd_iprintf(buffer, "midi in ports: 0x%X\n", hwinfo->midi_in_ports);
-+
-+	snd_iprintf(buffer, "mixer playback channels: 0x%X\n",
-+		    hwinfo->mixer_playback_channels);
-+	snd_iprintf(buffer, "mixer capture channels: 0x%X\n",
-+		    hwinfo->mixer_capture_channels);
-+end:
-+	kfree(hwinfo);
-+}
-+
-+static void
-+proc_read_clock(struct snd_info_entry *entry, struct snd_info_buffer *buffer)
-+{
-+	struct snd_efw *efw = entry->private_data;
-+	enum snd_efw_clock_source clock_source;
-+	unsigned int sampling_rate;
-+
-+	if (snd_efw_command_get_clock_source(efw, &clock_source) < 0)
-+		return;
-+
-+	if (snd_efw_command_get_sampling_rate(efw, &sampling_rate) < 0)
-+		return;
-+
-+	snd_iprintf(buffer, "Clock Source: %d\n", clock_source);
-+	snd_iprintf(buffer, "Sampling Rate: %d\n", sampling_rate);
-+}
-+
-+/*
-+ * NOTE:
-+ *  dB = 20 * log10(linear / 0x01000000)
-+ *  -144.0 dB when linear is 0
-+ */
-+static void
-+proc_read_phys_meters(struct snd_info_entry *entry,
-+		      struct snd_info_buffer *buffer)
-+{
-+	struct snd_efw *efw = entry->private_data;
-+	struct snd_efw_phys_meters *meters;
-+	unsigned int g, c, m, max, size;
-+	const char *name;
-+	u32 *linear;
-+	int err;
-+
-+	size = sizeof(struct snd_efw_phys_meters) +
-+	       (efw->phys_in + efw->phys_out) * sizeof(u32);
-+	meters = kzalloc(size, GFP_KERNEL);
-+	if (meters == NULL)
-+		return;
-+
-+	err = snd_efw_command_get_phys_meters(efw, meters, size);
-+	if (err < 0)
-+		goto end;
-+
-+	snd_iprintf(buffer, "Physical Meters:\n");
-+
-+	m = 0;
-+	max = min(efw->phys_out, meters->out_meters);
-+	linear = meters->values;
-+	snd_iprintf(buffer, " %d Outputs:\n", max);
-+	for (g = 0; g < efw->phys_out_grp_count; g++) {
-+		name = get_phys_name(&efw->phys_out_grps[g]);
-+		for (c = 0; c < efw->phys_out_grps[g].count; c++) {
-+			if (m < max)
-+				snd_iprintf(buffer, "\t%s [%d]: %d\n",
-+					    name, c, linear[m++]);
-+		}
-+	}
-+
-+	m = 0;
-+	max = min(efw->phys_in, meters->in_meters);
-+	linear = meters->values + meters->out_meters;
-+	snd_iprintf(buffer, " %d Inputs:\n", max);
-+	for (g = 0; g < efw->phys_in_grp_count; g++) {
-+		name = get_phys_name(&efw->phys_in_grps[g]);
-+		for (c = 0; c < efw->phys_in_grps[g].count; c++)
-+			if (m < max)
-+				snd_iprintf(buffer, "\t%s [%d]: %d\n",
-+					    name, c, linear[m++]);
-+	}
-+end:
-+	kfree(meters);
-+}
-+
-+static void
-+add_node(struct snd_efw *efw, struct snd_info_entry *root, const char *name,
-+	 void (*op)(struct snd_info_entry *e, struct snd_info_buffer *b))
-+{
-+	struct snd_info_entry *entry;
-+
-+	entry = snd_info_create_card_entry(efw->card, name, root);
-+	if (entry == NULL)
-+		return;
-+
-+	snd_info_set_text_ops(entry, efw, op);
-+	if (snd_info_register(entry) < 0)
-+		snd_info_free_entry(entry);
-+}
-+
-+void snd_efw_proc_init(struct snd_efw *efw)
-+{
-+	struct snd_info_entry *root;
-+
-+	/*
-+	 * All nodes are automatically removed at snd_card_disconnect(),
-+	 * by following to link list.
-+	 */
-+	root = snd_info_create_card_entry(efw->card, "firewire",
-+					  efw->card->proc_root);
-+	if (root == NULL)
-+		return;
-+	root->mode = S_IFDIR | S_IRUGO | S_IXUGO;
-+	if (snd_info_register(root) < 0) {
-+		snd_info_free_entry(root);
-+		return;
-+	}
-+
-+	add_node(efw, root, "clock", proc_read_clock);
-+	add_node(efw, root, "firmware", proc_read_hwinfo);
-+	add_node(efw, root, "meters", proc_read_phys_meters);
-+}
+ 	err = init_stream(efw, &efw->rx_stream);
+ 	if (err < 0)
 -- 
 1.8.3.2
 
