@@ -1,20 +1,22 @@
-From: Luis Henriques <luis.henriques@canonical.com>
-Subject: [PATCH 3.5 26/71] firewire: don't use PREPARE_DELAYED_WORK
-Date: Mon, 31 Mar 2014 14:22:32 +0100
-Message-Id: <1396272197-13394-27-git-send-email-luis.henriques@canonical.com>
-In-Reply-To: <1396272197-13394-1-git-send-email-luis.henriques@canonical.com>
-References: <1396272197-13394-1-git-send-email-luis.henriques@canonical.com>
+From: Jiri Slaby <jslaby@suse.cz>
+Subject: [PATCH 3.12 121/175] firewire: don't use PREPARE_DELAYED_WORK
+Date: Sat, 22 Mar 2014 11:44:10 +0100
+Message-Id: <dd7ac846cc3213467c06ed4c3a152d50160728d1.1395484467.git.jslaby@suse.cz>
+In-Reply-To: <0351e018d8ec46d04c4bd9d056c8538a8deda73f.1395484467.git.jslaby@suse.cz>
+References: <0351e018d8ec46d04c4bd9d056c8538a8deda73f.1395484467.git.jslaby@suse.cz>
+In-Reply-To: <cover.1395484467.git.jslaby@suse.cz>
+References: <cover.1395484467.git.jslaby@suse.cz>
 Content-Type: text/plain; charset="utf-8"
 Content-Transfer-Encoding: 8bit
 List-Id: <linux1394-devel.lists.sourceforge.net>
-To: linux-kernel@vger.kernel.org, stable@vger.kernel.org, kernel-team@lists.ubuntu.com
-Cc: Tejun Heo <tj@kernel.org>, Luis Henriques <luis.henriques@canonical.com>, linux1394-devel@lists.sourceforge.net
-
-3.5.7.33 -stable review patch.  If anyone has any objections, please let me know.
-
-------------------
+To: stable@vger.kernel.org
+Cc: Tejun Heo <tj@kernel.org>, linux1394-devel@lists.sourceforge.net, Jiri Slaby <jslaby@suse.cz>
 
 From: Tejun Heo <tj@kernel.org>
+
+3.12-stable review patch.  If anyone has any objections, please let me know.
+
+===============
 
 commit 70044d71d31d6973665ced5be04ef39ac1c09a48 upstream.
 
@@ -38,7 +40,7 @@ due to which fw_workqueue lost its required non-reentrancy property.
 Signed-off-by: Tejun Heo <tj@kernel.org>
 Acked-by: Stefan Richter <stefanr@s5r6.in-berlin.de>
 Cc: linux1394-devel@lists.sourceforge.net
-Signed-off-by: Luis Henriques <luis.henriques@canonical.com>
+Signed-off-by: Jiri Slaby <jslaby@suse.cz>
 ---
  drivers/firewire/core-device.c | 22 +++++++++++++++-------
  drivers/firewire/sbp2.c        | 17 +++++++++++++----
@@ -46,10 +48,10 @@ Signed-off-by: Luis Henriques <luis.henriques@canonical.com>
  3 files changed, 29 insertions(+), 11 deletions(-)
 
 diff --git a/drivers/firewire/core-device.c b/drivers/firewire/core-device.c
-index ee901e2..05cf73b 100644
+index de4aa409abe2..2c6d5e118ac1 100644
 --- a/drivers/firewire/core-device.c
 +++ b/drivers/firewire/core-device.c
-@@ -887,7 +887,7 @@ static int lookup_existing_device(struct device *dev, void *data)
+@@ -916,7 +916,7 @@ static int lookup_existing_device(struct device *dev, void *data)
  		old->config_rom_retries = 0;
  		fw_notice(card, "rediscovered device %s\n", dev_name(dev));
  
@@ -58,7 +60,7 @@ index ee901e2..05cf73b 100644
  		fw_schedule_device_work(old, 0);
  
  		if (current_node == card->root_node)
-@@ -1051,7 +1051,7 @@ static void fw_device_init(struct work_struct *work)
+@@ -1075,7 +1075,7 @@ static void fw_device_init(struct work_struct *work)
  	if (atomic_cmpxchg(&device->state,
  			   FW_DEVICE_INITIALIZING,
  			   FW_DEVICE_RUNNING) == FW_DEVICE_GONE) {
@@ -67,7 +69,7 @@ index ee901e2..05cf73b 100644
  		fw_schedule_device_work(device, SHUTDOWN_DELAY);
  	} else {
  		fw_notice(card, "created device %s: GUID %08x%08x, S%d00\n",
-@@ -1170,13 +1170,20 @@ static void fw_device_refresh(struct work_struct *work)
+@@ -1196,13 +1196,20 @@ static void fw_device_refresh(struct work_struct *work)
  		  dev_name(&device->device), fw_rcode_string(ret));
   gone:
  	atomic_set(&device->state, FW_DEVICE_GONE);
@@ -89,7 +91,7 @@ index ee901e2..05cf73b 100644
  void fw_node_event(struct fw_card *card, struct fw_node *node, int event)
  {
  	struct fw_device *device;
-@@ -1226,7 +1233,8 @@ void fw_node_event(struct fw_card *card, struct fw_node *node, int event)
+@@ -1252,7 +1259,8 @@ void fw_node_event(struct fw_card *card, struct fw_node *node, int event)
  		 * power-up after getting plugged in.  We schedule the
  		 * first config rom scan half a second after bus reset.
  		 */
@@ -99,7 +101,7 @@ index ee901e2..05cf73b 100644
  		fw_schedule_device_work(device, INITIAL_DELAY);
  		break;
  
-@@ -1242,7 +1250,7 @@ void fw_node_event(struct fw_card *card, struct fw_node *node, int event)
+@@ -1268,7 +1276,7 @@ void fw_node_event(struct fw_card *card, struct fw_node *node, int event)
  		if (atomic_cmpxchg(&device->state,
  			    FW_DEVICE_RUNNING,
  			    FW_DEVICE_INITIALIZING) == FW_DEVICE_RUNNING) {
@@ -108,7 +110,7 @@ index ee901e2..05cf73b 100644
  			fw_schedule_device_work(device,
  				device->is_local ? 0 : INITIAL_DELAY);
  		}
-@@ -1257,7 +1265,7 @@ void fw_node_event(struct fw_card *card, struct fw_node *node, int event)
+@@ -1283,7 +1291,7 @@ void fw_node_event(struct fw_card *card, struct fw_node *node, int event)
  		smp_wmb();  /* update node_id before generation */
  		device->generation = card->generation;
  		if (atomic_read(&device->state) == FW_DEVICE_RUNNING) {
@@ -117,7 +119,7 @@ index ee901e2..05cf73b 100644
  			fw_schedule_device_work(device, 0);
  		}
  		break;
-@@ -1282,7 +1290,7 @@ void fw_node_event(struct fw_card *card, struct fw_node *node, int event)
+@@ -1308,7 +1316,7 @@ void fw_node_event(struct fw_card *card, struct fw_node *node, int event)
  		device = node->data;
  		if (atomic_xchg(&device->state,
  				FW_DEVICE_GONE) == FW_DEVICE_RUNNING) {
@@ -127,7 +129,7 @@ index ee901e2..05cf73b 100644
  				list_empty(&card->link) ? 0 : SHUTDOWN_DELAY);
  		}
 diff --git a/drivers/firewire/sbp2.c b/drivers/firewire/sbp2.c
-index 1162d6b..7d4eba0 100644
+index 281029daf98c..7aef911fdc71 100644
 --- a/drivers/firewire/sbp2.c
 +++ b/drivers/firewire/sbp2.c
 @@ -146,6 +146,7 @@ struct sbp2_logical_unit {
@@ -190,7 +192,7 @@ index 1162d6b..7d4eba0 100644
  	list_add_tail(&lu->link, &tgt->lu_list);
  	return 0;
 diff --git a/include/linux/firewire.h b/include/linux/firewire.h
-index babdb98..4eaa633 100644
+index 5d7782e42b8f..c3683bdf28fe 100644
 --- a/include/linux/firewire.h
 +++ b/include/linux/firewire.h
 @@ -200,6 +200,7 @@ struct fw_device {
@@ -202,7 +204,7 @@ index babdb98..4eaa633 100644
  	struct fw_attribute_group attribute_group;
  };
 -- 
-1.9.1
+1.9.0
 
 
 
