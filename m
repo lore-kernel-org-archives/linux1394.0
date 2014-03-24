@@ -1,210 +1,132 @@
-From: Jiri Slaby <jslaby@suse.cz>
-Subject: [patch added to the 3.12 stable tree] firewire: don't use
-	PREPARE_DELAYED_WORK
-Date: Fri, 21 Mar 2014 23:29:39 +0100
-Message-Id: <1395441033-4101-22-git-send-email-jslaby@suse.cz>
-In-Reply-To: <1395441033-4101-1-git-send-email-jslaby@suse.cz>
-References: <1395441033-4101-1-git-send-email-jslaby@suse.cz>
-Content-Type: text/plain; charset="utf-8"
+In-Reply-To: <532E441A.7060302@sakamocchi.jp>
+References: <1395400229-22957-1-git-send-email-o-takashi@sakamocchi.jp>
+	<1395400229-22957-43-git-send-email-o-takashi@sakamocchi.jp>
+	<532E441A.7060302@sakamocchi.jp>
+MIME-Version: 1.0
+Content-Type: multipart/alternative;
+	boundary="----AJCCVC0A5SQT6LW3YO2V4QTO5SD2F5"
 Content-Transfer-Encoding: 8bit
+Subject: Re: [FFADO-devel] [PATCH 42/44] bebob/firewire-lib: Add a quirk of
+	wrong dbc in empty packet for M-Audio special Firewire series
+From: Euan de Kock <euan@dekock.net>
+Date: Mon, 24 Mar 2014 09:41:18 +0800
+Message-ID: <ebf27c28-64aa-4f13-8e6e-4112c6bb79e9@email.android.com>
 List-Id: <linux1394-devel.lists.sourceforge.net>
-To: stable@vger.kernel.org
-Cc: Tejun Heo <tj@kernel.org>, linux1394-devel@lists.sourceforge.net, Jiri Slaby <jslaby@suse.cz>
+To: Takashi Sakamoto <o-takashi@sakamocchi.jp>, clemens@ladisch.de
+Cc: alsa-devel@alsa-project.org, linux1394-devel@lists.sourceforge.net, ffado-devel@lists.sf.net
 
-From: Tejun Heo <tj@kernel.org>
+------AJCCVC0A5SQT6LW3YO2V4QTO5SD2F5
+Content-Type: text/plain;
+ charset=UTF-8
+Content-Transfer-Encoding: 8bit
 
-This patch has been added to the 3.12 stable tree. If you have any
-objections, please let us know.
+Thanks for the update. This bit me last night, and I just commented out the check to keep working.
 
-===============
+I'll try and retest it tonight with this version. (On a Echo Audiofire Pre8 with firmware  < 5)
 
-commit 70044d71d31d6973665ced5be04ef39ac1c09a48 upstream.
+Regards,
 
-PREPARE_[DELAYED_]WORK() are being phased out.  They have few users
-and a nasty surprise in terms of reentrancy guarantee as workqueue
-considers work items to be different if they don't have the same work
-function.
+Euan deKock.
 
-firewire core-device and sbp2 have been been multiplexing work items
-with multiple work functions.  Introduce fw_device_workfn() and
-sbp2_lu_workfn() which invoke fw_device->workfn and
-sbp2_logical_unit->workfn respectively and always use the two
-functions as the work functions and update the users to set the
-->workfn fields instead of overriding work functions using
-PREPARE_DELAYED_WORK().
+On 23 March 2014 10:16:58 AM AWST, Takashi Sakamoto <o-takashi@sakamocchi.jp> wrote:
+>I realize this patch includes a bug to cause wrong detection of packet 
+>discontinuity.
+>
+>> @@ -745,6 +745,8 @@ static void handle_in_packet(struct amdtp_stream
+>*s,
+>>
+>>   	/* Check data block counter continuity */
+>>   	data_block_counter = cip_header[0] & AMDTP_DBC_MASK;
+>> +	if (data_blocks == 0 && (s->flags & CIP_EMPTY_HAS_WRONG_DBC))
+>> +		data_block_counter = s->data_block_counter;
+>>   	if (!(s->flags & CIP_DBC_IS_END_EVENT)) {
+>>   		lost = data_block_counter != s->data_block_counter;
+>>   	} else {
+>
+>These lines should be:
+>
+> > +	if (data_blocks == 0 && (s->flags & CIP_EMPTY_HAS_WRONG_DBC) &&
+> > +         s->data_block_counter != UINT_MAX)
+> > +		data_block_counter = s->data_block_counter;
+>
+>
+>When CIP_SKIP_INIT_DBC_CHECK is enabled, initial value of 
+>s->data_block_counter is set to UINT_MAX. An intention of this is to 
+>skip detecting discontinuity for a first packet [31/44].
+>
+>This initial value has a bad effect when CIP_EMPTY_HAS_WRONG_DBC is
+>enabled.
+>
+>A first packet is an empty packet. When this packet is handled, 
+>data_block_counter is set to initial value of s->data_block_counter 
+>(UINT_MAX). Later, s->data_block_counter is set to 0xff with bitmask in
+>
+>below lines.
+>
+>         if (s->flags & CIP_DBC_IS_END_EVENT)
+>                 s->data_block_counter = data_block_counter;
+>         else
+>                 s->data_block_counter =
+>                             (data_block_counter + data_blocks) & 0xff;
+>
+>When a packet with data blocks is handled later, s->data_block_counter 
+>is 0xff, not UINT_MAX. This causes discontinuity detection because this
+>
+>packet has 0x00 in itx dbc in below lines.
+>
+>         if (lost && s->data_block_counter != UINT_MAX) {
+>                 dev_info(&s->unit->device,
+>                          "Detect discontinuity of CIP: %02X %02X\n",
+>                          s->data_block_counter, data_block_counter);
+>
+>See this log:
+>[ 2933.102892] 01020000 9002FFFF 02
+>[ 2933.102894] 01020000 9002FFFF 02
+>[ 2933.102896] 01020000 9002FFFF 02
+>[ 2933.102899] 01020000 9002FFFF 02
+>[ 2933.102901] 01020000 9002FFFF 02
+>[ 2933.102903] 01020000 9002FFFF 02
+>[ 2933.104871] 01110000 900258B5 8A
+>[ 2933.104877] snd-bebob fw1.0: Detect discontinuity of CIP: FF 00
+>
+>I'm sorry to post a patch including a bug.
+>
+>
+>Regards
+>
+>Takashi Sakamoto
+>o-takashi@sakamocchi.jp
+>
+>
+>------------------------------------------------------------------------------
+>Learn Graph Databases - Download FREE O'Reilly Book
+>"Graph Databases" is the definitive new guide to graph databases and
+>their
+>applications. Written by three acclaimed leaders in the field,
+>this first edition is now available. Download your free book today!
+>http://p.sf.net/sfu/13534_NeoTech
+>_______________________________________________
+>FFADO-devel mailing list
+>FFADO-devel@lists.sourceforge.net
+>https://lists.sourceforge.net/lists/listinfo/ffado-devel
 
-This fixes a variety of possible regressions since a2c1c57be8d9
-"workqueue: consider work function when searching for busy work items"
-due to which fw_workqueue lost its required non-reentrancy property.
+------AJCCVC0A5SQT6LW3YO2V4QTO5SD2F5
+Content-Transfer-Encoding: 8bit
+MIME-Version: 1.0
+Content-Type: text/plain; charset="utf-8"
 
-Signed-off-by: Tejun Heo <tj@kernel.org>
-Acked-by: Stefan Richter <stefanr@s5r6.in-berlin.de>
-Cc: linux1394-devel@lists.sourceforge.net
-Signed-off-by: Jiri Slaby <jslaby@suse.cz>
----
- drivers/firewire/core-device.c | 22 +++++++++++++++-------
- drivers/firewire/sbp2.c        | 17 +++++++++++++----
- include/linux/firewire.h       |  1 +
- 3 files changed, 29 insertions(+), 11 deletions(-)
-
-diff --git a/drivers/firewire/core-device.c b/drivers/firewire/core-device.c
-index de4aa409abe2..2c6d5e118ac1 100644
---- a/drivers/firewire/core-device.c
-+++ b/drivers/firewire/core-device.c
-@@ -916,7 +916,7 @@ static int lookup_existing_device(struct device *dev, void *data)
- 		old->config_rom_retries = 0;
- 		fw_notice(card, "rediscovered device %s\n", dev_name(dev));
- 
--		PREPARE_DELAYED_WORK(&old->work, fw_device_update);
-+		old->workfn = fw_device_update;
- 		fw_schedule_device_work(old, 0);
- 
- 		if (current_node == card->root_node)
-@@ -1075,7 +1075,7 @@ static void fw_device_init(struct work_struct *work)
- 	if (atomic_cmpxchg(&device->state,
- 			   FW_DEVICE_INITIALIZING,
- 			   FW_DEVICE_RUNNING) == FW_DEVICE_GONE) {
--		PREPARE_DELAYED_WORK(&device->work, fw_device_shutdown);
-+		device->workfn = fw_device_shutdown;
- 		fw_schedule_device_work(device, SHUTDOWN_DELAY);
- 	} else {
- 		fw_notice(card, "created device %s: GUID %08x%08x, S%d00\n",
-@@ -1196,13 +1196,20 @@ static void fw_device_refresh(struct work_struct *work)
- 		  dev_name(&device->device), fw_rcode_string(ret));
-  gone:
- 	atomic_set(&device->state, FW_DEVICE_GONE);
--	PREPARE_DELAYED_WORK(&device->work, fw_device_shutdown);
-+	device->workfn = fw_device_shutdown;
- 	fw_schedule_device_work(device, SHUTDOWN_DELAY);
-  out:
- 	if (node_id == card->root_node->node_id)
- 		fw_schedule_bm_work(card, 0);
- }
- 
-+static void fw_device_workfn(struct work_struct *work)
-+{
-+	struct fw_device *device = container_of(to_delayed_work(work),
-+						struct fw_device, work);
-+	device->workfn(work);
-+}
-+
- void fw_node_event(struct fw_card *card, struct fw_node *node, int event)
- {
- 	struct fw_device *device;
-@@ -1252,7 +1259,8 @@ void fw_node_event(struct fw_card *card, struct fw_node *node, int event)
- 		 * power-up after getting plugged in.  We schedule the
- 		 * first config rom scan half a second after bus reset.
- 		 */
--		INIT_DELAYED_WORK(&device->work, fw_device_init);
-+		device->workfn = fw_device_init;
-+		INIT_DELAYED_WORK(&device->work, fw_device_workfn);
- 		fw_schedule_device_work(device, INITIAL_DELAY);
- 		break;
- 
-@@ -1268,7 +1276,7 @@ void fw_node_event(struct fw_card *card, struct fw_node *node, int event)
- 		if (atomic_cmpxchg(&device->state,
- 			    FW_DEVICE_RUNNING,
- 			    FW_DEVICE_INITIALIZING) == FW_DEVICE_RUNNING) {
--			PREPARE_DELAYED_WORK(&device->work, fw_device_refresh);
-+			device->workfn = fw_device_refresh;
- 			fw_schedule_device_work(device,
- 				device->is_local ? 0 : INITIAL_DELAY);
- 		}
-@@ -1283,7 +1291,7 @@ void fw_node_event(struct fw_card *card, struct fw_node *node, int event)
- 		smp_wmb();  /* update node_id before generation */
- 		device->generation = card->generation;
- 		if (atomic_read(&device->state) == FW_DEVICE_RUNNING) {
--			PREPARE_DELAYED_WORK(&device->work, fw_device_update);
-+			device->workfn = fw_device_update;
- 			fw_schedule_device_work(device, 0);
- 		}
- 		break;
-@@ -1308,7 +1316,7 @@ void fw_node_event(struct fw_card *card, struct fw_node *node, int event)
- 		device = node->data;
- 		if (atomic_xchg(&device->state,
- 				FW_DEVICE_GONE) == FW_DEVICE_RUNNING) {
--			PREPARE_DELAYED_WORK(&device->work, fw_device_shutdown);
-+			device->workfn = fw_device_shutdown;
- 			fw_schedule_device_work(device,
- 				list_empty(&card->link) ? 0 : SHUTDOWN_DELAY);
- 		}
-diff --git a/drivers/firewire/sbp2.c b/drivers/firewire/sbp2.c
-index 281029daf98c..7aef911fdc71 100644
---- a/drivers/firewire/sbp2.c
-+++ b/drivers/firewire/sbp2.c
-@@ -146,6 +146,7 @@ struct sbp2_logical_unit {
- 	 */
- 	int generation;
- 	int retries;
-+	work_func_t workfn;
- 	struct delayed_work work;
- 	bool has_sdev;
- 	bool blocked;
-@@ -864,7 +865,7 @@ static void sbp2_login(struct work_struct *work)
- 	/* set appropriate retry limit(s) in BUSY_TIMEOUT register */
- 	sbp2_set_busy_timeout(lu);
- 
--	PREPARE_DELAYED_WORK(&lu->work, sbp2_reconnect);
-+	lu->workfn = sbp2_reconnect;
- 	sbp2_agent_reset(lu);
- 
- 	/* This was a re-login. */
-@@ -918,7 +919,7 @@ static void sbp2_login(struct work_struct *work)
- 	 * If a bus reset happened, sbp2_update will have requeued
- 	 * lu->work already.  Reset the work from reconnect to login.
- 	 */
--	PREPARE_DELAYED_WORK(&lu->work, sbp2_login);
-+	lu->workfn = sbp2_login;
- }
- 
- static void sbp2_reconnect(struct work_struct *work)
-@@ -952,7 +953,7 @@ static void sbp2_reconnect(struct work_struct *work)
- 		    lu->retries++ >= 5) {
- 			dev_err(tgt_dev(tgt), "failed to reconnect\n");
- 			lu->retries = 0;
--			PREPARE_DELAYED_WORK(&lu->work, sbp2_login);
-+			lu->workfn = sbp2_login;
- 		}
- 		sbp2_queue_work(lu, DIV_ROUND_UP(HZ, 5));
- 
-@@ -972,6 +973,13 @@ static void sbp2_reconnect(struct work_struct *work)
- 	sbp2_conditionally_unblock(lu);
- }
- 
-+static void sbp2_lu_workfn(struct work_struct *work)
-+{
-+	struct sbp2_logical_unit *lu = container_of(to_delayed_work(work),
-+						struct sbp2_logical_unit, work);
-+	lu->workfn(work);
-+}
-+
- static int sbp2_add_logical_unit(struct sbp2_target *tgt, int lun_entry)
- {
- 	struct sbp2_logical_unit *lu;
-@@ -998,7 +1006,8 @@ static int sbp2_add_logical_unit(struct sbp2_target *tgt, int lun_entry)
- 	lu->blocked  = false;
- 	++tgt->dont_block;
- 	INIT_LIST_HEAD(&lu->orb_list);
--	INIT_DELAYED_WORK(&lu->work, sbp2_login);
-+	lu->workfn = sbp2_login;
-+	INIT_DELAYED_WORK(&lu->work, sbp2_lu_workfn);
- 
- 	list_add_tail(&lu->link, &tgt->lu_list);
- 	return 0;
-diff --git a/include/linux/firewire.h b/include/linux/firewire.h
-index 5d7782e42b8f..c3683bdf28fe 100644
---- a/include/linux/firewire.h
-+++ b/include/linux/firewire.h
-@@ -200,6 +200,7 @@ struct fw_device {
- 	unsigned irmc:1;
- 	unsigned bc_implemented:2;
- 
-+	work_func_t workfn;
- 	struct delayed_work work;
- 	struct fw_attribute_group attribute_group;
- };
--- 
-1.9.0
+<html><head></head><body>Thanks for the update. This bit me last night, and I just commented out the check to keep working.<br>
+<br>
+I&#39;ll try and retest it tonight with this version. (On a Echo Audiofire Pre8 with firmware  &lt; 5)<br>
+<br>
+Regards,<br>
+<br>
+Euan deKock.<br><br><div class="gmail_quote">On 23 March 2014 10:16:58 AM AWST, Takashi Sakamoto &lt;o-takashi@sakamocchi.jp&gt; wrote:<blockquote class="gmail_quote" style="margin: 0pt 0pt 0pt 0.8ex; border-left: 1px solid rgb(204, 204, 204); padding-left: 1ex;">
+<pre class="k9mail">I realize this patch includes a bug to cause wrong detection of packet <br />discontinuity.<br /><br /><blockquote class="gmail_quote" style="margin: 0pt 0pt 1ex 0.8ex; border-left: 1px solid #729fcf; padding-left: 1ex;"> @@ -745,6 +745,8 @@ static void handle_in_packet(struct amdtp_stream *s,<br /><br />    /* Check data block counter continuity */<br />    data_block_counter = cip_header[0] &amp; AMDTP_DBC_MASK;<br /> + if (data_blocks == 0 &amp;&amp; (s-&gt;flags &amp; CIP_EMPTY_HAS_WRONG_DBC))<br /> +  data_block_counter = s-&gt;data_block_counter;<br />    if (!(s-&gt;flags &amp; CIP_DBC_IS_END_EVENT)) {<br />     lost = data_block_counter != s-&gt;data_block_counter;<br />    } else {<br /></blockquote><br />These lines should be:<br /><br /><blockquote class="gmail_quote" style="margin: 0pt 0pt 1ex 0.8ex; border-left: 1px solid #729fcf; padding-left: 1ex;"> + if (data_blocks == 0 &amp;&amp; (s-&gt;flags &amp; CIP_EMPTY_HAS_WRONG_DBC) &amp;&amp;<br /> +    
+    s-&gt;data_block_counter != UINT_MAX)<br /> +  data_block_counter = s-&gt;data_block_counter;<br /></blockquote><br /><br />When CIP_SKIP_INIT_DBC_CHECK is enabled, initial value of <br />s-&gt;data_block_counter is set to UINT_MAX. An intention of this is to <br />skip detecting discontinuity for a first packet [31/44].<br /><br />This initial value has a bad effect when CIP_EMPTY_HAS_WRONG_DBC is enabled.<br /><br />A first packet is an empty packet. When this packet is handled, <br />data_block_counter is set to initial value of s-&gt;data_block_counter <br />(UINT_MAX). Later, s-&gt;data_block_counter is set to 0xff with bitmask in <br />below lines.<br /><br />         if (s-&gt;flags &amp; CIP_DBC_IS_END_EVENT)<br />                 s-&gt;data_block_counter = data_block_counter;<br />         else<br />                 s-&gt;data_block_counter =<br />                                 (data_block_counter + data_blocks) &amp; 0xff;<br /><br />When a packet with data blocks is
+handled later, s-&gt;data_block_counter <br />is 0xff, not UINT_MAX. This causes discontinuity detection because this <br />packet has 0x00 in itx dbc in below lines.<br /><br />         if (lost &amp;&amp; s-&gt;data_block_counter != UINT_MAX) {<br />                 dev_info(&amp;s-&gt;unit-&gt;device,<br />                          "Detect discontinuity of CIP: %02X %02X\n",<br />                          s-&gt;data_block_counter, data_block_counter);<br /><br />See this log:<br />[ 2933.102892] 01020000 9002FFFF 02<br />[ 2933.102894] 01020000 9002FFFF 02<br />[ 2933.102896] 01020000 9002FFFF 02<br />[ 2933.102899] 01020000 9002FFFF 02<br />[ 2933.102901] 01020000 9002FFFF 02<br />[ 2933.102903] 01020000 9002FFFF 02<br />[ 2933.104871] 01110000 900258B5 8A<br />[ 2933.104877] snd-bebob fw1.0: Detect discontinuity of CIP: FF 00<br /><br />I'm sorry to post a patch including a bug.<br /><br /><br />Regards<br /><br />Takashi Sakamoto<br />o-takashi@sakamocchi.jp<br /><br /><br
+/><hr /><br />Learn Graph Databases - Download FREE O'Reilly Book<br />"Graph Databases" is the definitive new guide to graph databases and their<br />applications. Written by three acclaimed leaders in the field,<br />this first edition is now available. Download your free book today!<br /><a href="http://p.sf.net/sfu/13534_NeoTech">http://p.sf.net/sfu/13534_NeoTech</a><br /><hr /><br />FFADO-devel mailing list<br />FFADO-devel@lists.sourceforge.net<br /><a href="https://lists.sourceforge.net/lists/listinfo/ffado-devel">https://lists.sourceforge.net/lists/listinfo/ffado-devel</a><br /></pre></blockquote></div></body></html>
+------AJCCVC0A5SQT6LW3YO2V4QTO5SD2F5--
 
 
 
