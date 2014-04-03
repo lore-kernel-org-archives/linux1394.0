@@ -1,12 +1,12 @@
-Message-ID: <533DCFC1.50300@ladisch.de>
-Date: Thu, 03 Apr 2014 23:16:49 +0200
+Message-ID: <533DCB08.3040404@ladisch.de>
+Date: Thu, 03 Apr 2014 22:56:40 +0200
 From: Clemens Ladisch <clemens@ladisch.de>
 MIME-Version: 1.0
-Subject: Re: [alsa-devel] [PATCH 23/44] fireworks: Add proc interface for
-	debugging purpose
+Subject: Re: [alsa-devel] [PATCH 18/44] fireworks: Add connection and stream
+	management
 References: <1395400229-22957-1-git-send-email-o-takashi@sakamocchi.jp>
-	<1395400229-22957-24-git-send-email-o-takashi@sakamocchi.jp>
-In-Reply-To: <1395400229-22957-24-git-send-email-o-takashi@sakamocchi.jp>
+	<1395400229-22957-19-git-send-email-o-takashi@sakamocchi.jp>
+In-Reply-To: <1395400229-22957-19-git-send-email-o-takashi@sakamocchi.jp>
 Content-Type: text/plain; charset=UTF-8
 Content-Transfer-Encoding: 7bit
 List-Id: <linux1394-devel.lists.sourceforge.net>
@@ -14,21 +14,87 @@ To: Takashi Sakamoto <o-takashi@sakamocchi.jp>
 Cc: tiwai@suse.de, alsa-devel@alsa-project.org, linux1394-devel@lists.sourceforge.net, ffado-devel@lists.sf.net, perex@perex.cz
 
 Takashi Sakamoto wrote:
-> This commit adds proc interface to output infomation for debugging.
->  - firmware information
->  - sampling rate and clock source
->  - physical metering (linear value)
+> Fireworks manages connections by CMP and can transmit/receive AMDTP streams
+> with a few quirks. This commit adds functionality to start/stop the streams.
 >
 > +++ b/sound/firewire/fireworks/fireworks.c
-> @@ -133,6 +133,16 @@ get_hardware_info(struct snd_efw *efw)
-> +	/* hardware metering */
-> +	efw->phys_out = hwinfo->phys_out;
-> +	efw->phys_in = hwinfo->phys_in;
-> +	efw->phys_out_grp_count = hwinfo->phys_out_grp_count;
-> +	efw->phys_in_grp_count = hwinfo->phys_in_grp_count;
+> +static int
+> +init_stream(struct snd_efw *efw, struct amdtp_stream *stream)
+> +{
+> +	...
+> +	err = amdtp_stream_init(stream, efw->unit, s_dir, CIP_BLOCKING);
 
-The driver relies on these values being correct.  It will blow up
-if^H^Hwhen the firmware makes these values overflow.
+amdtp_stream_destroy() must be called.
+
+> +static int
+> +start_stream(struct snd_efw *efw, struct amdtp_stream *stream,
+> +	     unsigned int sampling_rate)
+> +{
+> +	...
+> +	err = amdtp_stream_start(stream,
+> +				 conn->resources.channel,
+> +				 conn->speed);
+> +	if (err < 0)
+> +		stop_stream(efw, stream);
+> +
+> +	/* wait first callback */
+> +	if (!amdtp_stream_wait_callback(stream, CALLBACK_TIMEOUT)) {
+> +		stop_stream(efw, stream);
+> +		err = -ETIMEDOUT;
+> +	}
+> +end:
+> +	return err;
+> +}
+
+If amdtp_stream_start() fails, this function will try to wait for
+the stream anyway.
+
+> +int snd_efw_stream_init_duplex(struct snd_efw *efw)
+> +{
+> +	int err;
+> +
+> +	err = init_stream(efw, &efw->tx_stream);
+> +	if (err < 0)
+> +		goto end;
+> +
+> +	err = init_stream(efw, &efw->rx_stream);
+> +	if (err < 0)
+> +		goto end;
+
+If the second init_stream() fails, this function will return with only one
+of the streams initialized.
+
+> +
+> +	/* set IEC61883 compliant mode */
+> +	err = snd_efw_command_set_tx_mode(efw, SND_EFW_TRANSPORT_MODE_IEC61883);
+> +end:
+> +	return err;
+
+And if this fails, this function will return an error, but the two streams
+will still be initialized.
+
+In the error cases, any so-far initialized stream must be destroyed.
+
+> +int snd_efw_stream_stop_duplex(struct snd_efw *efw)
+> +{
+> +	struct amdtp_stream *master, *slave;
+> +	enum cip_flags sync_mode;
+> +	unsigned int slave_substreams;
+> +	int err;
+> +
+> +	mutex_lock(&efw->mutex);
+> +
+> +	err = get_roles(efw, &sync_mode, &master, &slave);
+> +	if (err < 0)
+> +		goto end;
+
+snd_efw_stream_stop_duplex() must always succeed so that the
+resources can be freed properly.  Therefore, it should not
+try to ask the device for anything (the device might be
+resetting or be unplugged).
+
+Either cache the master/slave pointers when starting the stream,
+or rewrite get_roles() so that it does not access the device.
 
 
 Regards,
