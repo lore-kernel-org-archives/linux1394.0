@@ -1,11 +1,12 @@
-Message-ID: <533DD083.10506@ladisch.de>
-Date: Thu, 03 Apr 2014 23:20:03 +0200
+Message-ID: <533DCFC1.50300@ladisch.de>
+Date: Thu, 03 Apr 2014 23:16:49 +0200
 From: Clemens Ladisch <clemens@ladisch.de>
 MIME-Version: 1.0
-Subject: Re: [alsa-devel] [PATCH 24/44] fireworks: Add MIDI interface
+Subject: Re: [alsa-devel] [PATCH 23/44] fireworks: Add proc interface for
+	debugging purpose
 References: <1395400229-22957-1-git-send-email-o-takashi@sakamocchi.jp>
-	<1395400229-22957-25-git-send-email-o-takashi@sakamocchi.jp>
-In-Reply-To: <1395400229-22957-25-git-send-email-o-takashi@sakamocchi.jp>
+	<1395400229-22957-24-git-send-email-o-takashi@sakamocchi.jp>
+In-Reply-To: <1395400229-22957-24-git-send-email-o-takashi@sakamocchi.jp>
 Content-Type: text/plain; charset=UTF-8
 Content-Transfer-Encoding: 7bit
 List-Id: <linux1394-devel.lists.sourceforge.net>
@@ -13,20 +14,21 @@ To: Takashi Sakamoto <o-takashi@sakamocchi.jp>
 Cc: tiwai@suse.de, alsa-devel@alsa-project.org, linux1394-devel@lists.sourceforge.net, ffado-devel@lists.sf.net, perex@perex.cz
 
 Takashi Sakamoto wrote:
-> This commit adds a functionality to capture/playback MIDI messages.
+> This commit adds proc interface to output infomation for debugging.
+>  - firmware information
+>  - sampling rate and clock source
+>  - physical metering (linear value)
 >
-> When no AMDTP streams are running, this driver starts AMDTP stream for MIDI
-> stream at current sampling rate.
->
-> +++ b/sound/firewire/fireworks/fireworks_midi.c
-> +static int midi_capture_open(struct snd_rawmidi_substream *substream)
-> +{
-> +	struct snd_efw *efw = substream->rmidi->private_data;
-> +
-> +	efw->capture_substreams++;
+> +++ b/sound/firewire/fireworks/fireworks.c
+> @@ -133,6 +133,16 @@ get_hardware_info(struct snd_efw *efw)
+> +	/* hardware metering */
+> +	efw->phys_out = hwinfo->phys_out;
+> +	efw->phys_in = hwinfo->phys_in;
+> +	efw->phys_out_grp_count = hwinfo->phys_out_grp_count;
+> +	efw->phys_in_grp_count = hwinfo->phys_in_grp_count;
 
-The MIDI .open callback is not synchronized with the PCM callbacks;
-this might race and must be protected with a mutex.
+The driver relies on these values being correct.  It will blow up
+if^H^Hwhen the firmware makes these values overflow.
 
 
 Regards,
