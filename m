@@ -1,12 +1,11 @@
-Message-ID: <533E7C01.8040000@ladisch.de>
-Date: Fri, 04 Apr 2014 11:31:45 +0200
+Message-ID: <533E71C8.9030606@ladisch.de>
+Date: Fri, 04 Apr 2014 10:48:08 +0200
 From: Clemens Ladisch <clemens@ladisch.de>
 MIME-Version: 1.0
-Subject: Re: [alsa-devel] [PATCH 28/44] fireworks: Add command/response
-	functionality into hwdep interface
+Subject: Re: [alsa-devel] [PATCH 26/44] fireworks: Add PCM interface
 References: <1395400229-22957-1-git-send-email-o-takashi@sakamocchi.jp>
-	<1395400229-22957-29-git-send-email-o-takashi@sakamocchi.jp>
-In-Reply-To: <1395400229-22957-29-git-send-email-o-takashi@sakamocchi.jp>
+	<1395400229-22957-27-git-send-email-o-takashi@sakamocchi.jp>
+In-Reply-To: <1395400229-22957-27-git-send-email-o-takashi@sakamocchi.jp>
 Content-Type: text/plain; charset=us-ascii
 Content-Transfer-Encoding: 7bit
 List-Id: <linux1394-devel.lists.sourceforge.net>
@@ -14,49 +13,85 @@ To: Takashi Sakamoto <o-takashi@sakamocchi.jp>
 Cc: tiwai@suse.de, alsa-devel@alsa-project.org, linux1394-devel@lists.sourceforge.net, ffado-devel@lists.sf.net, perex@perex.cz
 
 Takashi Sakamoto wrote:
-> +++ b/include/uapi/sound/firewire.h
->  #define SNDRV_FIREWIRE_EVENT_LOCK_STATUS	0x000010cc
->  #define SNDRV_FIREWIRE_EVENT_DICE_NOTIFICATION	0xd1ce004e
-> +#define SNDRV_FIREWIRE_EVENT_EFW_RESPONSE	0x4e617475
+> This commit adds a functionality to capture/playback PCM samples.
+>
+> +++ b/sound/firewire/fireworks/fireworks_pcm.c
+> +static unsigned int freq_table[] = {
 
-Why "Natu"?  ;-)
+This table is never changed; it can be made const.
 
-> +/* each field should be in big endian */
-> +struct snd_efw_transaction {
-> +	uint32_t length;
-> +	uint32_t version;
-> +	uint32_t seqnum;
-> +	uint32_t category;
-> +	uint32_t command;
-> +	uint32_t status;
-> +	uint32_t params[0];
-> +};
+> +static int
+> +hw_rule_xxxxx(struct snd_pcm_hw_params *params,
+> +	     struct snd_pcm_hw_rule *rule,
+> +	     struct snd_efw *efw, unsigned int *channels)
 
-uint32_t is not guaranteed to be available in a userspace header.
-Add <linux/types.h>, and use __u32.
+The channels parameters can be made const, too.
 
-> +++ b/sound/firewire/fireworks/fireworks.c
->  static int index[SNDRV_CARDS]	= SNDRV_DEFAULT_IDX;
->  static char *id[SNDRV_CARDS]	= SNDRV_DEFAULT_STR;
->  static bool enable[SNDRV_CARDS]	= SNDRV_DEFAULT_ENABLE_PNP;
-> +unsigned int resp_buf_size	= 1024;
-> +bool resp_buf_debug		= false;
+> +	if (substream->stream == SNDRV_PCM_STREAM_CAPTURE) {
+> +		substream->runtime->hw.formats = SNDRV_PCM_FMTBIT_S32;
+> +	} else {
+> +		substream->runtime->hw.formats = AMDTP_OUT_PCM_FORMAT_BITS;
 
-When the driver is compiled into the kernel, these variable names could
-introduce conflicts.  Use a prefix like "efw_" or "fireworks_"; the
-parameter names can then be made pretty by using module_param_named().
+The should have been a similar symbol for AMDTP capture streams.
 
-> +static long
-> +hwdep_write(struct snd_hwdep *hwdep, const char __user *data, long count,
-> +	    loff_t *offset)
+> +	/*
+> +	 * AMDTP functionality in firewire-lib require periods to be aligned to
+> +	 * 16 bit, or 24bit inner 32bit.
+> +	 */
+> +	err = snd_pcm_hw_constraint_step(substream->runtime, 0,
+> +					 SNDRV_PCM_HW_PARAM_PERIOD_BYTES, 32);
+> +	if (err < 0)
+> +		goto end;
+> +	err = snd_pcm_hw_constraint_step(substream->runtime, 0,
+> +					 SNDRV_PCM_HW_PARAM_BUFFER_BYTES, 32);
+> +	if (err < 0)
+> +		goto end;
+
+The comment is not correct.
+
+Period and buffer sizes are always aligned to the frame size, because
+they are measured in frames.
+
+The DICE driver aligns the period and buffer sizes to a multiple of
+32 *frames* because the dual-wire sample transfer functions did not
+handle buffer boundaries in the middle of a packet, and period
+interrupts are more accurate if the period boundaries are at the exact
+end a packet.  (The alignment could be reduced to 16 or 8 frames at
+lower sample rates, but I was too lazy.)
+
+This alignment makes sense only when the driver uses blocking mode, so
+the snd-firewire-speakers driver does not use any alignment.
+
+Aligning to 32 *bytes* instead of *frames* does not make sense, because
+there is no such constraint in the hardware or the driver.
+
+This driver uses blocking mode, so aligning to packets makes sense.
+Replace _BYTES with _SIZE, and change the comment to something like this
+(I should have written a comment like this in dice.c in the first place):
+
+/*
+ * Align the period size to SYT_INTERVAL to align the period interrupts
+ * with the packet boundaries.  Align the buffer size to SYT_INTERVAL to
+ * avoid having a buffer boundary inside a packet.
+ */
+
+> +static int pcm_open(struct snd_pcm_substream *substream)
 > +{
 > +	...
-> +	if (count < sizeof(struct snd_efw_transaction))
-> +		return -EINVAL;
+> +	/*
+> +	 * When source of clock is not internal or any PCM streams are running,
+> +	 * available sampling rate is limited at current sampling rate.
+> +	 */
+> +	if ((clock_source != SND_EFW_CLOCK_SOURCE_INTERNAL) ||
+> +	    amdtp_stream_pcm_running(&efw->tx_stream) ||
+> +	    amdtp_stream_pcm_running(&efw->rx_stream)) {
 
-The size must not be larger than allowed for a single write transaction.
-This would eventually be caught by the firewire core, but checking it
-here would avoid allocating lots of memory.
+Opening the playback and capture streams of a single PCM device is
+protected with the same mutex, but this does not help against races with
+the MIDI callbacks.
+
+This substream management code must be protected with a mutex.
+(Also in hw_params and hw_free.)
 
 
 Regards,
