@@ -1,125 +1,103 @@
-Message-ID: <533EC039.7080907@sakamocchi.jp>
-Date: Fri, 04 Apr 2014 23:22:49 +0900
-From: Takashi Sakamoto <o-takashi@sakamocchi.jp>
+Message-ID: <533EA254.3080202@ladisch.de>
+Date: Fri, 04 Apr 2014 14:15:16 +0200
+From: Clemens Ladisch <clemens@ladisch.de>
 MIME-Version: 1.0
-Subject: Re: [PATCH 18/44] fireworks: Add connection and stream management
+Subject: Re: [alsa-devel] [PATCH 28/44] fireworks: Add command/response
+	functionality into hwdep interface
 References: <1395400229-22957-1-git-send-email-o-takashi@sakamocchi.jp>
-	<1395400229-22957-19-git-send-email-o-takashi@sakamocchi.jp>
-	<533DCB08.3040404@ladisch.de>
-In-Reply-To: <533DCB08.3040404@ladisch.de>
-Content-Type: text/plain; charset=ISO-8859-1; format=flowed
+	<1395400229-22957-29-git-send-email-o-takashi@sakamocchi.jp>
+	<533E7C01.8040000@ladisch.de> <533E9350.6090201@sakamocchi.jp>
+In-Reply-To: <533E9350.6090201@sakamocchi.jp>
+Content-Type: text/plain; charset=us-ascii
 Content-Transfer-Encoding: 7bit
 List-Id: <linux1394-devel.lists.sourceforge.net>
-To: Clemens Ladisch <clemens@ladisch.de>
+To: Takashi Sakamoto <o-takashi@sakamocchi.jp>
 Cc: tiwai@suse.de, alsa-devel@alsa-project.org, linux1394-devel@lists.sourceforge.net, ffado-devel@lists.sf.net
 
-Clemens,
-
-(Apr 04 2014 05:56), Clemens Ladisch wrote:
-> Takashi Sakamoto wrote:
->> Fireworks manages connections by CMP and can transmit/receive AMDTP streams
->> with a few quirks. This commit adds functionality to start/stop the streams.
+Takashi Sakamoto wrote:
+> (Apr 04 2014 18:31), Clemens Ladisch wrote:
+>> Takashi Sakamoto wrote:
+>>> +/* each field should be in big endian */
+>>> +struct snd_efw_transaction {
+>>> +    uint32_t length;
+>>> +    uint32_t version;
+>>> +    uint32_t seqnum;
+>>> +    uint32_t category;
+>>> +    uint32_t command;
+>>> +    uint32_t status;
+>>> +    uint32_t params[0];
+>>> +};
 >>
->> +++ b/sound/firewire/fireworks/fireworks.c
->> +static int
->> +init_stream(struct snd_efw *efw, struct amdtp_stream *stream)
->> +{
->> +	...
->> +	err = amdtp_stream_init(stream, efw->unit, s_dir, CIP_BLOCKING);
+>> uint32_t is not guaranteed to be available in a userspace header.
+>> Add <linux/types.h>, and use __u32.
 >
-> amdtp_stream_destroy() must be called.
-
-For me, there is an ambiguous on what you said. Must it be called before 
-calling amdtp_stream_init() or in a case that the function returns error?
-
-If the former, can I request you the reason?
-Else, is it due to reference counter of firewire unit? (fw_unit_get/put)
-
->> +static int
->> +start_stream(struct snd_efw *efw, struct amdtp_stream *stream,
->> +	     unsigned int sampling_rate)
->> +{
->> +	...
->> +	err = amdtp_stream_start(stream,
->> +				 conn->resources.channel,
->> +				 conn->speed);
->> +	if (err < 0)
->> +		stop_stream(efw, stream);
->> +
->> +	/* wait first callback */
->> +	if (!amdtp_stream_wait_callback(stream, CALLBACK_TIMEOUT)) {
->> +		stop_stream(efw, stream);
->> +		err = -ETIMEDOUT;
->> +	}
->> +end:
->> +	return err;
->> +}
+> Can I request the reason?
 >
-> If amdtp_stream_start() fails, this function will try to wait for
-> the stream anyway.
+> Here I force users to include <stdint.h> and use types defined in
+> ISO C99. I think this way is standard. (but not standard between
+> kernel/user-land?)
 
-Exactly. I missed it.
+Headers should always be self-contained, i.e., they must include any
+other headers they need.
 
->> +int snd_efw_stream_init_duplex(struct snd_efw *efw)
->> +{
->> +	int err;
->> +
->> +	err = init_stream(efw, &efw->tx_stream);
->> +	if (err < 0)
->> +		goto end;
->> +
->> +	err = init_stream(efw, &efw->rx_stream);
->> +	if (err < 0)
->> +		goto end;
+As for the ISO C types, Linus Torvalds wrote:
+| On Mon, 29 Nov 2004, Paul Mackerras wrote:
+| >
+| > uint32_t is defined to be exactly 32 bits wide, so where's the problem
+| > in using it instead of __u32 in the headers that describe the
+| > user/kernel interface?  (Ditto for uint{8,16,64}_t, of course.
+|
+| The kernel uses u8/u16/u32 because:
+|
+| 	- the kernel should not depend on, or pollute user-space naming.
+| 	  YOU MUST NOT USE "uint32_t" when that may not be defined, and
+| 	  user-space rules for when it is defined are arcane and totally
+| 	  arbitrary.
+|
+| 	- since the kernel cannot use those types for anything that is
+| 	  visible to user space anyway, there has to be alternate names.
+| 	  The tradition is to prepend two underscores, so the kernel would
+| 	  have to use "__uint32_t" etc for its header files.
+|
+| 	- at that point, there's no longer any valid argument that it's a
+| 	  "standard type" (it ain't), and I personally find it a lot more
+| 	  readable to just use the types that the kernel has always used:
+| 	  __u8/__u16/__u32. For stuff that is only used for the kernel,
+| 	  the shorter "u8/u16/u32" versions may be used.
+|
+| In short: having the kernel use the same names as user space is ACTIVELY
+| BAD, exactly because those names have standards-defined visibility, which
+| means that the kernel _cannot_ use them in all places anyway. So don't
+| even _try_.
+<http://yarchive.net/comp/linux/kernel_headers.html>
+
+>>> +static long
+>>> +hwdep_write(struct snd_hwdep *hwdep, const char __user *data, long count,
+>>> +        loff_t *offset)
+>>> +{
+>>> +    ...
+>>> +    if (count < sizeof(struct snd_efw_transaction))
+>>> +        return -EINVAL;
+>>
+>> The size must not be larger than allowed for a single write transaction.
+>> This would eventually be caught by the firewire core, but checking it
+>> here would avoid allocating lots of memory.
 >
-> If the second init_stream() fails, this function will return with only one
-> of the streams initialized.
->
->> +
->> +	/* set IEC61883 compliant mode */
->> +	err = snd_efw_command_set_tx_mode(efw, SND_EFW_TRANSPORT_MODE_IEC61883);
->> +end:
->> +	return err;
->
-> And if this fails, this function will return an error, but the two streams
-> will still be initialized.
->
-> In the error cases, any so-far initialized stream must be destroyed.
+> I investigate the length of all commands and realize the maximum bytes
+> is 304 (0x130) for isochronous channel mapping. With leaving some
+> space for this value, I think 0x140 is better for this purpose.
 
-OK.
+IEEE-1394 defines the maximum payload for asynchronous data packets (see
+table 6-4); for S100/S200/S400/S800, it's 512/1024/2048/4096 bytes.
 
->> +int snd_efw_stream_stop_duplex(struct snd_efw *efw)
->> +{
->> +	struct amdtp_stream *master, *slave;
->> +	enum cip_flags sync_mode;
->> +	unsigned int slave_substreams;
->> +	int err;
->> +
->> +	mutex_lock(&efw->mutex);
->> +
->> +	err = get_roles(efw, &sync_mode, &master, &slave);
->> +	if (err < 0)
->> +		goto end;
->
-> snd_efw_stream_stop_duplex() must always succeed so that the
-> resources can be freed properly.  Therefore, it should not
-> try to ask the device for anything (the device might be
-> resetting or be unplugged).
-
-Exactly.
-
-> Either cache the master/slave pointers when starting the stream,
-> or rewrite get_roles() so that it does not access the device.
-
-Hm. the cache is better idea for this issue.
+Fireworks devices always are S400; just use the maximum of 0x200 bytes.
+(Anything less risks incompatibilities with an old kernel when some
+mixer application wants to use a new command introduced in some new
+firmware version.)
 
 
-Thank you
-
-Takashi Sakamoto
-o-takashi@sakamocchi.jp
-
-
+Regards,
+Clemens
 
 
 
