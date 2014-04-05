@@ -1,55 +1,112 @@
-Message-ID: <53414287.4050801@sakamocchi.jp>
-Date: Sun, 06 Apr 2014 21:03:19 +0900
-From: Takashi Sakamoto <o-takashi@sakamocchi.jp>
-MIME-Version: 1.0
-Subject: Re: [PATCH 24/44] fireworks: Add MIDI interface
-References: <1395400229-22957-1-git-send-email-o-takashi@sakamocchi.jp>
-	<1395400229-22957-25-git-send-email-o-takashi@sakamocchi.jp>
-	<533DD083.10506@ladisch.de>
-In-Reply-To: <533DD083.10506@ladisch.de>
-Content-Type: text/plain; charset=ISO-8859-1; format=flowed
-Content-Transfer-Encoding: 7bit
+Date: Sat, 5 Apr 2014 15:17:19 +0200
+From: Stefan Richter <stefanr@s5r6.in-berlin.de>
+Subject: [PATCH v3.10.36 2/2] firewire: ohci: fix probe failure with
+	Agere/LSI controllers
+Message-ID: <20140405151719.65ce1aee@stein>
+In-Reply-To: <20140405151600.5d72eb57@stein>
+References: <13952891821952@kroah.com>
+	<20140405151600.5d72eb57@stein>
+Mime-Version: 1.0
+Content-Type: text/plain; charset="UTF-8"
+Content-Transfer-Encoding: quoted-printable
 List-Id: <linux1394-devel.lists.sourceforge.net>
-To: Clemens Ladisch <clemens@ladisch.de>
-Cc: tiwai@suse.de, alsa-devel@alsa-project.org, linux1394-devel@lists.sourceforge.net, ffado-devel@lists.sf.net
+To: stable@vger.kernel.org
+Cc: linux1394-devel@lists.sourceforge.net
 
-Hi Clemens,
+commit 0ca49345b6f489e95f8d6edeb0b092e257475b2a upstream.
 
-(Apr 4 2014 06:20), Clemens Ladisch wrote:
->> +++ b/sound/firewire/fireworks/fireworks_midi.c
->> +static int midi_capture_open(struct snd_rawmidi_substream *substream)
->> +{
->> +	struct snd_efw *efw = substream->rmidi->private_data;
->> +
->> +	efw->capture_substreams++;
->
-> The MIDI .open callback is not synchronized with the PCM callbacks;
-> this might race and must be protected with a mutex.
+Since commit bd972688eb24
+"firewire: ohci: Fix 'failed to read phy reg' on FW643 rev8",
+there is a high chance that firewire-ohci fails to initialize LSI n=C3=A9e
+Agere controllers.
+https://bugzilla.kernel.org/show_bug.cgi?id=3D65151
 
-Exactly. And I've realized it.
+Peter Hurley points out the reason:  IEEE 1394a:2000 clause 5A.1 (or
+IEEE 1394:2008 clause 17.2.1) say:  "The PHY shall insure that no more
+than 10 ms elapse from the reassertion of LPS until the interface is
+reset.  The link shall not assert LReq until the reset is complete."
+In other words, the link needs to give the PHY at least 10 ms to get
+the interface operational.
 
-The race appears between some processes to handle substream counter at 
-the same time. The counter is changed by below operations:
-  PCM  .hw_param/.hw_free
-  MIDI .open/.close
+With just the msleep(1) in bd972688eb24, the first read_phy_reg()
+during ohci_enable() may happen before the phy-link interface reset was
+finished, and fail.  Due to the high variability of msleep(n) with small
+n, this failure was not fully reproducible, and not apparent at all with
+low CONFIG_HZ setting.
 
-I'm optimistic for this issue and I thought usual users rarely execute 
-these operations at the same time. So I kept this issue pending for my 
-future because I have some issues with higher priority than this issue.
+On the other hand, Peter can no longer reproduce the issue with FW643
+rev8.  The read phy reg failures that happened back then may have had an
+unrelated cause.  So, just revert bd972688eb24, except for the valid
+comment on TSB82AA2 cards.
 
-Well, for this issue, I think it better to use atomic_t for substream 
-counter than mutex. The way to use mutex is propper for MIDI 
-.open/.close because these functions also execure stream_start_duplex() 
-/ stream_stop_duplex() (then I must move mutex_lock/mutex_unlock from 
-stream.c). But PCM .hw_param/.hw_free just increment / decrement 
-substream counter. I think it consts expensive than such simple operation.
+Reported-by: Mikhail Gavrilov
+Reported-by: Jay Fenlason <fenlason@redhat.com>
+Reported-by: Clemens Ladisch <clemens@ladisch.de>
+Reported-by: Peter Hurley <peter@hurleysoftware.com>
+Cc: stable@vger.kernel.org # v3.10+
+Signed-off-by: Stefan Richter <stefanr@s5r6.in-berlin.de>
+---
+ drivers/firewire/ohci.c | 15 ++-------------
+ 1 file changed, 2 insertions(+), 13 deletions(-)
 
-
-Thanks
-
-Takashi Sakamoto
-o-takashi@sakamocchi.jp
-
+--- a/drivers/firewire/ohci.c
++++ b/drivers/firewire/ohci.c
+@@ -288,7 +288,6 @@ static char ohci_driver_name[] =3D KBUILD_MODNAME;
+ #define QUIRK_NO_MSI			0x10
+ #define QUIRK_TI_SLLZ059		0x20
+ #define QUIRK_IR_WAKE			0x40
+-#define QUIRK_PHY_LCTRL_TIMEOUT		0x80
+=20
+ /* In case of multiple matches in ohci_quirks[], only the first one is use=
+d. */
+ static const struct {
+@@ -301,10 +300,7 @@ static const struct {
+ 		QUIRK_BE_HEADERS},
+=20
+ 	{PCI_VENDOR_ID_ATT, PCI_DEVICE_ID_AGERE_FW643, 6,
+-		QUIRK_PHY_LCTRL_TIMEOUT | QUIRK_NO_MSI},
+-
+-	{PCI_VENDOR_ID_ATT, PCI_ANY_ID, PCI_ANY_ID,
+-		QUIRK_PHY_LCTRL_TIMEOUT},
++		QUIRK_NO_MSI},
+=20
+ 	{PCI_VENDOR_ID_CREATIVE, PCI_DEVICE_ID_CREATIVE_SB1394, PCI_ANY_ID,
+ 		QUIRK_RESET_PACKET},
+@@ -351,7 +347,6 @@ MODULE_PARM_DESC(quirks, "Chip quirks (default =3D 0"
+ 	", disable MSI =3D "		__stringify(QUIRK_NO_MSI)
+ 	", TI SLLZ059 erratum =3D "	__stringify(QUIRK_TI_SLLZ059)
+ 	", IR wake unreliable =3D "	__stringify(QUIRK_IR_WAKE)
+-	", phy LCtrl timeout =3D "	__stringify(QUIRK_PHY_LCTRL_TIMEOUT)
+ 	")");
+=20
+ #define OHCI_PARAM_DEBUG_AT_AR		1
+@@ -2293,9 +2288,6 @@ static int ohci_enable(struct fw_card *card,
+ 	 * TI TSB82AA2 + TSB81BA3(A) cards signal LPS enabled early but
+ 	 * cannot actually use the phy at that time.  These need tens of
+ 	 * millisecods pause between LPS write and first phy access too.
+-	 *
+-	 * But do not wait for 50msec on Agere/LSI cards.  Their phy
+-	 * arbitration state machine may time out during such a long wait.
+ 	 */
+=20
+ 	reg_write(ohci, OHCI1394_HCControlSet,
+@@ -2303,11 +2295,8 @@ static int ohci_enable(struct fw_card *card,
+ 		  OHCI1394_HCControl_postedWriteEnable);
+ 	flush_writes(ohci);
+=20
+-	if (!(ohci->quirks & QUIRK_PHY_LCTRL_TIMEOUT))
++	for (lps =3D 0, i =3D 0; !lps && i < 3; i++) {
+ 		msleep(50);
+-
+-	for (lps =3D 0, i =3D 0; !lps && i < 150; i++) {
+-		msleep(1);
+ 		lps =3D reg_read(ohci, OHCI1394_HCControlSet) &
+ 		      OHCI1394_HCControl_LPS;
+ 	}
+--=20
+Stefan Richter
+-=3D=3D=3D=3D=3D-=3D=3D=3D=3D- -=3D-- --=3D-=3D
+http://arcgraph.de/sr/
 
 
 
