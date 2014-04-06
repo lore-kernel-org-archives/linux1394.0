@@ -1,78 +1,70 @@
-Message-ID: <534251AE.4020308@sakamocchi.jp>
-Date: Mon, 07 Apr 2014 16:20:14 +0900
-From: Takashi Sakamoto <o-takashi@sakamocchi.jp>
+Message-ID: <53416A44.6070905@ladisch.de>
+Date: Sun, 06 Apr 2014 16:52:52 +0200
+From: Clemens Ladisch <clemens@ladisch.de>
 MIME-Version: 1.0
-Subject: Re: [PATCH 26/44] fireworks: Add PCM interface
+Subject: Re: [alsa-devel] [PATCH 26/44] fireworks: Add PCM interface
 References: <1395400229-22957-1-git-send-email-o-takashi@sakamocchi.jp>
 	<1395400229-22957-27-git-send-email-o-takashi@sakamocchi.jp>
 	<533E71C8.9030606@ladisch.de> <53414C45.2070006@sakamocchi.jp>
-	<53416A44.6070905@ladisch.de>
-In-Reply-To: <53416A44.6070905@ladisch.de>
-Content-Type: text/plain; charset=ISO-8859-1; format=flowed
+In-Reply-To: <53414C45.2070006@sakamocchi.jp>
+Content-Type: text/plain; charset=UTF-8
 Content-Transfer-Encoding: 7bit
 List-Id: <linux1394-devel.lists.sourceforge.net>
-To: Clemens Ladisch <clemens@ladisch.de>
+To: Takashi Sakamoto <o-takashi@sakamocchi.jp>
 Cc: tiwai@suse.de, alsa-devel@alsa-project.org, linux1394-devel@lists.sourceforge.net, ffado-devel@lists.sf.net
 
-Hi Clemens,
+Takashi Sakamoto wrote:
+> (Apr 4 2014 17:48), Clemens Ladisch wrote:
+>> Takashi Sakamoto wrote:
+>>> +    if (substream->stream == SNDRV_PCM_STREAM_CAPTURE) {
+>>> +        substream->runtime->hw.formats = SNDRV_PCM_FMTBIT_S32;
+>>> +    } else {
+>>> +        substream->runtime->hw.formats = AMDTP_OUT_PCM_FORMAT_BITS;
+>>
+>> The should have been a similar symbol for AMDTP capture streams.
+>
+> Do you suggest to add AMDTP_IN_PCM_FORMAT_BITS?
 
-(Apr 6 2014 23:52), Clemens Ladisch wrote:
->>>> +static int pcm_open(struct snd_pcm_substream *substream)
->>>> +{
->>>> +    ...
->>>> +    /*
->>>> +     * When source of clock is not internal or any PCM streams are running,
->>>> +     * available sampling rate is limited at current sampling rate.
->>>> +     */
->>>> +    if ((clock_source != SND_EFW_CLOCK_SOURCE_INTERNAL) ||
->>>> +        amdtp_stream_pcm_running(&efw->tx_stream) ||
->>>> +        amdtp_stream_pcm_running(&efw->rx_stream)) {
->>>
-> There is already a mutex for everything in start_duplex(), so the only
-> unprotected piece of data is this counter.
+Yes; in the ideal case, this driver does not need to know which formats
+are actually supported.
 
-Yes. I think atomic_t mostly solves the issue.
+>> /*
+>>  * Align the period size to SYT_INTERVAL to align the period interrupts
+>>  * with the packet boundaries.  Align the buffer size to SYT_INTERVAL to
+>>  * avoid having a buffer boundary inside a packet.
+>>  */
+>
+> Currently firewire-lib exports a table for SYT_INTERVAL so we can make
+> better rules for this, can't we?
 
+Yes, we could make better rules, if we wanted to.
 
-But these codes (in PCM .open) includes another issue which brings a 
-great headache to me.
+>>> +static int pcm_open(struct snd_pcm_substream *substream)
+>>> +{
+>>> +    ...
+>>> +    /*
+>>> +     * When source of clock is not internal or any PCM streams are running,
+>>> +     * available sampling rate is limited at current sampling rate.
+>>> +     */
+>>> +    if ((clock_source != SND_EFW_CLOCK_SOURCE_INTERNAL) ||
+>>> +        amdtp_stream_pcm_running(&efw->tx_stream) ||
+>>> +        amdtp_stream_pcm_running(&efw->rx_stream)) {
+>>
+>> Opening the playback and capture streams of a single PCM device is
+>> protected with the same mutex, but this does not help against races with
+>> the MIDI callbacks.
+>>
+>> This substream management code must be protected with a mutex.
+>> (Also in hw_params and hw_free.)
+>
+> Hm. I have no ideas for such races, except for substream counter.
 
-The driver uses SNDRV_PCM_INFO_JOINT_DUPLEX. So sampling rate for 
-playback/capture should be the same. But there is a case to allow 
-applications to break this rule.
-
-Let's assume that two applications try to use PCM functionality. 
-Application 1 is for 48.0kHz playback, and Application 2 is for 88.2kHz 
-capture. In this case, Application 1 write 48.0kHz samples on 88.2kHz 
-streams:
-
-Application 1: snd_pcm_open() for playback
-Application 1: snd_pcm_hw_params() at 48.0kHz
-(snd_pcm_prepare() and AMDTP streams start)
-Application 2: snd_pcm_open() for capture
-Application 2: snd_pcm_hw_params() at 88.2kHz
-(snd_pcm_prepare() and AMDTP streams re-start)
-Application 2: read PCM samples
-Application 1: write PCM samples
-
-The reason to allow snd_pcm_prepare() to restart streams at different 
-sampling rate is to continue MIDI substreams at different sampling rate.
-
-I've been considering about this issue for several months but still have 
-no good ideas...
-
-But I think this is actually too rare. I assume most applications 
-write/read samples after snd_pcm_hw_params() as soon as possible and 
-most sound server uses the same sampling rate for its capturing/playbacking.
-
-So I hope this issue pending for my future work.
+There is already a mutex for everything in start_duplex(), so the only
+unprotected piece of data is this counter.
 
 
-Thanks
-
-Takashi Sakamoto
-o-takashi@sakamocchi.jp
-
+Regards,
+Clemens
 
 
 
