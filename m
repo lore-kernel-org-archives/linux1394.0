@@ -1,69 +1,59 @@
-Date: Wed, 16 Apr 2014 01:01:00 +0200
-From: Stefan Richter <stefanr@s5r6.in-berlin.de>
-Subject: [PATCH] firewire: ohci: enable MSI for VIA VT6315 rev 1, drop cycle
-	timer quirk
-Message-ID: <20140416010100.786a4c04@stein>
-Mime-Version: 1.0
-Content-Type: text/plain; charset=US-ASCII
+Message-ID: <534362C8.3060407@sakamocchi.jp>
+Date: Tue, 08 Apr 2014 11:45:28 +0900
+From: Takashi Sakamoto <o-takashi@sakamocchi.jp>
+MIME-Version: 1.0
+Subject: Re: [PATCH 28/44] fireworks: Add command/response functionality into
+	hwdep interface
+References: <1395400229-22957-1-git-send-email-o-takashi@sakamocchi.jp>
+	<1395400229-22957-29-git-send-email-o-takashi@sakamocchi.jp>
+	<533E7C01.8040000@ladisch.de> <533E9350.6090201@sakamocchi.jp>
+	<533EA254.3080202@ladisch.de>
+In-Reply-To: <533EA254.3080202@ladisch.de>
+Content-Type: text/plain; charset=ISO-8859-1; format=flowed
 Content-Transfer-Encoding: 7bit
 List-Id: <linux1394-devel.lists.sourceforge.net>
-To: linux1394-devel@lists.sourceforge.net
-Cc: linux-kernel@vger.kernel.org
+To: Clemens Ladisch <clemens@ladisch.de>
+Cc: tiwai@suse.de, alsa-devel@alsa-project.org, linux1394-devel@lists.sourceforge.net, ffado-devel@lists.sf.net
 
-Commit af0cdf494781 "firewire: ohci: fix regression with VIA VT6315,
-disable MSI" acted upon a report against VT6315 rev 0:
-http://linux.derkeiler.com/Mailing-Lists/Kernel/2010-12/msg02301.html
-$ lspci -nn
-VIA Technologies, Inc. VT6315 Series Firewire Controller [1106:3403]
+Hi Clemens,
 
-I now got a card with
-$ lspci -nn
-VIA Technologies, Inc. VT6315 Series Firewire Controller [1106:3403] (rev 01)
-and this works fine with MSI enabled.
+(Apr 4 2014 21:15), Clemens Ladisch wrote:
+> Headers should always be self-contained, i.e., they must include any
+> other headers they need.
 
-Second, I tested this VT6315 rev 1 without CYCLE_TIMER quirk flag using
-http://me.in-berlin.de/~s5r6/linux1394/utils/test_cycle_time_v20100125.c
-and found that this chip does in fact access the cycle timer atomically.
+Yes. If the header is publicly used, it must be self-contained. I decide 
+to replace uint32_t to __u32.
 
-Things I can't test because I don't have the hardware:
-  - whether VT6315 rev 0 really needs QUIRK_CYCLE_TIMER,
-  - whether the VT6320 PCI device needs QUIRK_CYCLE_TIMER,
-  - whether the VT6325 and VT6330 PCIe devices need QUIRK_CYCLE_TIMER
-    and QUIRK_NO_MSI.
+> As for the ISO C types, Linus Torvalds wrote:
+> | On Mon, 29 Nov 2004, Paul Mackerras wrote:
+>...
+> | In short: having the kernel use the same names as user space is ACTIVELY
+> | BAD, exactly because those names have standards-defined visibility, which
+> | means that the kernel _cannot_ use them in all places anyway. So don't
+> | even _try_.
+> <http://yarchive.net/comp/linux/kernel_headers.html>
 
-Hence, just add a whitelist entry specifically for VT6315 rev >= 1
-without any quirk flags.
+Thanks for this pointer.
 
-Signed-off-by: Stefan Richter <stefanr@s5r6.in-berlin.de>
----
- drivers/firewire/ohci.c |    4 ++++
- 1 file changed, 4 insertions(+)
+> IEEE-1394 defines the maximum payload for asynchronous data packets (see
+> table 6-4); for S100/S200/S400/S800, it's 512/1024/2048/4096 bytes.
+>
+> Fireworks devices always are S400; just use the maximum of 0x200 bytes.
+> (Anything less risks incompatibilities with an old kernel when some
+> mixer application wants to use a new command introduced in some new
+> firmware version.)
 
---- a/drivers/firewire/ohci.c
-+++ b/drivers/firewire/ohci.c
-@@ -282,6 +282,7 @@ static char ohci_driver_name[] = KBUILD_
- #define PCI_DEVICE_ID_TI_TSB82AA2	0x8025
- #define PCI_DEVICE_ID_VIA_VT630X	0x3044
- #define PCI_REV_ID_VIA_VT6306		0x46
-+#define PCI_DEVICE_ID_VIA_VT6315	0x3403
- 
- #define QUIRK_CYCLE_TIMER		0x1
- #define QUIRK_RESET_PACKET		0x2
-@@ -334,6 +335,9 @@ static const struct {
- 	{PCI_VENDOR_ID_VIA, PCI_DEVICE_ID_VIA_VT630X, PCI_REV_ID_VIA_VT6306,
- 		QUIRK_CYCLE_TIMER | QUIRK_IR_WAKE},
- 
-+	{PCI_VENDOR_ID_VIA, PCI_DEVICE_ID_VIA_VT6315, 1,
-+		0},
-+
- 	{PCI_VENDOR_ID_VIA, PCI_ANY_ID, PCI_ANY_ID,
- 		QUIRK_CYCLE_TIMER | QUIRK_NO_MSI},
- };
+Here lesser length of address is preferable because it's exclusive 
+resource in host controller. And the risk (un-disclosed commands) seems 
+to be enough low because Fireworks is end of life.
 
--- 
-Stefan Richter
--=====-====- -=-- =----
-http://arcgraph.de/sr/
+...But this is not so strong claim. I'm OK to use 0x200 because S400 
+unit must also support S100.
+
+
+Takashi Sakamoto
+o-takashi@sakamocchi.jp
+
 
 
 
