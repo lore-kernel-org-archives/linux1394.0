@@ -1,20 +1,14 @@
-Date: Wed, 16 Apr 2014 01:08:08 +0200
+Date: Wed, 16 Apr 2014 01:01:00 +0200
 From: Stefan Richter <stefanr@s5r6.in-berlin.de>
-Subject: [PATCH v2] firewire: ohci: enable MSI for VIA VT6315 rev 1, drop
-	cycle timer quirk
-Message-ID: <20140416010808.2ab9d416@stein>
-In-Reply-To: <20140416010100.786a4c04@stein>
-References: <20140416010100.786a4c04@stein>
+Subject: [PATCH] firewire: ohci: enable MSI for VIA VT6315 rev 1, drop cycle
+	timer quirk
+Message-ID: <20140416010100.786a4c04@stein>
 Mime-Version: 1.0
 Content-Type: text/plain; charset=US-ASCII
 Content-Transfer-Encoding: 7bit
 List-Id: <linux1394-devel.lists.sourceforge.net>
 To: linux1394-devel@lists.sourceforge.net
 Cc: linux-kernel@vger.kernel.org
-
-Date: 
-From: Stefan Richter <stefanr@s5r6.in-berlin.de>
-Subject: firewire: ohci: enable MSI for VIA VT6315 rev 1, drop cycle timer quirk
 
 Commit af0cdf494781 "firewire: ohci: fix regression with VIA VT6315,
 disable MSI" acted upon a report against VT6315 rev 0:
@@ -38,15 +32,12 @@ Things I can't test because I don't have the hardware:
     and QUIRK_NO_MSI.
 
 Hence, just add a whitelist entry specifically for VT6315 rev >= 1
-without any quirk flags.  Before this entry we need an extra entry to
-catch VT6315 rev <= 0 due to how our ID matching logic works.
+without any quirk flags.
 
 Signed-off-by: Stefan Richter <stefanr@s5r6.in-berlin.de>
 ---
-v2: Oops, a table entry is applied if dev->revision <= table[i].revision.
-
- drivers/firewire/ohci.c |    7 +++++++
- 1 file changed, 7 insertions(+)
+ drivers/firewire/ohci.c |    4 ++++
+ 1 file changed, 4 insertions(+)
 
 --- a/drivers/firewire/ohci.c
 +++ b/drivers/firewire/ohci.c
@@ -58,20 +49,16 @@ v2: Oops, a table entry is applied if dev->revision <= table[i].revision.
  
  #define QUIRK_CYCLE_TIMER		0x1
  #define QUIRK_RESET_PACKET		0x2
-@@ -334,6 +335,12 @@ static const struct {
+@@ -334,6 +335,9 @@ static const struct {
  	{PCI_VENDOR_ID_VIA, PCI_DEVICE_ID_VIA_VT630X, PCI_REV_ID_VIA_VT6306,
  		QUIRK_CYCLE_TIMER | QUIRK_IR_WAKE},
  
-+	{PCI_VENDOR_ID_VIA, PCI_DEVICE_ID_VIA_VT6315, 0,
-+		QUIRK_CYCLE_TIMER | QUIRK_NO_MSI},
-+
-+	{PCI_VENDOR_ID_VIA, PCI_DEVICE_ID_VIA_VT6315, PCI_ANY_ID,
++	{PCI_VENDOR_ID_VIA, PCI_DEVICE_ID_VIA_VT6315, 1,
 +		0},
 +
  	{PCI_VENDOR_ID_VIA, PCI_ANY_ID, PCI_ANY_ID,
  		QUIRK_CYCLE_TIMER | QUIRK_NO_MSI},
  };
-
 
 -- 
 Stefan Richter
