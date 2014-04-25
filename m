@@ -1,8 +1,8 @@
 From: Takashi Sakamoto <o-takashi@sakamocchi.jp>
-Subject: [PATCH 25/49] fireworks/firewire-lib: Add a quirk for fixed interval
-	of reported dbc
-Date: Fri, 25 Apr 2014 22:45:06 +0900
-Message-Id: <1398433530-13136-26-git-send-email-o-takashi@sakamocchi.jp>
+Subject: [PATCH 24/49] fireworks/firewire-lib: Add a quirk for wrong dbs in tx
+	packets
+Date: Fri, 25 Apr 2014 22:45:05 +0900
+Message-Id: <1398433530-13136-25-git-send-email-o-takashi@sakamocchi.jp>
 In-Reply-To: <1398433530-13136-1-git-send-email-o-takashi@sakamocchi.jp>
 References: <1398433530-13136-1-git-send-email-o-takashi@sakamocchi.jp>
 Content-Type: text/plain; charset="utf-8"
@@ -11,116 +11,94 @@ List-Id: <linux1394-devel.lists.sourceforge.net>
 To: clemens@ladisch.de, tiwai@suse.de, perex@perex.cz
 Cc: alsa-devel@alsa-project.org, linux1394-devel@lists.sourceforge.net, ffado-devel@lists.sf.net
 
-Fireworks firmware version 5.5 reports fix interval for dbc in each packet.
+One of Fireworks firmware, named  as 'AudioFire9', seems to transmit
+packets with wrong value of dbs. It's always 0x11 but actual size of
+data block is different.
 
-For example, AudioFire4:
-CIP0     CIP1     Payload
-00070000 900484FF 72
-00070008 9004A8FF 72
-00070008 90FFFFFF 02
-00070010 9004D0FF 72
-00070018 9004C4FF 72
-00070020 9004E8FF 72
-00070020 90FFFFFF 02
-00070028 900410FE 72
-
-The interval of each dbc should be 16 except for empty packet but it's still 8.
-
-This commit adds a flag for this quirk and codes to refer to a fixed value.
+This commit adds a flag for this quirk and some codes to calculate
+correct size.
 
 Signed-off-by: Takashi Sakamoto <o-takashi@sakamocchi.jp>
 ---
- sound/firewire/amdtp.c                      | 15 +++++++++++----
- sound/firewire/amdtp.h                      |  3 +++
- sound/firewire/fireworks/fireworks.c        |  1 +
- sound/firewire/fireworks/fireworks.h        |  1 +
- sound/firewire/fireworks/fireworks_stream.c |  3 +++
- 5 files changed, 19 insertions(+), 4 deletions(-)
+ sound/firewire/amdtp.c                      | 2 ++
+ sound/firewire/amdtp.h                      | 3 +++
+ sound/firewire/fireworks/fireworks.c        | 2 ++
+ sound/firewire/fireworks/fireworks.h        | 3 +++
+ sound/firewire/fireworks/fireworks_stream.c | 3 +++
+ 5 files changed, 13 insertions(+)
 
 diff --git a/sound/firewire/amdtp.c b/sound/firewire/amdtp.c
-index 3903387..4a7cc1f 100644
+index 51aad68..3903387 100644
 --- a/sound/firewire/amdtp.c
 +++ b/sound/firewire/amdtp.c
-@@ -618,7 +618,8 @@ static void handle_in_packet(struct amdtp_stream *s,
- 			     __be32 *buffer)
- {
- 	u32 cip_header[2];
--	unsigned int data_blocks, data_block_quadlets, data_block_counter;
-+	unsigned int data_blocks, data_block_quadlets, data_block_counter,
-+		     dbc_interval;
- 	struct snd_pcm_substream *pcm = NULL;
- 	bool lost;
+@@ -653,6 +653,8 @@ static void handle_in_packet(struct amdtp_stream *s,
+ 				cip_header[0]);
+ 			goto err;
+ 		}
++		if (s->flags & CIP_WRONG_DBS)
++			data_block_quadlets = s->data_block_quadlets;
  
-@@ -661,11 +662,17 @@ static void handle_in_packet(struct amdtp_stream *s,
- 
- 	/* Check data block counter continuity */
- 	data_block_counter = cip_header[0] & AMDTP_DBC_MASK;
--	if (!(s->flags & CIP_DBC_IS_END_EVENT))
-+	if (!(s->flags & CIP_DBC_IS_END_EVENT)) {
- 		lost = data_block_counter != s->data_block_counter;
--	else
-+	} else {
-+		if ((data_blocks > 0) && (s->tx_dbc_interval > 0))
-+			dbc_interval = s->tx_dbc_interval;
-+		else
-+			dbc_interval = data_blocks;
-+
- 		lost = data_block_counter !=
--		       ((s->data_block_counter + data_blocks) & 0xff);
-+		       ((s->data_block_counter + dbc_interval) & 0xff);
-+	}
- 
- 	if (lost) {
- 		dev_info(&s->unit->device,
+ 		data_blocks = (payload_quadlets - 2) / data_block_quadlets;
+ 	}
 diff --git a/sound/firewire/amdtp.h b/sound/firewire/amdtp.h
-index f334ae5..05f1b8b 100644
+index 1ca1a19..f334ae5 100644
 --- a/sound/firewire/amdtp.h
 +++ b/sound/firewire/amdtp.h
-@@ -119,6 +119,9 @@ struct amdtp_stream {
+@@ -21,6 +21,8 @@
+  * @CIP_EMPTY_WITH_TAG0: Only for in-stream. Empty in-packets have TAG0.
+  * @CIP_DBC_IS_END_EVENT: Only for in-stream. The value of dbc in an in-packet
+  *	corresponds to the end of event in the packet. Out of IEC 61883.
++ * @CIP_WRONG_DBS: Only for in-stream. The value of dbs is wrong in in-packets.
++ *	The value of data_block_quadlets is used instead of reported value.
+  */
+ enum cip_flags {
+ 	CIP_NONBLOCKING		= 0x00,
+@@ -28,6 +30,7 @@ enum cip_flags {
+ 	CIP_SYNC_TO_DEVICE	= 0x02,
+ 	CIP_EMPTY_WITH_TAG0	= 0x04,
+ 	CIP_DBC_IS_END_EVENT	= 0x08,
++	CIP_WRONG_DBS		= 0x10,
+ };
  
- 	struct snd_rawmidi_substream *midi[AMDTP_MAX_CHANNELS_FOR_MIDI * 8];
- 
-+	/* quirk: fixed interval of dbc between previos/current packets. */
-+	unsigned int tx_dbc_interval;
-+
- 	bool callbacked;
- 	wait_queue_head_t callback_wait;
- 	struct amdtp_stream *sync_slave;
+ /**
 diff --git a/sound/firewire/fireworks/fireworks.c b/sound/firewire/fireworks/fireworks.c
-index 02b3259..25997f1 100644
+index 307fb2f..02b3259 100644
 --- a/sound/firewire/fireworks/fireworks.c
 +++ b/sound/firewire/fireworks/fireworks.c
-@@ -84,6 +84,7 @@ get_hardware_info(struct snd_efw *efw)
- 		 (hwinfo->arm_version >> 16) & 0xff);
+@@ -205,6 +205,8 @@ efw_probe(struct fw_unit *unit,
+ 	err = get_hardware_info(efw);
  	if (err < 0)
- 		goto end;
-+	efw->firmware_version = hwinfo->arm_version;
+ 		goto error;
++	if (entry->model_id == MODEL_ECHO_AUDIOFIRE_9)
++		efw->is_af9 = true;
  
- 	strcpy(efw->card->driver, "Fireworks");
- 	strcpy(efw->card->shortname, hwinfo->model_name);
+ 	err = snd_efw_stream_init_duplex(efw);
+ 	if (err < 0)
 diff --git a/sound/firewire/fireworks/fireworks.h b/sound/firewire/fireworks/fireworks.h
-index 9534e93..3f99851 100644
+index ce511be..9534e93 100644
 --- a/sound/firewire/fireworks/fireworks.h
 +++ b/sound/firewire/fireworks/fireworks.h
-@@ -63,6 +63,7 @@ struct snd_efw {
+@@ -61,6 +61,9 @@ struct snd_efw {
+ 	u32 seqnum;
+ 	bool resp_addr_changable;
  
- 	/* for quirks */
- 	bool is_af9;
-+	u32 firmware_version;
- 
++	/* for quirks */
++	bool is_af9;
++
  	unsigned int midi_in_ports;
  	unsigned int midi_out_ports;
+ 
 diff --git a/sound/firewire/fireworks/fireworks_stream.c b/sound/firewire/fireworks/fireworks_stream.c
-index 7447af7..c75c2ef 100644
+index d687b04..7447af7 100644
 --- a/sound/firewire/fireworks/fireworks_stream.c
 +++ b/sound/firewire/fireworks/fireworks_stream.c
-@@ -201,6 +201,9 @@ int snd_efw_stream_init_duplex(struct snd_efw *efw)
- 	/* AudioFire9 always reports wrong dbs. */
- 	if (efw->is_af9)
- 		efw->tx_stream.flags |= CIP_WRONG_DBS;
-+	/* Firmware version 5.5 reports fixed interval for dbc. */
-+	if (efw->firmware_version == 0x5050000)
-+		efw->tx_stream.tx_dbc_interval = 8;
+@@ -198,6 +198,9 @@ int snd_efw_stream_init_duplex(struct snd_efw *efw)
+ 	efw->tx_stream.flags |= CIP_EMPTY_WITH_TAG0;
+ 	/* Fireworks has its own meaning for dbc. */
+ 	efw->tx_stream.flags |= CIP_DBC_IS_END_EVENT;
++	/* AudioFire9 always reports wrong dbs. */
++	if (efw->is_af9)
++		efw->tx_stream.flags |= CIP_WRONG_DBS;
  
  	err = init_stream(efw, &efw->rx_stream);
  	if (err < 0) {
