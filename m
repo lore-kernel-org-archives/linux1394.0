@@ -1,7 +1,8 @@
 From: Takashi Sakamoto <o-takashi@sakamocchi.jp>
-Subject: [PATCH 33/49] bebob: Add skelton for BeBoB based devices
-Date: Fri, 25 Apr 2014 22:45:14 +0900
-Message-Id: <1398433530-13136-34-git-send-email-o-takashi@sakamocchi.jp>
+Subject: [PATCH 35/49] bebob/firewire-lib: Add a quirk for discontinuity at
+	bus reset
+Date: Fri, 25 Apr 2014 22:45:16 +0900
+Message-Id: <1398433530-13136-36-git-send-email-o-takashi@sakamocchi.jp>
 In-Reply-To: <1398433530-13136-1-git-send-email-o-takashi@sakamocchi.jp>
 References: <1398433530-13136-1-git-send-email-o-takashi@sakamocchi.jp>
 Content-Type: text/plain; charset="utf-8"
@@ -10,485 +11,221 @@ List-Id: <linux1394-devel.lists.sourceforge.net>
 To: clemens@ladisch.de, tiwai@suse.de, perex@perex.cz
 Cc: alsa-devel@alsa-project.org, linux1394-devel@lists.sourceforge.net, ffado-devel@lists.sf.net
 
-This commit adds a new driver for BeBoB based devices with no specific
-operations. Currently this driver just create/remove card instance according
-to callbacks.
+Normal BeBoB firmware has a quirk. When receiving bus reset, it transmits
+packets with discontinuous value in dbc field.
 
-BeBoB is 'BridgeCo enhanced Breakout Box'. This is installed to firewire
-devices with DM1000/DM1100/DM1500 chipset. It gives common way for host
-system to handle BeBoB based devices.
+This causes two situation, one is to abort streaming by firewire-lib as a
+result of detecting the discontinuity. Another is to call driver's .update()
+because of bus reset. These two is generated independently. (The former
+depends on isochronous stream and the latter depends on IEEE1394 bus driver.)
 
-Current supported devices:
- - Edirol FA-66/FA-101
- - PreSonus FIREBOX/FIREPOD/FP10/Inspire1394
- - BridgeCo RDAudio1/Audio5
- - Mackie Onyx 1220/1620/1640 (Firewire I/O Card)
- - Mackie d.2 (Firewire Option)
- - Stanton FinalScratch 2 (ScratchAmp)
- - Tascam IF-FW DM
- - Behringer XENIX UFX 1204/1604
- - Behringer Digital Mixer X32 series (X-UF Card)
- - Apogee Rosetta 200/Rosetta 400 (X-FireWire card)
- - Apogee DA-16X/AD-16X/DD-16X (X-FireWire card)
- - Apogee Ensemble
- - ESI Quotafire610
- - AcousticReality eARMasterOne
- - CME MatrixKFW
- - Phonix Helix Board 12 MkII/18 MkII/24 MkII
- - Phonic Helix Board 12 Universal/18 Universal/24 Universal
- - Lynx Aurora 8/16 (LT-FW)
- - ICON FireXon
- - PrismSound Orpheus/ADA-8XR
+When BeBoB driver works with XRUN-recoverable applications, this situation
+looks like stream_start_duplex() call followed by stream_update_duplex() call
+because applications will call snd_pcm_prepare() immediately at XRUN.
 
-Devices possible to be supported if identifying IDs:
- - Apogee Mini-Me Firewire/Mini-DAC Firewire
- - Behringer F-Control Audio 610/1616
- - Cakewalk Sonar Power Studio 66
- - CME UF400e
- - ESI Quotafire XL
- - Infrasonic DewX/Windy6
- - Mackie Digital X Bus x.200/400
- - Phonic Helix Board 12/18/24
- - Phonic FireFly 202/302
- - Rolf Spuler Firewire Guitar
+To update connections and streams at first, this commit use completion. When
+queueing error occurs, stream_start_duplex() is forced to wait maximum
+1000msec. During this, when .update() is called, the completion is waken and
+stream_start_duplex() is processed without breaking connections.
 
-Tested-by: David Henningsson <david.henningsson@canonical.com>
+At bus reset, stream_start_duplex() shouldn't break/establish connections and
+stream_update_duplex() should update connections because a caller of
+fw_iso_resources_allocate() is responsible for calling
+fw_iso_resources_update() on bus reset.
+
+This commit also adds a flag, which has an effect to skip checking continuity
+for first packet. This flag is useful for BeBoB quirk to start handling packets
+during streaming.
+
 Signed-off-by: Takashi Sakamoto <o-takashi@sakamocchi.jp>
 ---
- sound/firewire/Kconfig        |  30 +++++
- sound/firewire/Makefile       |   1 +
- sound/firewire/bebob/Makefile |   2 +
- sound/firewire/bebob/bebob.c  | 292 ++++++++++++++++++++++++++++++++++++++++++
- sound/firewire/bebob/bebob.h  |  64 +++++++++
- 5 files changed, 389 insertions(+)
- create mode 100644 sound/firewire/bebob/Makefile
- create mode 100644 sound/firewire/bebob/bebob.c
- create mode 100644 sound/firewire/bebob/bebob.h
+ sound/firewire/amdtp.c              |  9 +++++--
+ sound/firewire/amdtp.h              |  3 +++
+ sound/firewire/bebob/bebob.h        |  4 +++
+ sound/firewire/bebob/bebob_stream.c | 52 ++++++++++++++++++++++++++++++++-----
+ 4 files changed, 60 insertions(+), 8 deletions(-)
 
-diff --git a/sound/firewire/Kconfig b/sound/firewire/Kconfig
-index 875af02..5539baa 100644
---- a/sound/firewire/Kconfig
-+++ b/sound/firewire/Kconfig
-@@ -79,4 +79,34 @@ config SND_FIREWORKS
- 	  To compile this driver as a module, choose M here: the module
- 	  will be called snd-fireworks.
+diff --git a/sound/firewire/amdtp.c b/sound/firewire/amdtp.c
+index 28ee3d8..690c608 100644
+--- a/sound/firewire/amdtp.c
++++ b/sound/firewire/amdtp.c
+@@ -665,7 +665,8 @@ static void handle_in_packet(struct amdtp_stream *s,
  
-+config SND_BEBOB
-+	tristate "BridgeCo DM1000/DM1100/DM1500 with BeBoB firmware"
-+	select SND_FIREWIRE_LIB
-+        help
-+	 Say Y here to include support for FireWire devices based
-+	 on BridgeCo DM1000/DM1100/DM1500 with BeBoB firmware:
-+	  * Edirol FA-66/FA-101
-+	  * PreSonus FIREBOX/FIREPOD/FP10/Inspire1394
-+	  * BridgeCo RDAudio1/Audio5
-+	  * Mackie Onyx 1220/1620/1640 (Firewire I/O Card)
-+	  * Mackie d.2 (Firewire Option)
-+	  * Stanton FinalScratch 2 (ScratchAmp)
-+	  * Tascam IF-FW/DM
-+	  * Behringer XENIX UFX 1204/1604
-+	  * Behringer Digital Mixer X32 series (X-UF Card)
-+	  * Apogee Rosetta 200/400 (X-FireWire card)
-+	  * Apogee DA/AD/DD-16X (X-FireWire card)
-+	  * Apogee Ensemble
-+	  * ESI Quotafire610
-+	  * AcousticReality eARMasterOne
-+	  * CME MatrixKFW
-+	  * Phonic Helix Board 12 MkII/18 MkII/24 MkII
-+	  * Phonic Helix Board 12 Universal/18 Universal/24 Universal
-+	  * Lynx Aurora 8/16 (LT-FW)
-+	  * ICON FireXon
-+	  * PrismSound Orpheus/ADA-8XR
-+
-+          To compile this driver as a module, choose M here: the module
-+          will be called snd-bebob.
-+
- endif # SND_FIREWIRE
-diff --git a/sound/firewire/Makefile b/sound/firewire/Makefile
-index 5cd39dc..fad8d49 100644
---- a/sound/firewire/Makefile
-+++ b/sound/firewire/Makefile
-@@ -11,3 +11,4 @@ obj-$(CONFIG_SND_FIREWIRE_SPEAKERS) += snd-firewire-speakers.o
- obj-$(CONFIG_SND_ISIGHT) += snd-isight.o
- obj-$(CONFIG_SND_SCS1X) += snd-scs1x.o
- obj-$(CONFIG_SND_FIREWORKS) += fireworks/
-+obj-$(CONFIG_SND_BEBOB) += bebob/
-diff --git a/sound/firewire/bebob/Makefile b/sound/firewire/bebob/Makefile
-new file mode 100644
-index 0000000..c6f0141
---- /dev/null
-+++ b/sound/firewire/bebob/Makefile
-@@ -0,0 +1,2 @@
-+snd-bebob-objs := bebob.o
-+obj-m += snd-bebob.o
-diff --git a/sound/firewire/bebob/bebob.c b/sound/firewire/bebob/bebob.c
-new file mode 100644
-index 0000000..b5644ab
---- /dev/null
-+++ b/sound/firewire/bebob/bebob.c
-@@ -0,0 +1,292 @@
-+/*
-+ * bebob.c - a part of driver for BeBoB based devices
-+ *
-+ * Copyright (c) 2013-2014 Takashi Sakamoto
-+ *
-+ * Licensed under the terms of the GNU General Public License, version 2.
-+ */
-+
-+/*
-+ * BeBoB is 'BridgeCo enhanced Breakout Box'. This is installed to firewire
-+ * devices with DM1000/DM1100/DM1500 chipset. It gives common way for host
-+ * system to handle BeBoB based devices.
-+ */
-+
-+#include "bebob.h"
-+
-+MODULE_DESCRIPTION("BridgeCo BeBoB driver");
-+MODULE_AUTHOR("Takashi Sakamoto <o-takashi@sakamocchi.jp>");
-+MODULE_LICENSE("GPL v2");
-+
-+static int index[SNDRV_CARDS]	= SNDRV_DEFAULT_IDX;
-+static char *id[SNDRV_CARDS]	= SNDRV_DEFAULT_STR;
-+static bool enable[SNDRV_CARDS]	= SNDRV_DEFAULT_ENABLE_PNP;
-+
-+module_param_array(index, int, NULL, 0444);
-+MODULE_PARM_DESC(index, "card index");
-+module_param_array(id, charp, NULL, 0444);
-+MODULE_PARM_DESC(id, "ID string");
-+module_param_array(enable, bool, NULL, 0444);
-+MODULE_PARM_DESC(enable, "enable BeBoB sound card");
-+
-+static DEFINE_MUTEX(devices_mutex);
-+static DECLARE_BITMAP(devices_used, SNDRV_CARDS);
-+
-+/* Offsets from information register. */
-+#define INFO_OFFSET_GUID		0x10
-+#define INFO_OFFSET_HW_MODEL_ID		0x18
-+#define INFO_OFFSET_HW_MODEL_REVISION	0x1c
-+
-+#define VEN_EDIROL	0x000040ab
-+#define VEN_PRESONUS	0x00000a92
-+#define VEN_BRIDGECO	0x000007f5
-+#define VEN_MACKIE	0x0000000f
-+#define VEN_STANTON	0x00001260
-+#define VEN_TASCAM	0x0000022e
-+#define VEN_BEHRINGER	0x00001564
-+#define VEN_APOGEE	0x000003db
-+#define VEN_ESI		0x00000f1b
-+#define VEN_ACOUSTIC	0x00000002
-+#define VEN_CME		0x0000000a
-+#define VEN_PHONIC	0x00001496
-+#define VEN_LYNX	0x000019e5
-+#define VEN_ICON	0x00001a9e
-+#define VEN_PRISMSOUND	0x00001198
-+
-+static int
-+name_device(struct snd_bebob *bebob, unsigned int vendor_id)
-+{
-+	struct fw_device *fw_dev = fw_parent_device(bebob->unit);
-+	char vendor[24] = {0};
-+	char model[32] = {0};
-+	u32 id;
-+	u32 data[2] = {0};
-+	u32 revision;
-+	int err;
-+
-+	/* get vendor name from root directory */
-+	err = fw_csr_string(fw_dev->config_rom + 5, CSR_VENDOR,
-+			    vendor, sizeof(vendor));
-+	if (err < 0)
-+		goto end;
-+
-+	/* get model name from unit directory */
-+	err = fw_csr_string(bebob->unit->directory, CSR_MODEL,
-+			    model, sizeof(model));
-+	if (err < 0)
-+		goto end;
-+
-+	/* get hardware id */
-+	err = snd_bebob_read_quad(bebob->unit, INFO_OFFSET_HW_MODEL_ID,
-+				  &id);
-+	if (err < 0)
-+		goto end;
-+
-+	/* get hardware revision */
-+	err = snd_bebob_read_quad(bebob->unit, INFO_OFFSET_HW_MODEL_REVISION,
-+				  &revision);
-+	if (err < 0)
-+		goto end;
-+
-+	/* get GUID */
-+	err = snd_bebob_read_block(bebob->unit, INFO_OFFSET_GUID,
-+				   data, sizeof(data));
-+	if (err < 0)
-+		goto end;
-+
-+	strcpy(bebob->card->driver, "BeBoB");
-+	strcpy(bebob->card->shortname, model);
-+	strcpy(bebob->card->mixername, model);
-+	snprintf(bebob->card->longname, sizeof(bebob->card->longname),
-+		 "%s %s (id:%d, rev:%d), GUID %08x%08x at %s, S%d",
-+		 vendor, model, id, revision,
-+		 data[0], data[1], dev_name(&bebob->unit->device),
-+		 100 << fw_dev->max_speed);
-+end:
-+	return err;
-+}
-+
-+static void
-+bebob_card_free(struct snd_card *card)
-+{
-+	struct snd_bebob *bebob = card->private_data;
-+
-+	if (bebob->card_index >= 0) {
-+		mutex_lock(&devices_mutex);
-+		clear_bit(bebob->card_index, devices_used);
-+		mutex_unlock(&devices_mutex);
-+	}
-+
-+	mutex_destroy(&bebob->mutex);
-+}
-+
-+static int
-+bebob_probe(struct fw_unit *unit,
-+	    const struct ieee1394_device_id *entry)
-+{
-+	struct snd_card *card;
-+	struct snd_bebob *bebob;
-+	unsigned int card_index;
-+	int err;
-+
-+	mutex_lock(&devices_mutex);
-+
-+	for (card_index = 0; card_index < SNDRV_CARDS; card_index++) {
-+		if (!test_bit(card_index, devices_used) && enable[card_index])
-+			break;
-+	}
-+	if (card_index >= SNDRV_CARDS) {
-+		err = -ENOENT;
-+		goto end;
-+	}
-+
-+	err = snd_card_new(&unit->device, index[card_index], id[card_index],
-+			   THIS_MODULE, sizeof(struct snd_bebob), &card);
-+	if (err < 0)
-+		goto end;
-+	bebob = card->private_data;
-+	bebob->card_index = card_index;
-+	set_bit(card_index, devices_used);
-+	card->private_free = bebob_card_free;
-+
-+	bebob->card = card;
-+	bebob->unit = unit;
-+	mutex_init(&bebob->mutex);
-+	spin_lock_init(&bebob->lock);
-+
-+	err = name_device(bebob, entry->vendor_id);
-+	if (err < 0)
-+		goto error;
-+
-+	err = snd_card_register(card);
-+	if (err < 0)
-+		goto error;
-+	dev_set_drvdata(&unit->device, bebob);
-+end:
-+	mutex_unlock(&devices_mutex);
-+	return err;
-+error:
-+	mutex_unlock(&devices_mutex);
-+	snd_card_free(card);
-+	return err;
-+}
-+
-+static void
-+bebob_update(struct fw_unit *unit)
-+{
-+	struct snd_bebob *bebob = dev_get_drvdata(&unit->device);
-+	fcp_bus_reset(bebob->unit);
-+}
-+
-+static void bebob_remove(struct fw_unit *unit)
-+{
-+	struct snd_bebob *bebob = dev_get_drvdata(&unit->device);
-+	snd_card_disconnect(bebob->card);
-+	snd_card_free_when_closed(bebob->card);
-+}
-+
-+static const struct ieee1394_device_id bebob_id_table[] = {
-+	/* Edirol, FA-66 */
-+	SND_BEBOB_DEV_ENTRY(VEN_EDIROL, 0x00010049),
-+	/* Edirol, FA-101 */
-+	SND_BEBOB_DEV_ENTRY(VEN_EDIROL, 0x00010048),
-+	/* Presonus, FIREBOX */
-+	SND_BEBOB_DEV_ENTRY(VEN_PRESONUS, 0x00010000),
-+	/* PreSonus, FIREPOD/FP10 */
-+	SND_BEBOB_DEV_ENTRY(VEN_PRESONUS, 0x00010066),
-+	/* PreSonus, Inspire1394 */
-+	SND_BEBOB_DEV_ENTRY(VEN_PRESONUS, 0x00010001),
-+	/* BridgeCo, RDAudio1 */
-+	SND_BEBOB_DEV_ENTRY(VEN_BRIDGECO, 0x00010048),
-+	/* BridgeCo, Audio5 */
-+	SND_BEBOB_DEV_ENTRY(VEN_BRIDGECO, 0x00010049),
-+	/* Mackie, Onyx 1220/1620/1640 (Firewire I/O Card) */
-+	SND_BEBOB_DEV_ENTRY(VEN_MACKIE, 0x00010065),
-+	/* Mackie, d.2 (Firewire Option) */
-+	SND_BEBOB_DEV_ENTRY(VEN_MACKIE, 0x00010067),
-+	/* Stanton, ScratchAmp */
-+	SND_BEBOB_DEV_ENTRY(VEN_STANTON, 0x00000001),
-+	/* Tascam, IF-FW DM */
-+	SND_BEBOB_DEV_ENTRY(VEN_TASCAM, 0x00010067),
-+	/* Behringer, XENIX UFX 1204 */
-+	SND_BEBOB_DEV_ENTRY(VEN_BEHRINGER, 0x00001204),
-+	/* Behringer, XENIX UFX 1604 */
-+	SND_BEBOB_DEV_ENTRY(VEN_BEHRINGER, 0x00001604),
-+	/* Behringer, Digital Mixer X32 series (X-UF Card) */
-+	SND_BEBOB_DEV_ENTRY(VEN_BEHRINGER, 0x00000006),
-+	/* Apogee Electronics, Rosetta 200/400 (X-FireWire card) */
-+	/* Apogee Electronics, DA/AD/DD-16X (X-FireWire card) */
-+	SND_BEBOB_DEV_ENTRY(VEN_APOGEE, 0x00010048),
-+	/* Apogee Electronics, Ensemble */
-+	SND_BEBOB_DEV_ENTRY(VEN_APOGEE, 0x00001eee),
-+	/* ESI, Quatafire610 */
-+	SND_BEBOB_DEV_ENTRY(VEN_ESI, 0x00010064),
-+	/* AcousticReality, eARMasterOne */
-+	SND_BEBOB_DEV_ENTRY(VEN_ACOUSTIC, 0x00000002),
-+	/* CME, MatrixKFW */
-+	SND_BEBOB_DEV_ENTRY(VEN_CME, 0x00030000),
-+	/* Phonic, Helix Board 12 MkII */
-+	SND_BEBOB_DEV_ENTRY(VEN_PHONIC, 0x00050000),
-+	/* Phonic, Helix Board 18 MkII */
-+	SND_BEBOB_DEV_ENTRY(VEN_PHONIC, 0x00060000),
-+	/* Phonic, Helix Board 24 MkII */
-+	SND_BEBOB_DEV_ENTRY(VEN_PHONIC, 0x00070000),
-+	/* Phonic, Helix Board 12 Universal/18 Universal/24 Universal */
-+	SND_BEBOB_DEV_ENTRY(VEN_PHONIC, 0x00000000),
-+	/* Lynx, Aurora 8/16 (LT-FW) */
-+	SND_BEBOB_DEV_ENTRY(VEN_LYNX, 0x00000001),
-+	/* ICON, FireXon */
-+	SND_BEBOB_DEV_ENTRY(VEN_ICON, 0x00000001),
-+	/* PrismSound, Orpheus */
-+	SND_BEBOB_DEV_ENTRY(VEN_PRISMSOUND, 0x00010048),
-+	/* PrismSound, ADA-8XR */
-+	SND_BEBOB_DEV_ENTRY(VEN_PRISMSOUND, 0x0000ada8),
-+	/* IDs are unknown but able to be supported */
-+	/*  Apogee, Mini-ME Firewire */
-+	/*  Apogee, Mini-DAC Firewire */
-+	/*  Behringer, F-Control Audio 1616 */
-+	/*  Behringer, F-Control Audio 610 */
-+	/*  Cakawalk, Sonar Power Studio 66 */
-+	/*  CME, UF400e */
-+	/*  ESI, Quotafire XL */
-+	/*  Infrasonic, DewX */
-+	/*  Infrasonic, Windy6 */
-+	/*  Mackie, Digital X Bus x.200 */
-+	/*  Mackie, Digital X Bus x.400 */
-+	/*  Phonic, HB 12 */
-+	/*  Phonic, HB 24 */
-+	/*  Phonic, HB 18 */
-+	/*  Phonic, FireFly 202 */
-+	/*  Phonic, FireFly 302 */
-+	/*  Rolf Spuler, Firewire Guitar */
-+	{}
-+};
-+MODULE_DEVICE_TABLE(ieee1394, bebob_id_table);
-+
-+static struct fw_driver bebob_driver = {
-+	.driver = {
-+		.owner	= THIS_MODULE,
-+		.name	= "snd-bebob",
-+		.bus	= &fw_bus_type,
-+	},
-+	.probe    = bebob_probe,
-+	.update	  = bebob_update,
-+	.remove   = bebob_remove,
-+	.id_table = bebob_id_table,
-+};
-+
-+static int __init
-+snd_bebob_init(void)
-+{
-+	return driver_register(&bebob_driver.driver);
-+}
-+
-+static void __exit
-+snd_bebob_exit(void)
-+{
-+	driver_unregister(&bebob_driver.driver);
-+	mutex_destroy(&devices_mutex);
-+}
-+
-+module_init(snd_bebob_init);
-+module_exit(snd_bebob_exit);
+ 	/* Check data block counter continuity */
+ 	data_block_counter = cip_header[0] & AMDTP_DBC_MASK;
+-	if ((s->flags & CIP_SKIP_DBC_ZERO_CHECK) && data_block_counter == 0) {
++	if (((s->flags & CIP_SKIP_DBC_ZERO_CHECK) && data_block_counter == 0) ||
++	    (s->data_block_counter == UINT_MAX)) {
+ 		lost = false;
+ 	} else if (!(s->flags & CIP_DBC_IS_END_EVENT)) {
+ 		lost = data_block_counter != s->data_block_counter;
+@@ -850,7 +851,11 @@ int amdtp_stream_start(struct amdtp_stream *s, int channel, int speed)
+ 		goto err_unlock;
+ 	}
+ 
+-	s->data_block_counter = 0;
++	if (s->direction == AMDTP_IN_STREAM &&
++	    s->flags & CIP_SKIP_INIT_DBC_CHECK)
++		s->data_block_counter = UINT_MAX;
++	else
++		s->data_block_counter = 0;
+ 	s->data_block_state = initial_state[s->sfc].data_block;
+ 	s->syt_offset_state = initial_state[s->sfc].syt_offset;
+ 	s->last_syt_offset = TICKS_PER_CYCLE;
+diff --git a/sound/firewire/amdtp.h b/sound/firewire/amdtp.h
+index fb5934c..c79f058 100644
+--- a/sound/firewire/amdtp.h
++++ b/sound/firewire/amdtp.h
+@@ -25,6 +25,8 @@
+  *	The value of data_block_quadlets is used instead of reported value.
+  * @SKIP_DBC_ZERO_CHECK: Only for in-stream.  Packets with zero in dbc is
+  *	skipped for detecting discontinuity.
++ * @CIP_SKIP_INIT_DBC_CHECK: Only for in-stream. The value of dbc in first
++ *	packet is not continuous from an initial value.
+  */
+ enum cip_flags {
+ 	CIP_NONBLOCKING		= 0x00,
+@@ -34,6 +36,7 @@ enum cip_flags {
+ 	CIP_DBC_IS_END_EVENT	= 0x08,
+ 	CIP_WRONG_DBS		= 0x10,
+ 	CIP_SKIP_DBC_ZERO_CHECK	= 0x20,
++	CIP_SKIP_INIT_DBC_CHECK	= 0x40,
+ };
+ 
+ /**
 diff --git a/sound/firewire/bebob/bebob.h b/sound/firewire/bebob/bebob.h
-new file mode 100644
-index 0000000..862f756
---- /dev/null
+index a195c16..031ca78 100644
+--- a/sound/firewire/bebob/bebob.h
 +++ b/sound/firewire/bebob/bebob.h
-@@ -0,0 +1,64 @@
-+/*
-+ * bebob.h - a part of driver for BeBoB based devices
-+ *
-+ * Copyright (c) 2013-2014 Takashi Sakamoto
-+ *
-+ * Licensed under the terms of the GNU General Public License, version 2.
-+ */
+@@ -53,6 +53,10 @@ struct snd_bebob {
+ 	unsigned int midi_input_ports;
+ 	unsigned int midi_output_ports;
+ 
++	/* for bus reset quirk */
++	struct completion bus_reset;
++	bool connected;
 +
-+#ifndef SOUND_BEBOB_H_INCLUDED
-+#define SOUND_BEBOB_H_INCLUDED
+ 	struct amdtp_stream *master;
+ 	struct amdtp_stream tx_stream;
+ 	struct amdtp_stream rx_stream;
+diff --git a/sound/firewire/bebob/bebob_stream.c b/sound/firewire/bebob/bebob_stream.c
+index c868c17..46b056c 100644
+--- a/sound/firewire/bebob/bebob_stream.c
++++ b/sound/firewire/bebob/bebob_stream.c
+@@ -9,6 +9,7 @@
+ #include "./bebob.h"
+ 
+ #define CALLBACK_TIMEOUT	1000
++#define FW_ISO_RESOURCE_DELAY	1000
+ 
+ /*
+  * NOTE;
+@@ -325,7 +326,10 @@ check_connection_used_by_others(struct snd_bebob *bebob, struct amdtp_stream *s)
+ static int
+ make_both_connections(struct snd_bebob *bebob, unsigned int rate)
+ {
+-	int index, pcm_channels, midi_channels, err;
++	int index, pcm_channels, midi_channels, err = 0;
 +
-+#include <linux/compat.h>
-+#include <linux/device.h>
-+#include <linux/firewire.h>
-+#include <linux/firewire-constants.h>
-+#include <linux/module.h>
-+#include <linux/mod_devicetable.h>
-+#include <linux/delay.h>
-+#include <linux/slab.h>
++	if (bebob->connected)
++		goto end;
+ 
+ 	/* confirm params for both streams */
+ 	index = get_formation_index(rate);
+@@ -345,8 +349,12 @@ make_both_connections(struct snd_bebob *bebob, unsigned int rate)
+ 		goto end;
+ 	err = cmp_connection_establish(&bebob->in_conn,
+ 			amdtp_stream_get_max_payload(&bebob->rx_stream));
+-	if (err < 0)
++	if (err < 0) {
+ 		cmp_connection_break(&bebob->out_conn);
++		goto end;
++	}
 +
-+#include <sound/core.h>
-+#include <sound/initval.h>
++	bebob->connected = true;
+ end:
+ 	return err;
+ }
+@@ -356,6 +364,8 @@ break_both_connections(struct snd_bebob *bebob)
+ {
+ 	cmp_connection_break(&bebob->in_conn);
+ 	cmp_connection_break(&bebob->out_conn);
 +
-+#include "../lib.h"
-+#include "../fcp.h"
++	bebob->connected = false;
+ }
+ 
+ static void
+@@ -415,6 +425,9 @@ int snd_bebob_stream_init_duplex(struct snd_bebob *bebob)
+ 		destroy_both_connections(bebob);
+ 		goto end;
+ 	}
++	/* See comments in next function */
++	init_completion(&bebob->bus_reset);
++	bebob->tx_stream.flags |= CIP_SKIP_INIT_DBC_CHECK;
+ 
+ 	err = amdtp_stream_init(&bebob->rx_stream, bebob->unit,
+ 				AMDTP_OUT_STREAM, CIP_BLOCKING);
+@@ -433,8 +446,25 @@ int snd_bebob_stream_start_duplex(struct snd_bebob *bebob, int rate)
+ 	atomic_t *slave_substreams;
+ 	enum cip_flags sync_mode;
+ 	unsigned int curr_rate;
++	bool updated = false;
+ 	int err = 0;
+ 
++	/*
++	 * Normal BeBoB firmware has a quirk at bus reset to transmits packets
++	 * with discontinuous value in dbc field.
++	 *
++	 * This 'struct completion' is used to call .update() at first to update
++	 * connections/streams. Next following codes handle streaming error.
++	 */
++	if (amdtp_streaming_error(&bebob->tx_stream)) {
++		if (completion_done(&bebob->bus_reset))
++			reinit_completion(&bebob->bus_reset);
 +
-+/* basic register addresses on DM1000/DM1100/DM1500 */
-+#define BEBOB_ADDR_REG_INFO	0xffffc8020000
-+#define BEBOB_ADDR_REG_REQ	0xffffc8021000
++		updated = (wait_for_completion_interruptible_timeout(
++				&bebob->bus_reset,
++				msecs_to_jiffies(FW_ISO_RESOURCE_DELAY)) > 0);
++	}
 +
-+struct snd_bebob {
-+	struct snd_card *card;
-+	struct fw_unit *unit;
-+	int card_index;
+ 	mutex_lock(&bebob->mutex);
+ 
+ 	/* Need no substreams */
+@@ -463,13 +493,19 @@ int snd_bebob_stream_start_duplex(struct snd_bebob *bebob, int rate)
+ 	if (err < 0)
+ 		goto end;
+ 
+-	/* packet queueing error */
+-	if (amdtp_streaming_error(master)) {
++	/*
++	 * packet queueing error or detecting discontinuity
++	 *
++	 * At bus reset, connections should not be broken here. So streams need
++	 * to be re-started. This is a reason to use SKIP_INIT_DBC_CHECK flag.
++	 */
++	if (amdtp_streaming_error(master))
+ 		amdtp_stream_stop(master);
+-		amdtp_stream_stop(slave);
+-	}
+ 	if (amdtp_streaming_error(slave))
+ 		amdtp_stream_stop(slave);
++	if (!updated &&
++	    !amdtp_stream_running(master) && !amdtp_stream_running(slave))
++		break_both_connections(bebob);
+ 
+ 	/* stop streams if rate is different */
+ 	err = snd_bebob_stream_get_rate(bebob, &curr_rate);
+@@ -599,6 +635,10 @@ void snd_bebob_stream_update_duplex(struct snd_bebob *bebob)
+ 		amdtp_stream_update(&bebob->tx_stream);
+ 	}
+ 
++	/* wake up stream_start_duplex() */
++	if (!completion_done(&bebob->bus_reset))
++		complete_all(&bebob->bus_reset);
 +
-+	struct mutex mutex;
-+	spinlock_t lock;
-+};
-+
-+static inline int
-+snd_bebob_read_block(struct fw_unit *unit, u64 addr, void *buf, int size)
-+{
-+	return snd_fw_transaction(unit, TCODE_READ_BLOCK_REQUEST,
-+				  BEBOB_ADDR_REG_INFO + addr,
-+				  buf, size, 0);
-+}
-+
-+static inline int
-+snd_bebob_read_quad(struct fw_unit *unit, u64 addr, u32 *buf)
-+{
-+	return snd_fw_transaction(unit, TCODE_READ_QUADLET_REQUEST,
-+				  BEBOB_ADDR_REG_INFO + addr,
-+				  (void *)buf, sizeof(u32), 0);
-+}
-+
-+#define SND_BEBOB_DEV_ENTRY(vendor, model) \
-+{ \
-+	.match_flags	= IEEE1394_MATCH_VENDOR_ID | \
-+			  IEEE1394_MATCH_MODEL_ID, \
-+	.vendor_id	= vendor, \
-+	.model_id	= model, \
-+}
-+
-+#endif
+ 	mutex_unlock(&bebob->mutex);
+ }
+ 
 -- 
 1.8.3.2
 
