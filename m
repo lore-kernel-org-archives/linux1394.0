@@ -1,96 +1,165 @@
 From: Takashi Sakamoto <o-takashi@sakamocchi.jp>
-Subject: [PATCH 02/49] firewire-lib: Add macros instead of fixed value for
-	AMDTP
-Date: Fri, 25 Apr 2014 22:44:43 +0900
-Message-Id: <1398433530-13136-3-git-send-email-o-takashi@sakamocchi.jp>
-In-Reply-To: <1398433530-13136-1-git-send-email-o-takashi@sakamocchi.jp>
-References: <1398433530-13136-1-git-send-email-o-takashi@sakamocchi.jp>
-MIME-Version: 1.0
-Content-Type: text/plain; charset="UTF-8"
-Content-Transfer-Encoding: quoted-printable
+Subject: [PATCH 00/49 v4] Enhancement for support of Firewire devices
+Date: Fri, 25 Apr 2014 22:44:41 +0900
+Message-Id: <1398433530-13136-1-git-send-email-o-takashi@sakamocchi.jp>
+Content-Type: text/plain; charset="utf-8"
+Content-Transfer-Encoding: 8bit
 List-Id: <linux1394-devel.lists.sourceforge.net>
 To: clemens@ladisch.de, tiwai@suse.de, perex@perex.cz
 Cc: alsa-devel@alsa-project.org, linux1394-devel@lists.sourceforge.net, ffado-devel@lists.sf.net
 
-This patch adds some macros instead of fixed value for AMDTP according to
-IEC 61883-1/6. These macros will also be used by followed patches.
+This 49 patchset is to update previous series:
+[alsa-devel] [PATCH 00/44 v3] Enhancement of support for Firewire devices
+http://mailman.alsa-project.org/pipermail/alsa-devel/2014-March/074624.html
 
-Signed-off-by: Takashi Sakamoto <o-takashi@sakamocchi.jp>
----
- sound/firewire/amdtp.c | 30 +++++++++++++++++++++++-------
- 1 file changed, 23 insertions(+), 7 deletions(-)
+4 patches are newly added:
+[PATCH 09/48] dice/firewire-lib: Keep dualwire mode but obsolete CIP_HI_DUALWIRE
+ - Make firewire-lib simpler.
+[PATCH 10/48] firewire-lib/dice/speakers: Add common PCM constraints for AMDTP streams
+ - To share codes for drivers. Currently no improvement.
+[PATCH 25/48] fireworks/firewire-lib: Add a quirk to reset data block counter at bus reset
+[PATCH 46/48] bebob: Add a quirk of data blocks for MIDI messages for some M-Audio devices
+ - New quirks are identified.
 
-diff --git a/sound/firewire/amdtp.c b/sound/firewire/amdtp.c
-index 16fe858..38013f9 100644
---- a/sound/firewire/amdtp.c
-+++ b/sound/firewire/amdtp.c
-@@ -20,12 +20,28 @@
-=20
- #define TRANSFER_DELAY_TICKS	0x2e00 /* 479.17 =C2=B5s */
-=20
-+/* isochronous header parameters */
-+#define ISO_DATA_LENGTH_SHIFT	16
- #define TAG_CIP			1
-=20
-+/* common isochronous packet header parameters */
- #define CIP_EOH			(1u << 31)
-+#define CIP_EOH_MASK		0x80000000
- #define CIP_FMT_AM		(0x10 << 24)
--#define AMDTP_FDF_AM824		(0 << 19)
--#define AMDTP_FDF_SFC_SHIFT	16
-+#define CIP_FMT_MASK		0x3f000000
-+#define CIP_SYT_MASK		0x0000ffff
-+#define CIP_SYT_NO_INFO		0xffff
-+#define CIP_FDF_MASK		0x00ff0000
-+#define CIP_FDF_SFC_SHIFT	16
-+
-+/*
-+ * Audio and Music transfer protocol specific parameters
-+ * only "Clock-based rate control mode" is supported
-+ */
-+#define AMDTP_FDF_AM824		(0 << (CIP_FDF_SFC_SHIFT + 3))
-+#define AMDTP_DBS_MASK		0x00ff0000
-+#define AMDTP_DBS_SHIFT		16
-+#define AMDTP_DBC_MASK		0x000000ff
-=20
- /* TODO: make these configurable */
- #define INTERRUPT_INTERVAL	16
-@@ -280,9 +296,9 @@ static unsigned int calculate_syt(struct amdtp_stream *=
-s,
- 		syt =3D (cycle + syt_offset / TICKS_PER_CYCLE) << 12;
- 		syt +=3D syt_offset % TICKS_PER_CYCLE;
-=20
--		return syt & 0xffff;
-+		return syt & CIP_SYT_MASK;
- 	} else {
--		return 0xffff; /* no info */
-+		return CIP_SYT_NO_INFO;
- 	}
- }
-=20
-@@ -438,17 +454,17 @@ static void queue_out_packet(struct amdtp_stream *s, =
-unsigned int cycle)
- 	syt =3D calculate_syt(s, cycle);
- 	if (!(s->flags & CIP_BLOCKING))
- 		data_blocks =3D calculate_data_blocks(s);
--	else if (syt !=3D 0xffff)
-+	else if (syt !=3D CIP_SYT_NO_INFO)
- 		data_blocks =3D s->syt_interval;
- 	else
- 		data_blocks =3D 0;
-=20
- 	buffer =3D s->buffer.packets[index].buffer;
- 	buffer[0] =3D cpu_to_be32(ACCESS_ONCE(s->source_node_id_field) |
--				(s->data_block_quadlets << 16) |
-+				(s->data_block_quadlets << AMDTP_DBS_SHIFT) |
- 				s->data_block_counter);
- 	buffer[1] =3D cpu_to_be32(CIP_EOH | CIP_FMT_AM | AMDTP_FDF_AM824 |
--				(s->sfc << AMDTP_FDF_SFC_SHIFT) | syt);
-+				(s->sfc << CIP_FDF_SFC_SHIFT) | syt);
- 	buffer +=3D 2;
-=20
- 	pcm =3D ACCESS_ONCE(s->pcm);
---=20
+For reviewers, you can see previous series in 'request_v3' branch of my remote repository.
+I hope this will help your work.
+
+----------------------------------------------------------------
+The following changes since commit 38137a064199a02630f136ce7bb1580d5d3fedeb:
+
+  ALSA: lx_core: Translate comments from french to english (2014-04-18 09:57:03 +0200)
+
+are available in the git repository at:
+
+  https://github.com/takaswie/sound.git request_v4
+
+for you to fetch changes up to e851b7740f218d5d5a8e957851b383bde3e28654:
+
+  firewire/bebob: Add a workaround for M-Audio special Firewire series (2014-04-25 22:29:32 +0900)
+
+----------------------------------------------------------------
+Takashi Sakamoto (49):
+  firewire-lib: Rename functions, structure, member for AMDTP
+  firewire-lib: Add macros instead of fixed value for AMDTP
+  firewire-lib: Add 'direction' member to 'amdtp_stream' structure
+  firewire-lib: Split some codes into functions to reuse for both
+    streams
+  firewire-lib: Add support for AMDTP in-stream and PCM capture
+  firewire-lib: Add support for MIDI capture/playback
+  firewire-lib: Give syt value as parameter to handle_out_packet()
+  firewire-lib: Add support for duplex streams synchronization in
+    blocking mode
+  firewire-lib: Add support for channel mapping
+  dice/firewire-lib: Keep dualwire mode but obsolete CIP_HI_DUALWIRE
+  firewire-lib/dice/speakers: Add common PCM constraints for AMDTP
+    streams
+  firewire-lib: Restrict calling flush_context_completion() when context
+    exists
+  firewire-lib: Rename macros, variables and functions for CMP
+  firewire-lib: Add 'direction' member to 'cmp_connection' structure
+  firewire-lib: Add handling output connection by CMP
+  firewire-lib: Add a new function to check others' connection
+  firewire-lib: Add support for deferred transaction
+  firewire-lib: Add some AV/C general commands
+  fireworks: Add skelton for Fireworks based devices
+  fireworks: Add transaction and some commands
+  fireworks: Add connection and stream management
+  fireworks/firewire-lib: Add a quirk for empty packet with TAG0
+  fireworks/firewire-lib: Add a quirk for the meaning of dbc
+  fireworks/firewire-lib: Add a quirk for wrong dbs in tx packets
+  fireworks/firewire-lib: Add a quirk for fixed interval of reported dbc
+  fireworks/firewire-lib: Add a quirk to reset data block counter at bus
+    reset
+  fireworks: Add proc interface for debugging purpose
+  fireworks: Add MIDI interface
+  fireworks/firewire-lib: Add a quirk of data blocks for MIDI in
+    out-stream
+  fireworks: Add PCM interface
+  fireworks: Add hwdep interface
+  fireworks: Add command/response functionality into hwdep interface
+  bebob: Add skelton for BeBoB based devices
+  bebob: Add commands and connections/streams management
+  bebob/firewire-lib: Add a quirk for discontinuity at bus reset
+  bebob: Add proc interface for debugging purpose
+  bebob: Add MIDI interface
+  bebob: Add PCM interface
+  bebob: Add hwdep interface
+  bebob: Prepare for device specific operations
+  bebob: Add support for Terratec PHASE, EWS series and Aureon
+  bebob: Add support for Yamaha GO series
+  bebob: Add support for Focusrite Saffire/SaffirePro series
+  bebob: Add support for M-Audio usual Firewire series
+  bebob: Add support for M-Audio special Firewire series
+  bebob/firewire-lib: Add a quirk of wrong dbc in empty packet for
+    M-Audio special Firewire series
+  bebob: Add a quirk of data blocks for MIDI messages for some M-Audio
+    devices
+  bebob: Send a cue to load firmware for M-Audio Firewire series
+  firewire/bebob: Add a workaround for M-Audio special Firewire series
+
+ drivers/firewire/core.h                          |    1 -
+ include/linux/firewire.h                         |    3 +
+ include/uapi/sound/asound.h                      |    4 +-
+ include/uapi/sound/firewire.h                    |   23 +-
+ sound/firewire/Kconfig                           |   59 ++
+ sound/firewire/Makefile                          |    2 +
+ sound/firewire/amdtp.c                           |  797 +++++++++++------
+ sound/firewire/amdtp.h                           |  200 ++++-
+ sound/firewire/bebob/Makefile                    |    4 +
+ sound/firewire/bebob/bebob.c                     |  472 ++++++++++
+ sound/firewire/bebob/bebob.h                     |  257 ++++++
+ sound/firewire/bebob/bebob_command.c             |  282 ++++++
+ sound/firewire/bebob/bebob_focusrite.c           |  279 ++++++
+ sound/firewire/bebob/bebob_hwdep.c               |  199 +++++
+ sound/firewire/bebob/bebob_maudio.c              |  792 +++++++++++++++++
+ sound/firewire/bebob/bebob_midi.c                |  168 ++++
+ sound/firewire/bebob/bebob_pcm.c                 |  378 ++++++++
+ sound/firewire/bebob/bebob_proc.c                |  196 +++++
+ sound/firewire/bebob/bebob_stream.c              | 1020 ++++++++++++++++++++++
+ sound/firewire/bebob/bebob_terratec.c            |   68 ++
+ sound/firewire/bebob/bebob_yamaha.c              |   50 ++
+ sound/firewire/cmp.c                             |  203 +++--
+ sound/firewire/cmp.h                             |   14 +-
+ sound/firewire/dice.c                            |   88 +-
+ sound/firewire/fcp.c                             |  189 +++-
+ sound/firewire/fcp.h                             |   21 +
+ sound/firewire/fireworks/Makefile                |    4 +
+ sound/firewire/fireworks/fireworks.c             |  357 ++++++++
+ sound/firewire/fireworks/fireworks.h             |  232 +++++
+ sound/firewire/fireworks/fireworks_command.c     |  372 ++++++++
+ sound/firewire/fireworks/fireworks_hwdep.c       |  298 +++++++
+ sound/firewire/fireworks/fireworks_midi.c        |  168 ++++
+ sound/firewire/fireworks/fireworks_pcm.c         |  403 +++++++++
+ sound/firewire/fireworks/fireworks_proc.c        |  232 +++++
+ sound/firewire/fireworks/fireworks_stream.c      |  372 ++++++++
+ sound/firewire/fireworks/fireworks_transaction.c |  326 +++++++
+ sound/firewire/speakers.c                        |  100 +--
+ 37 files changed, 8173 insertions(+), 460 deletions(-)
+ create mode 100644 sound/firewire/bebob/Makefile
+ create mode 100644 sound/firewire/bebob/bebob.c
+ create mode 100644 sound/firewire/bebob/bebob.h
+ create mode 100644 sound/firewire/bebob/bebob_command.c
+ create mode 100644 sound/firewire/bebob/bebob_focusrite.c
+ create mode 100644 sound/firewire/bebob/bebob_hwdep.c
+ create mode 100644 sound/firewire/bebob/bebob_maudio.c
+ create mode 100644 sound/firewire/bebob/bebob_midi.c
+ create mode 100644 sound/firewire/bebob/bebob_pcm.c
+ create mode 100644 sound/firewire/bebob/bebob_proc.c
+ create mode 100644 sound/firewire/bebob/bebob_stream.c
+ create mode 100644 sound/firewire/bebob/bebob_terratec.c
+ create mode 100644 sound/firewire/bebob/bebob_yamaha.c
+ create mode 100644 sound/firewire/fireworks/Makefile
+ create mode 100644 sound/firewire/fireworks/fireworks.c
+ create mode 100644 sound/firewire/fireworks/fireworks.h
+ create mode 100644 sound/firewire/fireworks/fireworks_command.c
+ create mode 100644 sound/firewire/fireworks/fireworks_hwdep.c
+ create mode 100644 sound/firewire/fireworks/fireworks_midi.c
+ create mode 100644 sound/firewire/fireworks/fireworks_pcm.c
+ create mode 100644 sound/firewire/fireworks/fireworks_proc.c
+ create mode 100644 sound/firewire/fireworks/fireworks_stream.c
+ create mode 100644 sound/firewire/fireworks/fireworks_transaction.c
+
+-- 
 1.8.3.2
 
 
