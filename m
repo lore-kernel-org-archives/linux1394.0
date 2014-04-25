@@ -1,7 +1,7 @@
 From: Takashi Sakamoto <o-takashi@sakamocchi.jp>
-Subject: [PATCH 44/49] bebob: Add support for M-Audio usual Firewire series
-Date: Fri, 25 Apr 2014 22:45:25 +0900
-Message-Id: <1398433530-13136-45-git-send-email-o-takashi@sakamocchi.jp>
+Subject: [PATCH 42/49] bebob: Add support for Yamaha GO series
+Date: Fri, 25 Apr 2014 22:45:23 +0900
+Message-Id: <1398433530-13136-43-git-send-email-o-takashi@sakamocchi.jp>
 In-Reply-To: <1398433530-13136-1-git-send-email-o-takashi@sakamocchi.jp>
 References: <1398433530-13136-1-git-send-email-o-takashi@sakamocchi.jp>
 Content-Type: text/plain; charset="utf-8"
@@ -10,192 +10,93 @@ List-Id: <linux1394-devel.lists.sourceforge.net>
 To: clemens@ladisch.de, tiwai@suse.de, perex@perex.cz
 Cc: alsa-devel@alsa-project.org, linux1394-devel@lists.sourceforge.net, ffado-devel@lists.sf.net
 
-This commit allows this driver to support some models which M-Audio produces
-with DM1000/DM1000E with usual firmware. They are:
- - Firewire 410
- - Firewire AudioPhile
- - Firewire Solo
- - Ozonic
- - NRV10
- - FirewireLightBridge
+This commit allows this driver to support all of models which Yamaha produced
+with DM1000/BeBoB. They are:
+ - GO44
+ - GO46
 
-According to a person who worked in BridgeCo, some models are produced with
-'Pre-BeBoB'. This means that these products were released before BeBoB was
-officially produced, and later BeBoB specification was formed. So these models
-have some quirks.
+This commit adds Yamaha specific operations. To get source of clock, AV/C Audio
+Subunit command is used.
 
-M-Audio usual firmware quirks:
- - Just after powering on, 'Firewire 410' waits to download firmware. This
-   state is changed when receiving cue. Then bus reset is generated and the
-   device is recognized as a different model with the uploaded firmware.
- - 'Firewire Audiophile' also waits to download firmware but its
-   vendor id/model id is the same as the one after loading firmware.
- - The information of channel mapping for MIDI conformant data channel is
-   invalid against BridgeCo specification.
-
-This commit adds some codes for these quirks but don't support to upload
-firmware.
-
-This commit also adds specific operations to get metering information. The
-metering information also includes status of clock synchronization if the model
-supports to switch source of clock.
-
-The specification of FirewireLightBridge is unknown. So in this time, normal
-operations are applied for this model.
+I note that their appearances are similar to some models of TerraTec; 'Go44' is
+similar to 'PHASE 24 FW' and 'GO46' is similar to 'PHASE X24 FW'. But their
+combination of Audio/Music subunits is a bit different.
 
 Signed-off-by: Takashi Sakamoto <o-takashi@sakamocchi.jp>
 ---
- sound/firewire/Kconfig              |   2 +
- sound/firewire/bebob/Makefile       |   2 +-
- sound/firewire/bebob/bebob.c        |  45 ++++++++-
- sound/firewire/bebob/bebob.h        |   5 +
- sound/firewire/bebob/bebob_maudio.c | 180 ++++++++++++++++++++++++++++++++++++
- sound/firewire/bebob/bebob_stream.c |   9 ++
- 6 files changed, 240 insertions(+), 3 deletions(-)
- create mode 100644 sound/firewire/bebob/bebob_maudio.c
+ sound/firewire/Kconfig              |  1 +
+ sound/firewire/bebob/Makefile       |  3 ++-
+ sound/firewire/bebob/bebob.c        |  5 ++++
+ sound/firewire/bebob/bebob.h        |  1 +
+ sound/firewire/bebob/bebob_yamaha.c | 50 +++++++++++++++++++++++++++++++++++++
+ 5 files changed, 59 insertions(+), 1 deletion(-)
+ create mode 100644 sound/firewire/bebob/bebob_yamaha.c
 
 diff --git a/sound/firewire/Kconfig b/sound/firewire/Kconfig
-index 605e44b..3b8d1f2 100644
+index b1a1d7d..f8e4845 100644
 --- a/sound/firewire/Kconfig
 +++ b/sound/firewire/Kconfig
-@@ -113,6 +113,8 @@ config SND_BEBOB
+@@ -111,6 +111,7 @@ config SND_BEBOB
+ 	  * TerraTec PHASE 24 FW/PHASE X24 FW/PHASE 88 Rack FW
+ 	  * Terratec EWS MIC2/EWS MIC4
  	  * Terratec Aureon 7.1 Firewire
- 	  * Yamaha GO44/GO46
- 	  * Focusrite Saffire/Saffire LE/SaffirePro10 IO/SaffirePro26 IO
-+	  * M-Audio Firewire410/AudioPhile/Solo
-+	  * M-Audio Ozonic/NRV10/ProfireLightBridge
++	  * Yamaha GO44/GO46
  
            To compile this driver as a module, choose M here: the module
            will be called snd-bebob.
 diff --git a/sound/firewire/bebob/Makefile b/sound/firewire/bebob/Makefile
-index 6565420..6cf470c 100644
+index cb38dd1..c35eee1 100644
 --- a/sound/firewire/bebob/Makefile
 +++ b/sound/firewire/bebob/Makefile
-@@ -1,4 +1,4 @@
+@@ -1,3 +1,4 @@
  snd-bebob-objs := bebob_command.o bebob_stream.o bebob_proc.o bebob_midi.o \
- 		  bebob_pcm.o bebob_hwdep.o bebob_terratec.o bebob_yamaha.o \
--		  bebob_focusrite.o bebob.o
-+		  bebob_focusrite.o bebob_maudio.o bebob.o
+-		  bebob_pcm.o bebob_hwdep.o bebob_terratec.o bebob.o
++		  bebob_pcm.o bebob_hwdep.o bebob_terratec.o bebob_yamaha.o \
++		  bebob.o
  obj-m += snd-bebob.o
 diff --git a/sound/firewire/bebob/bebob.c b/sound/firewire/bebob/bebob.c
-index 6d23e44..9bf9149 100644
+index 262677e..6a63504 100644
 --- a/sound/firewire/bebob/bebob.c
 +++ b/sound/firewire/bebob/bebob.c
-@@ -55,8 +55,11 @@ static DECLARE_BITMAP(devices_used, SNDRV_CARDS);
+@@ -53,6 +53,7 @@ static DECLARE_BITMAP(devices_used, SNDRV_CARDS);
+ #define VEN_ICON	0x00001a9e
+ #define VEN_PRISMSOUND	0x00001198
  #define VEN_TERRATEC	0x00000aac
- #define VEN_YAMAHA	0x0000a0de
- #define VEN_FOCUSRITE	0x0000130e
-+#define VEN_MAUDIO1	0x00000d6c
-+#define VEN_MAUDIO2	0x000007f5
- 
- #define MODEL_FOCUSRITE_SAFFIRE_BOTH	0x00000000
-+#define MODEL_MAUDIO_AUDIOPHILE_BOTH	0x00010060
++#define VEN_YAMAHA	0x0000a0de
  
  static int
  name_device(struct snd_bebob *bebob, unsigned int vendor_id)
-@@ -139,6 +142,17 @@ get_saffire_spec(struct fw_unit *unit)
- 		return &saffire_spec;
- }
- 
-+static bool
-+check_audiophile_booted(struct fw_unit *unit)
-+{
-+	char name[24] = {0};
-+
-+	if (fw_csr_string(unit->directory, CSR_MODEL, name, sizeof(name)) < 0)
-+		return false;
-+
-+	return strncmp(name, "FW Audiophile Bootloader", 15) != 0;
-+}
-+
- static int
- bebob_probe(struct fw_unit *unit,
- 	    const struct ieee1394_device_id *entry)
-@@ -161,10 +175,16 @@ bebob_probe(struct fw_unit *unit,
- 	}
- 
- 	if ((entry->vendor_id == VEN_FOCUSRITE) &&
--	    (entry->model_id == MODEL_FOCUSRITE_SAFFIRE_BOTH))
-+	    (entry->model_id == MODEL_FOCUSRITE_SAFFIRE_BOTH)) {
- 		spec = get_saffire_spec(unit);
--	else
-+	} else if ((entry->vendor_id == VEN_MAUDIO1) &&
-+		   (entry->model_id == MODEL_MAUDIO_AUDIOPHILE_BOTH) &&
-+		   !check_audiophile_booted(unit)) {
-+			err = 0;
-+			goto end;
-+	} else {
- 		spec = (const struct snd_bebob_spec *)entry->driver_data;
-+	}
- 	if (spec == NULL) {
- 		err = -ENOSYS;
- 		goto end;
-@@ -235,6 +255,10 @@ static void
- bebob_update(struct fw_unit *unit)
- {
- 	struct snd_bebob *bebob = dev_get_drvdata(&unit->device);
-+
-+	if (bebob == NULL)
-+		return;
-+
- 	fcp_bus_reset(bebob->unit);
- 	snd_bebob_stream_update_duplex(bebob);
- }
-@@ -242,6 +266,10 @@ bebob_update(struct fw_unit *unit)
- static void bebob_remove(struct fw_unit *unit)
- {
- 	struct snd_bebob *bebob = dev_get_drvdata(&unit->device);
-+
-+	if (bebob == NULL)
-+		return;
-+
- 	snd_bebob_stream_destroy_duplex(bebob);
- 	snd_card_disconnect(bebob->card);
- 	snd_card_free_when_closed(bebob->card);
-@@ -334,6 +362,19 @@ static const struct ieee1394_device_id bebob_id_table[] = {
- 	/* Focusrite, Saffire(no label and LE) */
- 	SND_BEBOB_DEV_ENTRY(VEN_FOCUSRITE, MODEL_FOCUSRITE_SAFFIRE_BOTH,
- 			    &saffire_spec),
-+	/* M-Audio, Firewire 410 */
-+	SND_BEBOB_DEV_ENTRY(VEN_MAUDIO2, 0x00010046, &maudio_fw410_spec),
-+	/* M-Audio, Firewire Audiophile */
-+	SND_BEBOB_DEV_ENTRY(VEN_MAUDIO1, MODEL_MAUDIO_AUDIOPHILE_BOTH,
-+			    &maudio_audiophile_spec),
-+	/* M-Audio, Firewire Solo */
-+	SND_BEBOB_DEV_ENTRY(VEN_MAUDIO1, 0x00010062, &maudio_solo_spec),
-+	/* M-Audio, Ozonic */
-+	SND_BEBOB_DEV_ENTRY(VEN_MAUDIO1, 0x0000000a, &maudio_ozonic_spec),
-+	/* M-Audio NRV10 */
-+	SND_BEBOB_DEV_ENTRY(VEN_MAUDIO1, 0x00010081, &maudio_nrv10_spec),
-+	/* M-Audio, ProFireLightbridge */
-+	SND_BEBOB_DEV_ENTRY(VEN_MAUDIO1, 0x000100a1, &spec_normal),
+@@ -301,6 +302,10 @@ static const struct ieee1394_device_id bebob_id_table[] = {
+ 	SND_BEBOB_DEV_ENTRY(VEN_TERRATEC, 0x00000005, &spec_normal),
+ 	/* Terratec Electronic GmbH, Aureon 7.1 Firewire */
+ 	SND_BEBOB_DEV_ENTRY(VEN_TERRATEC, 0x00000002, &spec_normal),
++	/* Yamaha, GO44 */
++	SND_BEBOB_DEV_ENTRY(VEN_YAMAHA, 0x0010000b, &yamaha_go_spec),
++	/* YAMAHA, GO46 */
++	SND_BEBOB_DEV_ENTRY(VEN_YAMAHA, 0x0010000c, &yamaha_go_spec),
  	/* IDs are unknown but able to be supported */
  	/*  Apogee, Mini-ME Firewire */
  	/*  Apogee, Mini-DAC Firewire */
 diff --git a/sound/firewire/bebob/bebob.h b/sound/firewire/bebob/bebob.h
-index 220b115..a851639 100644
+index 6c11af8..e92d356 100644
 --- a/sound/firewire/bebob/bebob.h
 +++ b/sound/firewire/bebob/bebob.h
-@@ -232,6 +232,11 @@ extern struct snd_bebob_spec saffirepro_26_spec;
- extern struct snd_bebob_spec saffirepro_10_spec;
- extern struct snd_bebob_spec saffire_le_spec;
- extern struct snd_bebob_spec saffire_spec;
-+extern struct snd_bebob_spec maudio_fw410_spec;
-+extern struct snd_bebob_spec maudio_audiophile_spec;
-+extern struct snd_bebob_spec maudio_solo_spec;
-+extern struct snd_bebob_spec maudio_ozonic_spec;
-+extern struct snd_bebob_spec maudio_nrv10_spec;
+@@ -227,6 +227,7 @@ int snd_bebob_create_hwdep_device(struct snd_bebob *bebob);
+ /* model specific operations */
+ extern struct snd_bebob_spec phase88_rack_spec;
+ extern struct snd_bebob_spec phase24_series_spec;
++extern struct snd_bebob_spec yamaha_go_spec;
  
  #define SND_BEBOB_DEV_ENTRY(vendor, model, data) \
  { \
-diff --git a/sound/firewire/bebob/bebob_maudio.c b/sound/firewire/bebob/bebob_maudio.c
+diff --git a/sound/firewire/bebob/bebob_yamaha.c b/sound/firewire/bebob/bebob_yamaha.c
 new file mode 100644
-index 0000000..dededb3
+index 0000000..9b7e798
 --- /dev/null
-+++ b/sound/firewire/bebob/bebob_maudio.c
-@@ -0,0 +1,180 @@
++++ b/sound/firewire/bebob/bebob_yamaha.c
+@@ -0,0 +1,50 @@
 +/*
-+ * bebob_maudio.c - a part of driver for BeBoB based devices
++ * bebob_yamaha.c - a part of driver for BeBoB based devices
 + *
 + * Copyright (c) 2013-2014 Takashi Sakamoto
 + *
@@ -205,195 +106,45 @@ index 0000000..dededb3
 +#include "./bebob.h"
 +
 +/*
-+ * Just powering on, Firewire 410/Audiophile wait to
-+ * download firmware blob. To enable these devices, drivers should upload
-+ * firmware blob and send a command to initialize configuration to factory
-+ * settings when completing uploading. Then these devices generate bus reset
-+ * and are recognized as new devices with the firmware.
++ * NOTE:
++ * Yamaha GO44 is not designed to be used as stand-alone mixer. So any streams
++ * must be accompanied. If changing the state, a LED on the device starts to
++ * blink and its sync status is false. In this state, the device sounds nothing
++ * even if streaming. To start streaming at the current sampling rate is only
++ * way to revocer this state. GO46 is better for stand-alone mixer.
 + *
-+ * For streaming, both of output and input streams are needed for Firewire 410
-+ * and Ozonic. The single stream is OK for the other devices even if the clock
-+ * source is not SYT-Match (I note no devices use SYT-Match).
-+ *
-+ * Without streaming, the devices except for Firewire Audiophile can mix any
-+ * input and output. For this reason, Audiophile cannot be used as standalone
-+ * mixer.
++ * Both of them have a capability to change its sampling rate up to 192.0kHz.
++ * At 192.0kHz, the device reports 4 PCM-in, 1 MIDI-in, 6 PCM-out, 1 MIDI-out.
++ * But Yamaha's driver reduce 2 PCM-in, 1 MIDI-in, 2 PCM-out, 1 MIDI-out to use
++ * 'Extended Stream Format Information Command - Single Request' in 'Additional
++ * AVC commands' defined by BridgeCo.
++ * This ALSA driver don't do this because a bit tiresome. Then isochronous
++ * streaming with many asynchronous transactions brings sounds with noises.
++ * Unfortunately current 'ffado-mixer' generated many asynchronous transaction
++ * to observe device's state, mainly check cmp connection and signal format. I
++ * reccomend users to close ffado-mixer at 192.0kHz if mixer is needless.
 + */
 +
-+#define MAUDIO_SPECIFIC_ADDRESS	0xffc700000000
-+
-+#define METER_OFFSET		0x00600000
-+
-+/* some device has sync info after metering data */
-+#define METER_SIZE_FW410	76	/* with sync info */
-+#define METER_SIZE_AUDIOPHILE	60	/* with sync info */
-+#define METER_SIZE_SOLO		52	/* with sync info */
-+#define METER_SIZE_OZONIC	48
-+#define METER_SIZE_NRV10	80
-+
-+/* labels for metering */
-+#define ANA_IN		"Analog In"
-+#define ANA_OUT		"Analog Out"
-+#define DIG_IN		"Digital In"
-+#define SPDIF_IN	"S/PDIF In"
-+#define ADAT_IN		"ADAT In"
-+#define DIG_OUT		"Digital Out"
-+#define SPDIF_OUT	"S/PDIF Out"
-+#define ADAT_OUT	"ADAT Out"
-+#define STRM_IN		"Stream In"
-+#define AUX_OUT		"Aux Out"
-+#define HP_OUT		"HP Out"
-+/* for NRV */
-+#define UNKNOWN_METER	"Unknown"
-+
-+static inline int
-+get_meter(struct snd_bebob *bebob, void *buf, unsigned int size)
-+{
-+	return snd_fw_transaction(bebob->unit, TCODE_READ_BLOCK_REQUEST,
-+				  MAUDIO_SPECIFIC_ADDRESS + METER_OFFSET,
-+				  buf, size, 0);
-+}
-+
-+/* last 4 bytes are omitted because it's clock info. */
-+static char *const fw410_meter_labels[] = {
-+	ANA_IN, DIG_IN,
-+	ANA_OUT, ANA_OUT, ANA_OUT, ANA_OUT, DIG_OUT,
-+	HP_OUT
-+};
-+static char *const audiophile_meter_labels[] = {
-+	ANA_IN, DIG_IN,
-+	ANA_OUT, ANA_OUT, DIG_OUT,
-+	HP_OUT, AUX_OUT,
-+};
-+static char *const solo_meter_labels[] = {
-+	ANA_IN, DIG_IN,
-+	STRM_IN, STRM_IN,
-+	ANA_OUT, DIG_OUT
-+};
-+
-+/* no clock info */
-+static char *const ozonic_meter_labels[] = {
-+	ANA_IN, ANA_IN,
-+	STRM_IN, STRM_IN,
-+	ANA_OUT, ANA_OUT
-+};
-+/* TODO: need testers. these positions are based on authour's assumption */
-+static char *const nrv10_meter_labels[] = {
-+	ANA_IN, ANA_IN, ANA_IN, ANA_IN,
-+	DIG_IN,
-+	ANA_OUT, ANA_OUT, ANA_OUT, ANA_OUT,
-+	DIG_IN
-+};
++static char *const clk_src_labels[] = {SND_BEBOB_CLOCK_INTERNAL, "SPDIF"};
 +static int
-+normal_meter_get(struct snd_bebob *bebob, u32 *buf, unsigned int size)
++clk_src_get(struct snd_bebob *bebob, unsigned int *id)
 +{
-+	struct snd_bebob_meter_spec *spec = bebob->spec->meter;
-+	unsigned int c, channels;
-+	int err;
-+
-+	channels = spec->num * 2;
-+	if (size < channels * sizeof(u32))
-+		return -EINVAL;
-+
-+	err = get_meter(bebob, (void *)buf, size);
-+	if (err < 0)
-+		goto end;
-+
-+	for (c = 0; c < channels; c++)
-+		be32_to_cpus(&buf[c]);
-+
-+	/* swap stream channels because inverted */
-+	if (spec->labels == solo_meter_labels) {
-+		swap(buf[4], buf[6]);
-+		swap(buf[5], buf[7]);
-+	}
-+end:
-+	return err;
++	return avc_audio_get_selector(bebob->unit, 0, 4, id);
 +}
-+
-+/* Firewire 410 specification */
-+static struct snd_bebob_rate_spec usual_rate_spec = {
++static struct snd_bebob_clock_spec clock_spec = {
++	.num	= ARRAY_SIZE(clk_src_labels),
++	.labels	= clk_src_labels,
++	.get	= &clk_src_get,
++};
++static struct snd_bebob_rate_spec rate_spec = {
 +	.get	= &snd_bebob_stream_get_rate,
 +	.set	= &snd_bebob_stream_set_rate,
 +};
-+static struct snd_bebob_meter_spec fw410_meter_spec = {
-+	.num	= ARRAY_SIZE(fw410_meter_labels),
-+	.labels	= fw410_meter_labels,
-+	.get	= &normal_meter_get
++struct snd_bebob_spec yamaha_go_spec = {
++	.clock	= &clock_spec,
++	.rate	= &rate_spec,
++	.meter	= NULL
 +};
-+struct snd_bebob_spec maudio_fw410_spec = {
-+	.clock	= NULL,
-+	.rate	= &usual_rate_spec,
-+	.meter	= &fw410_meter_spec
-+};
-+
-+/* Firewire Audiophile specification */
-+static struct snd_bebob_meter_spec audiophile_meter_spec = {
-+	.num	= ARRAY_SIZE(audiophile_meter_labels),
-+	.labels	= audiophile_meter_labels,
-+	.get	= &normal_meter_get
-+};
-+struct snd_bebob_spec maudio_audiophile_spec = {
-+	.clock	= NULL,
-+	.rate	= &usual_rate_spec,
-+	.meter	= &audiophile_meter_spec
-+};
-+
-+/* Firewire Solo specification */
-+static struct snd_bebob_meter_spec solo_meter_spec = {
-+	.num	= ARRAY_SIZE(solo_meter_labels),
-+	.labels	= solo_meter_labels,
-+	.get	= &normal_meter_get
-+};
-+struct snd_bebob_spec maudio_solo_spec = {
-+	.clock	= NULL,
-+	.rate	= &usual_rate_spec,
-+	.meter	= &solo_meter_spec
-+};
-+
-+/* Ozonic specification */
-+static struct snd_bebob_meter_spec ozonic_meter_spec = {
-+	.num	= ARRAY_SIZE(ozonic_meter_labels),
-+	.labels	= ozonic_meter_labels,
-+	.get	= &normal_meter_get
-+};
-+struct snd_bebob_spec maudio_ozonic_spec = {
-+	.clock	= NULL,
-+	.rate	= &usual_rate_spec,
-+	.meter	= &ozonic_meter_spec
-+};
-+
-+/* NRV10 specification */
-+static struct snd_bebob_meter_spec nrv10_meter_spec = {
-+	.num	= ARRAY_SIZE(nrv10_meter_labels),
-+	.labels	= nrv10_meter_labels,
-+	.get	= &normal_meter_get
-+};
-+struct snd_bebob_spec maudio_nrv10_spec = {
-+	.clock	= NULL,
-+	.rate	= &usual_rate_spec,
-+	.meter	= &nrv10_meter_spec
-+};
-diff --git a/sound/firewire/bebob/bebob_stream.c b/sound/firewire/bebob/bebob_stream.c
-index 4a21dcf..5fc5270 100644
---- a/sound/firewire/bebob/bebob_stream.c
-+++ b/sound/firewire/bebob/bebob_stream.c
-@@ -252,6 +252,15 @@ map_data_channels(struct snd_bebob *bebob, struct amdtp_stream *s)
- 			/* location of this channel in this section */
- 			sec_loc = buf[pos++] - 1;
- 
-+			/*
-+			 * Basically the number of location is within the
-+			 * number of channels in this section. But some models
-+			 * of M-Audio don't follow this. Its location for MIDI
-+			 * is the position of MIDI channels in AMDTP packet.
-+			 */
-+			if (sec_loc >= channels)
-+				sec_loc = ch;
-+
- 			switch (type) {
- 			/* for MIDI conformant data channel */
- 			case 0x0a:
 -- 
 1.8.3.2
 
