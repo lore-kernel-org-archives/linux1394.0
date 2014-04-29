@@ -1,48 +1,61 @@
-Date: Mon, 12 May 2014 14:38:18 +0200
-From: Stefan Richter <stefanr@s5r6.in-berlin.de>
-Subject: Re: [PATCH] firewire: fix NULL derefencing in fwnet_probe()
-Message-ID: <20140512143818.2ae752e6@kant>
-In-Reply-To: <20140429094947.GA11409@devel>
-References: <20140429094947.GA11409@devel>
-Mime-Version: 1.0
-Content-Type: text/plain; charset=US-ASCII
+Message-ID: <535F8B45.9000403@sakamocchi.jp>
+Date: Tue, 29 Apr 2014 20:21:41 +0900
+From: Takashi Sakamoto <o-takashi@sakamocchi.jp>
+MIME-Version: 1.0
+Subject: Re: [PATCH 00/49 v4] Enhancement for support of Firewire devices
+References: <1398433530-13136-1-git-send-email-o-takashi@sakamocchi.jp>
+In-Reply-To: <1398433530-13136-1-git-send-email-o-takashi@sakamocchi.jp>
+Content-Type: text/plain; charset=ISO-8859-1; format=flowed
 Content-Transfer-Encoding: 7bit
 List-Id: <linux1394-devel.lists.sourceforge.net>
-To: Daeseok Youn <daeseok.youn@gmail.com>
-Cc: linux1394-devel@lists.sourceforge.net, linux-kernel@vger.kernel.org
+To: clemens@ladisch.de, tiwai@suse.de, perex@perex.cz
+Cc: alsa-devel@alsa-project.org, linux1394-devel@lists.sourceforge.net, ffado-devel@lists.sf.net
 
-On Apr 29 Daeseok Youn wrote:
-> "dev" and "net" are NULL when alloc_netdev() is failed.
-> So just unlock and return an error.
-> 
-> Signed-off-by: Daeseok Youn <daeseok.youn@gmail.com>
+(Apr 25 2014 22:44), Takashi Sakamoto wrote:
+> This 49 patchset is to update previous series:
+> [alsa-devel] [PATCH 00/44 v3] Enhancement of support for Firewire devices
+> http://mailman.alsa-project.org/pipermail/alsa-devel/2014-March/074624.html
+>
+> 4 patches are newly added:
+> [PATCH 09/48] dice/firewire-lib: Keep dualwire mode but obsolete CIP_HI_DUALWIRE
+>   - Make firewire-lib simpler.
+> [PATCH 10/48] firewire-lib/dice/speakers: Add common PCM constraints for AMDTP streams
+>   - To share codes for drivers. Currently no improvement.
+> [PATCH 25/48] fireworks/firewire-lib: Add a quirk to reset data block counter at bus reset
+> [PATCH 46/48] bebob: Add a quirk of data blocks for MIDI messages for some M-Audio devices
+>   - New quirks are identified.
 
-Pushed to linux1394.git.  Thank you.
+Oops! The count of patch in these descriptions is wrong. The toal number 
+of patch is 49. This is due to my forgetting to send [PATCH 01/49] in my 
+previous series version 2 and 3. I didn't realize this...
 
-> ---
->  drivers/firewire/net.c |    4 ++--
->  1 files changed, 2 insertions(+), 2 deletions(-)
-> 
-> diff --git a/drivers/firewire/net.c b/drivers/firewire/net.c
-> index 4af0a7b..c398645 100644
-> --- a/drivers/firewire/net.c
-> +++ b/drivers/firewire/net.c
-> @@ -1462,8 +1462,8 @@ static int fwnet_probe(struct fw_unit *unit,
->  
->  	net = alloc_netdev(sizeof(*dev), "firewire%d", fwnet_init_dev);
->  	if (net == NULL) {
-> -		ret = -ENOMEM;
-> -		goto out;
-> +		mutex_unlock(&fwnet_device_mutex);
-> +		return -ENOMEM;
->  	}
->  
->  	allocated_netdev = true;
+5 patches are newly added:
+[PATCH 01/49] firewire-lib: Rename functions, structure, member for AMDTP
+  - I forgot to post this patch in series 2 and 3...
+[PATCH 10/49] dice/firewire-lib: Keep dualwire mode but obsolete 
+CIP_HI_DUALWIRE
+  - Make firewire-lib simpler.
+[PATCH 11/49] firewire-lib/dice/speakers: Add common PCM constraints for 
+AMDTP streams
+  - To share codes for drivers. Currently no improvement.
+[PATCH 26/49] fireworks/firewire-lib: Add a quirk to reset data block 
+counter at bus reset
+[PATCH 47/49] bebob: Add a quirk of data blocks for MIDI messages for 
+some M-Audio devices
+  - New quirks are identified.
 
--- 
-Stefan Richter
--=====-====- -=-= -==--
-http://arcgraph.de/sr/
+> For reviewers, you can see previous series in 'request_v3' branch of my remote repository.
+> I hope this will help your work.
+
+The missing patch is already included in this branch. I've just failed 
+to generate series of patch when I posted version 2 and 3...
+
+I'm sorry to trouble you.
+
+
+Takashi Sakamoto
+o-takashi@sakamocchi.jp
+
 
 
 
