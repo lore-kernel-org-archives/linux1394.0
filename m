@@ -1,7 +1,7 @@
 From: Takashi Sakamoto <o-takashi@sakamocchi.jp>
-Subject: [PATCH 12/15] oxfw: Add support for Behringer/Mackie devices
-Date: Tue, 13 May 2014 23:27:49 +0900
-Message-Id: <1399991272-5807-13-git-send-email-o-takashi@sakamocchi.jp>
+Subject: [PATCH 08/15] oxfw: Add proc interface for debugging purpose
+Date: Tue, 13 May 2014 23:27:45 +0900
+Message-Id: <1399991272-5807-9-git-send-email-o-takashi@sakamocchi.jp>
 In-Reply-To: <1399991272-5807-1-git-send-email-o-takashi@sakamocchi.jp>
 References: <1399991272-5807-1-git-send-email-o-takashi@sakamocchi.jp>
 Content-Type: text/plain; charset="utf-8"
@@ -10,156 +10,141 @@ List-Id: <linux1394-devel.lists.sourceforge.net>
 To: clemens@ladisch.de
 Cc: alsa-devel@alsa-project.org, fenlason@redhat.com, ffado-devel@lists.sf.net, linux1394-devel@lists.sourceforge.net
 
-Some devices produced by Behringer/Mackie are based on OXFW970/971. This
-commit adds support for them. Additionally, this commit changes the way to
-name card with some information in config rom.
-
-The devices support capture/playback of PCM-samples and some of them
-supports capture/playback of MIDI messages. These functionalities are
-implemented by followed commits.
+This commit adds proc interface to get information about:
+ - stream formation
+ - current sampling rate
 
 Signed-off-by: Takashi Sakamoto <o-takashi@sakamocchi.jp>
 ---
- sound/firewire/Kconfig     |  4 +++
- sound/firewire/oxfw/oxfw.c | 74 +++++++++++++++++++++++++++++++++++++++++-----
- 2 files changed, 70 insertions(+), 8 deletions(-)
+ sound/firewire/oxfw/Makefile    |  2 +-
+ sound/firewire/oxfw/oxfw.c      |  2 ++
+ sound/firewire/oxfw/oxfw.h      |  3 ++
+ sound/firewire/oxfw/oxfw_proc.c | 77 +++++++++++++++++++++++++++++++++++++++++
+ 4 files changed, 83 insertions(+), 1 deletion(-)
+ create mode 100644 sound/firewire/oxfw/oxfw_proc.c
 
-diff --git a/sound/firewire/Kconfig b/sound/firewire/Kconfig
-index 63f3cea..38027bd 100644
---- a/sound/firewire/Kconfig
-+++ b/sound/firewire/Kconfig
-@@ -35,6 +35,10 @@ config SND_OXFW
- 	  Oxford Semiconductor OXFW970/971 chipset.
- 	   * Griffin Firewave
- 	   * LaCie Firewire Speakers
-+	   * Behringer F-Control Audio 202
-+	   * Mackie(Loud) Onyx-i series (former models)
-+	   * Mackie(Loud) Onyx Satellite
-+	   * Mackie(Loud) Tapco Link.Firewire
- 
- 	  To compile this driver as a module, choose M here: the module
- 	  will be called snd-oxfw.
+diff --git a/sound/firewire/oxfw/Makefile b/sound/firewire/oxfw/Makefile
+index 3eaec6d..53b5572 100644
+--- a/sound/firewire/oxfw/Makefile
++++ b/sound/firewire/oxfw/Makefile
+@@ -1,2 +1,2 @@
+-snd-oxfw-objs := oxfw_stream.o oxfw_control.o oxfw_pcm.o oxfw.o
++snd-oxfw-objs := oxfw_stream.o oxfw_control.o oxfw_proc.o oxfw_pcm.o oxfw.o
+ obj-m += snd-oxfw.o
 diff --git a/sound/firewire/oxfw/oxfw.c b/sound/firewire/oxfw/oxfw.c
-index 825377a..0c9b8e2 100644
+index cfdf420..d900718 100644
 --- a/sound/firewire/oxfw/oxfw.c
 +++ b/sound/firewire/oxfw/oxfw.c
-@@ -16,6 +16,8 @@
- 
- #define VENDOR_GRIFFIN		0x001292
- #define VENDOR_LACIE		0x00d04b
-+#define VEN_BEHRINGER		0x001564
-+#define VEN_LOUD		0x000ff2
- 
- #define SPECIFIER_1394TA	0x00a02d
- #define VERSION_AVC		0x010001
-@@ -44,19 +46,40 @@ static const struct device_info lacie_speakers = {
- static int name_card(struct snd_oxfw *oxfw)
- {
- 	struct fw_device *fw_dev = fw_parent_device(oxfw->unit);
-+	char vendor[24] = {0};
-+	char model[32] = {0};
- 	const char *d, *v, *m;
- 	u32 firmware;
- 	int err;
- 
-+	/* get vendor name from root directory */
-+	err = fw_csr_string(fw_dev->config_rom + 5, CSR_VENDOR,
-+			    vendor, sizeof(vendor));
-+	if (err < 0)
-+		goto end;
-+
-+	/* get model name from unit directory */
-+	err = fw_csr_string(oxfw->unit->directory, CSR_MODEL,
-+			    model, sizeof(model));
-+	if (err < 0)
-+		goto end;
-+
- 	err = snd_fw_transaction(oxfw->unit, TCODE_READ_QUADLET_REQUEST,
- 				 OXFORD_FIRMWARE_ID_ADDRESS, &firmware, 4, 0);
- 	if (err < 0)
- 		goto end;
- 	be32_to_cpus(&firmware);
- 
--	d = oxfw->device_info->driver_name;
--	v = oxfw->device_info->vendor_name;
--	m = oxfw->device_info->driver_name;
-+	/* to apply card definitions */
-+	if (oxfw->device_info) {
-+		d = oxfw->device_info->driver_name;
-+		v = oxfw->device_info->vendor_name;
-+		m = oxfw->device_info->driver_name;
-+	} else {
-+		d = "OXFW";
-+		v = vendor;
-+		m = model;
-+	}
- 
- 	strcpy(oxfw->card->driver, d);
- 	strcpy(oxfw->card->shortname, m);
-@@ -109,16 +132,18 @@ static int oxfw_probe(struct fw_unit *unit,
+@@ -120,6 +120,8 @@ static int oxfw_probe(struct fw_unit *unit,
  	if (err < 0)
  		goto error;
  
--	err = oxfw_create_mixer(oxfw);
--	if (err < 0)
--		goto error;
-+	if (oxfw->device_info) {
-+		err = snd_oxfw_create_mixer(oxfw);
-+		if (err < 0)
-+			goto error;
-+	}
-+
 +	snd_oxfw_proc_init(oxfw);
- 
- 	err = snd_oxfw_stream_init_simplex(oxfw);
- 	if (err < 0)
- 		goto error;
- 
--	snd_oxfw_proc_init(oxfw);
--
++
  	err = snd_card_register(card);
  	if (err < 0) {
  		snd_oxfw_stream_destroy_simplex(oxfw);
-@@ -173,6 +198,39 @@ static const struct ieee1394_device_id oxfw_id_table[] = {
- 		.version      = VERSION_AVC,
- 		.driver_data  = (kernel_ulong_t)&lacie_speakers,
- 	},
-+	/* Behringer,F-Control Audio 202 */
-+	{
-+		.match_flags	= IEEE1394_MATCH_VENDOR_ID |
-+				  IEEE1394_MATCH_MODEL_ID,
-+		.vendor_id	= VEN_BEHRINGER,
-+		.model_id	= 0x00fc22,
-+	},
-+	/* Mackie(Loud), Onyx-i series (former models) */
-+	{
-+		.match_flags	= IEEE1394_MATCH_VENDOR_ID |
-+				  IEEE1394_MATCH_MODEL_ID,
-+		.vendor_id	= VEN_LOUD,
-+		.model_id	= 0x081216,
-+	},
-+	/* Mackie(Loud), Onyx Satellite */
-+	{
-+		.match_flags	= IEEE1394_MATCH_VENDOR_ID |
-+				  IEEE1394_MATCH_MODEL_ID,
-+		.vendor_id	= VEN_LOUD,
-+		.model_id	= 0x00200f,
-+	},
-+	/*  Mackie(Loud), Tapco Link.Firewire */
-+	{
-+		.match_flags	= IEEE1394_MATCH_VENDOR_ID |
-+				  IEEE1394_MATCH_MODEL_ID,
-+		.vendor_id	= VEN_LOUD,
-+		.model_id	= 0x000460,
-+	},
-+	/* IDs are unknown but able to be supported */
-+	/*  Mackie(Loud), d.2 pro */
-+	/*  Mackie(Loud), d.4 pro */
-+	/*  Mackie(Loud), U.420 */
-+	/*  Mackie(Loud), U.420d */
- 	{ }
- };
- MODULE_DEVICE_TABLE(ieee1394, oxfw_id_table);
+diff --git a/sound/firewire/oxfw/oxfw.h b/sound/firewire/oxfw/oxfw.h
+index 000c2af..5d14424 100644
+--- a/sound/firewire/oxfw/oxfw.h
++++ b/sound/firewire/oxfw/oxfw.h
+@@ -18,6 +18,7 @@
+ #include <sound/initval.h>
+ #include <sound/pcm.h>
+ #include <sound/pcm_params.h>
++#include <sound/info.h>
+ 
+ #include "../lib.h"
+ #include "../fcp.h"
+@@ -69,3 +70,5 @@ int lacie_speakers_stream_discover(struct snd_oxfw *oxfw);
+ int snd_oxfw_create_pcm(struct snd_oxfw *oxfw);
+ 
+ int snd_oxfw_create_mixer(struct snd_oxfw *oxfw);
++
++void snd_oxfw_proc_init(struct snd_oxfw *oxfw);
+diff --git a/sound/firewire/oxfw/oxfw_proc.c b/sound/firewire/oxfw/oxfw_proc.c
+new file mode 100644
+index 0000000..dd287dc
+--- /dev/null
++++ b/sound/firewire/oxfw/oxfw_proc.c
+@@ -0,0 +1,77 @@
++/*
++ * oxfw_proc.c - a part of driver for OXFW970/971 based devices
++ *
++ * Copyright (c) 2014 Takashi Sakamoto
++ *
++ * Licensed under the terms of the GNU General Public License, version 2.
++ */
++
++#include "./oxfw.h"
++
++static void proc_read_formation(struct snd_info_entry *entry,
++				struct snd_info_buffer *buffer)
++{
++	struct snd_oxfw *oxfw = entry->private_data;
++	struct snd_oxfw_stream_formation *formation;
++	unsigned int i;
++
++	snd_iprintf(buffer, "Input Stream to device:\n");
++	snd_iprintf(buffer, "\tRate\tPCM\tMIDI\n");
++	formation = oxfw->rx_stream_formations;
++	for (i = 0; i < SND_OXFW_STREAM_FORMAT_ENTRIES; i++) {
++		snd_iprintf(buffer,
++			"\t%d\t%d\t%d\n", formation[i].rate,
++			formation[i].pcm, formation[i].midi);
++	}
++}
++
++static void proc_read_clock(struct snd_info_entry *entry,
++			    struct snd_info_buffer *buffer)
++{
++	struct snd_oxfw *oxfw = entry->private_data;
++	unsigned int rate;
++	int err;
++
++	err = avc_general_get_sig_fmt(oxfw->unit, &rate,
++				      AVC_GENERAL_PLUG_DIR_IN, 0);
++	if (err >= 0)
++		snd_iprintf(buffer, "Sampling rate: %d\n", rate);
++}
++
++static void add_node(struct snd_oxfw *oxfw, struct snd_info_entry *root,
++		     const char *name,
++		     void (*op)(struct snd_info_entry *e,
++				struct snd_info_buffer *b))
++{
++	struct snd_info_entry *entry;
++
++	entry = snd_info_create_card_entry(oxfw->card, name, root);
++	if (entry == NULL)
++		return;
++
++	snd_info_set_text_ops(entry, oxfw, op);
++	if (snd_info_register(entry) < 0)
++		snd_info_free_entry(entry);
++}
++
++void snd_oxfw_proc_init(struct snd_oxfw *oxfw)
++{
++	struct snd_info_entry *root;
++
++	/*
++	 * All nodes are automatically removed at snd_card_disconnect(),
++	 * by following to link list.
++	 */
++	root = snd_info_create_card_entry(oxfw->card, "firewire",
++					  oxfw->card->proc_root);
++	if (root == NULL)
++		return;
++	root->mode = S_IFDIR | S_IRUGO | S_IXUGO;
++	if (snd_info_register(root) < 0) {
++		snd_info_free_entry(root);
++		return;
++	}
++
++	add_node(oxfw, root, "clock", proc_read_clock);
++	add_node(oxfw, root, "formation", proc_read_formation);
++}
 -- 
 1.8.3.2
 
