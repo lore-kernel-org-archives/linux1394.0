@@ -1,7 +1,7 @@
 From: Takashi Sakamoto <o-takashi@sakamocchi.jp>
-Subject: [PATCH 14/15] oxfw: Add support for capture/playback MIDI messages
-Date: Tue, 13 May 2014 23:27:51 +0900
-Message-Id: <1399991272-5807-15-git-send-email-o-takashi@sakamocchi.jp>
+Subject: [PATCH 15/15] oxfw: Add hwdep interface
+Date: Tue, 13 May 2014 23:27:52 +0900
+Message-Id: <1399991272-5807-16-git-send-email-o-takashi@sakamocchi.jp>
 In-Reply-To: <1399991272-5807-1-git-send-email-o-takashi@sakamocchi.jp>
 References: <1399991272-5807-1-git-send-email-o-takashi@sakamocchi.jp>
 Content-Type: text/plain; charset="utf-8"
@@ -10,307 +10,495 @@ List-Id: <linux1394-devel.lists.sourceforge.net>
 To: clemens@ladisch.de
 Cc: alsa-devel@alsa-project.org, fenlason@redhat.com, ffado-devel@lists.sf.net, linux1394-devel@lists.sourceforge.net
 
-This commit adds MIDI functionality with an assumption of 'if the device
-has MIDI comformant data channels in its stream formation, the device has
-one MIDI port'.
-
-When no streams have already started, MIDI functionality starts stream
-with current sampling rate.
-
-When MIDI functionality has already starts some streams and PCM
-functionality is going to start streams at different sampling rate,
-this driver stops streams once and changes sampling rate, then restarts
-streams for both PCM/MIDI substreams.
+This interface is designed for mixer/control application. By using this
+interface, an application can get information about firewire node, can
+lock/unlock kernel streaming and can get notification at starting/stopping
+kernel streaming.
 
 Signed-off-by: Takashi Sakamoto <o-takashi@sakamocchi.jp>
 ---
+ include/uapi/sound/asound.h       |   3 +-
+ include/uapi/sound/firewire.h     |   3 +-
  sound/firewire/Kconfig            |   1 +
  sound/firewire/oxfw/Makefile      |   2 +-
- sound/firewire/oxfw/oxfw.c        |   7 ++
- sound/firewire/oxfw/oxfw.h        |   7 ++
- sound/firewire/oxfw/oxfw_midi.c   | 148 ++++++++++++++++++++++++++++++++++++++
- sound/firewire/oxfw/oxfw_stream.c |  16 ++++-
- 6 files changed, 179 insertions(+), 2 deletions(-)
- create mode 100644 sound/firewire/oxfw/oxfw_midi.c
+ sound/firewire/oxfw/oxfw.c        |   5 +
+ sound/firewire/oxfw/oxfw.h        |  13 +++
+ sound/firewire/oxfw/oxfw_hwdep.c  | 190 ++++++++++++++++++++++++++++++++++++++
+ sound/firewire/oxfw/oxfw_midi.c   |  24 ++++-
+ sound/firewire/oxfw/oxfw_pcm.c    |  13 ++-
+ sound/firewire/oxfw/oxfw_stream.c |  39 ++++++++
+ 10 files changed, 286 insertions(+), 7 deletions(-)
+ create mode 100644 sound/firewire/oxfw/oxfw_hwdep.c
 
+diff --git a/include/uapi/sound/asound.h b/include/uapi/sound/asound.h
+index 2249483..0c1872a 100644
+--- a/include/uapi/sound/asound.h
++++ b/include/uapi/sound/asound.h
+@@ -96,9 +96,10 @@ enum {
+ 	SNDRV_HWDEP_IFACE_FW_DICE,	/* TC DICE FireWire device */
+ 	SNDRV_HWDEP_IFACE_FW_FIREWORKS,	/* Echo Audio Fireworks based device */
+ 	SNDRV_HWDEP_IFACE_FW_BEBOB,	/* BridgeCo BeBoB based device */
++	SNDRV_HWDEP_IFACE_FW_OXFW,	/* Oxford OXFW970/971 based device */
+ 
+ 	/* Don't forget to change the following: */
+-	SNDRV_HWDEP_IFACE_LAST = SNDRV_HWDEP_IFACE_FW_BEBOB
++	SNDRV_HWDEP_IFACE_LAST = SNDRV_HWDEP_IFACE_FW_OXFW
+ };
+ 
+ struct snd_hwdep_info {
+diff --git a/include/uapi/sound/firewire.h b/include/uapi/sound/firewire.h
+index af4bd13..49122df 100644
+--- a/include/uapi/sound/firewire.h
++++ b/include/uapi/sound/firewire.h
+@@ -55,7 +55,8 @@ union snd_firewire_event {
+ #define SNDRV_FIREWIRE_TYPE_DICE	1
+ #define SNDRV_FIREWIRE_TYPE_FIREWORKS	2
+ #define SNDRV_FIREWIRE_TYPE_BEBOB	3
+-/* AV/C, RME, MOTU, ... */
++#define SNDRV_FIREWIRE_TYPE_OXFW	4
++/* RME, MOTU, ... */
+ 
+ struct snd_firewire_get_info {
+ 	unsigned int type; /* SNDRV_FIREWIRE_TYPE_xxx */
 diff --git a/sound/firewire/Kconfig b/sound/firewire/Kconfig
-index 38027bd..b5035b0 100644
+index b5035b0..92c92c6 100644
 --- a/sound/firewire/Kconfig
 +++ b/sound/firewire/Kconfig
-@@ -30,6 +30,7 @@ config SND_OXFW
- 	tristate "Oxford OXFW970/971 chipset support"
+@@ -31,6 +31,7 @@ config SND_OXFW
  	select SND_PCM
  	select SND_FIREWIRE_LIB
-+	select SND_RAWMIDI
+ 	select SND_RAWMIDI
++	select SND_HWDEP
  	help
  	  Say Y here to include support for Firewire devices based on
  	  Oxford Semiconductor OXFW970/971 chipset.
 diff --git a/sound/firewire/oxfw/Makefile b/sound/firewire/oxfw/Makefile
-index 4ee2c97..5f65270 100644
+index 5f65270..310b62d 100644
 --- a/sound/firewire/oxfw/Makefile
 +++ b/sound/firewire/oxfw/Makefile
 @@ -1,3 +1,3 @@
  snd-oxfw-objs := oxfw_command.o oxfw_stream.o oxfw_control.o oxfw_proc.o \
--		 oxfw_pcm.o oxfw.o
-+		 oxfw_midi.o oxfw_pcm.o oxfw.o
+-		 oxfw_midi.o oxfw_pcm.o oxfw.o
++		 oxfw_midi.o oxfw_pcm.o oxfw_hwdep.o oxfw.o
  obj-m += snd-oxfw.o
 diff --git a/sound/firewire/oxfw/oxfw.c b/sound/firewire/oxfw/oxfw.c
-index a9e21c0..5640547 100644
+index 5640547..d830d0b 100644
 --- a/sound/firewire/oxfw/oxfw.c
 +++ b/sound/firewire/oxfw/oxfw.c
-@@ -119,6 +119,7 @@ static int oxfw_probe(struct fw_unit *unit,
- 	mutex_init(&oxfw->mutex);
+@@ -120,6 +120,7 @@ static int oxfw_probe(struct fw_unit *unit,
  	oxfw->unit = unit;
  	oxfw->device_info = (const struct device_info *)id->driver_data;
-+	spin_lock_init(&oxfw->lock);
+ 	spin_lock_init(&oxfw->lock);
++	init_waitqueue_head(&oxfw->hwdep_wait);
  
  	err = snd_oxfw_stream_discover(oxfw);
  	if (err < 0)
-@@ -140,6 +141,12 @@ static int oxfw_probe(struct fw_unit *unit,
+@@ -147,6 +148,10 @@ static int oxfw_probe(struct fw_unit *unit,
+ 			goto error;
+ 	}
  
- 	snd_oxfw_proc_init(oxfw);
- 
-+	if ((oxfw->midi_input_ports > 0) || (oxfw->midi_output_ports > 0)) {
-+		err = snd_oxfw_create_midi(oxfw);
-+		if (err < 0)
-+			goto error;
-+	}
++	err = snd_oxfw_create_hwdep(oxfw);
++	if (err < 0)
++		goto error;
 +
  	err = snd_oxfw_stream_init_simplex(oxfw, &oxfw->rx_stream);
  	if (err < 0)
  		goto error;
 diff --git a/sound/firewire/oxfw/oxfw.h b/sound/firewire/oxfw/oxfw.h
-index 81b6627..bcaab01 100644
+index bcaab01..8f274b4 100644
 --- a/sound/firewire/oxfw/oxfw.h
 +++ b/sound/firewire/oxfw/oxfw.h
-@@ -19,6 +19,7 @@
- #include <sound/pcm.h>
+@@ -12,6 +12,7 @@
+ #include <linux/mod_devicetable.h>
+ #include <linux/mutex.h>
+ #include <linux/slab.h>
++#include <linux/compat.h>
+ 
+ #include <sound/control.h>
+ #include <sound/core.h>
+@@ -20,6 +21,8 @@
  #include <sound/pcm_params.h>
  #include <sound/info.h>
-+#include <sound/rawmidi.h>
+ #include <sound/rawmidi.h>
++#include <sound/firewire.h>
++#include <sound/hwdep.h>
  
  #include "../lib.h"
  #include "../fcp.h"
-@@ -47,6 +48,7 @@ struct snd_oxfw {
- 	struct fw_unit *unit;
- 	const struct device_info *device_info;
- 	struct mutex mutex;
-+	spinlock_t lock;
- 
- 	bool has_output;
- 	struct snd_oxfw_stream_formation
-@@ -60,6 +62,9 @@ struct snd_oxfw {
- 	atomic_t capture_substreams;
- 	atomic_t playback_substreams;
- 
-+	unsigned int midi_input_ports;
-+	unsigned int midi_output_ports;
-+
- 	bool mute;
+@@ -69,6 +72,10 @@ struct snd_oxfw {
  	s16 volume[6];
  	s16 volume_min;
-@@ -119,3 +124,5 @@ int snd_oxfw_create_pcm(struct snd_oxfw *oxfw);
- int snd_oxfw_create_mixer(struct snd_oxfw *oxfw);
- 
- void snd_oxfw_proc_init(struct snd_oxfw *oxfw);
+ 	s16 volume_max;
 +
-+int snd_oxfw_create_midi(struct snd_oxfw *oxfw);
-diff --git a/sound/firewire/oxfw/oxfw_midi.c b/sound/firewire/oxfw/oxfw_midi.c
++	int dev_lock_count;
++	bool dev_lock_changed;
++	wait_queue_head_t hwdep_wait;
+ };
+ 
+ /*
+@@ -119,6 +126,10 @@ void snd_oxfw_stream_update_simplex(struct snd_oxfw *oxfw,
+ 
+ int snd_oxfw_stream_discover(struct snd_oxfw *oxfw);
+ 
++void snd_oxfw_stream_lock_changed(struct snd_oxfw *oxfw);
++int snd_oxfw_stream_lock_try(struct snd_oxfw *oxfw);
++void snd_oxfw_stream_lock_release(struct snd_oxfw *oxfw);
++
+ int snd_oxfw_create_pcm(struct snd_oxfw *oxfw);
+ 
+ int snd_oxfw_create_mixer(struct snd_oxfw *oxfw);
+@@ -126,3 +137,5 @@ int snd_oxfw_create_mixer(struct snd_oxfw *oxfw);
+ void snd_oxfw_proc_init(struct snd_oxfw *oxfw);
+ 
+ int snd_oxfw_create_midi(struct snd_oxfw *oxfw);
++
++int snd_oxfw_create_hwdep(struct snd_oxfw *oxfw);
+diff --git a/sound/firewire/oxfw/oxfw_hwdep.c b/sound/firewire/oxfw/oxfw_hwdep.c
 new file mode 100644
-index 0000000..04be550
+index 0000000..bf79118
 --- /dev/null
-+++ b/sound/firewire/oxfw/oxfw_midi.c
-@@ -0,0 +1,148 @@
++++ b/sound/firewire/oxfw/oxfw_hwdep.c
+@@ -0,0 +1,190 @@
 +/*
-+ * oxfw_midi.c - a part of driver for OXFW970/971 based devices
++ * oxfw_hwdep.c - a part of driver for OXFW970/971 based devices
 + *
 + * Copyright (c) 2014 Takashi Sakamoto
 + *
 + * Licensed under the terms of the GNU General Public License, version 2.
 + */
 +
++/*
++ * This codes give three functionality.
++ *
++ * 1.get firewire node infomation
++ * 2.get notification about starting/stopping stream
++ * 3.lock/unlock stream
++ */
++
 +#include "oxfw.h"
 +
-+static int midi_capture_open(struct snd_rawmidi_substream *substream)
++static long hwdep_read(struct snd_hwdep *hwdep, char __user *buf,  long count,
++		       loff_t *offset)
 +{
-+	struct snd_oxfw *oxfw = substream->rmidi->private_data;
++	struct snd_oxfw *oxfw = hwdep->private_data;
++	DEFINE_WAIT(wait);
++	union snd_firewire_event event;
 +
-+	atomic_inc(&oxfw->capture_substreams);
-+	return snd_oxfw_stream_start_simplex(oxfw, &oxfw->tx_stream, 0, 0);
-+}
++	spin_lock_irq(&oxfw->lock);
 +
-+static int midi_playback_open(struct snd_rawmidi_substream *substream)
-+{
-+	struct snd_oxfw *oxfw = substream->rmidi->private_data;
-+
-+	atomic_inc(&oxfw->playback_substreams);
-+	return snd_oxfw_stream_start_simplex(oxfw, &oxfw->rx_stream, 0, 0);
-+}
-+
-+static int midi_capture_close(struct snd_rawmidi_substream *substream)
-+{
-+	struct snd_oxfw *oxfw = substream->rmidi->private_data;
-+
-+	atomic_dec(&oxfw->capture_substreams);
-+	snd_oxfw_stream_stop_simplex(oxfw, &oxfw->tx_stream);
-+
-+	return 0;
-+}
-+
-+static int midi_playback_close(struct snd_rawmidi_substream *substream)
-+{
-+	struct snd_oxfw *oxfw = substream->rmidi->private_data;
-+
-+	atomic_dec(&oxfw->playback_substreams);
-+	snd_oxfw_stream_stop_simplex(oxfw, &oxfw->rx_stream);
-+
-+	return 0;
-+}
-+
-+static void midi_capture_trigger(struct snd_rawmidi_substream *substrm, int up)
-+{
-+	struct snd_oxfw *oxfw = substrm->rmidi->private_data;
-+	unsigned long flags;
-+
-+	spin_lock_irqsave(&oxfw->lock, flags);
-+
-+	if (up)
-+		amdtp_stream_midi_trigger(&oxfw->tx_stream,
-+					  substrm->number, substrm);
-+	else
-+		amdtp_stream_midi_trigger(&oxfw->tx_stream,
-+					  substrm->number, NULL);
-+
-+	spin_unlock_irqrestore(&oxfw->lock, flags);
-+}
-+
-+static void midi_playback_trigger(struct snd_rawmidi_substream *substrm, int up)
-+{
-+	struct snd_oxfw *oxfw = substrm->rmidi->private_data;
-+	unsigned long flags;
-+
-+	spin_lock_irqsave(&oxfw->lock, flags);
-+
-+	if (up)
-+		amdtp_stream_midi_trigger(&oxfw->rx_stream,
-+					  substrm->number, substrm);
-+	else
-+		amdtp_stream_midi_trigger(&oxfw->rx_stream,
-+					  substrm->number, NULL);
-+
-+	spin_unlock_irqrestore(&oxfw->lock, flags);
-+}
-+
-+static struct snd_rawmidi_ops midi_capture_ops = {
-+	.open		= midi_capture_open,
-+	.close		= midi_capture_close,
-+	.trigger	= midi_capture_trigger,
-+};
-+
-+static struct snd_rawmidi_ops midi_playback_ops = {
-+	.open		= midi_playback_open,
-+	.close		= midi_playback_close,
-+	.trigger	= midi_playback_trigger,
-+};
-+
-+static void set_midi_substream_names(struct snd_oxfw *oxfw,
-+				     struct snd_rawmidi_str *str)
-+{
-+	struct snd_rawmidi_substream *subs;
-+
-+	list_for_each_entry(subs, &str->substreams, list) {
-+		snprintf(subs->name, sizeof(subs->name),
-+			 "%s MIDI %d",
-+			 oxfw->card->shortname, subs->number + 1);
++	while (!oxfw->dev_lock_changed) {
++		prepare_to_wait(&oxfw->hwdep_wait, &wait, TASK_INTERRUPTIBLE);
++		spin_unlock_irq(&oxfw->lock);
++		schedule();
++		finish_wait(&oxfw->hwdep_wait, &wait);
++		if (signal_pending(current))
++			return -ERESTARTSYS;
++		spin_lock_irq(&oxfw->lock);
 +	}
++
++	memset(&event, 0, sizeof(event));
++	if (oxfw->dev_lock_changed) {
++		event.lock_status.type = SNDRV_FIREWIRE_EVENT_LOCK_STATUS;
++		event.lock_status.status = (oxfw->dev_lock_count > 0);
++		oxfw->dev_lock_changed = false;
++
++		count = min_t(long, count, sizeof(event.lock_status));
++	}
++
++	spin_unlock_irq(&oxfw->lock);
++
++	if (copy_to_user(buf, &event, count))
++		return -EFAULT;
++
++	return count;
 +}
 +
-+int snd_oxfw_create_midi(struct snd_oxfw *oxfw)
++static unsigned int hwdep_poll(struct snd_hwdep *hwdep, struct file *file,
++			       poll_table *wait)
 +{
-+	struct snd_rawmidi *rmidi;
-+	struct snd_rawmidi_str *str;
++	struct snd_oxfw *oxfw = hwdep->private_data;
++	unsigned int events;
++
++	poll_wait(file, &oxfw->hwdep_wait, wait);
++
++	spin_lock_irq(&oxfw->lock);
++	if (oxfw->dev_lock_changed)
++		events = POLLIN | POLLRDNORM;
++	else
++		events = 0;
++	spin_unlock_irq(&oxfw->lock);
++
++	return events;
++}
++
++static int hwdep_get_info(struct snd_oxfw *oxfw, void __user *arg)
++{
++	struct fw_device *dev = fw_parent_device(oxfw->unit);
++	struct snd_firewire_get_info info;
++
++	memset(&info, 0, sizeof(info));
++	info.type = SNDRV_FIREWIRE_TYPE_OXFW;
++	info.card = dev->card->index;
++	*(__be32 *)&info.guid[0] = cpu_to_be32(dev->config_rom[3]);
++	*(__be32 *)&info.guid[4] = cpu_to_be32(dev->config_rom[4]);
++	strlcpy(info.device_name, dev_name(&dev->device),
++		sizeof(info.device_name));
++
++	if (copy_to_user(arg, &info, sizeof(info)))
++		return -EFAULT;
++
++	return 0;
++}
++
++static int hwdep_lock(struct snd_oxfw *oxfw)
++{
 +	int err;
 +
-+	/* create midi ports */
-+	err = snd_rawmidi_new(oxfw->card, oxfw->card->driver, 0,
-+			      oxfw->midi_output_ports, oxfw->midi_input_ports,
-+			      &rmidi);
-+	if (err < 0)
-+		return err;
++	spin_lock_irq(&oxfw->lock);
 +
-+	snprintf(rmidi->name, sizeof(rmidi->name),
-+		 "%s MIDI", oxfw->card->shortname);
-+	rmidi->private_data = oxfw;
-+
-+	if (oxfw->midi_input_ports > 0) {
-+		rmidi->info_flags |= SNDRV_RAWMIDI_INFO_INPUT;
-+
-+		snd_rawmidi_set_ops(rmidi, SNDRV_RAWMIDI_STREAM_INPUT,
-+				    &midi_capture_ops);
-+
-+		str = &rmidi->streams[SNDRV_RAWMIDI_STREAM_INPUT];
-+
-+		set_midi_substream_names(oxfw, str);
++	if (oxfw->dev_lock_count == 0) {
++		oxfw->dev_lock_count = -1;
++		err = 0;
++	} else {
++		err = -EBUSY;
 +	}
 +
-+	if (oxfw->midi_output_ports > 0) {
-+		rmidi->info_flags |= SNDRV_RAWMIDI_INFO_OUTPUT;
++	spin_unlock_irq(&oxfw->lock);
 +
-+		snd_rawmidi_set_ops(rmidi, SNDRV_RAWMIDI_STREAM_OUTPUT,
-+				    &midi_playback_ops);
++	return err;
++}
 +
-+		str = &rmidi->streams[SNDRV_RAWMIDI_STREAM_OUTPUT];
++static int hwdep_unlock(struct snd_oxfw *oxfw)
++{
++	int err;
 +
-+		set_midi_substream_names(oxfw, str);
++	spin_lock_irq(&oxfw->lock);
++
++	if (oxfw->dev_lock_count == -1) {
++		oxfw->dev_lock_count = 0;
++		err = 0;
++	} else {
++		err = -EBADFD;
 +	}
 +
-+	if ((oxfw->midi_output_ports > 0) && (oxfw->midi_input_ports > 0))
-+		rmidi->info_flags |= SNDRV_RAWMIDI_INFO_DUPLEX;
++	spin_unlock_irq(&oxfw->lock);
++
++	return err;
++}
++
++static int hwdep_release(struct snd_hwdep *hwdep, struct file *file)
++{
++	struct snd_oxfw *oxfw = hwdep->private_data;
++
++	spin_lock_irq(&oxfw->lock);
++	if (oxfw->dev_lock_count == -1)
++		oxfw->dev_lock_count = 0;
++	spin_unlock_irq(&oxfw->lock);
 +
 +	return 0;
 +}
-diff --git a/sound/firewire/oxfw/oxfw_stream.c b/sound/firewire/oxfw/oxfw_stream.c
-index 6521899..858e1e6 100644
---- a/sound/firewire/oxfw/oxfw_stream.c
-+++ b/sound/firewire/oxfw/oxfw_stream.c
-@@ -262,6 +262,8 @@ int snd_oxfw_stream_start_simplex(struct snd_oxfw *oxfw,
- 			"fail to get sampling rate: %d\n", err);
- 		goto end;
- 	}
-+	if (rate == 0)
-+		rate = curr_rate;
- 	if (curr_rate != rate) {
- 		/* Stop streams safely. */
- 		if (opposite != NULL) {
-@@ -575,6 +577,7 @@ end:
- int snd_oxfw_stream_discover(struct snd_oxfw *oxfw)
++
++static int hwdep_ioctl(struct snd_hwdep *hwdep, struct file *file,
++		       unsigned int cmd, unsigned long arg)
++{
++	struct snd_oxfw *oxfw = hwdep->private_data;
++
++	switch (cmd) {
++	case SNDRV_FIREWIRE_IOCTL_GET_INFO:
++		return hwdep_get_info(oxfw, (void __user *)arg);
++	case SNDRV_FIREWIRE_IOCTL_LOCK:
++		return hwdep_lock(oxfw);
++	case SNDRV_FIREWIRE_IOCTL_UNLOCK:
++		return hwdep_unlock(oxfw);
++	default:
++		return -ENOIOCTLCMD;
++	}
++}
++
++#ifdef CONFIG_COMPAT
++static int hwdep_compat_ioctl(struct snd_hwdep *hwdep, struct file *file,
++			      unsigned int cmd, unsigned long arg)
++{
++	return hwdep_ioctl(hwdep, file, cmd,
++			   (unsigned long)compat_ptr(arg));
++}
++#else
++#define hwdep_compat_ioctl NULL
++#endif
++
++int snd_oxfw_create_hwdep(struct snd_oxfw *oxfw)
++{
++	static const struct snd_hwdep_ops hwdep_ops = {
++		.read		= hwdep_read,
++		.release	= hwdep_release,
++		.poll		= hwdep_poll,
++		.ioctl		= hwdep_ioctl,
++		.ioctl_compat	= hwdep_compat_ioctl,
++	};
++	struct snd_hwdep *hwdep;
++	int err;
++
++	err = snd_hwdep_new(oxfw->card, oxfw->card->driver, 0, &hwdep);
++	if (err < 0)
++		goto end;
++	strcpy(hwdep->name, oxfw->card->driver);
++	hwdep->iface = SNDRV_HWDEP_IFACE_FW_OXFW;
++	hwdep->ops = hwdep_ops;
++	hwdep->private_data = oxfw;
++	hwdep->exclusive = true;
++end:
++	return err;
++}
+diff --git a/sound/firewire/oxfw/oxfw_midi.c b/sound/firewire/oxfw/oxfw_midi.c
+index 04be550..f0f045d 100644
+--- a/sound/firewire/oxfw/oxfw_midi.c
++++ b/sound/firewire/oxfw/oxfw_midi.c
+@@ -11,17 +11,35 @@
+ static int midi_capture_open(struct snd_rawmidi_substream *substream)
  {
- 	u8 plugs[AVC_PLUG_INFO_BUF_BYTES];
-+	unsigned int i;
+ 	struct snd_oxfw *oxfw = substream->rmidi->private_data;
++	int err;
++
++	err = snd_oxfw_stream_lock_try(oxfw);
++	if (err < 0)
++		goto end;
+ 
+ 	atomic_inc(&oxfw->capture_substreams);
+-	return snd_oxfw_stream_start_simplex(oxfw, &oxfw->tx_stream, 0, 0);
++	err = snd_oxfw_stream_start_simplex(oxfw, &oxfw->tx_stream, 0, 0);
++	if (err < 0)
++		snd_oxfw_stream_lock_release(oxfw);
++end:
++	return err;
+ }
+ 
+ static int midi_playback_open(struct snd_rawmidi_substream *substream)
+ {
+ 	struct snd_oxfw *oxfw = substream->rmidi->private_data;
++	int err;
++
++	err = snd_oxfw_stream_lock_try(oxfw);
++	if (err < 0)
++		goto end;
+ 
+ 	atomic_inc(&oxfw->playback_substreams);
+-	return snd_oxfw_stream_start_simplex(oxfw, &oxfw->rx_stream, 0, 0);
++	err = snd_oxfw_stream_start_simplex(oxfw, &oxfw->rx_stream, 0, 0);
++	if (err < 0)
++		snd_oxfw_stream_lock_release(oxfw);
++end:
++	return err;
+ }
+ 
+ static int midi_capture_close(struct snd_rawmidi_substream *substream)
+@@ -31,6 +49,7 @@ static int midi_capture_close(struct snd_rawmidi_substream *substream)
+ 	atomic_dec(&oxfw->capture_substreams);
+ 	snd_oxfw_stream_stop_simplex(oxfw, &oxfw->tx_stream);
+ 
++	snd_oxfw_stream_lock_release(oxfw);
+ 	return 0;
+ }
+ 
+@@ -41,6 +60,7 @@ static int midi_playback_close(struct snd_rawmidi_substream *substream)
+ 	atomic_dec(&oxfw->playback_substreams);
+ 	snd_oxfw_stream_stop_simplex(oxfw, &oxfw->rx_stream);
+ 
++	snd_oxfw_stream_lock_release(oxfw);
+ 	return 0;
+ }
+ 
+diff --git a/sound/firewire/oxfw/oxfw_pcm.c b/sound/firewire/oxfw/oxfw_pcm.c
+index e763eef..7fee841 100644
+--- a/sound/firewire/oxfw/oxfw_pcm.c
++++ b/sound/firewire/oxfw/oxfw_pcm.c
+@@ -156,10 +156,14 @@ static int pcm_open(struct snd_pcm_substream *substream)
+ 	unsigned int rate;
  	int err;
  
- 	/* the number of plugs for isoc in/out, ext in/out  */
-@@ -598,8 +601,19 @@ int snd_oxfw_stream_discover(struct snd_oxfw *oxfw)
- 	}
+-	err = init_hw_params(oxfw, substream);
++	err = snd_oxfw_stream_lock_try(oxfw);
+ 	if (err < 0)
+ 		goto end;
  
- 	/* use iPCR[0] if exists */
--	if (plugs[0] > 0)
-+	if (plugs[0] > 0) {
- 		err = fill_stream_formations(oxfw, AVC_GENERAL_PLUG_DIR_IN, 0);
-+		if (err < 0)
-+			goto end;
-+	}
++	err = init_hw_params(oxfw, substream);
++	if (err < 0)
++		goto err_locked;
 +
-+	/* if its stream has MIDI conformant data channel, add one MIDI port */
-+	for (i = 0; i < SND_OXFW_STREAM_FORMAT_ENTRIES; i++) {
-+		if (oxfw->tx_stream_formations[i].midi > 0)
-+			oxfw->midi_input_ports = 1;
-+		if (oxfw->rx_stream_formations[i].midi > 0)
-+			oxfw->midi_output_ports = 1;
-+	}
+ 	/*
+ 	 * When any PCM streams are already running, the available sampling
+ 	 * rate is limited at current value.
+@@ -170,7 +174,7 @@ static int pcm_open(struct snd_pcm_substream *substream)
+ 		if (err < 0) {
+ 			dev_err(&oxfw->unit->device,
+ 				"fail to get sampling rate: %d\n", err);
+-			goto end;
++			goto err_locked;
+ 		}
+ 		substream->runtime->hw.rate_min = rate;
+ 		substream->runtime->hw.rate_max = rate;
+@@ -179,10 +183,15 @@ static int pcm_open(struct snd_pcm_substream *substream)
+ 	snd_pcm_set_sync(substream);
+ end:
+ 	return err;
++err_locked:
++	snd_oxfw_stream_lock_release(oxfw);
++	return err;
+ }
+ 
+ static int pcm_close(struct snd_pcm_substream *substream)
+ {
++	struct snd_oxfw *oxfw = substream->private_data;
++	snd_oxfw_stream_lock_release(oxfw);
+ 	return 0;
+ }
+ 
+diff --git a/sound/firewire/oxfw/oxfw_stream.c b/sound/firewire/oxfw/oxfw_stream.c
+index 858e1e6..c9aab3f 100644
+--- a/sound/firewire/oxfw/oxfw_stream.c
++++ b/sound/firewire/oxfw/oxfw_stream.c
+@@ -617,3 +617,42 @@ int snd_oxfw_stream_discover(struct snd_oxfw *oxfw)
  end:
  	return err;
  }
++
++void snd_oxfw_stream_lock_changed(struct snd_oxfw *oxfw)
++{
++	oxfw->dev_lock_changed = true;
++	wake_up(&oxfw->hwdep_wait);
++}
++
++int snd_oxfw_stream_lock_try(struct snd_oxfw *oxfw)
++{
++	int err;
++
++	spin_lock_irq(&oxfw->lock);
++
++	/* user land lock this */
++	if (oxfw->dev_lock_count < 0) {
++		err = -EBUSY;
++		goto end;
++	}
++
++	/* this is the first time */
++	if (oxfw->dev_lock_count++ == 0)
++		snd_oxfw_stream_lock_changed(oxfw);
++	err = 0;
++end:
++	spin_unlock_irq(&oxfw->lock);
++	return err;
++}
++
++void snd_oxfw_stream_lock_release(struct snd_oxfw *oxfw)
++{
++	spin_lock_irq(&oxfw->lock);
++
++	if (WARN_ON(oxfw->dev_lock_count <= 0))
++		goto end;
++	if (--oxfw->dev_lock_count == 0)
++		snd_oxfw_stream_lock_changed(oxfw);
++end:
++	spin_unlock_irq(&oxfw->lock);
++}
 -- 
 1.8.3.2
 
