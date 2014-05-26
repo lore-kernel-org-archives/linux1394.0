@@ -1,41 +1,49 @@
-Message-ID: <5383C41D.4020103@sakamocchi.jp>
-Date: Tue, 27 May 2014 07:45:49 +0900
-From: Takashi Sakamoto <o-takashi@sakamocchi.jp>
+From: bugzilla-daemon@bugzilla.kernel.org
+Subject: [Bug 76921] raw1394_arm_register() fails on kernel 3.14.x
+Date: Mon, 26 May 2014 13:59:28 +0000
+Message-ID: <bug-76921-52301-NhxgaLE816@https.bugzilla.kernel.org/>
+In-Reply-To: <bug-76921-52301@https.bugzilla.kernel.org/>
+References: <bug-76921-52301@https.bugzilla.kernel.org/>
 MIME-Version: 1.0
-Subject: Re: [PATCH 00/49 v4] Enhancement for support of Firewire devices
-References: <1398433530-13136-1-git-send-email-o-takashi@sakamocchi.jp>
-	<538185B4.6010909@sakamocchi.jp> <5382FE3B.2010507@ladisch.de>
-	<s5hy4xoly1f.wl%tiwai@suse.de> <s5h8upolnof.wl%tiwai@suse.de>
-In-Reply-To: <s5h8upolnof.wl%tiwai@suse.de>
-Content-Type: text/plain; charset=ISO-8859-1
+Content-Type: text/plain; charset="UTF-8"
 Content-Transfer-Encoding: 7bit
 List-Id: <linux1394-devel.lists.sourceforge.net>
-To: Takashi Iwai <tiwai@suse.de>, Clemens Ladisch <clemens@ladisch.de>
-Cc: alsa-devel@alsa-project.org, linux1394-devel@lists.sourceforge.net, ffado-devel@lists.sf.net
+To: linux1394-devel@lists.sourceforge.net
 
-Iwai-san,
+https://bugzilla.kernel.org/show_bug.cgi?id=76921
 
-(May 26 2014 21:38), Takashi Iwai wrote:
-> Meanwhile I applied the patches to topic/firewire branch and put to my
-> build test bot.  I'll merge the branch to for-next tomorrow if no one
-> gives objections.
+Stefan Richter <stefanr@s5r6.in-berlin.de> changed:
 
-Thanks for your applying this patchset to topic/firewire branch. I
-receive some sparse messages from kbuild test backend. There're several
-codes which should be fixed, mainly for type conflict.
+           What    |Removed                     |Added
+----------------------------------------------------------------------------
+                 CC|                            |stefanr@s5r6.in-berlin.de
 
-I want you to apply revised patchset. I've already done most of this
-work for revised patchset.
+--- Comment #1 from Stefan Richter <stefanr@s5r6.in-berlin.de> ---
+Thanks for the report.
 
-Should I post them as new patchset? Or post new patches to previous
-patchset?
+Since kernel v3.14, the lowermost 128 TB of the 48bit address space (i.e.
+0x0000'0000'0000...0x7fff'ffff'ffff inclusive) are set aside for physical DMA. 
+http://git.kernel.org/linus/fcd46b34425d
 
+On a related note, IEEE 1212 specifies the lowermost 256 TB minus 512 MB (i.e
+the range at 0x0000'0000'0000...0xffff'dfff'ffff inclusive) as "memory space"
+("read and write transactions do not have side effects"), the next 256 MB (i.e.
+0xffff'e000'0000...0xffff'efff'ffff inclusive) as "private space", "allocated
+for vendor-dependent uses *local* to the node" (emphasis mine), and the
+remaining 256 MB (i.e. 0xffff'f000'0000...0xffff'ffff'ffff inclusive) as
+"register space".  Within the latter, the first 2048 bytes are reserved for
+IEEE 1212/ IEEE 1394 general registers, meaning that the range above this
+(called "units space", 0xffff'f000'0800...0xffff'ffff'ffff inclusive) is
+available for unit architecture defined registers.
 
-Thanks
+Do you require to put your registers already close above the 4 GB barrier, e.g.
+because you need to interoperate with an unmodifiable system at this range?  If
+so, then we need to make the new v3.14 behavior optional instead of mandatory
+default.  Or can you work with respectively higher addresses easily?
 
-Takashi Sakamoto
-o-takashi@sakamocchi.jp
-
+-- 
+You are receiving this mail because:
+You are watching the assignee of the bug.
 
 
 
