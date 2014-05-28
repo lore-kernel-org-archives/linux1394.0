@@ -1,97 +1,52 @@
-Date: Thu, 29 May 2014 15:23:26 +0200
-From: Stefan Richter <stefanr@s5r6.in-berlin.de>
-Subject: [PATCH] firewire: revert to 4 GB RDMA, fix protocols using Memory
-	Space
-Message-ID: <20140529152326.001fd12c@kant>
-Mime-Version: 1.0
-Content-Type: text/plain; charset=US-ASCII
+From: bugzilla-daemon@bugzilla.kernel.org
+Subject: [Bug 76921] raw1394_arm_register() fails on kernel 3.14.x
+Date: Wed, 28 May 2014 14:48:58 +0000
+Message-ID: <bug-76921-52301-sqBybGJeht@https.bugzilla.kernel.org/>
+In-Reply-To: <bug-76921-52301@https.bugzilla.kernel.org/>
+References: <bug-76921-52301@https.bugzilla.kernel.org/>
+MIME-Version: 1.0
+Content-Type: text/plain; charset="UTF-8"
 Content-Transfer-Encoding: 7bit
 List-Id: <linux1394-devel.lists.sourceforge.net>
 To: linux1394-devel@lists.sourceforge.net
-Cc: Fabien Spindler <fabien.spindler@inria.fr>
 
-Undo a feature introduced in v3.14 by commit fcd46b34425d
-"firewire: Enable remote DMA above 4 GB".  That change raised the
-minimum address at which protocol drivers and user programs can register
-for request reception from 0x0001'0000'0000 to 0x8000'0000'0000.
-It turned out that at least one vendor-specific protocol exists which
-uses lower addresses:  https://bugzilla.kernel.org/show_bug.cgi?id=76921
+https://bugzilla.kernel.org/show_bug.cgi?id=76921
 
-For the time being, revert most of commit fcd46b34425d so that affected
-protocols work like with kernel v3.13 and before.  Just keep the valid
-documentation parts from the regressing commit, and the ability to
-identify controllers which could be programmed to accept >32 bit
-physical DMA addresses.  The rest of fcd46b34425d should probably be
-brought back as an optional instead of default feature.
+Stefan Richter <stefanr@s5r6.in-berlin.de> changed:
 
-Reported-by: Fabien Spindler <fabien.spindler@inria.fr>
-Cc: <stable@vger.kernel.org> # 3.14+
-Signed-off-by: Stefan Richter <stefanr@s5r6.in-berlin.de>
----
- Documentation/debugging-via-ohci1394.txt |   13 ++++++++-----
- drivers/firewire/core.h                  |    4 ++--
- drivers/firewire/ohci.c                  |    2 +-
- 3 files changed, 11 insertions(+), 8 deletions(-)
+           What    |Removed                     |Added
+----------------------------------------------------------------------------
+             Status|NEW                         |ASSIGNED
 
---- a/Documentation/debugging-via-ohci1394.txt
-+++ b/Documentation/debugging-via-ohci1394.txt
-@@ -25,9 +25,11 @@ using data transfer rates in the order o
- With most FireWire controllers, memory access is limited to the low 4 GB
- of physical address space.  This can be a problem on IA64 machines where
- memory is located mostly above that limit, but it is rarely a problem on
--more common hardware such as x86, x86-64 and PowerPC.  However, at least
--Agere/LSI FW643e and FW643e2 controllers are known to support access to
--physical addresses above 4 GB.
-+more common hardware such as x86, x86-64 and PowerPC.
-+
-+At least LSI FW643e and FW643e2 controllers are known to support access to
-+physical addresses above 4 GB, but this feature is currently not enabled by
-+Linux.
- 
- Together with a early initialization of the OHCI-1394 controller for debugging,
- this facility proved most useful for examining long debugs logs in the printk
-@@ -101,8 +103,9 @@ Step-by-step instructions for using fire
-    compliant, they are based on TI PCILynx chips and require drivers for Win-
-    dows operating systems.
- 
--   The mentioned kernel log message contains ">4 GB phys DMA" in case of
--   OHCI-1394 controllers which support accesses above this limit.
-+   The mentioned kernel log message contains "physUB" in case of controllers
-+   which implement a writable Physical Upper Bound register.  This is required
-+   for physical DMA above 4 GB (but not utilized by Linux yet).
- 
- 2) Establish a working FireWire cable connection:
- 
---- a/drivers/firewire/core.h
-+++ b/drivers/firewire/core.h
-@@ -237,8 +237,8 @@ static inline bool is_next_generation(in
- 
- #define LOCAL_BUS 0xffc0
- 
--/* arbitrarily chosen maximum range for physical DMA: 128 TB */
--#define FW_MAX_PHYSICAL_RANGE		(128ULL << 40)
-+/* OHCI-1394's default upper bound for physical DMA: 4 GB */
-+#define FW_MAX_PHYSICAL_RANGE		(1ULL << 32)
- 
- void fw_core_handle_request(struct fw_card *card, struct fw_packet *request);
- void fw_core_handle_response(struct fw_card *card, struct fw_packet *packet);
---- a/drivers/firewire/ohci.c
-+++ b/drivers/firewire/ohci.c
-@@ -3723,7 +3723,7 @@ static int pci_probe(struct pci_dev *dev
- 		    version >> 16, version & 0xff, ohci->card.index,
- 		    ohci->n_ir, ohci->n_it, ohci->quirks,
- 		    reg_read(ohci, OHCI1394_PhyUpperBound) ?
--			", >4 GB phys DMA" : "");
-+			", physUB" : "");
- 
- 	return 0;
- 
+--- Comment #3 from Stefan Richter <stefanr@s5r6.in-berlin.de> ---
+When we added the 128 TB physical DMA support by commit fcd46b34425d, we were
+already aware of one vendor using IEEE 1212 Memory Space for registers:  Echo
+Fireworks protocol for some audio devices, with registers at
+[0xecc0'0000'0000...0xecc0'0000'0200) at the device and
+[0xecc0'8000'0000...0xecc0'8000'0200) at the controlling PC.  Therefore we kept
+a little bit of a distance from these addresses which are still well within the
+OHCI-1394 maximum allowed physical range.
 
+Learning that the [0x0010'0000'0000...0x0010'0001'0000) range which you are
+using was defined by a device vendor, rather than being random Joe Programmer's
+ad-hoc choice of address, convinces me that we need to revert to the 3.13 and
+earlier status:
+  - Request reception above 0x0001'0000'0000 supported,
+  - physical DMA above 0x0001'0000'0000 unsupported.
+Going forward, we can implement _optional_ support for physical DMA above
+0x0001'0000'0000 (again preventing request reception at those addresses),
+subject to the local administrator's active choice.  Obviously, this will make
+the physical DMA feature less powerful, because it will be unavailable despite
+kernel support if the target system isn't explicitly configured for it. 
+However, request reception at those lower ranges was a working feature before,
+there the new physical DMA feature needs to take a back seat.
+
+Maybe your device vendor will agree to change the addresses for you, but others
+may not be as lucky.
 
 -- 
-Stefan Richter
--=====-====- -=-= ===-=
-http://arcgraph.de/sr/
+You are receiving this mail because:
+You are watching the assignee of the bug.
 
 
 
