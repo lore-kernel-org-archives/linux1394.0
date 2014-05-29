@@ -1,30 +1,97 @@
-From: bugzilla-daemon@bugzilla.kernel.org
-Subject: [Bug 76921] raw1394_arm_register() fails on kernel 3.14.x
-Date: Fri, 30 May 2014 07:10:14 +0000
-Message-ID: <bug-76921-52301-I0kQaBvwMT@https.bugzilla.kernel.org/>
-In-Reply-To: <bug-76921-52301@https.bugzilla.kernel.org/>
-References: <bug-76921-52301@https.bugzilla.kernel.org/>
-MIME-Version: 1.0
-Content-Type: text/plain; charset="UTF-8"
+Date: Thu, 29 May 2014 15:23:26 +0200
+From: Stefan Richter <stefanr@s5r6.in-berlin.de>
+Subject: [PATCH] firewire: revert to 4 GB RDMA, fix protocols using Memory
+	Space
+Message-ID: <20140529152326.001fd12c@kant>
+Mime-Version: 1.0
+Content-Type: text/plain; charset=US-ASCII
 Content-Transfer-Encoding: 7bit
 List-Id: <linux1394-devel.lists.sourceforge.net>
 To: linux1394-devel@lists.sourceforge.net
+Cc: Fabien Spindler <fabien.spindler@inria.fr>
 
-https://bugzilla.kernel.org/show_bug.cgi?id=76921
+Undo a feature introduced in v3.14 by commit fcd46b34425d
+"firewire: Enable remote DMA above 4 GB".  That change raised the
+minimum address at which protocol drivers and user programs can register
+for request reception from 0x0001'0000'0000 to 0x8000'0000'0000.
+It turned out that at least one vendor-specific protocol exists which
+uses lower addresses:  https://bugzilla.kernel.org/show_bug.cgi?id=76921
 
---- Comment #4 from Fabien Spindler <Fabien.Spindler@inria.fr> ---
-With the vendor we were able to do the changes to make the device working with
-addresses in the private space (0xffff'e000'0000...0xffff'efff'ffff inclusive).
+For the time being, revert most of commit fcd46b34425d so that affected
+protocols work like with kernel v3.13 and before.  Just keep the valid
+documentation parts from the regressing commit, and the ability to
+identify controllers which could be programmed to accept >32 bit
+physical DMA addresses.  The rest of fcd46b34425d should probably be
+brought back as an optional instead of default feature.
 
-I agree with you that it seems better for compat to extend the DMA optionally.
+Reported-by: Fabien Spindler <fabien.spindler@inria.fr>
+Cc: <stable@vger.kernel.org> # 3.14+
+Signed-off-by: Stefan Richter <stefanr@s5r6.in-berlin.de>
+---
+ Documentation/debugging-via-ohci1394.txt |   13 ++++++++-----
+ drivers/firewire/core.h                  |    4 ++--
+ drivers/firewire/ohci.c                  |    2 +-
+ 3 files changed, 11 insertions(+), 8 deletions(-)
 
-For me the ticket can be closed.
+--- a/Documentation/debugging-via-ohci1394.txt
++++ b/Documentation/debugging-via-ohci1394.txt
+@@ -25,9 +25,11 @@ using data transfer rates in the order o
+ With most FireWire controllers, memory access is limited to the low 4 GB
+ of physical address space.  This can be a problem on IA64 machines where
+ memory is located mostly above that limit, but it is rarely a problem on
+-more common hardware such as x86, x86-64 and PowerPC.  However, at least
+-Agere/LSI FW643e and FW643e2 controllers are known to support access to
+-physical addresses above 4 GB.
++more common hardware such as x86, x86-64 and PowerPC.
++
++At least LSI FW643e and FW643e2 controllers are known to support access to
++physical addresses above 4 GB, but this feature is currently not enabled by
++Linux.
+ 
+ Together with a early initialization of the OHCI-1394 controller for debugging,
+ this facility proved most useful for examining long debugs logs in the printk
+@@ -101,8 +103,9 @@ Step-by-step instructions for using fire
+    compliant, they are based on TI PCILynx chips and require drivers for Win-
+    dows operating systems.
+ 
+-   The mentioned kernel log message contains ">4 GB phys DMA" in case of
+-   OHCI-1394 controllers which support accesses above this limit.
++   The mentioned kernel log message contains "physUB" in case of controllers
++   which implement a writable Physical Upper Bound register.  This is required
++   for physical DMA above 4 GB (but not utilized by Linux yet).
+ 
+ 2) Establish a working FireWire cable connection:
+ 
+--- a/drivers/firewire/core.h
++++ b/drivers/firewire/core.h
+@@ -237,8 +237,8 @@ static inline bool is_next_generation(in
+ 
+ #define LOCAL_BUS 0xffc0
+ 
+-/* arbitrarily chosen maximum range for physical DMA: 128 TB */
+-#define FW_MAX_PHYSICAL_RANGE		(128ULL << 40)
++/* OHCI-1394's default upper bound for physical DMA: 4 GB */
++#define FW_MAX_PHYSICAL_RANGE		(1ULL << 32)
+ 
+ void fw_core_handle_request(struct fw_card *card, struct fw_packet *request);
+ void fw_core_handle_response(struct fw_card *card, struct fw_packet *packet);
+--- a/drivers/firewire/ohci.c
++++ b/drivers/firewire/ohci.c
+@@ -3723,7 +3723,7 @@ static int pci_probe(struct pci_dev *dev
+ 		    version >> 16, version & 0xff, ohci->card.index,
+ 		    ohci->n_ir, ohci->n_it, ohci->quirks,
+ 		    reg_read(ohci, OHCI1394_PhyUpperBound) ?
+-			", >4 GB phys DMA" : "");
++			", physUB" : "");
+ 
+ 	return 0;
+ 
 
-Thanks
 
 -- 
-You are receiving this mail because:
-You are watching the assignee of the bug.
+Stefan Richter
+-=====-====- -=-= ===-=
+http://arcgraph.de/sr/
 
 
 
