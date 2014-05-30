@@ -1,36 +1,30 @@
-Date: Fri, 30 May 2014 15:41:41 +0200
-From: Stefan Richter <stefanr@s5r6.in-berlin.de>
-Subject: [git pull] FireWire fixes
-Message-ID: <20140530154141.75063327@kant>
-Mime-Version: 1.0
-Content-Type: text/plain; charset=US-ASCII
+From: bugzilla-daemon@bugzilla.kernel.org
+Subject: [Bug 76921] raw1394_arm_register() fails on kernel 3.14.x
+Date: Fri, 30 May 2014 07:10:14 +0000
+Message-ID: <bug-76921-52301-I0kQaBvwMT@https.bugzilla.kernel.org/>
+In-Reply-To: <bug-76921-52301@https.bugzilla.kernel.org/>
+References: <bug-76921-52301@https.bugzilla.kernel.org/>
+MIME-Version: 1.0
+Content-Type: text/plain; charset="UTF-8"
 Content-Transfer-Encoding: 7bit
 List-Id: <linux1394-devel.lists.sourceforge.net>
-To: Linus Torvalds <torvalds@linux-foundation.org>
-Cc: linux1394-devel@lists.sourceforge.net, linux-kernel@vger.kernel.org
+To: linux1394-devel@lists.sourceforge.net
 
-Linus,
+https://bugzilla.kernel.org/show_bug.cgi?id=76921
 
-please pull from the tag "firewire-fixes" at
+--- Comment #4 from Fabien Spindler <Fabien.Spindler@inria.fr> ---
+With the vendor we were able to do the changes to make the device working with
+addresses in the private space (0xffff'e000'0000...0xffff'efff'ffff inclusive).
 
-    git://git.kernel.org/pub/scm/linux/kernel/git/ieee1394/linux1394.git firewire-fixes
+I agree with you that it seems better for compat to extend the DMA optionally.
 
-to receive a regression fix for the IEEE 1394 subsystem:
-Re-enable IRQ-based asynchronous request reception at addresses below 128 TB.
+For me the ticket can be closed.
 
-Stefan Richter (1):
-      firewire: revert to 4 GB RDMA, fix protocols using Memory Space
+Thanks
 
- Documentation/debugging-via-ohci1394.txt | 13 ++++++++-----
- drivers/firewire/core.h                  |  4 ++--
- drivers/firewire/ohci.c                  |  2 +-
- 3 files changed, 11 insertions(+), 8 deletions(-)
-
-Thanks,
 -- 
-Stefan Richter
--=====-====- -=-= ====-
-http://arcgraph.de/sr/
+You are receiving this mail because:
+You are watching the assignee of the bug.
 
 
 
