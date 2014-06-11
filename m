@@ -1,89 +1,48 @@
-MIME-Version: 1.0
-Sender: ddennedy@gmail.com
-In-Reply-To: <2449171402585117@web14h.yandex.ru>
-References: <2449171402585117@web14h.yandex.ru>
-Date: Thu, 12 Jun 2014 09:10:37 -0700
-Message-ID: <CABBVo1m+B8-C5h8MY5JXyMj4FS4aE9yyqKYa_u2vYW0wyrG9UQ@mail.gmail.com>
-Subject: Re: LibRaw1394 strange behaviour
-From: Dan Dennedy <dan@dennedy.org>
-Content-Type: multipart/alternative; boundary=bcaec51a8d1038a8b204fba5cd49
+Date: Wed, 11 Jun 2014 11:36:16 +0200
+From: Stefan Richter <stefanr@s5r6.in-berlin.de>
+Subject: Re: [PATCH v2] firewire: ohci: enable MSI for VIA VT6315 rev 1,
+	drop cycle timer quirk
+Message-ID: <20140611113616.5fc973f1@kant>
+In-Reply-To: <20140611112525.67b06fb4@kant>
+References: <20140416010100.786a4c04@stein> <20140416010808.2ab9d416@stein>
+	<20140611112525.67b06fb4@kant>
+Mime-Version: 1.0
+Content-Type: text/plain; charset=US-ASCII
+Content-Transfer-Encoding: 7bit
 List-Id: <linux1394-devel.lists.sourceforge.net>
-To: =?UTF-8?B?0JvQsNGA0LjQvtC90L7QsiDQlNCw0L3QuNC40Ls=?= <lariondan@yandex.ru>, linux1394-devel@lists.sourceforge.net
+To: linux1394-devel@lists.sourceforge.net
+Cc: linux-kernel@vger.kernel.org
 
---bcaec51a8d1038a8b204fba5cd49
-Content-Type: text/plain; charset="UTF-8"
-Content-Transfer-Encoding: quoted-printable
+On Jun 11 Stefan Richter wrote:
+> Nice -- yesterday, just a few days after this patch went into the
+> mainline, this VT6315 card suddenly stopped to generate any interrupt
+> while being in use with a soundcard and jackd.  Until then it ran
+> perfectly for many days, with jackd+ffado's combined workload of
+> AT/AR/IT/IR but also with SBP-2 workloads and one or another other
+> application as well.
+> 
+> Now I apparently need to run long-term tests with MSI switched off in order
+> to find out whether this malfunction is MSI related.
 
-It has been a while since I worked on libraw1394. We should include
-linux1394-devel mailing list. Has anyone else on the list run into this or
-have any comment about it?
+PS, this is the state of the card just now after this failure:
 
+10:00.0 FireWire (IEEE 1394): VIA Technologies, Inc. VT6315 Series Firewire Controller (rev 01) (prog-if 10 [OHCI])
+        Subsystem: VIA Technologies, Inc. VT6315 Series Firewire Controller
+        Flags: bus master, fast devsel, latency 0, IRQ 74
 
-On Thu, Jun 12, 2014 at 7:58 AM, =D0=9B=D0=B0=D1=80=D0=B8=D0=BE=D0=BD=D0=BE=
-=D0=B2 =D0=94=D0=B0=D0=BD=D0=B8=D0=B8=D0=BB <lariondan@yandex.ru>
-wrote:
+$ grep "74:" /proc/interrupts 
+ 74:  132906417   17969317   15309448   18166551   42716375   33292391   30609551   28301206   PCI-MSI-edge      firewire_ohci
 
-> Dear Dan,
->
-> I've noticed a strange instruction in LibRaw1394 v2.1.0, which leads to
-> unexpected behaviour:
->
-> for (i =3D 0; i < length / 4; i++)
->         buffer[i] =3D cpu_to_be32(rom[offset + i]);
->
-> It is in file fw.c, line 1400.
-> First of all, rom seems to be in BE at this point, so it would be logical
-> to call be32_to_cpu instead (even though these two functions are identica=
-l).
-> But the main thing is that it is not needed here at all. This swap leads
-> to an unexpected situation when ROMs got with raw1394_read and
-> raw1394_get_config_rom differ from each other, even though they should me
-> identical.
->
-> It also leads to strange results such as 0x34393331 instead of 0x31333934
-> in bus ID register, invalid GUIDs and so on.
->
-> With best regards,
-> Daniil Larionov
->
-
-
-
---=20
-+-DRD-+
-
---bcaec51a8d1038a8b204fba5cd49
-Content-Transfer-Encoding: quoted-printable
-MIME-Version: 1.0
-Content-Type: text/plain; charset="UTF-8"
-
-<div dir=3D"ltr">It has been a while since I worked on libraw1394. We shoul=
-d include linux1394-devel mailing list. Has anyone else on the list run int=
-o this or have any comment about it?=C2=A0</div><div class=3D"gmail_extra">=
-<br><br>
-<div class=3D"gmail_quote">On Thu, Jun 12, 2014 at 7:58 AM, =D0=9B=D0=B0=D1=
-=80=D0=B8=D0=BE=D0=BD=D0=BE=D0=B2 =D0=94=D0=B0=D0=BD=D0=B8=D0=B8=D0=BB <spa=
-n dir=3D"ltr">&lt;<a href=3D"mailto:lariondan@yandex.ru" target=3D"_blank"=
->lariondan@yandex.ru</a>&gt;</span> wrote:<br><blockquote class=3D"gmail_q=
-uote" style=3D"margin:0 0 0 .8ex;border-left:1px #ccc solid;padding-left:1e=
-x">
-<div>Dear Dan,</div><div>=C2=A0</div><div>I&#39;ve noticed a strange instru=
-ction in LibRaw1394 v2.1.0, which leads to unexpected behaviour:</div><div>=
-=C2=A0</div><div>for (i =3D 0; i &lt; length / 4; i++)<br>=C2=A0=C2=A0=C2=
-=A0 =C2=A0=C2=A0=C2=A0 buffer[i] =3D cpu_to_be32(rom[offset + i]);</div>
-<div>=C2=A0</div><div>It is in file fw.c, line 1400.</div><div>First of all=
-, rom seems to be in BE at this point, so it would be logical to call be32_=
-to_cpu instead (even though these two functions are identical).</div><div>B=
-ut the main thing is that it is not needed here at all. This swap leads to =
-an unexpected situation when ROMs got with raw1394_read and raw1394_get_con=
-fig_rom differ from each other, even though they should me identical.</div>
-<div>=C2=A0</div><div>It also leads to strange results such as 0x34393331 i=
-nstead of 0x31333934 in bus ID register, invalid GUIDs and so on.</div><div=
->=C2=A0</div><div>With best regards,</div><div>Daniil Larionov</div>
-</blockquote></div><br><br clear=3D"all"><div><br></div>-- <br>+-DRD-+
-</div>
-
---bcaec51a8d1038a8b204fba5cd49--
+I am used to defective MSI support manifesting itself right after driver
+initialization, not after long periods of use with, say, 319271256 proper
+interrupts before it goes belly-up.  And indeed, the issue with VT6315
+rev 0 was an instantaneous malfunction, not a rare and random one
+(http://linux.derkeiler.com/Mailing-Lists/Kernel/2010-12/msg02301.html).
+I wonder what's up with my VT6315 rev 1.
+-- 
+Stefan Richter
+-=====-====- -==- -=-==
+http://arcgraph.de/sr/
 
 
 
