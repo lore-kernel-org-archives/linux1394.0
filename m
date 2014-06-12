@@ -1,69 +1,52 @@
-From: =?koi8-r?B?7MHSyc/Oz9cg5MHOycnM?= <lariondan@yandex.ru>
-In-Reply-To: <20140612215018.74ee0291@kant>
+Date: Thu, 12 Jun 2014 22:52:52 +0200
+From: Stefan Richter <stefanr@s5r6.in-berlin.de>
+Subject: Re: LibRaw1394 strange behaviour
+Message-ID: <20140612225252.2c6877b0@kant>
+In-Reply-To: <20140612204124.00f7b469@kant>
 References: <2449171402585117@web14h.yandex.ru>
 	<CABBVo1m+B8-C5h8MY5JXyMj4FS4aE9yyqKYa_u2vYW0wyrG9UQ@mail.gmail.com>
-	<437751402595555@web10j.yandex.ru> <20140612215018.74ee0291@kant>
-Subject: Re: LibRaw1394 strange behaviour
-Message-Id: <1023461402603815@web20m.yandex.ru>
-Date: Fri, 13 Jun 2014 00:10:15 +0400
-Content-Transfer-Encoding: base64
-MIME-Version: 1.0
-Content-Type: text/plain; charset="koi8-r"
+	<20140612204124.00f7b469@kant>
+Mime-Version: 1.0
+Content-Type: text/plain; charset=US-ASCII
+Content-Transfer-Encoding: 7bit
 List-Id: <linux1394-devel.lists.sourceforge.net>
-To: Stefan Richter <stefanr@s5r6.in-berlin.de>
-Cc: "linux1394-devel@lists.sourceforge.net" <linux1394-devel@lists.sourceforge.net>, Dan Dennedy <dan@dennedy.org>
+To: =?UTF-8?B?0JvQsNGA0LjQvtC90L7QsiDQlNCw0L3QuNC40Ls=?= <lariondan@yandex.ru>
+Cc: linux1394-devel@lists.sourceforge.net, Dan Dennedy <dan@dennedy.org>
 
-PGRpdj5EZWFyIFN0ZWZhbiw8L2Rpdj48ZGl2Ppo8L2Rpdj48ZGl2PlRoYW5rIHlvdSB2ZXJ5IG11
-Y2ggZm9yIHlvdXIgaGVscC48L2Rpdj48ZGl2Pkl0IHNlZW1zIHZlcnkgc3RyYW5nZSB0byBtZSB0
-aGF0IHRoZSByZWFkL3dyaXRlL2xvY2sgZnVuY3Rpb25zIGdldCB0aGUgYnVmZmVyIHBvaW50ZXJz
-IGFzIHF1YWRsZXRzIEFORCB3b3JrIGluIGJpZyBlbmRpYW4gYXQgdGhlIHNhbWUgdGltZSwgRVNQ
-RUNJQUxMWSBzaW5jZSB0aGVzZSBmdW5jdGlvbnMgZXhwZWN0IHRoZSBidWZmZXIncyBzaXplIGlu
-IGJ5dGVzLCBub3QgcXVhZGxldHMuPC9kaXY+PGRpdj5BcyBhIHJlc3VsdCwgdGhlcmUgaXMgbm8g
-cmVhc29uIGF0IGFsbCB0byB1c2UgcXVhZGxldCBidWZmZXJzIHdpdGggdGhlc2UgZnVuY3Rpb25z
-LCBzaW5jZSB0aGUgcXVhZGxldCB2YWx1ZXMgd2lsbCBiZSBpbmNvcnJlY3QgYW55d2F5LjwvZGl2
-PjxkaXY+SSBndWVzcyBJJ2xsIGp1c3QgdXNlIHBsYWluIHVpbnQ4X3QgYnVmZmVycywgYW5kIHJl
-aW50ZXJwcmV0X2Nhc3QgdGhlbSB0byBxdWFkbGV0IHBvaW50ZXJzLjwvZGl2PjxkaXY+mjwvZGl2
-PjxkaXY+MTIuMDYuMjAxNCwgMjM6NTAsICJTdGVmYW4gUmljaHRlciIgJmx0O3N0ZWZhbnJAczVy
-Ni5pbi1iZXJsaW4uZGUmZ3Q7OjwvZGl2PjxibG9ja3F1b3RlIHR5cGU9ImNpdGUiPjxwPk9uIEp1
-biAxMiDswdLJz87P1yDkwc7Jycwgd3JvdGU6PC9wPjxibG9ja3F1b3RlPpo8YSBocmVmPSJodHRw
-Oi8vc291cmNlZm9yZ2UubmV0L3Byb2plY3RzL2xpYnJhdzEzOTQvIj5odHRwOi8vc291cmNlZm9y
-Z2UubmV0L3Byb2plY3RzL2xpYnJhdzEzOTQvPC9hPiBzZWVtcyBkZWFkIHRvIG1lIChsYXN0PGJy
-IC8+mnB1Ymxpc2hlZCB2ZXJzaW9uIGlzIGxpYnJhdzEzOTQtMi4wLjUudGFyLmd6IGRhdGVkIDxz
-cGFuPjIwMDktMTItMjc8L3NwYW4+LCBsYXN0IGJ1ZzxiciAvPppyZXBvcnQgaXMgZGF0ZWQgPHNw
-YW4+MjAxMC0wNS0xNTwvc3Bhbj4pIGFuZCBpdCBoYXMgYSBjb21tZW50IGZyb20gRGF2ZSBQbGF0
-ZXIgd2l0aDxiciAvPpp5b3VyIGUtbWFpbC48YnIgLz6aVGhpcyB3YXMgaG93IEkgZm91bmQgeW91
-LCBhY3R1YWxseS48YnIgLz6aPGEgaHJlZj0iaHR0cDovL3NvdXJjZWZvcmdlLm5ldC9wcm9qZWN0
-cy9saW51eDEzOTQvIj5odHRwOi8vc291cmNlZm9yZ2UubmV0L3Byb2plY3RzL2xpbnV4MTM5NC88
-L2E+IGxvb2tzIGV2ZW4gbW9yZSBkZWFkLjwvYmxvY2txdW90ZT48cD5UaGVzZSBwcm9qZWN0IHBh
-Z2VzIGFyZSBib3RoIGRlYWQgaW5kZWVkLiCaVGhlIGN1cnJlbnQgbGlicmF3MTM5NCBwcm9qZWN0
-PGJyIC8+d2ViIHNpdGUgaXMgPGEgaHJlZj0iaHR0cDovL2llZWUxMzk0Lndpa2kua2VybmVsLm9y
-Zy8iPmh0dHA6Ly9pZWVlMTM5NC53aWtpLmtlcm5lbC5vcmcvPC9hPi48YnIgLz48YnIgLz5UaGUg
-bGlicmF3MTM5NCB0YXJiYWxsIGRvd25sb2FkIHNpdGUgYW5kIHNvdXJjZSByZXBvc2l0b3J5IGFy
-ZSBob3N0ZWQgYXQ8YnIgLz5rZXJuZWwub3JnIGFzIHdlbGwuPGJyIC8+PGJyIC8+VGhlIG1hbGlu
-Z2xpc3QgYWRkcmVzc2VzIGZvciBsaWJyYXcxMzk0IHJlbGF0ZWQgdG9waWNzIGhhdmUgbm90IGNo
-YW5nZWQ7PGJyIC8+dGhlIHNmLm5ldCBtYWlsaW5nbGlzdHMgYXJlIHN0aWxsIGN1cnJlbnQuIJpU
-aGVzZSBhcmUgdGhlIHNhbWU8YnIgLz5tYWlsaW5nbGlzdHMgdGhhdCBhcmUgdXNlZCBmb3IgTGlu
-dXggSUVFRSAxMzk0IGtlcm5lbCBkcml2ZXIgcmVsYXRlZDxiciAvPmRpc2N1c3Npb25zLjxiciAv
-PjxiciAvPkkgYW0gY3VycmVudGx5IG1haW50YWluaW5nIGxpYnJhdzEzOTQgYW5kIGFtIGFsc28g
-YWRtaW5pc3RyYXRpbmcgdGhlPGJyIC8+PGEgaHJlZj0ibWFpbHRvOmxpbnV4MTM5NC0qQHNmLm5l
-dCI+bGludXgxMzk0LSpAc2YubmV0PC9hPiBtYWlsaW5nbGlzdHMuIJpCdXQgSSBhbSBub3QgYWJs
-ZSB0byBhZG1pbmlzdHJhdGUgdGhlPGJyIC8+dHdvIG9sZCBwcm9qZWN0IHNpdGVzIGF0IHNmLm5l
-dC48L3A+PGJsb2NrcXVvdGU+mlNvIGNoYW5jZXMgYXJlIG5vIG9uZSB3aWxsIGFuc3dlciB0aGUg
-bWFpbGluZyBsaXN0LjxiciAvPpqaPGJyIC8+mkkgaGF2ZSB0byBzYXkgb25lIG1vcmUgdGhpbmcs
-IHRob3VnaC4gVGhlIGRjMTM5NCBsaWJyYXJ5IGJ5IERhbWllbjxiciAvPppEb3V4Y2hhbXBzIGRv
-ZXMgbm90IHdvcmsgd2l0aCBKdWp1IGRyaXZlciAod2hpY2ggbWVhbnMgIm9uIDk5JSBvZiBtb2Rl
-cm48YnIgLz6aTGludXggc3lzdGVtcyIpIHRocm91Z2ggTGliUmF3LjxiciAvPppJbnN0ZWFkLCBp
-dCBvcGVucyB0aGUgL2Rldi9mdyogbm9kZXMgZGlyZWN0bHkgYW5kIGNhbGxzIHRoZSBpb2N0bHMu
-PGJyIC8+mlRoaXMgaXMgd2h5IGl0IGRvZXNuJ3Qgc3VmZmVyIGZyb20gdGhhdCBieXRlIHN3YXAg
-YW5kIHByb2R1Y2VzIGNvcnJlY3Q8YnIgLz6aR1VJRHMgZXRjLjwvYmxvY2txdW90ZT48cD5saWJy
-YXcxMzk0IGJhc2VkIGFwcGxpY2F0aW9uIHByb2dyYW1zIHdoaWNoIHJlYWQgcmVtb3RlIG9yIGxv
-Y2FsIG5vZGUnczxiciAvPkNvbmZpZ3VyYXRpb24gUk9NIHRocm91Z2ggcmF3MTM5NF9yZWFkIGRv
-IG5vdCBzdWZmZXIgZnJvbSBhbnkgYnl0ZSBvcmRlcjxiciAvPmlzc3VlIGVpdGhlci4gmlRyeSBm
-b3IgZXhhbXBsZSBnc2NhbmJ1cy48YnIgLz48YnIgLz5yYXcxMzk0X2dldF9jb25maWdfcm9tIGhh
-cyBwb3NzaWJseSByZWdyZXNzZWQgdGhvdWdoLjxiciAvPi0tIDxiciAvPlN0ZWZhbiBSaWNodGVy
-PGJyIC8+LT09PT09LT09PT0tIC09PS0gLT09LS08YnIgLz48YSBocmVmPSJodHRwOi8vYXJjZ3Jh
-cGguZGUvc3IvIj5odHRwOi8vYXJjZ3JhcGguZGUvc3IvPC9hPjxiciAvPjxiciAvPjwvcD48L2Js
-b2NrcXVvdGU+PGRpdj6aPC9kaXY+PGRpdj6aPC9kaXY+PGRpdj4tLSA8YnIgLz7kwc7Jycwg7MHS
-yc/Oz9c8L2Rpdj48ZGl2Ppo8L2Rpdj4=
+On Jun 12 Stefan Richter wrote:
+> the libraw1394 documentation seems to fail to mention
+> in what byte order the raw1394_{get,update}_config_rom API's buffers are.
+> I need to look up the old raw1394 kernel driver implementation in order to
+> find out.
+
+The old kernel sources are hard to read, but I tend to think that
+raw1394_{get,update}_config_rom passed big endian data between application
+program and kernel.
+
+Additionally, Oracle Endpoint, which is an application program which
+calls raw1394_{get,update}_config_rom, obviously converts CPU endian
+quadlets to big endian, then passes them to raw1394_update_config_rom:
+https://oss.oracle.com/viewvc/endpoint/trunk/libsbp2/sbp2configrom.c?view=markup
+(This source code uses GUINT32_FROM_BE where it actually should use
+GUINT32_TO_BE.  The constants 0xd1000008, 0x81000003, and so on are of
+course CPU endian, and passing them through GUINT32_FROM_BE results in big
+endian quadlets.)
+
+Likewise, the librom1394 code (part of the libavc1394 code) which deals
+with manipulation of the local node's Configuration ROM also obviously
+gets/puts big endian data from/to raw1394_{get,update}_config_rom.
+
+I made a naive attempt to boot kernel 2.6.36 on one of my PCs in order to
+see how testlibraw behaves on top of raw1394.  Alas, udev on this PC is
+too new for this kernel.
+
+So it looks like libraw1394's fw.c::fw_get_config_rom is defective; it
+gets CPU endian data from the kernel and should convert it to big endian
+before returning to the client program.  Anybody correct me if I'm wrong.
+-- 
+Stefan Richter
+-=====-====- -==- -==--
+http://arcgraph.de/sr/
+
 
 
