@@ -1,59 +1,68 @@
-Date: Thu, 12 Jun 2014 21:50:18 +0200
-From: Stefan Richter <stefanr@s5r6.in-berlin.de>
-Subject: Re: LibRaw1394 strange behaviour
-Message-ID: <20140612215018.74ee0291@kant>
-In-Reply-To: <437751402595555@web10j.yandex.ru>
+From: =?koi8-r?B?7MHSyc/Oz9cg5MHOycnM?= <lariondan@yandex.ru>
+In-Reply-To: <CABBVo1m+B8-C5h8MY5JXyMj4FS4aE9yyqKYa_u2vYW0wyrG9UQ@mail.gmail.com>
 References: <2449171402585117@web14h.yandex.ru>
 	<CABBVo1m+B8-C5h8MY5JXyMj4FS4aE9yyqKYa_u2vYW0wyrG9UQ@mail.gmail.com>
-	<437751402595555@web10j.yandex.ru>
-Mime-Version: 1.0
+Subject: Re: LibRaw1394 strange behaviour
+Message-Id: <437751402595555@web10j.yandex.ru>
+Date: Thu, 12 Jun 2014 21:52:35 +0400
+Content-Transfer-Encoding: base64
+MIME-Version: 1.0
 Content-Type: text/plain; charset="koi8-r"
-Content-Transfer-Encoding: quoted-printable
 List-Id: <linux1394-devel.lists.sourceforge.net>
-To: =?koi8-r?B?7MHSyc/Oz9cg5MHOycnM?= <lariondan@yandex.ru>
-Cc: linux1394-devel@lists.sourceforge.net, Dan Dennedy <dan@dennedy.org>
+To: Dan Dennedy <dan@dennedy.org>, "linux1394-devel@lists.sourceforge.net" <linux1394-devel@lists.sourceforge.net>
 
-On Jun 12 =EC=C1=D2=C9=CF=CE=CF=D7 =E4=C1=CE=C9=C9=CC wrote:
-> http://sourceforge.net/projects/libraw1394/ seems dead to me (last
-> published version is libraw1394-2.0.5.tar.gz dated 2009-12-27, last bug
-> report is dated 2010-05-15) and it has a comment from Dave Plater with
-> your e-mail.
-> This was how I found you, actually.
-> http://sourceforge.net/projects/linux1394/ looks even more dead.
-
-These project pages are both dead indeed.  The current libraw1394 project
-web site is http://ieee1394.wiki.kernel.org/.
-
-The libraw1394 tarball download site and source repository are hosted at
-kernel.org as well.
-
-The malinglist addresses for libraw1394 related topics have not changed;
-the sf.net mailinglists are still current.  These are the same
-mailinglists that are used for Linux IEEE 1394 kernel driver related
-discussions.
-
-I am currently maintaining libraw1394 and am also administrating the
-linux1394-*@sf.net mailinglists.  But I am not able to administrate the
-two old project sites at sf.net.
-
-> So chances are no one will answer the mailing list.
-> =9A
-> I have to say one more thing, though. The dc1394 library by Damien
-> Douxchamps does not work with Juju driver (which means "on 99% of modern
-> Linux systems") through LibRaw.
-> Instead, it opens the /dev/fw* nodes directly and calls the ioctls.
-> This is why it doesn't suffer from that byte swap and produces correct
-> GUIDs etc.
-
-libraw1394 based application programs which read remote or local node's
-Configuration ROM through raw1394_read do not suffer from any byte order
-issue either.  Try for example gscanbus.
-
-raw1394_get_config_rom has possibly regressed though.
---=20
-Stefan Richter
--=3D=3D=3D=3D=3D-=3D=3D=3D=3D- -=3D=3D- -=3D=3D--
-http://arcgraph.de/sr/
-
+PGRpdj4mZ3Q7V2Ugc2hvdWxkIGluY2x1ZGUgbGludXgxMzk0LWRldmVsIG1haWxpbmcgbGlzdC4g
+SGFzIGFueW9uZSBlbHNlIG9uIHRoZSBsaXN0IHJ1biBpbnRvIHRoaXMgb3IgaGF2ZSBhbnkgY29t
+bWVudCBhYm91dCBpdD88L2Rpdj48ZGl2Ppo8L2Rpdj48ZGl2PjxhIGhyZWY9Imh0dHA6Ly9zb3Vy
+Y2Vmb3JnZS5uZXQvcHJvamVjdHMvbGlicmF3MTM5NC8iPmh0dHA6Ly9zb3VyY2Vmb3JnZS5uZXQv
+cHJvamVjdHMvbGlicmF3MTM5NC88L2E+IHNlZW1zIGRlYWQgdG8gbWUgKGxhc3QgcHVibGlzaGVk
+IHZlcnNpb24gaXMgbGlicmF3MTM5NC0yLjAuNS50YXIuZ3ogZGF0ZWQgMjAwOS0xMi0yNywgbGFz
+dCBidWcgcmVwb3J0IGlzIGRhdGVkIDxzcGFuIHRpdGxlPSJTYXQgTWF5IDE1LCAyMDEwIDA2OjE0
+IEFNIFVUQyI+MjAxMC0wNS0xNSkgYW5kIGl0IGhhcyBhIGNvbW1lbnQgZnJvbSBEYXZlIFBsYXRl
+ciB3aXRoIHlvdXIgZS1tYWlsLjxiciAvPjwvc3Bhbj48L2Rpdj48ZGl2PjxzcGFuIHRpdGxlPSJT
+YXQgTWF5IDE1LCAyMDEwIDA2OjE0IEFNIFVUQyI+VGhpcyB3YXMgaG93IEkgZm91bmQgeW91LCBh
+Y3R1YWxseS4gPC9zcGFuPjwvZGl2PjxkaXY+PHNwYW4gdGl0bGU9IlNhdCBNYXkgMTUsIDIwMTAg
+MDY6MTQgQU0gVVRDIj48YSBocmVmPSJodHRwOi8vc291cmNlZm9yZ2UubmV0L3Byb2plY3RzL2xp
+bnV4MTM5NC8iPjwvYT48YT5odHRwOi8vc291cmNlZm9yZ2UubmV0L3Byb2plY3RzL2xpbnV4MTM5
+NC8gPC9hPmxvb2tzIGV2ZW4gbW9yZSBkZWFkLjwvc3Bhbj48L2Rpdj48ZGl2PjxzcGFuIHRpdGxl
+PSJTYXQgTWF5IDE1LCAyMDEwIDA2OjE0IEFNIFVUQyI+U28gY2hhbmNlcyBhcmUgbm8gb25lIHdp
+bGwgYW5zd2VyIHRoZSBtYWlsaW5nIGxpc3QuPC9zcGFuPjwvZGl2PjxkaXY+mjwvZGl2PjxkaXY+
+PHNwYW4gdGl0bGU9IlNhdCBNYXkgMTUsIDIwMTAgMDY6MTQgQU0gVVRDIj5JIGhhdmUgdG8gc2F5
+IG9uZSBtb3JlIHRoaW5nLCB0aG91Z2guIFRoZSBkYzEzOTQgbGlicmFyeSBieSBEYW1pZW4gRG91
+eGNoYW1wcyBkb2VzIG5vdCB3b3JrIHdpdGggSnVqdSBkcml2ZXIgKHdoaWNoIG1lYW5zICJvbiA5
+OSUgb2YgbW9kZXJuIExpbnV4IHN5c3RlbXMiKSB0aHJvdWdoIExpYlJhdy48L3NwYW4+PC9kaXY+
+PGRpdj48c3BhbiB0aXRsZT0iU2F0IE1heSAxNSwgMjAxMCAwNjoxNCBBTSBVVEMiPkluc3RlYWQs
+IGl0IG9wZW5zIHRoZSAvZGV2L2Z3KiBub2RlcyBkaXJlY3RseSBhbmQgY2FsbHMgdGhlIGlvY3Rs
+cy4gVGhpcyBpcyB3aHkgaXQgZG9lc24ndCBzdWZmZXIgZnJvbSB0aGF0IGJ5dGUgc3dhcCBhbmQg
+cHJvZHVjZXMgY29ycmVjdCBHVUlEcyBldGMuPC9zcGFuPjwvZGl2PjxkaXY+mjwvZGl2PjxkaXY+
+mjwvZGl2PjxkaXY+MTIuMDYuMjAxNCwgMjA6MTAsICJEYW4gRGVubmVkeSIgJmx0O2RhbkBkZW5u
+ZWR5Lm9yZyZndDs6PC9kaXY+PGJsb2NrcXVvdGUgdHlwZT0iY2l0ZSI+PGRpdj5JdCBoYXMgYmVl
+biBhIHdoaWxlIHNpbmNlIEkgd29ya2VkIG9uIGxpYnJhdzEzOTQuIFdlIHNob3VsZCBpbmNsdWRl
+IGxpbnV4MTM5NC1kZXZlbCBtYWlsaW5nIGxpc3QuIEhhcyBhbnlvbmUgZWxzZSBvbiB0aGUgbGlz
+dCBydW4gaW50byB0aGlzIG9yIGhhdmUgYW55IGNvbW1lbnQgYWJvdXQgaXQ/mjwvZGl2PjxkaXY+
+PGJyIC8+PGJyIC8+PGRpdj5PbiBUaHUsIEp1biAxMiwgMjAxNCBhdCA3OjU4IEFNLCDswdLJz87P
+1yDkwc7JycwgPHNwYW4+Jmx0OzxhIGhyZWY9Im1haWx0bzpsYXJpb25kYW5AeWFuZGV4LnJ1IiB0
+YXJnZXQ9Il9ibGFuayI+bGFyaW9uZGFuQHlhbmRleC5ydTwvYT4mZ3Q7PC9zcGFuPiB3cm90ZTo8
+YnIgLz48YmxvY2txdW90ZSBzdHlsZT0ibWFyZ2luOjAgMCAwIDAuOGV4O2JvcmRlci1sZWZ0OjFw
+eCAjY2NjIHNvbGlkO3BhZGRpbmctbGVmdDoxZXg7Ij48ZGl2PkRlYXIgRGFuLDwvZGl2PjxkaXY+
+mjwvZGl2PjxkaXY+SSd2ZSBub3RpY2VkIGEgc3RyYW5nZSBpbnN0cnVjdGlvbiBpbiBMaWJSYXcx
+Mzk0IHYyLjEuMCwgd2hpY2ggbGVhZHMgdG8gdW5leHBlY3RlZCBiZWhhdmlvdXI6PC9kaXY+PGRp
+dj6aPC9kaXY+PGRpdj5mb3IgKGkgPSAwOyBpICZsdDsgbGVuZ3RoIC8gNDsgaSsrKTxiciAvPpqa
+miCampogYnVmZmVyW2ldID0gY3B1X3RvX2JlMzIocm9tW29mZnNldCArIGldKTs8L2Rpdj48ZGl2
+Ppo8L2Rpdj48ZGl2Pkl0IGlzIGluIGZpbGUgZncuYywgbGluZSAxNDAwLjwvZGl2PjxkaXY+Rmly
+c3Qgb2YgYWxsLCByb20gc2VlbXMgdG8gYmUgaW4gQkUgYXQgdGhpcyBwb2ludCwgc28gaXQgd291
+bGQgYmUgbG9naWNhbCB0byBjYWxsIGJlMzJfdG9fY3B1IGluc3RlYWQgKGV2ZW4gdGhvdWdoIHRo
+ZXNlIHR3byBmdW5jdGlvbnMgYXJlIGlkZW50aWNhbCkuPC9kaXY+PGRpdj5CdXQgdGhlIG1haW4g
+dGhpbmcgaXMgdGhhdCBpdCBpcyBub3QgbmVlZGVkIGhlcmUgYXQgYWxsLiBUaGlzIHN3YXAgbGVh
+ZHMgdG8gYW4gdW5leHBlY3RlZCBzaXR1YXRpb24gd2hlbiBST01zIGdvdCB3aXRoIHJhdzEzOTRf
+cmVhZCBhbmQgcmF3MTM5NF9nZXRfY29uZmlnX3JvbSBkaWZmZXIgZnJvbSBlYWNoIG90aGVyLCBl
+dmVuIHRob3VnaCB0aGV5IHNob3VsZCBiZSBpZGVudGljYWwuPC9kaXY+PGRpdj6aPC9kaXY+PGRp
+dj5JdCBhbHNvIGxlYWRzIHRvIHN0cmFuZ2UgcmVzdWx0cyBzdWNoIGFzIDB4PHNwYW4+MzQzOTMz
+MzE8L3NwYW4+IGluc3RlYWQgb2YgMHg8c3Bhbj4zMTMzMzkzNDwvc3Bhbj4gaW4gYnVzIElEIHJl
+Z2lzdGVyLCBpbnZhbGlkIEdVSURzIGFuZCBzbyBvbi48L2Rpdj48ZGl2Ppo8L2Rpdj48ZGl2Pldp
+dGggYmVzdCByZWdhcmRzLDwvZGl2PjxkaXY+RGFuaWlsIExhcmlvbm92PC9kaXY+PC9ibG9ja3F1
+b3RlPjwvZGl2PjxiciAvPjxiciAvPjxkaXY+mjwvZGl2Pi0tIDxiciAvPistRFJELSs8L2Rpdj48
+L2Jsb2NrcXVvdGU+PGRpdj6aPC9kaXY+PGRpdj6aPC9kaXY+PGRpdj4tLSA8YnIgLz7kwc7Jycwg
+7MHSyc/Oz9c8L2Rpdj48ZGl2Ppo8L2Rpdj4=
 
 
