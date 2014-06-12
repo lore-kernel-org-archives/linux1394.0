@@ -1,68 +1,85 @@
-From: =?koi8-r?B?7MHSyc/Oz9cg5MHOycnM?= <lariondan@yandex.ru>
+Date: Thu, 12 Jun 2014 20:41:24 +0200
+From: Stefan Richter <stefanr@s5r6.in-berlin.de>
+Subject: Re: LibRaw1394 strange behaviour
+Message-ID: <20140612204124.00f7b469@kant>
 In-Reply-To: <CABBVo1m+B8-C5h8MY5JXyMj4FS4aE9yyqKYa_u2vYW0wyrG9UQ@mail.gmail.com>
 References: <2449171402585117@web14h.yandex.ru>
 	<CABBVo1m+B8-C5h8MY5JXyMj4FS4aE9yyqKYa_u2vYW0wyrG9UQ@mail.gmail.com>
-Subject: Re: LibRaw1394 strange behaviour
-Message-Id: <437751402595555@web10j.yandex.ru>
-Date: Thu, 12 Jun 2014 21:52:35 +0400
-Content-Transfer-Encoding: base64
-MIME-Version: 1.0
-Content-Type: text/plain; charset="koi8-r"
+Mime-Version: 1.0
+Content-Type: text/plain; charset="UTF-8"
+Content-Transfer-Encoding: quoted-printable
 List-Id: <linux1394-devel.lists.sourceforge.net>
-To: Dan Dennedy <dan@dennedy.org>, "linux1394-devel@lists.sourceforge.net" <linux1394-devel@lists.sourceforge.net>
+To: =?UTF-8?B?0JvQsNGA0LjQvtC90L7QsiDQlNCw0L3QuNC40Ls=?= <lariondan@yandex.ru>
+Cc: linux1394-devel@lists.sourceforge.net, Dan Dennedy <dan@dennedy.org>
 
-PGRpdj4mZ3Q7V2Ugc2hvdWxkIGluY2x1ZGUgbGludXgxMzk0LWRldmVsIG1haWxpbmcgbGlzdC4g
-SGFzIGFueW9uZSBlbHNlIG9uIHRoZSBsaXN0IHJ1biBpbnRvIHRoaXMgb3IgaGF2ZSBhbnkgY29t
-bWVudCBhYm91dCBpdD88L2Rpdj48ZGl2Ppo8L2Rpdj48ZGl2PjxhIGhyZWY9Imh0dHA6Ly9zb3Vy
-Y2Vmb3JnZS5uZXQvcHJvamVjdHMvbGlicmF3MTM5NC8iPmh0dHA6Ly9zb3VyY2Vmb3JnZS5uZXQv
-cHJvamVjdHMvbGlicmF3MTM5NC88L2E+IHNlZW1zIGRlYWQgdG8gbWUgKGxhc3QgcHVibGlzaGVk
-IHZlcnNpb24gaXMgbGlicmF3MTM5NC0yLjAuNS50YXIuZ3ogZGF0ZWQgMjAwOS0xMi0yNywgbGFz
-dCBidWcgcmVwb3J0IGlzIGRhdGVkIDxzcGFuIHRpdGxlPSJTYXQgTWF5IDE1LCAyMDEwIDA2OjE0
-IEFNIFVUQyI+MjAxMC0wNS0xNSkgYW5kIGl0IGhhcyBhIGNvbW1lbnQgZnJvbSBEYXZlIFBsYXRl
-ciB3aXRoIHlvdXIgZS1tYWlsLjxiciAvPjwvc3Bhbj48L2Rpdj48ZGl2PjxzcGFuIHRpdGxlPSJT
-YXQgTWF5IDE1LCAyMDEwIDA2OjE0IEFNIFVUQyI+VGhpcyB3YXMgaG93IEkgZm91bmQgeW91LCBh
-Y3R1YWxseS4gPC9zcGFuPjwvZGl2PjxkaXY+PHNwYW4gdGl0bGU9IlNhdCBNYXkgMTUsIDIwMTAg
-MDY6MTQgQU0gVVRDIj48YSBocmVmPSJodHRwOi8vc291cmNlZm9yZ2UubmV0L3Byb2plY3RzL2xp
-bnV4MTM5NC8iPjwvYT48YT5odHRwOi8vc291cmNlZm9yZ2UubmV0L3Byb2plY3RzL2xpbnV4MTM5
-NC8gPC9hPmxvb2tzIGV2ZW4gbW9yZSBkZWFkLjwvc3Bhbj48L2Rpdj48ZGl2PjxzcGFuIHRpdGxl
-PSJTYXQgTWF5IDE1LCAyMDEwIDA2OjE0IEFNIFVUQyI+U28gY2hhbmNlcyBhcmUgbm8gb25lIHdp
-bGwgYW5zd2VyIHRoZSBtYWlsaW5nIGxpc3QuPC9zcGFuPjwvZGl2PjxkaXY+mjwvZGl2PjxkaXY+
-PHNwYW4gdGl0bGU9IlNhdCBNYXkgMTUsIDIwMTAgMDY6MTQgQU0gVVRDIj5JIGhhdmUgdG8gc2F5
-IG9uZSBtb3JlIHRoaW5nLCB0aG91Z2guIFRoZSBkYzEzOTQgbGlicmFyeSBieSBEYW1pZW4gRG91
-eGNoYW1wcyBkb2VzIG5vdCB3b3JrIHdpdGggSnVqdSBkcml2ZXIgKHdoaWNoIG1lYW5zICJvbiA5
-OSUgb2YgbW9kZXJuIExpbnV4IHN5c3RlbXMiKSB0aHJvdWdoIExpYlJhdy48L3NwYW4+PC9kaXY+
-PGRpdj48c3BhbiB0aXRsZT0iU2F0IE1heSAxNSwgMjAxMCAwNjoxNCBBTSBVVEMiPkluc3RlYWQs
-IGl0IG9wZW5zIHRoZSAvZGV2L2Z3KiBub2RlcyBkaXJlY3RseSBhbmQgY2FsbHMgdGhlIGlvY3Rs
-cy4gVGhpcyBpcyB3aHkgaXQgZG9lc24ndCBzdWZmZXIgZnJvbSB0aGF0IGJ5dGUgc3dhcCBhbmQg
-cHJvZHVjZXMgY29ycmVjdCBHVUlEcyBldGMuPC9zcGFuPjwvZGl2PjxkaXY+mjwvZGl2PjxkaXY+
-mjwvZGl2PjxkaXY+MTIuMDYuMjAxNCwgMjA6MTAsICJEYW4gRGVubmVkeSIgJmx0O2RhbkBkZW5u
-ZWR5Lm9yZyZndDs6PC9kaXY+PGJsb2NrcXVvdGUgdHlwZT0iY2l0ZSI+PGRpdj5JdCBoYXMgYmVl
-biBhIHdoaWxlIHNpbmNlIEkgd29ya2VkIG9uIGxpYnJhdzEzOTQuIFdlIHNob3VsZCBpbmNsdWRl
-IGxpbnV4MTM5NC1kZXZlbCBtYWlsaW5nIGxpc3QuIEhhcyBhbnlvbmUgZWxzZSBvbiB0aGUgbGlz
-dCBydW4gaW50byB0aGlzIG9yIGhhdmUgYW55IGNvbW1lbnQgYWJvdXQgaXQ/mjwvZGl2PjxkaXY+
-PGJyIC8+PGJyIC8+PGRpdj5PbiBUaHUsIEp1biAxMiwgMjAxNCBhdCA3OjU4IEFNLCDswdLJz87P
-1yDkwc7JycwgPHNwYW4+Jmx0OzxhIGhyZWY9Im1haWx0bzpsYXJpb25kYW5AeWFuZGV4LnJ1IiB0
-YXJnZXQ9Il9ibGFuayI+bGFyaW9uZGFuQHlhbmRleC5ydTwvYT4mZ3Q7PC9zcGFuPiB3cm90ZTo8
-YnIgLz48YmxvY2txdW90ZSBzdHlsZT0ibWFyZ2luOjAgMCAwIDAuOGV4O2JvcmRlci1sZWZ0OjFw
-eCAjY2NjIHNvbGlkO3BhZGRpbmctbGVmdDoxZXg7Ij48ZGl2PkRlYXIgRGFuLDwvZGl2PjxkaXY+
-mjwvZGl2PjxkaXY+SSd2ZSBub3RpY2VkIGEgc3RyYW5nZSBpbnN0cnVjdGlvbiBpbiBMaWJSYXcx
-Mzk0IHYyLjEuMCwgd2hpY2ggbGVhZHMgdG8gdW5leHBlY3RlZCBiZWhhdmlvdXI6PC9kaXY+PGRp
-dj6aPC9kaXY+PGRpdj5mb3IgKGkgPSAwOyBpICZsdDsgbGVuZ3RoIC8gNDsgaSsrKTxiciAvPpqa
-miCampogYnVmZmVyW2ldID0gY3B1X3RvX2JlMzIocm9tW29mZnNldCArIGldKTs8L2Rpdj48ZGl2
-Ppo8L2Rpdj48ZGl2Pkl0IGlzIGluIGZpbGUgZncuYywgbGluZSAxNDAwLjwvZGl2PjxkaXY+Rmly
-c3Qgb2YgYWxsLCByb20gc2VlbXMgdG8gYmUgaW4gQkUgYXQgdGhpcyBwb2ludCwgc28gaXQgd291
-bGQgYmUgbG9naWNhbCB0byBjYWxsIGJlMzJfdG9fY3B1IGluc3RlYWQgKGV2ZW4gdGhvdWdoIHRo
-ZXNlIHR3byBmdW5jdGlvbnMgYXJlIGlkZW50aWNhbCkuPC9kaXY+PGRpdj5CdXQgdGhlIG1haW4g
-dGhpbmcgaXMgdGhhdCBpdCBpcyBub3QgbmVlZGVkIGhlcmUgYXQgYWxsLiBUaGlzIHN3YXAgbGVh
-ZHMgdG8gYW4gdW5leHBlY3RlZCBzaXR1YXRpb24gd2hlbiBST01zIGdvdCB3aXRoIHJhdzEzOTRf
-cmVhZCBhbmQgcmF3MTM5NF9nZXRfY29uZmlnX3JvbSBkaWZmZXIgZnJvbSBlYWNoIG90aGVyLCBl
-dmVuIHRob3VnaCB0aGV5IHNob3VsZCBiZSBpZGVudGljYWwuPC9kaXY+PGRpdj6aPC9kaXY+PGRp
-dj5JdCBhbHNvIGxlYWRzIHRvIHN0cmFuZ2UgcmVzdWx0cyBzdWNoIGFzIDB4PHNwYW4+MzQzOTMz
-MzE8L3NwYW4+IGluc3RlYWQgb2YgMHg8c3Bhbj4zMTMzMzkzNDwvc3Bhbj4gaW4gYnVzIElEIHJl
-Z2lzdGVyLCBpbnZhbGlkIEdVSURzIGFuZCBzbyBvbi48L2Rpdj48ZGl2Ppo8L2Rpdj48ZGl2Pldp
-dGggYmVzdCByZWdhcmRzLDwvZGl2PjxkaXY+RGFuaWlsIExhcmlvbm92PC9kaXY+PC9ibG9ja3F1
-b3RlPjwvZGl2PjxiciAvPjxiciAvPjxkaXY+mjwvZGl2Pi0tIDxiciAvPistRFJELSs8L2Rpdj48
-L2Jsb2NrcXVvdGU+PGRpdj6aPC9kaXY+PGRpdj6aPC9kaXY+PGRpdj4tLSA8YnIgLz7kwc7Jycwg
-7MHSyc/Oz9c8L2Rpdj48ZGl2Ppo8L2Rpdj4=
+On Jun 12 Dan Dennedy wrote:
+> It has been a while since I worked on libraw1394. We should include
+> linux1394-devel mailing list. Has anyone else on the list run into this or
+> have any comment about it?
+>=20
+>=20
+> On Thu, Jun 12, 2014 at 7:58 AM, =D0=9B=D0=B0=D1=80=D0=B8=D0=BE=D0=BD=D0=
+=BE=D0=B2 =D0=94=D0=B0=D0=BD=D0=B8=D0=B8=D0=BB <lariondan@yandex.ru>
+> wrote:
+>=20
+> > Dear Dan,
+> >
+> > I've noticed a strange instruction in LibRaw1394 v2.1.0, which leads to
+> > unexpected behaviour:
+> >
+> > for (i =3D 0; i < length / 4; i++)
+> >         buffer[i] =3D cpu_to_be32(rom[offset + i]);
+> >
+> > It is in file fw.c, line 1400.
+> > First of all, rom seems to be in BE at this point,
+
+No, it is CPU-endian at this point.  It comes from the kernel's
+CONFIGURATION ROM cache via FW_CDEV_IOC_GET_INFO.  I am noticing that the
+authors and maintainers of the kernel ABI forgot to document the
+endianess of the fw_cdev_get_info.rom buffer.
+
+> > so it would be logical
+> > to call be32_to_cpu instead (even though these two functions are identi=
+cal).
+> > But the main thing is that it is not needed here at all. This swap leads
+> > to an unexpected situation when ROMs got with raw1394_read and
+> > raw1394_get_config_rom differ from each other, even though they should =
+me
+> > identical.
+
+raw1394_read is part of the libraw1394 APIs that deal with asynchronous
+read/ write/ lock requests.  All of the respective API calls treat packet
+payload buffers as 1394 endian, i.e. big endian.  Unfortunately, this is
+not documented anywhere either, except at raw1394_start_async_send.
+
+raw1394_get_config_rom on the other hand is one half of the old API which
+deals with manipulating the local node's CONFIGURATION ROM, i.e. the
+raw1394_{get,update}_config_rom API.  The update part of this API has
+never been implemented in the "Juju" backend of libraw1394, because
+support for this has never been implemented in the firewire-core kernel
+driver.  And it never will be.
+
+Unfortunately again, the libraw1394 documentation seems to fail to mention
+in what byte order the raw1394_{get,update}_config_rom API's buffers are.
+I need to look up the old raw1394 kernel driver implementation in order to
+find out.
+
+> > It also leads to strange results such as 0x34393331 instead of 0x313339=
+34
+> > in bus ID register, invalid GUIDs and so on.
+
+raw1394_read works correctly in the sense that it still works like it
+worked ten years ago.  (Except that it works dramatically faster within
+the CONFIGURATION ROM address range since libraw1394 v2.0.8, due to putting
+the kernel cache to good use.)
+
+I am not sure right now whether raw1394_get_config_rom works correctly.
+Maybe we got a regression relative to the backend to the old raw1394
+kernel ABI there.  I'll check.
+--=20
+Stefan Richter
+-=3D=3D=3D=3D=3D-=3D=3D=3D=3D- -=3D=3D- -=3D=3D--
+http://arcgraph.de/sr/
+
 
 
