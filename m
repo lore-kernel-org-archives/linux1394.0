@@ -1,53 +1,63 @@
-Date: Sat, 14 Jun 2014 10:43:04 +0200
-From: Stefan Richter <stefanr@s5r6.in-berlin.de>
-Subject: Re: LibRaw1394 strange behaviour
-Message-ID: <20140614104304.1d885b9c@kant>
-In-Reply-To: <7570091402657135@web2h.yandex.ru>
+From: =?koi8-r?B?7MHSyc/Oz9cg5MHOycnM?= <lariondan@yandex.ru>
+In-Reply-To: <20140612225252.2c6877b0@kant>
 References: <2449171402585117@web14h.yandex.ru>
 	<CABBVo1m+B8-C5h8MY5JXyMj4FS4aE9yyqKYa_u2vYW0wyrG9UQ@mail.gmail.com>
 	<20140612204124.00f7b469@kant> <20140612225252.2c6877b0@kant>
-	<7570091402657135@web2h.yandex.ru>
-Mime-Version: 1.0
+Subject: Re: LibRaw1394 strange behaviour
+Message-Id: <7570091402657135@web2h.yandex.ru>
+Date: Fri, 13 Jun 2014 14:58:55 +0400
+Content-Transfer-Encoding: base64
+MIME-Version: 1.0
 Content-Type: text/plain; charset="koi8-r"
-Content-Transfer-Encoding: quoted-printable
 List-Id: <linux1394-devel.lists.sourceforge.net>
-To: =?koi8-r?B?7MHSyc/Oz9cg5MHOycnM?= <lariondan@yandex.ru>
-Cc: linux1394-devel@lists.sourceforge.net, Dan Dennedy <dan@dennedy.org>
+To: Stefan Richter <stefanr@s5r6.in-berlin.de>
+Cc: "linux1394-devel@lists.sourceforge.net" <linux1394-devel@lists.sourceforge.net>, Dan Dennedy <dan@dennedy.org>
 
-On Jun 13 =EC=C1=D2=C9=CF=CE=CF=D7 =E4=C1=CE=C9=C9=CC wrote:
-> I just found another error in that sbp2configrom.c file you mentioned.
-> It provides raw1394_get_config_rom with ROM_BUF_SIZE as buffer size,
-> instead of sizeof(rom).
-> This way raw1394_get_config_rom gets 256 (i.e. ROM size in quadlets),
-> instead of getting 1024 (i.e. ROM size in bytes).
-> I just checked the raw1394_get_config_rom behaviour on my system, and
-> it obviously expects buffer size in bytes, not quadlets.
-> =9A
-> 13.06.2014, 00:52, "Stefan Richter" <stefanr@s5r6.in-berlin.de>:
-[...]
-> https://oss.oracle.com/viewvc/endpoint/trunk/libsbp2/sbp2configrom.c?view=
-=3Dmarkup
-[...]
-
-Yes, this looks like a bug.  Nevertheless the code will work most of the
-time (on respectively old kernels with raw1394 ABI) because the non-zero
-parts of local Configuration ROM usually fit into such a small buffer.
-
-The code furthermore doesn't really analyze the Configuration ROM that it
-gets before modification, hence these modifications can easily end up in
-an invalid Configuration ROM image.  However, that's all water under the
-bridge; the underlying kernel ABI does not exist and never will exist in
-firewire-core's character device interface.
-
-Interestingly, libraw1394's own testlibraw contains the very same bug
-which you pointed out in Endpoint.  Testlibraw too calls
-raw1394_get_config_rom with buffersize in quadlets instead of bytes:
-https://git.kernel.org/cgit/libs/ieee1394/libraw1394.git/tree/tools/testlib=
-raw.c?id=3Dv2.1.0#n146
---=20
-Stefan Richter
--=3D=3D=3D=3D=3D-=3D=3D=3D=3D- -=3D=3D- -=3D=3D=3D-
-http://arcgraph.de/sr/
-
+PGRpdj5JIGp1c3QgZm91bmQgYW5vdGhlciBlcnJvciBpbiB0aGF0IHNicDJjb25maWdyb20uYyBm
+aWxlIHlvdSBtZW50aW9uZWQuPC9kaXY+PGRpdj5JdCBwcm92aWRlcyByYXcxMzk0X2dldF9jb25m
+aWdfcm9tIHdpdGggUk9NX0JVRl9TSVpFIGFzIGJ1ZmZlciBzaXplLCBpbnN0ZWFkIG9mIHNpemVv
+Zihyb20pLjwvZGl2PjxkaXY+VGhpcyB3YXkgcmF3MTM5NF9nZXRfY29uZmlnX3JvbSBnZXRzIDI1
+NiAoaS5lLiBST00gc2l6ZSBpbiBxdWFkbGV0cyksIGluc3RlYWQgb2YgZ2V0dGluZyAxMDI0IChp
+LmUuIFJPTSBzaXplIGluIGJ5dGVzKS48L2Rpdj48ZGl2PkkganVzdCBjaGVja2VkIHRoZSByYXcx
+Mzk0X2dldF9jb25maWdfcm9tIGJlaGF2aW91ciBvbiBteSBzeXN0ZW0sIGFuZCBpdCBvYnZpb3Vz
+bHkgZXhwZWN0cyBidWZmZXIgc2l6ZSBpbiBieXRlcywgbm90IHF1YWRsZXRzLjwvZGl2PjxkaXY+
+mjwvZGl2PjxkaXY+MTMuMDYuMjAxNCwgMDA6NTIsICJTdGVmYW4gUmljaHRlciIgJmx0O3N0ZWZh
+bnJAczVyNi5pbi1iZXJsaW4uZGUmZ3Q7OjwvZGl2PjxibG9ja3F1b3RlIHR5cGU9ImNpdGUiPjxw
+Pk9uIEp1biAxMiBTdGVmYW4gUmljaHRlciB3cm90ZTo8L3A+PGJsb2NrcXVvdGU+mnRoZSBsaWJy
+YXcxMzk0IGRvY3VtZW50YXRpb24gc2VlbXMgdG8gZmFpbCB0byBtZW50aW9uPGJyIC8+mmluIHdo
+YXQgYnl0ZSBvcmRlciB0aGUgcmF3MTM5NF97Z2V0LHVwZGF0ZX1fY29uZmlnX3JvbSBBUEkncyBi
+dWZmZXJzIGFyZS48YnIgLz6aSSBuZWVkIHRvIGxvb2sgdXAgdGhlIG9sZCByYXcxMzk0IGtlcm5l
+bCBkcml2ZXIgaW1wbGVtZW50YXRpb24gaW4gb3JkZXIgdG88YnIgLz6aZmluZCBvdXQuPC9ibG9j
+a3F1b3RlPjxwPlRoZSBvbGQga2VybmVsIHNvdXJjZXMgYXJlIGhhcmQgdG8gcmVhZCwgYnV0IEkg
+dGVuZCB0byB0aGluayB0aGF0PGJyIC8+cmF3MTM5NF97Z2V0LHVwZGF0ZX1fY29uZmlnX3JvbSBw
+YXNzZWQgYmlnIGVuZGlhbiBkYXRhIGJldHdlZW4gYXBwbGljYXRpb248YnIgLz5wcm9ncmFtIGFu
+ZCBrZXJuZWwuPGJyIC8+PGJyIC8+QWRkaXRpb25hbGx5LCBPcmFjbGUgRW5kcG9pbnQsIHdoaWNo
+IGlzIGFuIGFwcGxpY2F0aW9uIHByb2dyYW0gd2hpY2g8YnIgLz5jYWxscyByYXcxMzk0X3tnZXQs
+dXBkYXRlfV9jb25maWdfcm9tLCBvYnZpb3VzbHkgY29udmVydHMgQ1BVIGVuZGlhbjxiciAvPnF1
+YWRsZXRzIHRvIGJpZyBlbmRpYW4sIHRoZW4gcGFzc2VzIHRoZW0gdG8gcmF3MTM5NF91cGRhdGVf
+Y29uZmlnX3JvbTo8YnIgLz48YSBocmVmPSJodHRwczovL29zcy5vcmFjbGUuY29tL3ZpZXd2Yy9l
+bmRwb2ludC90cnVuay9saWJzYnAyL3NicDJjb25maWdyb20uYz92aWV3PW1hcmt1cCI+aHR0cHM6
+Ly9vc3Mub3JhY2xlLmNvbS92aWV3dmMvZW5kcG9pbnQvdHJ1bmsvbGlic2JwMi9zYnAyY29uZmln
+cm9tLmM/dmlldz1tYXJrdXA8L2E+PGJyIC8+KFRoaXMgc291cmNlIGNvZGUgdXNlcyBHVUlOVDMy
+X0ZST01fQkUgd2hlcmUgaXQgYWN0dWFsbHkgc2hvdWxkIHVzZTxiciAvPkdVSU5UMzJfVE9fQkUu
+IJpUaGUgY29uc3RhbnRzIDB4ZDxzcGFuPjEwMDAwMDg8L3NwYW4+LCAweDxzcGFuPjgxMDAwMDAz
+PC9zcGFuPiwgYW5kIHNvIG9uIGFyZSBvZjxiciAvPmNvdXJzZSBDUFUgZW5kaWFuLCBhbmQgcGFz
+c2luZyB0aGVtIHRocm91Z2ggR1VJTlQzMl9GUk9NX0JFIHJlc3VsdHMgaW4gYmlnPGJyIC8+ZW5k
+aWFuIHF1YWRsZXRzLik8YnIgLz48YnIgLz5MaWtld2lzZSwgdGhlIGxpYnJvbTEzOTQgY29kZSAo
+cGFydCBvZiB0aGUgbGliYXZjMTM5NCBjb2RlKSB3aGljaCBkZWFsczxiciAvPndpdGggbWFuaXB1
+bGF0aW9uIG9mIHRoZSBsb2NhbCBub2RlJ3MgQ29uZmlndXJhdGlvbiBST00gYWxzbyBvYnZpb3Vz
+bHk8YnIgLz5nZXRzL3B1dHMgYmlnIGVuZGlhbiBkYXRhIGZyb20vdG8gcmF3MTM5NF97Z2V0LHVw
+ZGF0ZX1fY29uZmlnX3JvbS48YnIgLz48YnIgLz5JIG1hZGUgYSBuYWl2ZSBhdHRlbXB0IHRvIGJv
+b3Qga2VybmVsIDIuNi4zNiBvbiBvbmUgb2YgbXkgUENzIGluIG9yZGVyIHRvPGJyIC8+c2VlIGhv
+dyB0ZXN0bGlicmF3IGJlaGF2ZXMgb24gdG9wIG9mIHJhdzEzOTQuIJpBbGFzLCB1ZGV2IG9uIHRo
+aXMgUEMgaXM8YnIgLz50b28gbmV3IGZvciB0aGlzIGtlcm5lbC48YnIgLz48YnIgLz5TbyBpdCBs
+b29rcyBsaWtlIGxpYnJhdzEzOTQncyBmdy5jOjpmd19nZXRfY29uZmlnX3JvbSBpcyBkZWZlY3Rp
+dmU7IGl0PGJyIC8+Z2V0cyBDUFUgZW5kaWFuIGRhdGEgZnJvbSB0aGUga2VybmVsIGFuZCBzaG91
+bGQgY29udmVydCBpdCB0byBiaWcgZW5kaWFuPGJyIC8+YmVmb3JlIHJldHVybmluZyB0byB0aGUg
+Y2xpZW50IHByb2dyYW0uIJpBbnlib2R5IGNvcnJlY3QgbWUgaWYgSSdtIHdyb25nLjxiciAvPi0t
+IDxiciAvPlN0ZWZhbiBSaWNodGVyPGJyIC8+LT09PT09LT09PT0tIC09PS0gLT09LS08YnIgLz48
+YSBocmVmPSJodHRwOi8vYXJjZ3JhcGguZGUvc3IvIj5odHRwOi8vYXJjZ3JhcGguZGUvc3IvPC9h
+PjxiciAvPjxiciAvPjwvcD48L2Jsb2NrcXVvdGU+PGRpdj6aPC9kaXY+PGRpdj6aPC9kaXY+PGRp
+dj4tLSA8YnIgLz7kwc7Jycwg7MHSyc/Oz9c8L2Rpdj48ZGl2Ppo8L2Rpdj4=
 
 
