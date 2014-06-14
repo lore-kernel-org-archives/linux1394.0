@@ -1,74 +1,52 @@
-Date: Sun, 15 Jun 2014 01:17:58 +0200
+Date: Sat, 14 Jun 2014 10:43:04 +0200
 From: Stefan Richter <stefanr@s5r6.in-berlin.de>
-Subject: Re: Isochronous streaming with VT6315 OHCI
-Message-ID: <20140615011758.2817384f@kant>
-In-Reply-To: <20140127100932.GB1557@trinnov.com>
-References: <20140123154321.GA1557@trinnov.com> <20140123233205.628240b5@stein>
-	<20140127100932.GB1557@trinnov.com>
+Subject: Re: LibRaw1394 strange behaviour
+Message-ID: <20140614104304.1d885b9c@kant>
+In-Reply-To: <7570091402657135@web2h.yandex.ru>
+References: <2449171402585117@web14h.yandex.ru>
+	<CABBVo1m+B8-C5h8MY5JXyMj4FS4aE9yyqKYa_u2vYW0wyrG9UQ@mail.gmail.com>
+	<20140612204124.00f7b469@kant> <20140612225252.2c6877b0@kant>
+	<7570091402657135@web2h.yandex.ru>
 Mime-Version: 1.0
-Content-Type: text/plain; charset="ISO-8859-1"
+Content-Type: text/plain; charset="koi8-r"
 Content-Transfer-Encoding: quoted-printable
 List-Id: <linux1394-devel.lists.sourceforge.net>
-To: Remy Bruno <remy-fw@remy.trinnov.com>
-Cc: linux1394-devel@lists.sourceforge.net
+To: =?koi8-r?B?7MHSyc/Oz9cg5MHOycnM?= <lariondan@yandex.ru>
+Cc: linux1394-devel@lists.sourceforge.net, Dan Dennedy <dan@dennedy.org>
 
-Just rediscovered this thread by accident.
+On Jun 13 =EC=C1=D2=C9=CF=CE=CF=D7 =E4=C1=CE=C9=C9=CC wrote:
+> I just found another error in that sbp2configrom.c file you mentioned.
+> It provides raw1394_get_config_rom with ROM_BUF_SIZE as buffer size,
+> instead of sizeof(rom).
+> This way raw1394_get_config_rom gets 256 (i.e. ROM size in quadlets),
+> instead of getting 1024 (i.e. ROM size in bytes).
+> I just checked the raw1394_get_config_rom behaviour on my system, and
+> it obviously expects buffer size in bytes, not quadlets.
+> =9A
+> 13.06.2014, 00:52, "Stefan Richter" <stefanr@s5r6.in-berlin.de>:
+[...]
+> https://oss.oracle.com/viewvc/endpoint/trunk/libsbp2/sbp2configrom.c?view=
+=3Dmarkup
+[...]
 
-On Jan 27 Remy Bruno wrote:
-> Hi,
->=20
-> Le jeudi 23 janvier =E0 23:32, Stefan Richter a =E9crit:
-> > This thread apparently ended with the finding that an Intel based PC
-> > eventually started to work for the reporter, while an AMD based PC
-> > continued to have the issue that at some point no interrupts were coming
-> > from the VT6315 anymore.  You have got an Intel based PC, but still it =
-may
-> > be the same problem.
->=20
-> Indeed, I have an intel-based platform.
->=20
-> > One of the bigger differences is that isochronous reception can be done=
- in
-> > OHC-1394 buffer-fill DMA mode or in OHCI-1394 packet-per-buffer DMA mode
-> > at the choice of the application, with the former being the default if =
-the
-> > application doesn't choose otherwise.  In the "newer" stack,
-> > packet-per-buffer mode is always used, and packets are split over two
-> > buffers.  (That way, header data is written into a separate buffer.)
->=20
-> Thank you for this information. I could get more in depth in the ohci
-> docs and in the sources, with some clue in mind.
-> So I could see that, with the userspace I use, both versions use
-> packet-per-buffer DMA mode, the difference being indeed that the old
-> stack was using only one buffer per packet (header and payload in the
-> same buffer), while the new stack splits each packet into header and
-> payload. I will dig in this direction, which seems to be the most
-> significant difference I've seen right now between both stacks.
->=20
-> >=20
-> > Is your software isochronously transmitting, or receiving, or both?
->=20
-> Both.
+Yes, this looks like a bug.  Nevertheless the code will work most of the
+time (on respectively old kernels with raw1394 ABI) because the non-zero
+parts of local Configuration ROM usually fit into such a small buffer.
 
-I began to use a VT6315 rev 01 card about two months ago, first rather
-infrequently.  Is it happens, this card exhibited a "doesn't send any
-interrupts anymore" fit a few days ago too:
-http://marc.info/?l=3Dlinux1394-devel&m=3D140247941417294
+The code furthermore doesn't really analyze the Configuration ROM that it
+gets before modification, hence these modifications can easily end up in
+an invalid Configuration ROM image.  However, that's all water under the
+bridge; the underlying kernel ABI does not exist and never will exist in
+firewire-core's character device interface.
 
-This was after one or several long sessions with jackd streaming over this
-card.  Differences to your case:
-  - I had jackd running at 44.1 kHz to a Focusrite Saffire PRO 24 (16
-    capture channels, 8 playback channels); you mentioned 96 kHz, 16
-    channels.
-  - For me it died after having already served 300 million interrupts
-    without any change in its workload; you said yours dies almost
-    immediately after streaming started.
-  - The reporter with DC1394 cameras on VT6315 in the older thread that
-    you mentioned, http://marc.info/?l=3Dlinux1394-user&m=3D133647605312381,
-    got his controller dying very shortly after start of streaming too.
+Interestingly, libraw1394's own testlibraw contains the very same bug
+which you pointed out in Endpoint.  Testlibraw too calls
+raw1394_get_config_rom with buffersize in quadlets instead of bytes:
+https://git.kernel.org/cgit/libs/ieee1394/libraw1394.git/tree/tools/testlib=
+raw.c?id=3Dv2.1.0#n146
 --=20
 Stefan Richter
--=3D=3D=3D=3D=3D-=3D=3D=3D=3D- -=3D=3D- -=3D=3D=3D=3D
+-=3D=3D=3D=3D=3D-=3D=3D=3D=3D- -=3D=3D- -=3D=3D=3D-
 http://arcgraph.de/sr/
 
 
