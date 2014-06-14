@@ -1,108 +1,75 @@
-Message-ID: <53A050BA.9010004@oracle.com>
-Date: Tue, 17 Jun 2014 22:29:14 +0800
-From: Jeff Liu <jeff.liu@oracle.com>
-MIME-Version: 1.0
-Subject: [PATCH 08/24] drivers/firmware: return actual error on sysfs init
-Content-Type: text/plain; charset=ISO-8859-1
-Content-Transfer-Encoding: 7bit
+Date: Sun, 15 Jun 2014 01:17:58 +0200
+From: Stefan Richter <stefanr@s5r6.in-berlin.de>
+Subject: Re: Isochronous streaming with VT6315 OHCI
+Message-ID: <20140615011758.2817384f@kant>
+In-Reply-To: <20140127100932.GB1557@trinnov.com>
+References: <20140123154321.GA1557@trinnov.com> <20140123233205.628240b5@stein>
+	<20140127100932.GB1557@trinnov.com>
+Mime-Version: 1.0
+Content-Type: text/plain; charset="ISO-8859-1"
+Content-Transfer-Encoding: quoted-printable
 List-Id: <linux1394-devel.lists.sourceforge.net>
-To: stefanr@s5r6.in-berlin.de
-Cc: linux1394-devel@lists.sourceforge.net, LKML <linux-kernel@vger.kernel.org>
+To: Remy Bruno <remy-fw@remy.trinnov.com>
+Cc: linux1394-devel@lists.sourceforge.net
 
-From: Jie Liu <jeff.liu@oracle.com>
+Just rediscovered this thread by accident.
 
-This patch fix all sysfs init functions under firmware subsystems
-to return the actual error if call kset_create_and_add() failed.
+On Jan 27 Remy Bruno wrote:
+> Hi,
+>=20
+> Le jeudi 23 janvier =E0 23:32, Stefan Richter a =E9crit:
+> > This thread apparently ended with the finding that an Intel based PC
+> > eventually started to work for the reporter, while an AMD based PC
+> > continued to have the issue that at some point no interrupts were coming
+> > from the VT6315 anymore.  You have got an Intel based PC, but still it =
+may
+> > be the same problem.
+>=20
+> Indeed, I have an intel-based platform.
+>=20
+> > One of the bigger differences is that isochronous reception can be done=
+ in
+> > OHC-1394 buffer-fill DMA mode or in OHCI-1394 packet-per-buffer DMA mode
+> > at the choice of the application, with the former being the default if =
+the
+> > application doesn't choose otherwise.  In the "newer" stack,
+> > packet-per-buffer mode is always used, and packets are split over two
+> > buffers.  (That way, header data is written into a separate buffer.)
+>=20
+> Thank you for this information. I could get more in depth in the ohci
+> docs and in the sources, with some clue in mind.
+> So I could see that, with the userspace I use, both versions use
+> packet-per-buffer DMA mode, the difference being indeed that the old
+> stack was using only one buffer per packet (header and payload in the
+> same buffer), while the new stack splits each packet into header and
+> payload. I will dig in this direction, which seems to be the most
+> significant difference I've seen right now between both stacks.
+>=20
+> >=20
+> > Is your software isochronously transmitting, or receiving, or both?
+>=20
+> Both.
 
-Cc: Stefan Richter <stefanr@s5r6.in-berlin.de>
-Signed-off-by: Jie Liu <jeff.liu@oracle.com>
----
- drivers/firmware/dmi-sysfs.c       | 4 +++-
- drivers/firmware/edd.c             | 4 ++--
- drivers/firmware/efi/efivars.c     | 4 ++--
- drivers/firmware/efi/runtime-map.c | 4 ++--
- drivers/firmware/memmap.c          | 4 ++--
- 5 files changed, 11 insertions(+), 9 deletions(-)
+I began to use a VT6315 rev 01 card about two months ago, first rather
+infrequently.  Is it happens, this card exhibited a "doesn't send any
+interrupts anymore" fit a few days ago too:
+http://marc.info/?l=3Dlinux1394-devel&m=3D140247941417294
 
-diff --git a/drivers/firmware/dmi-sysfs.c b/drivers/firmware/dmi-sysfs.c
-index e0f1cb3..9e867f4 100644
---- a/drivers/firmware/dmi-sysfs.c
-+++ b/drivers/firmware/dmi-sysfs.c
-@@ -657,8 +657,10 @@ static int __init dmi_sysfs_init(void)
- 		goto err;
- 
- 	dmi_kset = kset_create_and_add("entries", NULL, dmi_kobj);
--	if (!dmi_kset)
-+	if (IS_ERR(dmi_kset)) {
-+		error = PTR_ERR(dmi_kset);
- 		goto err;
-+	}
- 
- 	val = 0;
- 	error = dmi_walk(dmi_sysfs_register_handle, &val);
-diff --git a/drivers/firmware/edd.c b/drivers/firmware/edd.c
-index e229576..c3bc8f1 100644
---- a/drivers/firmware/edd.c
-+++ b/drivers/firmware/edd.c
-@@ -757,8 +757,8 @@ edd_init(void)
- 	}
- 
- 	edd_kset = kset_create_and_add("edd", NULL, firmware_kobj);
--	if (!edd_kset)
--		return -ENOMEM;
-+	if (IS_ERR(edd_kset))
-+		return PTR_ERR(edd_kset);
- 
- 	for (i = 0; i < edd_num_devices(); i++) {
- 		edev = kzalloc(sizeof (*edev), GFP_KERNEL);
-diff --git a/drivers/firmware/efi/efivars.c b/drivers/firmware/efi/efivars.c
-index 463c565..057568f 100644
---- a/drivers/firmware/efi/efivars.c
-+++ b/drivers/firmware/efi/efivars.c
-@@ -730,9 +730,9 @@ int efivars_sysfs_init(void)
- 	       EFIVARS_DATE);
- 
- 	efivars_kset = kset_create_and_add("vars", NULL, parent_kobj);
--	if (!efivars_kset) {
-+	if (IS_ERR(efivars_kset)) {
- 		printk(KERN_ERR "efivars: Subsystem registration failed.\n");
--		return -ENOMEM;
-+		return PTR_ERR(efivars_kset);
- 	}
- 
- 	efivar_init(efivars_sysfs_callback, NULL, false,
-diff --git a/drivers/firmware/efi/runtime-map.c b/drivers/firmware/efi/runtime-map.c
-index 97cdd16..df881b1 100644
---- a/drivers/firmware/efi/runtime-map.c
-+++ b/drivers/firmware/efi/runtime-map.c
-@@ -113,8 +113,8 @@ add_sysfs_runtime_map_entry(struct kobject *kobj, int nr)
- 
- 	if (!map_kset) {
- 		map_kset = kset_create_and_add("runtime-map", NULL, kobj);
--		if (!map_kset)
--			return ERR_PTR(-ENOMEM);
-+		if (IS_ERR(map_kset))
-+			return ERR_CAST(map_kset);
- 	}
- 
- 	entry = kzalloc(sizeof(*entry), GFP_KERNEL);
-diff --git a/drivers/firmware/memmap.c b/drivers/firmware/memmap.c
-index 17cf96c..23e40c9 100644
---- a/drivers/firmware/memmap.c
-+++ b/drivers/firmware/memmap.c
-@@ -186,8 +186,8 @@ static int add_sysfs_fw_map_entry(struct firmware_map_entry *entry)
- 
- 	if (!mmap_kset) {
- 		mmap_kset = kset_create_and_add("memmap", NULL, firmware_kobj);
--		if (!mmap_kset)
--			return -ENOMEM;
-+		if (IS_ERR(mmap_kset))
-+			return PTR_ERR(mmap_kset);
- 	}
- 
- 	entry->kobj.kset = mmap_kset;
--- 
-1.8.3.2
+This was after one or several long sessions with jackd streaming over this
+card.  Differences to your case:
+  - I had jackd running at 44.1 kHz to a Focusrite Saffire PRO 24 (16
+    capture channels, 8 playback channels); you mentioned 96 kHz, 16
+    channels.
+  - For me it died after having already served 300 million interrupts
+    without any change in its workload; you said yours dies almost
+    immediately after streaming started.
+  - The reporter with DC1394 cameras on VT6315 in the older thread that
+    you mentioned, http://marc.info/?l=3Dlinux1394-user&m=3D133647605312381,
+    got his controller dying very shortly after start of streaming too.
+--=20
+Stefan Richter
+-=3D=3D=3D=3D=3D-=3D=3D=3D=3D- -=3D=3D- -=3D=3D=3D=3D
+http://arcgraph.de/sr/
 
 
 
