@@ -1,26 +1,74 @@
-From: =?koi8-r?B?7MHSyc/Oz9cg5MHOycnM?= <lariondan@yandex.ru>
-Subject: Possible bug in ieee1394_channel_modify
-Message-Id: <2966721402999120@web29g.yandex.ru>
-Date: Tue, 17 Jun 2014 13:58:40 +0400
-Content-Transfer-Encoding: quoted-printable
+Message-ID: <53A13496.7050801@mail.de>
+Date: Wed, 18 Jun 2014 08:41:26 +0200
+From: Ralf <ralf.moder@mail.de>
 MIME-Version: 1.0
-Content-Type: text/plain; charset="koi8-r"
+Subject: Re: [PATCH 2/2] firewire: ohci: Fix config ROM update race
+References: <d2b91d4000e7e3a8d8de01d1fa3e148c@gatzka.org>	<1394496601-30332-1-git-send-email-peter@hurleysoftware.com>
+	<1394496601-30332-2-git-send-email-peter@hurleysoftware.com>
+In-Reply-To: <1394496601-30332-2-git-send-email-peter@hurleysoftware.com>
+Content-Type: text/plain; charset=ISO-8859-1
+Content-Transfer-Encoding: 7bit
 List-Id: <linux1394-devel.lists.sourceforge.net>
-To: Stefan Richter <stefanr@s5r6.in-berlin.de>
-Cc: linux1394-devel@lists.sourceforge.net, Dan Dennedy <dan@dennedy.org>
+To: Peter Hurley <peter@hurleysoftware.com>, linux1394-devel@lists.sourceforge.net
 
-<div>Hi all.</div><div>=9A</div><div>In file main.c, func ieee1394_channel_=
-modify, there is this:</div><div>=9A</div><div>if (c &gt; 31 &amp;&amp; c &=
-lt; 64) {<br />=9A=9A=9A=9A=9A=9A=9A=9A=9A=9A=9A=9A=9A=9A=9A addr +=3D CSR_=
-CHANNELS_AVAILABLE_LO;<br />=9A=9A=9A=9A=9A=9A=9A=9A=9A=9A=9A=9A=9A=9A=9A c=
- -=3D 32;<br />=9A=9A=9A=9A=9A=9A=9A } else if (c &lt; 64)<br />=9A=9A=9A=
-=9A=9A=9A=9A=9A=9A=9A=9A=9A=9A=9A=9A addr +=3D CSR_CHANNELS_AVAILABLE_HI;<b=
-r />=9A=9A=9A=9A=9A=9A=9A else<br />=9A=9A=9A=9A=9A=9A=9A=9A=9A=9A=9A=9A=9A=
-=9A=9A return -1;</div><div>=9A</div><div>This seems strange, since in firs=
-t if() we check whether c belongs to the LO register.</div><div>It would be=
- more logical to check in the second if() whether c belongs to the HI regis=
-ter, i.e. compare it to 32, not 64.</div><div>=9A</div><div>-- <br />=E4=C1=
-=CE=C9=C9=CC =EC=C1=D2=C9=CF=CE=CF=D7</div><div>=9A</div>
+Peter,
+
+i have tested your patch on our test system with 29 firewire devices.
+After about 200 attempts (power off / power on of the system) i have
+unfortunately seen on one of the devices the endianess error in
+OHCI1394_ConfigROMhdr register again. Maybe there is still a state in
+which the two registers (OHCI1394_BusOptions and OHCI1394_ConfigROMhdr)
+are written first in bus_reset_work() and then the chip write out the
+two registers from the config rom memory? Of course it could also be a
+hardware problem.
+
+Regards,
+
+Ralf
+
+Am 11.03.2014 01:10, schrieb Peter Hurley:
+> bus_reset_work mistakenly assumes if ohci_set_config_rom() has
+> setup a next config rom, that the current bus reset reflects those
+> changes. However, the current bus reset might be unrelated and
+> the next config ROM address not yet written, in which case the
+> the atomic config ROM update did not yet happen.
+>
+> Verify the config ROM address was changed before performing the
+> remainder of the config ROM fixups. Special case resume from suspend
+> where the config rom update reuses the old config rom address.
+>
+> In addition, fix the following confusing sequence where the current
+> and next config rom addresses are compared and reloaded if equal.
+>
+> Signed-off-by: Peter Hurley <peter@hurleysoftware.com>
+> ---
+>  drivers/firewire/ohci.c | 8 +++++---
+>  1 file changed, 5 insertions(+), 3 deletions(-)
+>
+> diff --git a/drivers/firewire/ohci.c b/drivers/firewire/ohci.c
+> index 7afe3df..1bfcb77 100644
+> --- a/drivers/firewire/ohci.c
+> +++ b/drivers/firewire/ohci.c
+> @@ -2032,13 +2032,15 @@ static void bus_reset_work(struct work_struct *work)
+>  	 * next_config_rom pointer so a new update can take place.
+>  	 */
+>  
+> -	if (ohci->next_config_rom != NULL) {
+> +	if (ohci->next_config_rom != NULL &&
+> +	    (ohci->config_rom == ohci->next_config_rom ||
+> +	     ohci->next_config_rom_bus == reg_read(ohci, OHCI1394_ConfigROMmap))) {
+>  		if (ohci->next_config_rom != ohci->config_rom) {
+>  			free_rom      = ohci->config_rom;
+>  			free_rom_bus  = ohci->config_rom_bus;
+> +			ohci->config_rom      = ohci->next_config_rom;
+> +			ohci->config_rom_bus  = ohci->next_config_rom_bus;
+>  		}
+> -		ohci->config_rom      = ohci->next_config_rom;
+> -		ohci->config_rom_bus  = ohci->next_config_rom_bus;
+>  		ohci->next_config_rom = NULL;
+>  
+>  		/*
+
 
 
 
