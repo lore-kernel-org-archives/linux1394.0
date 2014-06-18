@@ -1,66 +1,81 @@
-Date: Thu, 19 Jun 2014 15:32:03 +0200
-From: Stefan Richter <stefanr@s5r6.in-berlin.de>
-Subject: Re: Possible bug in ieee1394_channel_modify
-Message-ID: <20140619153203.38c605fb@kant>
-In-Reply-To: <2966721402999120@web29g.yandex.ru>
-References: <2966721402999120@web29g.yandex.ru>
-Mime-Version: 1.0
+From: =?koi8-r?B?7MHSyc/Oz9cg5MHOycnM?= <lariondan@yandex.ru>
+Subject: Long bus reset leaves handle inconsistent
+Message-Id: <1721561403111366@web10h.yandex.ru>
+Date: Wed, 18 Jun 2014 21:09:26 +0400
+Content-Transfer-Encoding: base64
+MIME-Version: 1.0
 Content-Type: text/plain; charset="koi8-r"
-Content-Transfer-Encoding: quoted-printable
 List-Id: <linux1394-devel.lists.sourceforge.net>
-To: =?koi8-r?B?7MHSyc/Oz9cg5MHOycnM?= <lariondan@yandex.ru>
+To: Stefan Richter <stefanr@s5r6.in-berlin.de>
 Cc: linux1394-devel@lists.sourceforge.net, Dan Dennedy <dan@dennedy.org>
 
-On Jun 17 =EC=C1=D2=C9=CF=CE=CF=D7 =E4=C1=CE=C9=C9=CC wrote:
-> In file main.c, func ieee1394_channel_modify, there is this:
-> =9A
-> if (c > 31 && c < 64) {
-> =9A=9A=9A=9A=9A=9A=9A=9A=9A=9A=9A=9A=9A=9A=9A addr +=3D CSR_CHANNELS_AVAI=
-LABLE_LO;
-> =9A=9A=9A=9A=9A=9A=9A=9A=9A=9A=9A=9A=9A=9A=9A c -=3D 32;
-> =9A=9A=9A=9A=9A=9A=9A } else if (c < 64)
-> =9A=9A=9A=9A=9A=9A=9A=9A=9A=9A=9A=9A=9A=9A=9A addr +=3D CSR_CHANNELS_AVAI=
-LABLE_HI;
-> =9A=9A=9A=9A=9A=9A=9A else
-> =9A=9A=9A=9A=9A=9A=9A=9A=9A=9A=9A=9A=9A=9A=9A return -1;
-> =9A
-> This seems strange, since in first if() we check whether c
-> belongs to the LO register.
-> It would be more logical to check in the second if() whether
-> c belongs to the HI register, i.e. compare it to 32, not 64.
-
-It is strange but not a bug.  The code is equivalent with
-
-	unsigned int c =3D channel;
-
-	if (c > 31 && c < 64) {
-		addr +=3D CSR_CHANNELS_AVAILABLE_LO;
-		c -=3D 32;
-	}
-
-	if (c < 64 && !(c > 31))
-		addr +=3D CSR_CHANNELS_AVAILABLE_HI;
-
-	if (c >=3D 64)
-		return -1;
-
-which is equivalent with
-
-	if (c >=3D 64)
-		return -1
-
-	if (c > 31) {
-		addr +=3D CSR_CHANNELS_AVAILABLE_LO;
-		c -=3D 32;
-	} else {
-		addr +=3D CSR_CHANNELS_AVAILABLE_HI;
-	}
-=09=09
-which is arguably easier to read but indeed working the same way.
---=20
-Stefan Richter
--=3D=3D=3D=3D=3D-=3D=3D=3D=3D- -=3D=3D- =3D--=3D=3D
-http://arcgraph.de/sr/
-
+PGRpdj5IaSBhbGwuPGJyIC8+PGJyIC8+SSBoYXZlIGEgc2VyaW91cyBwcm9ibGVtIHdpdGggbGli
+cmF3MTM5NC4gSGVyZSBpcyB3aGF0IEkgZG86PGJyIC8+PGJyIC8+MSkgQ29ubmVjdCBvbmUgZGV2
+aWNlIHRvIHRoZSBpZWVlMTM5NCBjYXJkLCB3YWl0IHVudGlsIGEgL2Rldi9mdzEgZmlsZSBhcHBl
+YXJzLjxiciAvPjIpIENyZWF0ZSBoYW5kbGUsIG9wZW4gcG9ydC4gRXZlcnl0aGluZyB3b3Jrcy48
+YnIgLz4zKSBQZXJmb3JtIGEgc2hvcnQgcmVzZXQuIGhhbmRsZV9kZXZpY2VfZXZlbnQgaXMgY2Fs
+bGVkIHdpdGggRldfQ0RFVl9FVkVOVF9CVVNfUkVTRVQgMiB0aW1lczo8YnIgLz48YnIgLz4tIGZp
+cnN0LCBpdCBjbGVhcnMgbm9kZXNbMV0sIHRoZW4gYXNzaWducyBub2Rlc1sxXSA9IDEgYW5kIGRl
+dmljZXNbMV0ubm9kZV9pZCA9IDY1NDczIChwaHlzIElEIDEpLjxiciAvPkF0IHRoaXMgdGltZSB1
+LSZndDtidXNfcmVzZXQubm9kZV9pZCA9IDY1NDczLCB1LSZndDtidXNfcmVzZXQubG9jYWxfbm9k
+ZV9pZCA9IDY1NDczLCB1LSZndDtidXNfcmVzZXQucm9vdF9ub2RlX2lkID0gNjU0NzMuPGJyIC8+
+ZndfaGFuZGxlLSZndDtub2RlcyBsb29rcyBsaWtlIHRoaXM6PGJyIC8+MDA6MJqamiAwMToxPGJy
+IC8+YW5kIGZ3X2hhbmRsZS0mZ3Q7ZGV2aWNlc1tdLm5vZGVfaWQgbG9va3MgbGlrZSB0aGlzOjxi
+ciAvPjAwOjY1NDcympqaIDAxOjY1NDczPGJyIC8+PGJyIC8+LSBzZWNvbmQsIGl0IGNsZWFycyBu
+b2Rlc1swXSwgdGhlbiBhc3NpZ25zIG5vZGVzWzBdID0gMCBhbmQgZGV2aWNlc1swXS5ub2RlX2lk
+ID0gNjU0NzIgKHBoeXMgSUQgMCkuPGJyIC8+QXQgdGhpcyB0aW1lIHUtJmd0O2J1c19yZXNldC5u
+b2RlX2lkID0gNjU0NzIsIHUtJmd0O2J1c19yZXNldC5sb2NhbF9ub2RlX2lkID0gNjU0NzMsIHUt
+Jmd0O2J1c19yZXNldC5yb290X25vZGVfaWQgPSA2NTQ3My48YnIgLz48YnIgLz5BcyB5b3UgY2Fu
+IHNlZSwgZXZlcnl0aGluZyBpcyBmaW5lLiByYXcxMzk0X2JhbmR3aWR0aF9tb2RpZnkgYW5kIHJh
+dzEzOTRfY2hhbm5lbF9tb2RpZnkgYWxzbyB3b3JrLiBOb3cgdGhpbmdzIGFyZSBnb2luZyB0byBn
+ZXQgd29yc2UuPGJyIC8+PGJyIC8+NCkgVW5wbHVnIHRoZSBkZXZpY2UuIEEgbG9uZyBidXMgcmVz
+ZXQgb2NjdXJzLiBoYW5kbGVfZGV2aWNlX2V2ZW50IGlzIGNhbGxlZCB3aXRoIEZXX0NERVZfRVZF
+TlRfQlVTX1JFU0VUIGp1c3Qgb25jZTo8YnIgLz5pdCBjbGVhcnMgbm9kZXNbMV0sIHRoZW4gYXNz
+aWducyBub2Rlc1swXSA9IDEsIGRldmljZXNbMV0ubm9kZV9pZCA9IDY1NDcyIChwaHlzIElEIDAp
+LjxiciAvPkF0IHRoaXMgdGltZSB1LSZndDtidXNfcmVzZXQubm9kZV9pZCA9IDY1NDcyLCB1LSZn
+dDtidXNfcmVzZXQubG9jYWxfbm9kZV9pZCA9IDY1NDcyLCB1LSZndDtidXNfcmVzZXQucm9vdF9u
+b2RlX2lkID0gNjU0NzIuPGJyIC8+ZndfaGFuZGxlLSZndDtub2RlcyBsb29rcyBsaWtlIHRoaXM6
+PGJyIC8+MDA6MZqaIJowMTotMTxiciAvPmFuZCBmd19oYW5kbGUtJmd0O2RldmljZXNbXS5ub2Rl
+X2lkIGxvb2tzIGxpa2UgdGhpczo8YnIgLz4wMDo2NTQ3MpqaIJowMTo2NTQ3Mi48YnIgLz48YnIg
+Lz5JdCB0aGVuIGdldHMgYSBFUE9MTEhVUCBhbmQgbG9zZXMgdGhlIGRldmljZSAjMC4gRXZlcnl0
+aGluZyBsb29rcyBnb29kLCBidXQgaWYgeW91IGNhbGwgcmF3MTM5NF9iYW5kd2lkdGhfbW9kaWZ5
+IG9yIHJhdzEzOTRfY2hhbm5lbF9tb2RpZnksIHRoZSBpb2N0bCBpbiBpc29fcmVzb3VyY2VfbW9k
+aWZ5IGZ1bmN0aW9uIGZhaWxzIHdpdGggZXJybm8gOSAoRUJBREYpLiBJIGhhdmUgbm8gaWRlYSB3
+aHkuIE1heWJlIHRoZSBmd2hhbmRsZS0mZ3Q7aW9jdGxfZmQgZmlsZSBkZXNjcmlwdG9yIGlzIGlu
+dmFsaWQgYXQgdGhpcyBwb2ludD88YnIgLz48YnIgLz5Ob3cgdGhpbmdzIGFyZSBnb2luZyB0byBn
+ZXQgUkVBTExZIGJhZC48YnIgLz48YnIgLz41KSBQbHVnIHRoZSBkZXZpY2UgYmFjayBpbi4gQW5v
+dGhlciBsb25nIGJ1cyByZXNldCBvY2N1cnMuIGhhbmRsZV9kZXZpY2VfZXZlbnQgaXMgY2FsbGVk
+IHdpdGggRldfQ0RFVl9FVkVOVF9CVVNfUkVTRVQgNCB0aW1lczo8YnIgLz48YnIgLz4tIGZpcnN0
+LCBpdCBjbGVhcnMgbm9kZXNbMF0sIHRoZW4gYXNzaWducyBub2Rlc1sxXSA9IDEsIGRldmljZXNb
+MV0ubm9kZV9pZCA9IDY1NDczIChwaHlzIElEIDEpLjxiciAvPkF0IHRoaXMgdGltZSB1LSZndDti
+dXNfcmVzZXQubm9kZV9pZCA9IDY1NDczLCB1LSZndDtidXNfcmVzZXQubG9jYWxfbm9kZV9pZCA9
+IDY1NDczLCB1LSZndDtidXNfcmVzZXQucm9vdF9ub2RlX2lkID0gNjU0NzMuPGJyIC8+ZndfaGFu
+ZGxlLSZndDtub2RlcyBsb29rcyBsaWtlIHRoaXM6PGJyIC8+MDA6LTGamiCaMDE6MTxiciAvPmFu
+ZCBmd19oYW5kbGUtJmd0O2RldmljZXNbXS5ub2RlX2lkIGxvb2tzIGxpa2UgdGhpczo8YnIgLz4w
+MDotMZqaIJowMTo2NTQ3MzxiciAvPlNvIGZhciwgc28gZ29vZDogd2UgbW92ZWQgb3Vyc2VsdmVz
+IGZyb20gcGh5c0lEIDAgdG8gcGh5c0lEIDEsIHNpbmNlIHdlIGFyZSB0aGUgcm9vdCBhbmQgdGhl
+cmUgYXJlIHR3byBkZXZpY2VzIG9uIGJ1cy48YnIgLz5Ib3dldmVyLCB0aGVuIHRoZXJlIGFyZSB0
+aHJlZSBhYnNvbHV0ZWx5IGlkZW50aWNhbCBGV19DREVWX0VWRU5UX0JVU19SRVNFVCBldmVudHMs
+IGFuZCBlYWNoIG9mIHRoZW0gbG9va3MgbGlrZSB0aGlzOjxiciAvPjxiciAvPmNsZWFyIG5vZGVz
+WzFdICh3aGF0IGZvcj8uLik8YnIgLz5hc3NpZ24gbm9kZXNbMV0gPSAxLCBkZXZpY2VzWzFdLm5v
+ZGVfaWQgPSA2NTQ3MyAoeW91J3ZlIGFscmVhZHkgZG9uZSB0aGlzISk8YnIgLz5kdXJpbmcgZWFj
+aCBvZiB0aGVzZSBldmVudHMgdS0mZ3Q7YnVzX3Jlc2V0Lm5vZGVfaWQgPSA2NTQ3MywgdS0mZ3Q7
+YnVzX3Jlc2V0LmxvY2FsX25vZGVfaWQgPSA2NTQ3MywgdS0mZ3Q7YnVzX3Jlc2V0LnJvb3Rfbm9k
+ZV9pZCA9IDY1NDczPGJyIC8+ZndfaGFuZGxlLSZndDtub2RlcyBsb29rcyBsaWtlIHRoaXMgPGJy
+IC8+MDA6LTGamiCaMDE6MSA8YnIgLz5md19oYW5kbGUtJmd0O2RldmljZXNbXS5ub2RlX2lkIGxv
+b2tzIGxpa2UgdGhpcyA8YnIgLz4wMDotMZqaIJowMTo2NTQ3MzxiciAvPjxiciAvPkFuZCB0aGF0
+J3MgYWxsISBBcyB5b3UgY2FuIHNlZSwgdGhlIGRldmljZSBpcyBub3QgYWRkZWQgdG8gdGhlIG5v
+ZGVzWzBdLCB3aGljaCBtYWtlcyBpdCBpbmFjY2Vzc2libGUuIEFueSBhY2Nlc3MgYXR0ZW1wdCB0
+byB0aGUgbm9kZSAjMCB3aWxsIGZhaWwsIHNpbmNlIGhhbmRsZS0mZ3Q7bm9kZXNbNjU0NzIgJmFt
+cDsgMHgzZl0gZXF1YWxzIC0xLCB3aGljaCB5aWVsZHMgLVJDT0RFX05PX0FDSy4gQWxzbywgcmF3
+MTM5NF9iYW5kd2lkdGhfbW9kaWZ5IGFuZCByYXcxMzk0X2NoYW5uZWxfbW9kaWZ5IHN0aWxsIGZh
+aWwgd2l0aCBlcnJubyA5LCBFQkFERi48YnIgLz48YnIgLz5JIGhhdmUgbm8gaWRlYSBob3cgdG8g
+ZGVhbCB3aXRoIHRoaXMuIFRoZSBvbmx5IHNvbHV0aW9uIEkgc2VlIGlzIHRvIGRlc3Ryb3kgdGhl
+IHJhdzEzOTRfaGFuZGxlIGFmdGVyIGVhY2ggYnVzIHJlc2V0IGFuZCByZW9wZW4gZXZlcnl0aGlu
+ZyBmcm9tIHNjcmF0Y2guPGJyIC8+SSB3b3VsZCBiZSBnbGFkIHRvIGZpeCB0aGlzLCBidXQgSSBk
+b24ndCBoYXZlIGVub3VnaCBrbm93bGVkZ2UgbmV0aGVyIGFib3V0IGp1anUgc3RhY2sgbm9yIGFi
+b3V0IHRoZSBsaWJyYXcxMzk0IGludGVybmFscy48YnIgLz5QbGVhc2UgaGVscC48YnIgLz48YnIg
+Lz5XaXRoIGJlc3QgcmVnYXJkcyw8YnIgLz5EYW5paWwgTGFyaW9ub3Y8YnIgLz48YnIgLz48L2Rp
+dj4=
 
 
