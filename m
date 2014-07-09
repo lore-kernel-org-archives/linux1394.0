@@ -1,116 +1,85 @@
-Message-ID: <53C1F7C4.2010901@gmail.com>
-Date: Sun, 13 Jul 2014 11:06:44 +0800
-From: Chen Gang <gang.chen.5i5j@gmail.com>
+Date: Wed, 9 Jul 2014 22:58:50 +0200
+From: Jean Delvare <jdelvare@suse.de>
+Subject: Re: [PATCH] firewire: IEEE 1394 (FireWire) support should depend on
+	HAS_DMA
+Message-ID: <20140709225850.57132656@endymion.delvare>
+In-Reply-To: <1404932640-9029-1-git-send-email-geert@linux-m68k.org>
+References: <1404932640-9029-1-git-send-email-geert@linux-m68k.org>
 MIME-Version: 1.0
-Subject: [PATCH] drivers: firewire: Let several sub-modules depend on HAS_DMA
-Content-Type: text/plain; charset=ISO-8859-1
+Content-Type: text/plain; charset=US-ASCII
 Content-Transfer-Encoding: 7bit
 List-Id: <linux1394-devel.lists.sourceforge.net>
-To: stefanr@s5r6.in-berlin.de
-Cc: Liqin Chen <liqin.linux@gmail.com>, linux1394-devel@lists.sourceforge.net, "linux-kernel@vger.kernel.org" <linux-kernel@vger.kernel.org>, Lennox Wu <lennox.wu@gmail.com>
+To: Geert Uytterhoeven <geert@linux-m68k.org>
+Cc: linux1394-devel@lists.sourceforge.net, linux-kernel@vger.kernel.org
 
-Several sub-modules of 'firewire' need HAS_DMA, so let them depend on it.
-FIREWIRE_NET and FIREWIRE_OHCI use 'core-iso.c' which also needs HAS_DMA,
-so need 'ifdef' the related function by CONFIG_HAS_DMA in 'core-iso.c'.
+Hi Geert,
 
-The related error (with allmodconfig under score):
+On Wed,  9 Jul 2014 21:04:00 +0200, Geert Uytterhoeven wrote:
+> Commit b3d681a4fc108f9653bbb44e4f4e72db2b8a5734 ("firewire: Use
+> COMPILE_TEST for build testing") added COMPILE_TEST as an alternative
+> dependency for the purpose of build testing the firewire core.
+> However, this bypasses all other implicit dependencies assumed by PCI,
+> like HAS_DMA.
 
-    MODPOST 1365 modules
-  ERROR: "dma_mapping_error" [drivers/firewire/firewire-sbp2.ko] undefined!
-  ERROR: "dma_map_single" [drivers/firewire/firewire-sbp2.ko] undefined!
-  ERROR: "dma_unmap_single" [drivers/firewire/firewire-sbp2.ko] undefined!
-  ERROR: "scsi_dma_map" [drivers/firewire/firewire-sbp2.ko] undefined!
-  ERROR: "scsi_dma_unmap" [drivers/firewire/firewire-sbp2.ko] undefined!
-  ERROR: "dma_mapping_error" [drivers/firewire/firewire-core.ko] undefined!
-  ERROR: "dma_map_page" [drivers/firewire/firewire-core.ko] undefined!
-  ERROR: "dma_unmap_page" [drivers/firewire/firewire-core.ko] undefined!
+Good catch, however the problem was already present before commit
+b3d681a4, just less visible because nobody test builds with BROKEN. I'm
+not even sure why we still have that, but that's a different story...
 
-Signed-off-by: Chen Gang <gang.chen.5i5j@gmail.com>
----
- drivers/firewire/Kconfig    |  6 +++---
- drivers/firewire/core-iso.c | 15 +++++++++++++++
- 2 files changed, 18 insertions(+), 3 deletions(-)
+> 
+> If NO_DMA=y:
+> 
+>     drivers/built-in.o: In function `fw_iso_buffer_destroy':
+>     (.text+0x36a096): undefined reference to `dma_unmap_page'
+>     drivers/built-in.o: In function `fw_iso_buffer_map_dma':
+>     (.text+0x36a164): undefined reference to `dma_map_page'
+>     drivers/built-in.o: In function `fw_iso_buffer_map_dma':
+>     (.text+0x36a172): undefined reference to `dma_mapping_error'
+>     drivers/built-in.o: In function `sbp2_send_management_orb':
+>     sbp2.c:(.text+0x36c6b4): undefined reference to `dma_map_single'
+>     sbp2.c:(.text+0x36c6c8): undefined reference to `dma_mapping_error'
+>     sbp2.c:(.text+0x36c772): undefined reference to `dma_map_single'
+>     sbp2.c:(.text+0x36c786): undefined reference to `dma_mapping_error'
+>     sbp2.c:(.text+0x36c854): undefined reference to `dma_unmap_single'
+>     sbp2.c:(.text+0x36c872): undefined reference to `dma_unmap_single'
+>     drivers/built-in.o: In function `sbp2_map_scatterlist':
+>     sbp2.c:(.text+0x36ccbc): undefined reference to `scsi_dma_map'
+>     sbp2.c:(.text+0x36cd36): undefined reference to `dma_map_single'
+>     sbp2.c:(.text+0x36cd4e): undefined reference to `dma_mapping_error'
+>     sbp2.c:(.text+0x36cd84): undefined reference to `scsi_dma_unmap'
+>     drivers/built-in.o: In function `sbp2_unmap_scatterlist':
+>     sbp2.c:(.text+0x36cda6): undefined reference to `scsi_dma_unmap'
+>     sbp2.c:(.text+0x36cdc6): undefined reference to `dma_unmap_single'
+>     drivers/built-in.o: In function `complete_command_orb':
+>     sbp2.c:(.text+0x36d6ac): undefined reference to `dma_unmap_single'
+>     drivers/built-in.o: In function `sbp2_scsi_queuecommand':
+>     sbp2.c:(.text+0x36d8e0): undefined reference to `dma_map_single'
+>     sbp2.c:(.text+0x36d8f6): undefined reference to `dma_mapping_error'
+> 
+> Add an explicit dependency on HAS_DMA to fix this.
+> 
+> Signed-off-by: Geert Uytterhoeven <geert@linux-m68k.org>
 
-diff --git a/drivers/firewire/Kconfig b/drivers/firewire/Kconfig
-index 4199849..fd75278 100644
---- a/drivers/firewire/Kconfig
-+++ b/drivers/firewire/Kconfig
-@@ -19,7 +19,7 @@ config FIREWIRE
- 
- config FIREWIRE_OHCI
- 	tristate "OHCI-1394 controllers"
--	depends on PCI && FIREWIRE && MMU
-+	depends on PCI && FIREWIRE && MMU && HAS_DMA
- 	help
- 	  Enable this driver if you have a FireWire controller based
- 	  on the OHCI specification.  For all practical purposes, this
-@@ -30,7 +30,7 @@ config FIREWIRE_OHCI
- 
- config FIREWIRE_SBP2
- 	tristate "Storage devices (SBP-2 protocol)"
--	depends on FIREWIRE && SCSI
-+	depends on FIREWIRE && SCSI && HAS_DMA
- 	help
- 	  This option enables you to use SBP-2 devices connected to a
- 	  FireWire bus.  SBP-2 devices include storage devices like
-@@ -45,7 +45,7 @@ config FIREWIRE_SBP2
- 
- config FIREWIRE_NET
- 	tristate "IP networking over 1394"
--	depends on FIREWIRE && INET
-+	depends on FIREWIRE && INET && HAS_DMA
- 	help
- 	  This enables IPv4/IPv6 over IEEE 1394, providing IP connectivity
- 	  with other implementations of RFC 2734/3146 as found on several
-diff --git a/drivers/firewire/core-iso.c b/drivers/firewire/core-iso.c
-index 38c0aa6..995f038 100644
---- a/drivers/firewire/core-iso.c
-+++ b/drivers/firewire/core-iso.c
-@@ -64,6 +64,7 @@ int fw_iso_buffer_alloc(struct fw_iso_buffer *buffer, int page_count)
- 	return 0;
- }
- 
-+#ifdef CONFIG_HAS_DMA
- int fw_iso_buffer_map_dma(struct fw_iso_buffer *buffer, struct fw_card *card,
- 			  enum dma_data_direction direction)
- {
-@@ -86,6 +87,13 @@ int fw_iso_buffer_map_dma(struct fw_iso_buffer *buffer, struct fw_card *card,
- 
- 	return 0;
- }
-+#else
-+int fw_iso_buffer_map_dma(struct fw_iso_buffer *buffer, struct fw_card *card,
-+			  enum dma_data_direction direction)
-+{
-+	return -ENXIO;
-+}
-+#endif
- 
- int fw_iso_buffer_init(struct fw_iso_buffer *buffer, struct fw_card *card,
- 		       int page_count, enum dma_data_direction direction)
-@@ -122,6 +130,7 @@ int fw_iso_buffer_map_vma(struct fw_iso_buffer *buffer,
- 	return 0;
- }
- 
-+#ifdef CONFIG_HAS_DMA
- void fw_iso_buffer_destroy(struct fw_iso_buffer *buffer,
- 			   struct fw_card *card)
- {
-@@ -141,6 +150,12 @@ void fw_iso_buffer_destroy(struct fw_iso_buffer *buffer,
- 	buffer->page_count = 0;
- 	buffer->page_count_mapped = 0;
- }
-+#else
-+void fw_iso_buffer_destroy(struct fw_iso_buffer *buffer,
-+			   struct fw_card *card)
-+{
-+}
-+#endif
- EXPORT_SYMBOL(fw_iso_buffer_destroy);
- 
- /* Convert DMA address to offset into virtually contiguous buffer. */
+Reviewed-by: Jean Delvare <jdelvare@suse.de>
+
+> ---
+>  drivers/firewire/Kconfig | 1 +
+>  1 file changed, 1 insertion(+)
+> 
+> diff --git a/drivers/firewire/Kconfig b/drivers/firewire/Kconfig
+> index 4199849e3758..145974f9662b 100644
+> --- a/drivers/firewire/Kconfig
+> +++ b/drivers/firewire/Kconfig
+> @@ -1,4 +1,5 @@
+>  menu "IEEE 1394 (FireWire) support"
+> +	depends on HAS_DMA
+>  	depends on PCI || COMPILE_TEST
+>  	# firewire-core does not depend on PCI but is
+>  	# not useful without PCI controller driver
+
+Thanks,
 -- 
-1.7.11.7
+Jean Delvare
+SUSE L3 Support
 
 
 
