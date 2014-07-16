@@ -1,171 +1,74 @@
-Date: Wed, 16 Jul 2014 20:28:49 +0200
-From: Remy Bruno <remy-fw@remy.trinnov.com>
-Subject: Re: Isochronous streaming with VT6315 OHCI
-Message-ID: <20140716182849.GA17892@trinnov.com>
-References: <20140123154321.GA1557@trinnov.com> <20140123233205.628240b5@stein>
-	<20140127100932.GB1557@trinnov.com> <20140615011758.2817384f@kant>
-	<20140715185351.GA28484@trinnov.com> <53C66BFC.4010500@ladisch.de>
-	<20140716135959.GA11877@trinnov.com>
+Date: Wed, 16 Jul 2014 16:00:10 +0100
+From: Mark Brown <broonie@kernel.org>
+Message-ID: <20140716150010.GA4951@sirena.org.uk>
+References: <alpine.DEB.2.10.1407161151450.24854@nanos>
+	<53C6633D.9080905@ladisch.de>
+	<20140716123727.GA19379@twins.programming.kicks-ass.net>
+	<53C68943.2060003@ladisch.de>
 MIME-Version: 1.0
-In-Reply-To: <20140716135959.GA11877@trinnov.com>
-Content-Type: text/plain; charset="utf-8"
-Content-Transfer-Encoding: quoted-printable
+Content-Type: multipart/signed; micalg=pgp-sha1;
+	protocol="application/pgp-signature"; boundary="mYCpIKhGyMATD0i+"
 Content-Disposition: inline
+In-Reply-To: <53C68943.2060003@ladisch.de>
+Subject: Re: firewire: CLOCK_MONOTONIC_RAW exposure
 List-Id: <linux1394-devel.lists.sourceforge.net>
-To: Remy Bruno <remy-fw@remy.trinnov.com>
-Cc: linux1394-devel@lists.sourceforge.net
+To: Clemens Ladisch <clemens@ladisch.de>
+Cc: Daniel Thompson <daniel.thompson@linaro.org>, Peter Zijlstra <peterz@infradead.org>, linux-kernel@vger.kernel.org, John Stultz <john.stultz@linaro.org>, Thomas Gleixner <tglx@linutronix.de>, linux1394-devel@lists.sourceforge.net
 
-A follow-up and solution!
+--mYCpIKhGyMATD0i+
+Content-Type: text/plain; charset=us-ascii
+Content-Disposition: inline
 
-By digging more, I found out that a sleep of 100us in a loop, instead of
-a busy loop, is enough to make both streamings work without drops. So I
-looked closer after what the cpu is doing while being idle and found the
-intel_idle driver. My CPU is using states C1-IVB to C7-IVB.
-By removing the states C3-IVB to C7-IVB from the driver's list, the
-drops disappear!
+On Wed, Jul 16, 2014 at 04:16:35PM +0200, Clemens Ladisch wrote:
+> Peter Zijlstra wrote:
+> > On Wed, Jul 16, 2014 at 01:34:21PM +0200, Clemens Ladisch wrote:
 
-So the explanation that comes to me is that: if all CPU cores are at the
-same time in one of the states C3-IVB to C7-IVB, then I can get drops.
-If I force one or all cores to be in a normal running state or in the
-states C1/C1E, then the ohci drops disappear.
+> >> The purpose is to get a stable clock, i.e., to avoid clock rate changes
+> >> caused by NTP corrections.
 
-I'm not familiar at all with these CPU Cn states, but I will maybe look
-deeper into this. At least, I now have a clean solution.
+> > That's maybe half an answer; what do you need that for?
 
-I noticed that the incriminated states are those with
-CPUIDLE_FLAG_TLB_FLUSHED, maybe it is related to my problem, I will try
-more things tomorrow.
+> According to the original report, "for applications which need to
+> synchronise with external timebases such as broadcast TV applications".
+> Such external clocks are not synchronous with any available clocksource,
+> so proper resampling requires that the (relative) rate of the two clocks
+> (sender and playback device) is measured accurately.
 
-I would be interested if anyone can comment on this. Also if this is not
-a problem to remove states C3-C7 in my kernel (and of course if you
-think this can be interesting to propose a kernel patch when the precise
-reason will be identified)
+> (I don't have numbers for the errors caused by NTP adjustments.  Daniel?)
 
-Regards,
+Right, the goal is to get a clock which is guaranteed to never have any
+adjustments that might cause discontinuities or rate changes applied to
+it.  My understanding is that the users are already doing their own rate
+matching and it's much more important to them to get a stable clock than
+it is to get a clock at a specific nominal rate, and given the set top
+box applications I expect they also need this from very soon after boot.
 
-R=C3=A9my
+For ALSA the behaviour is optional and users can always opt to use the
+NTP corrected monotonic clock if they prefer.
 
-Le mercredi 16 juillet =C3=A0 15:59, Remy Bruno a =C3=A9crit:
-> First, I noticed that the last quirk settings for this VIA VT6315 makes
-> the whole firewire stack hang completely very quickly, the same way it
-> did before my re-writing of the AVS/ISO user stack (ie when using data
-> payloads of more than 1k), so most probably disparition of interrupts.
-> So I'm not sure if the last quirks changes were such a good idea... For
-> now, I reverted to "QUIRK_CYCLE_TIMER | QUIRK_NO_MSI" settings, as it
-> works less badly this way...
->=20
-> Some more information about the issue I reported:
-> - this double streaming 16 channels 96kHz works fine with an old kernel
->   (ie old firewire stack)
-> - I noticed more or less the same behaviour with a TI XIO2200A OHCI.
->   "more or less" because the 100% CPU load trick does not fix the
->   problem so magically (event though it reduces the number of drops)
-> - for debuging purpose, I changed the skip-to-self behaviour to a
->   skip-to-next behaviour (ie I changed the skip address of each context
->   descriptor block from the block itself to the next block) so that I
->   expected to get a xferstatus for the non-transmitted packet. I could
->   get the memory dump corresponding to this skip:
->=20
-> 34775280  02000008 00000000 347752D3 00000000   .........Rw4....
-> 34775290  000244A0 04080000 00000000 00000000   .D..............
-> 347752A0  00000008 347752C0 00000000 00000000   .....Rw4........
-> 347752B0  180C0400 3478B400 347752D3 841103B7   ......x4.Rw4....
-> 347752C0  20001002 D1A20490 00000000 00000000   ... ............
->=20
-> 347752D0  02000008 00000000 34775314 00000000   .........Sw4....
-> 347752E0  000244A0 00080000 00000000 00000000   .D..............
-> 347752F0  180C0008 34775300 34775314 841103B8   .....Sw4.Sw4....   <- cyc=
-le 0x03B8
-> 34775300  30001002 FFFF0490 00000000 00000000   ...0............
->=20
-> 34775310  02000008 00000000 34775364 00000000   ........dSw4....
-> 34775320  000244A0 04080000 00000000 00000000   .D..............
-> 34775330  00000008 34775350 00000000 00000000   ....PSw4........
-> 34775340  180C0400 3478B800 34775364 00000000   ......x4dSw4....   <- Not=
-hing written by OHCI!!
-> 34775350  30001002 D1B60490 00000000 00000000   ...0............
->=20
-> 34775360  02000008 00000000 347753B4 00000000   .........Sw4....
-> 34775370  000244A0 04080000 00000000 00000000   .D..............
-> 34775380  00000008 347753A0 00000000 00000000   .....Sw4........
-> 34775390  180C0400 3478BC00 347753B4 841103BA   ......x4.Sw4....   <- cyc=
-le 0x03BA
-> 347753A0  40001002 D1CA0490 00000000 00000000   ...@............
->=20
-> The skipped packet begins here at address 34775310 and we can see that
-> the status was written by the OHCI for packets before and after
-> (corresponding to cycles 0x03B8 and 0x03BA), but the OHCI didn't write
-> anything for cycle 0x03B9.
->=20
->=20
-> Le mercredi 16 juillet =C3=A0 14:11, Clemens Ladisch a =C3=A9crit:
-> > > - the drops occur more or less in the middle of an IRQ period (typica=
-lly
-> > >   on the 10th or 13th cycle of a period when I use IRQ periods of 20),
-> > >   so this does not seem to be a kind of kernel-going-past-the
-> > >   -last-packet problem.
-> >=20
-> > How many periods are you using?
->=20
-> I'm using 4 periods of 20 cycles
->=20
-> > What happens with a period length of, say, 200 frames?
->=20
-> The same thing, drops occur quickly
->=20
-> > > - cherry on the cake: the drops stop completely if one of the CPU cor=
-es
-> > >   (I'm using an Intel i3-3220T with 2 hyperthreaded cores) is 100%
-> > >   loaded!
-> >=20
-> > Strange.  I have seen large differences in asynchronous throughput (due
-> > to smaller interrupt wakeup latencies), but isochronous transfers should
-> > not be affected by CPU latencies as long as the queue does not underrun.
->=20
-> Yes, I checked this is not an underrun. See above: the OHCI continued to
-> stream, it just skipped a cycle
->=20
-> > The only difference I see is that a CPU going to sleep will flush its
-> > caches, but this should reduce the latencies when the controller is
-> > reading that data from RAM, so the effect should be the exact opposite.
->=20
-> Interresting.
-> But I'm not an expert (at all) about CPU caches and all the like... I
-> was even not able to find the code that the CPU executes in the kernel
-> when sleeping (even though I grepped the kernel with "idle" and "hlt"),
-> aka the "swapper" process if I'm right.
->=20
-> I will continue investigations...
->=20
-> Regards,
-> R=C3=A9my
->=20
-> --=20
-> R=C3=A9my BRUNO
-> Trinnov Audio
-> remy.bruno@trinnov.com / http://www.trinnov.com
-> 5 rue Edmond Michelet, 93360 Neuilly-Plaisance,  France
-> Tel: +33 (0)1 47 06 61 37
-> Mob: +33 (0)6 83 04 01 31
->=20
-> -------------------------------------------------------------------------=
------
-> Want fast and easy access to all the code in your enterprise? Index and
-> search up to 200,000 lines of code with a free copy of Black Duck
-> Code Sight - the same software that powers the world's largest code
-> search on Ohloh, the Black Duck Open Hub! Try it now.
-> http://p.sf.net/sfu/bds
-> _______________________________________________
-> mailing list linux1394-devel@lists.sourceforge.net
-> https://lists.sourceforge.net/lists/listinfo/linux1394-devel
+--mYCpIKhGyMATD0i+
+Content-Type: application/pgp-signature; name="signature.asc"
+Content-Description: Digital signature
 
---=20
-R=C3=A9my BRUNO
-Trinnov Audio
-remy.bruno@trinnov.com / http://www.trinnov.com
-5 rue Edmond Michelet, 93360 Neuilly-Plaisance,  France
-Tel: +33 (0)1 47 06 61 37
-Mob: +33 (0)6 83 04 01 31
+-----BEGIN PGP SIGNATURE-----
+Version: GnuPG v2
+
+iQIcBAEBAgAGBQJTxpN3AAoJELSic+t+oim90o0P+gLvGG2vArbCQ6gAQp7/jwxK
+9XeI/2fQhFIyRYn2in1i+RfRNJeeGjfzhk+Pv48S/ev5xx3CUIDjE6FFnPnR/hcU
+q33O6Xc51t9TRyGoXo2eNtQJzCFuqoZquvb4kTUIDQQjQJpBqwRaPAYwF1YcSsfZ
+JgbdtxZtfh3ziLOgTYq2gPDa1hy8efx/zUg+QtrDsoiu1C5DWH4DxVsihbBpcPAG
+0yDqjLMZnr6bm2//L0M7Y2bReSQWCq5d4Kr/d1XFnxXOied2AUDwa40uo9aumFP+
+8XeZ+JOm+IgLcQ1KBHLEeTuuAZk90ShlR2scQTt3YLL3/uejPMbukGJnJNCP9tqn
+8YhY+mPDmSnDKulYjETN4f36PKQYI6M/JkdAyHdr0zDed6XXZLH1Rqnaug7StGFD
+NUEY5aM+rFiNWzcDx8qCt4c/+RVZuUrvqyfG94vG3kLJ6gQ0nxT12OVIeTqBArkY
+mzG1GneVZCKzgzmJVhcor4UiK/N3VXIvjJOzwM9asMYFbsSqUbTaSAaFS8j2Knlz
+UDjvaJH8UNNqOXM0L6/0OwL/eDbz9IMbolFmVXYrD7ppjCsDHi1NuLaknl40Hr6i
+MKibMfmsoORkzQ9a8DdA06En9/QxPm3j3ChF/IQ4vC+U2sHmTX4n88Lm6piE0p3G
+8TAt0RFund9mfCbtig6C
+=h6MZ
+-----END PGP SIGNATURE-----
+
+--mYCpIKhGyMATD0i+--
 
 
 
