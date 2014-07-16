@@ -1,59 +1,51 @@
-Date: Wed, 16 Jul 2014 14:37:27 +0200
-From: Peter Zijlstra <peterz@infradead.org>
-Subject: Re: firewire: CLOCK_MONOTONIC_RAW exposure
-Message-ID: <20140716123727.GA19379@twins.programming.kicks-ass.net>
-References: <alpine.DEB.2.10.1407161151450.24854@nanos>
-	<53C6633D.9080905@ladisch.de>
+Message-ID: <53C66BFC.4010500@ladisch.de>
+Date: Wed, 16 Jul 2014 14:11:40 +0200
+From: Clemens Ladisch <clemens@ladisch.de>
 MIME-Version: 1.0
-Content-Type: multipart/signed; micalg=pgp-sha1;
-	protocol="application/pgp-signature"; boundary="JLWO/V0yHeVFnBre"
-Content-Disposition: inline
-In-Reply-To: <53C6633D.9080905@ladisch.de>
+Subject: Re: Isochronous streaming with VT6315 OHCI
+References: <20140123154321.GA1557@trinnov.com>
+	<20140123233205.628240b5@stein>	<20140127100932.GB1557@trinnov.com>
+	<20140615011758.2817384f@kant> <20140715185351.GA28484@trinnov.com>
+In-Reply-To: <20140715185351.GA28484@trinnov.com>
+Content-Type: text/plain; charset=us-ascii
+Content-Transfer-Encoding: 7bit
 List-Id: <linux1394-devel.lists.sourceforge.net>
-To: Clemens Ladisch <clemens@ladisch.de>
-Cc: John Stultz <john.stultz@linaro.org>, Thomas Gleixner <tglx@linutronix.de>, linux1394-devel@lists.sourceforge.net, linux-kernel@vger.kernel.org
+To: Remy Bruno <remy-fw@remy.trinnov.com>, Stefan Richter <stefanr@s5r6.in-berlin.de>
+Cc: linux1394-devel@lists.sourceforge.net
 
---JLWO/V0yHeVFnBre
-Content-Type: text/plain; charset="us-ascii"
-Content-Transfer-Encoding: quoted-printable
-Content-Disposition: inline
+Remy Bruno wrote:
+> At 96kHz, the first stream starts fine, but the second one has many
+> cycle drops (the VT6315 apparently often takes 2 cycles to send a data
+> packet).
 
-On Wed, Jul 16, 2014 at 01:34:21PM +0200, Clemens Ladisch wrote:
-> Thomas Gleixner wrote:
-> > I wonder why firewire exposed CLOCK_MONOTONIC_RAW to user space.
-> >
-> > What's the purpose of that? CLOCK_MONOTONIC_RAW is the raw time based
-> > on the initial frequency setup of the clocksource. That can be quite
-> > off from the NTP corrected frequency which is exposed by
-> > CLOCK_MONOTONIC.
->=20
-> The purpose is to get a stable clock, i.e., to avoid clock rate changes
-> caused by NTP corrections.
+My VT6308 behaves differently when I try to overload it (it just drops
+packets on the floor and pretends they were sent just fine), but reading
+memory works differently on PCI and PCI-E.
 
-That's maybe half an answer; what do you need that for?
+> - the drops occur more or less in the middle of an IRQ period (typically
+>   on the 10th or 13th cycle of a period when I use IRQ periods of 20),
+>   so this does not seem to be a kind of kernel-going-past-the
+>   -last-packet problem.
 
---JLWO/V0yHeVFnBre
-Content-Type: application/pgp-signature
+How many periods are you using?
 
------BEGIN PGP SIGNATURE-----
-Version: GnuPG v1.4.12 (GNU/Linux)
+What happens with a period length of, say, 200 frames?
 
-iQIcBAEBAgAGBQJTxnICAAoJEHZH4aRLwOS6u7MP+wSnjQkCPOishkdLj99xaKu2
-xayENVWW/yJp0ja1EJ/wuQHFdK9eS3nJ8o3p7jRtF/23MZLZ6Kwf8mZOyBTDQAXz
-svTGRY+Dl2QiAT78Imaj4eu5DsEU8FWsIEFO6QdseU8LDl3uud4soFWB3AuEeW5e
-3f/HiNSmjcozw1VV8+EUipVsUOb/nJ+3zoyF5qfcNFPEdLb/3jm2+ccdFCwhV8R1
-W3UFzGWiOrUFClZ+kNXKzWttbCRI8YCnLH1d8+KtYzKvzZkVAsrOUjn5vIeg6kKv
-t94NSMotDT60wcwC3XxlG3u5SmJR2byVHlGMrY4YXIA2p6vK8yFAQBbsDtC8N7Gv
-f9hBPL/pw0AtmBZbYvEeVrF1M8iYWk+Kg4wkiPErveJfvcyhnPnJHJzyyR1U66FE
-vs8FC3NobCd9hPV/i09jwf+LTO455kFuIBDPbmeyuw9RmeKCgWiZSJ705K4dE5P2
-6KNUezPEY9ktdyCgRhA5ImgyxYo97xB1X5BEuAg5Q7ruRHPi2wi8X7Oi/eNYjFS5
-ANcHW9VgKIJv7GMwMEY7+CDUO11rrukOnK7B04RGpRZ/O1enAx7CwygZ6aXCSWLU
-yEiukYsIqsVj/YbYUTld2nDVrZ9UHd8VxenMCTKu1QQ1bfkkEv4nfr49WrsGSQ2t
-G4XTMC4R9nIwNMMUUiDI
-=6jqO
------END PGP SIGNATURE-----
+> - cherry on the cake: the drops stop completely if one of the CPU cores
+>   (I'm using an Intel i3-3220T with 2 hyperthreaded cores) is 100%
+>   loaded!
 
---JLWO/V0yHeVFnBre--
+Strange.  I have seen large differences in asynchronous throughput (due
+to smaller interrupt wakeup latencies), but isochronous transfers should
+not be affected by CPU latencies as long as the queue does not underrun.
+
+The only difference I see is that a CPU going to sleep will flush its
+caches, but this should reduce the latencies when the controller is
+reading that data from RAM, so the effect should be the exact opposite.
+
+
+Regards,
+Clemens
 
 
 
