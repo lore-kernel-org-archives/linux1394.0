@@ -1,66 +1,56 @@
-Date: Wed, 23 Jul 2014 20:08:12 +0200
-From: Stefan Richter <stefanr@s5r6.in-berlin.de>
-Subject: [PATCH] firewire: ohci: disable MSI for VIA VT6315 again
-Message-ID: <20140723200812.6711af15@kant>
-In-Reply-To: <20140723151310.GA29360@trinnov.com>
-References: <20140123154321.GA1557@trinnov.com> <20140123233205.628240b5@stein>
-	<20140127100932.GB1557@trinnov.com> <20140615011758.2817384f@kant>
-	<20140715185351.GA28484@trinnov.com> <53C66BFC.4010500@ladisch.de>
-	<20140716135959.GA11877@trinnov.com> <20140719134403.710f6df5@kant>
-	<20140723151310.GA29360@trinnov.com>
-Mime-Version: 1.0
-Content-Type: text/plain; charset="ISO-8859-1"
-Content-Transfer-Encoding: quoted-printable
+Message-ID: <53CF7D9E.2050908@sakamocchi.jp>
+Date: Wed, 23 Jul 2014 18:17:18 +0900
+From: Takashi Sakamoto <o-takashi@sakamocchi.jp>
+MIME-Version: 1.0
+Subject: A report about an enhancement for ALSA firewire stack
+Content-Type: text/plain; charset=ISO-2022-JP
+Content-Transfer-Encoding: 7bit
 List-Id: <linux1394-devel.lists.sourceforge.net>
-To: linux1394-devel@lists.sourceforge.net
-Cc: linux-kernel@vger.kernel.org
+To: "alsa-devel@alsa-project.org" <alsa-devel@alsa-project.org>, "ffado-devel@lists.sf.net" <ffado-devel@lists.sf.net>, JACK <jack-devel@lists.jackaudio.org>, linux1394-devel@lists.sourceforge.net, General PulseAudio Discussion <pulseaudio-discuss@lists.freedesktop.org>
+Cc: Maximilian Engelhardt <maxi@daemonizer.de>, Daniel Wagner <wagi@monom.org>, Darren Anderson <darrena092@gmail.com>, David Henningsson <david.henningsson@canonical.com>
 
-Revert half of commit d151f9854f21:  If isochronous I/O is attempted with
-packets larget than 1 kByte, VIA VT6315 rev 01 immediately stops to generate
-any interrupts if MSI are used.  Fix this by going back to legacy interrupt=
-s.
-[Thread "Isochronous streaming with VT6315 OHCI",
-http://marc.info/?t=3D139049641500003]
+Dear all,
 
-With smaller packets, the loss of IRQs happens too but only very rarely ---
-rarely eneough that it was not yet possible for me to determine whether
-QUIRK_NO_MSI is an actual fix for this rare variation of this chip bug.
+My work for ALSA firewire stack was pulled into Linux 3.16, therefore
+Linux 3.16 newly supports 60-70 firewire sound devices. The work may
+affects user-space applications such like FFADO. Additionally, I leave
+some issues for the stack.
 
-I am keeping QUIRK_CYCLE_TIMER off of VT6315 rev >=3D 1 because this has be=
-en
-verified by myself with certainty.  On the other hand, I am also keeping
-QUIRK_CYCLE_TIMER on for VT6315 rev 0 because I don't know at this time
-whether this revision accesses Cycle Timer non-atomically like most of the
-other VIA OHCIs are known to do.
+So I wrote a report about my work.
 
-Reported-by: R=E9my Bruno <remy-fw@remy.trinnov.com>
-Signed-off-by: Stefan Richter <stefanr@s5r6.in-berlin.de>
----
- drivers/firewire/ohci.c |    4 ++--
- 1 file changed, 2 insertions(+), 2 deletions(-)
+PDF:
+https://github.com/takaswie/alsa-firewire-report/blob/master/firewire.pdf
 
---- a/drivers/firewire/ohci.c
-+++ b/drivers/firewire/ohci.c
-@@ -336,10 +336,10 @@ static const struct {
- 		QUIRK_CYCLE_TIMER | QUIRK_IR_WAKE},
-=20
- 	{PCI_VENDOR_ID_VIA, PCI_DEVICE_ID_VIA_VT6315, 0,
--		QUIRK_CYCLE_TIMER | QUIRK_NO_MSI},
-+		QUIRK_CYCLE_TIMER /* FIXME: necessary? */ | QUIRK_NO_MSI},
-=20
- 	{PCI_VENDOR_ID_VIA, PCI_DEVICE_ID_VIA_VT6315, PCI_ANY_ID,
--		0},
-+		QUIRK_NO_MSI},
-=20
- 	{PCI_VENDOR_ID_VIA, PCI_ANY_ID, PCI_ANY_ID,
- 		QUIRK_CYCLE_TIMER | QUIRK_NO_MSI},
+Repository:
+https://github.com/takaswie/alsa-firewire-report
+
+Table of contents
+ 1. Introduction
+ 2. Common Specifications
+ 3. Device features
+ 4. Existing drivers
+ 5. Investigation for user-land driver
+ 6. Investigation for kernel-land driver
+ 7. Enhancement of ALSA firewire stack
+ 8. Driver implementation
+ 9. Rest of issue
+
+I hope ALSA maintainers to read section 8 and 9.
+
+For FFADO developers, section 3, 5, 8 will be good information.
+
+For JACK/PulseAudio and Linux firewire subsystem developers, section 4,
+5, 6, 7, 9 will be good information.
+
+I'm not a good English writer and have a little experiences to write
+technical documents. It's my glad to receive some corrections,
+indications, supplements and so on from you.
 
 
-I will attempt to get this merged tomorrow or so.
---=20
-Stefan Richter
--=3D=3D=3D=3D=3D-=3D=3D=3D=3D- -=3D=3D=3D =3D-=3D=3D=3D
-http://arcgraph.de/sr/
+Regards
+
+Takashi Sakamoto
+o-takashi@sakamocchi.jp
 
 
 
