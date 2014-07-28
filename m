@@ -1,50 +1,61 @@
-Message-ID: <53E795BD.1070100@ladisch.de>
-Date: Sun, 10 Aug 2014 17:54:37 +0200
-From: Clemens Ladisch <clemens@ladisch.de>
+Message-ID: <53D658ED.8060903@monom.org>
+Date: Mon, 28 Jul 2014 16:06:37 +0200
+From: Daniel Wagner <wagi@monom.org>
 MIME-Version: 1.0
-Subject: Re: [alsa-devel] [RFC][PATCH 00/15 v4] OXFW driver, a succesor to
-	firewire-speakers
-References: <1399991272-5807-1-git-send-email-o-takashi@sakamocchi.jp>
-In-Reply-To: <1399991272-5807-1-git-send-email-o-takashi@sakamocchi.jp>
-Content-Type: text/plain; charset=utf-8
+Subject: Re: A report about an enhancement for ALSA firewire stack
+References: <53CF7D9E.2050908@sakamocchi.jp>
+In-Reply-To: <53CF7D9E.2050908@sakamocchi.jp>
+Content-Type: text/plain; charset=ISO-2022-JP
 Content-Transfer-Encoding: 7bit
 List-Id: <linux1394-devel.lists.sourceforge.net>
-To: Takashi Sakamoto <o-takashi@sakamocchi.jp>
-Cc: alsa-devel@alsa-project.org, fenlason@redhat.com, ffado-devel@lists.sf.net, linux1394-devel@lists.sourceforge.net
+To: Takashi Sakamoto <o-takashi@sakamocchi.jp>, "alsa-devel@alsa-project.org" <alsa-devel@alsa-project.org>, "ffado-devel@lists.sf.net" <ffado-devel@lists.sf.net>, JACK <jack-devel@lists.jackaudio.org>, linux1394-devel@lists.sourceforge.net, General PulseAudio Discussion <pulseaudio-discuss@lists.freedesktop.org>
+Cc: Maximilian Engelhardt <maxi@daemonizer.de>, Darren Anderson <darrena092@gmail.com>, David Henningsson <david.henningsson@canonical.com>
 
-Takashi Sakamoto wrote:
-> I have an issue for Griffin Firewave.
->
-> This device can handle AV/C Stream Format Information command and
-> driver can get to know stream formations via the command.
->
-> According to these responses, supported formations are:
-> Input Stream to device:
-> 	Rate	PCM	MIDI
-> 	32000	6	0
-> 	44100	6	0
-> 	48000	6	0
-> 	96000	6	0
-> 	32000	2	0
-> 	44100	2	0
-> 	48000	2	0
->
-> But current 'firewire-speakers' has PCM constraints below:
->  - 6ch at 32/44.1/48/96 kHz
->  - 2ch at 48/96 kHz
-> http://mailman.alsa-project.org/pipermail/alsa-devel/2014-February/073562.html
->
-> So this OXFW driver may lost a support for 2ch/96.0kHz for FireWave
-> and gain 2ch/32.0kHz and 2ch/44.1kHz.
->
-> I don't know exactly the reason of these gaps.
+Hi Takashi,
 
-The old driver configured nothing but the rate.  Is there any mechanism
-to set the stream format?
+On 07/23/2014 11:17 AM, Takashi Sakamoto wrote:
+> Dear all,
+> 
+> My work for ALSA firewire stack was pulled into Linux 3.16, therefore
+> Linux 3.16 newly supports 60-70 firewire sound devices. The work may
+> affects user-space applications such like FFADO. Additionally, I leave
+> some issues for the stack.
+> 
+> So I wrote a report about my work.
+> 
+> PDF:
+> https://github.com/takaswie/alsa-firewire-report/blob/master/firewire.pdf
+> 
+> Repository:
+> https://github.com/takaswie/alsa-firewire-report
+> 
+> Table of contents
+>  1. Introduction
+>  2. Common Specifications
+>  3. Device features
+>  4. Existing drivers
+>  5. Investigation for user-land driver
+>  6. Investigation for kernel-land driver
+>  7. Enhancement of ALSA firewire stack
+>  8. Driver implementation
+>  9. Rest of issue
+> 
+> I hope ALSA maintainers to read section 8 and 9.
+> 
+> For FFADO developers, section 3, 5, 8 will be good information.
+> 
+> For JACK/PulseAudio and Linux firewire subsystem developers, section 4,
+> 5, 6, 7, 9 will be good information.
+> 
+> I'm not a good English writer and have a little experiences to write
+> technical documents. It's my glad to receive some corrections,
+> indications, supplements and so on from you.
 
+Great work! I really appreciate your hard work. Unfortunately I am a
+little busy and don't have time to review soon.
 
-Regards,
-Clemens
+cheers,
+daniel
 
 
 
