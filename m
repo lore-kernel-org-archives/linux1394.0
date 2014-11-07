@@ -1,74 +1,109 @@
-From: David Ramos <daramos@stanford.edu>
-Content-Type: multipart/mixed;
-	boundary="Apple-Mail=_6F977597-1A79-42D6-9DC3-46F22D2FDE62"
-Subject: [PATCH] drivers/firewire: fix use/leak of uninitialized stack memory
-	in dispatch_ioctl()
-Date: Mon, 10 Nov 2014 14:19:39 -0800
-Message-Id: <55D28623-C1C7-47D2-9638-0B8FD0733C48@stanford.edu>
-Mime-Version: 1.0 (Mac OS X Mail 7.2 \(1874\))
+Message-ID: <1415375912.20018.9.camel@acrs-z800-1>
+Subject: Re: [PATCH] Fix lockup in op_release() with outstanding transactions
+From: "Christopher R. Baker" <cbaker@rec.ri.cmu.edu>
+Date: Fri, 07 Nov 2014 10:58:32 -0500
+In-Reply-To: <20141102162822.451a6d2d@kant>
+References: <1414786095.5384.13.camel@NREC-014563>
+	<20141102162822.451a6d2d@kant>
+Content-Type: multipart/mixed; boundary="=-240CZ43l0wHsEKVHCp9Z"
+Mime-Version: 1.0
 List-Id: <linux1394-devel.lists.sourceforge.net>
 To: Stefan Richter <stefanr@s5r6.in-berlin.de>
 Cc: linux1394-devel@lists.sourceforge.net
 
---Apple-Mail=_6F977597-1A79-42D6-9DC3-46F22D2FDE62
-Content-Type: text/plain; charset="us-ascii"
-Content-Transfer-Encoding: quoted-printable
-
-This patch fixes an uninitialized memory use/leak bug discovered by our UC-=
-KLEE tool in the 3.16.3 kernel.
-
-The offending code in dispatch_ioctl (drivers/firewire/core-cdev.c) is as f=
-ollows:
-
-1629        union ioctl_arg buffer;
-...
-1635        if (_IOC_TYPE(cmd) !=3D '#' ||
-1636            _IOC_NR(cmd) >=3D ARRAY_SIZE(ioctl_handlers) ||
-1637            _IOC_SIZE(cmd) > sizeof(buffer))
-1638                return -ENOTTY;
-1639
-1640        if (_IOC_DIR(cmd) =3D=3D _IOC_READ)
-1641                memset(&buffer, 0, _IOC_SIZE(cmd));
-1642
-1643        if (_IOC_DIR(cmd) & _IOC_WRITE)
-1644                if (copy_from_user(&buffer, arg, _IOC_SIZE(cmd)))
-1645                        return -EFAULT;
-1646
-1647        ret =3D ioctl_handlers[_IOC_NR(cmd)](client, &buffer);
-
-If a user carefully crafts an ioctl command such that _IOC_DIR(cmd) =3D=3D =
-0, 'buffer' is left uninitialized. Each of the ioctl_handlers then accesses=
- the pre-existing stack values, which will cause unpredictable behavior.
-
-This patch checks for an invalid cmd and rejects it with -ENOTTY.
-
-Thanks,
--David
-
-
---Apple-Mail=_6F977597-1A79-42D6-9DC3-46F22D2FDE62
-Content-Disposition: attachment;
-	filename=drivers-firewire-core-cdev-dispatch_ioctl.patch
-Content-Type: application/octet-stream;
-	name="drivers-firewire-core-cdev-dispatch_ioctl.patch"
+--=-240CZ43l0wHsEKVHCp9Z
+Content-Type: text/plain; charset="UTF-8"
 Content-Transfer-Encoding: 7bit
 
-diff --git a/drivers/firewire/core-cdev.c b/drivers/firewire/core-cdev.c
-index d7d5c8a..0ef7e69 100644
---- a/drivers/firewire/core-cdev.c
-+++ b/drivers/firewire/core-cdev.c
-@@ -1632,7 +1632,8 @@ static int dispatch_ioctl(struct client *client,
- 	if (fw_device_is_shutdown(client->device))
- 		return -ENODEV;
- 
--	if (_IOC_TYPE(cmd) != '#' ||
-+	if (_IOC_DIR(cmd) == _IOC_NONE ||
-+	    _IOC_TYPE(cmd) != '#' ||
- 	    _IOC_NR(cmd) >= ARRAY_SIZE(ioctl_handlers) ||
- 	    _IOC_SIZE(cmd) > sizeof(buffer))
- 		return -ENOTTY;
+[...]
+> 
+> Therefore I tend to think that the preferrable approach would be to ensure
+> that all transactions will be completed, naturally or by timeout.  There
+> two ways to do that:
+> 
+>   - Start the timeout timer with a timeout sufficiently larger than
+>     SPLIT_TIMEOUT before submitting the request to the OHCI.  When
+>     receiving an AT-Req event with status "pending" before
+>     receiving an AR-Resp, modify the timer with timeout = SPLIT_TIMEOUT.
+> 
+>     If a transaction times out before we got an AT-Req, call
+>     card->driver->cancel_packet, then close the transaction.
+[...]
 
---Apple-Mail=_6F977597-1A79-42D6-9DC3-46F22D2FDE62--
+As an update on this front:
+
+This (fast and dirty) patch implements Stefan's first suggestion, has
+been running for almost a week with my test setup, and has survived two
+of the bus reset storms I mentioned.  I am working on something less
+fast-and-dirty that clarifies that the timeout is now just a
+"transaction timeout" that has "AT-Req" and "Split" states, and, at
+least for the time being, will dev_err when an AT-Req timeout occurs,
+but there will be no functional difference.
+
+The first part disables the bypass-if-already-started logic in
+start_split_transaction_timeout, and the second part simply invokes it
+in fw_send_request immediately before calling
+card->driver->send_request.  The net effect is that we always use the
+SPLIT_TIMEOUT value, but it gets "re-upped" if a packet comes back
+"pending".
+
+Thoughts?
+
+diff --git a/drivers/firewire/core-transaction.c b/drivers/firewire/core-transaction.c
+index eb6935c..c3c5f79 100644
+--- a/drivers/firewire/core-transaction.c
++++ b/drivers/firewire/core-transaction.c
+@@ -162,7 +162,7 @@ static void start_split_transaction_timeout(struct fw_transaction *t,
+ 
+ 	spin_lock_irqsave(&card->lock, flags);
+ 
+-	if (list_empty(&t->link) || WARN_ON(t->is_split_transaction)) {
++	if (list_empty(&t->link)) {
+ 		spin_unlock_irqrestore(&card->lock, flags);
+ 		return;
+ 	}
+@@ -387,6 +387,8 @@ void fw_send_request(struct fw_card *card, struct fw_transaction *t, int tcode,
+ 
+ 	spin_unlock_irqrestore(&card->lock, flags);
+ 
++	start_split_transaction_timeout(t, card);
++
+ 	card->driver->send_request(card, &t->packet);
+ }
+ EXPORT_SYMBOL(fw_send_request);
+
+
+--=-240CZ43l0wHsEKVHCp9Z
+Content-Disposition: attachment;
+	filename="always_start_transaction_timeout.diff"
+Content-Type: text/x-patch; name="always_start_transaction_timeout.diff";
+	charset="UTF-8"
+Content-Transfer-Encoding: 7bit
+
+diff --git a/drivers/firewire/core-transaction.c b/drivers/firewire/core-transaction.c
+index eb6935c..c3c5f79 100644
+--- a/drivers/firewire/core-transaction.c
++++ b/drivers/firewire/core-transaction.c
+@@ -162,7 +162,7 @@ static void start_split_transaction_timeout(struct fw_transaction *t,
+ 
+ 	spin_lock_irqsave(&card->lock, flags);
+ 
+-	if (list_empty(&t->link) || WARN_ON(t->is_split_transaction)) {
++	if (list_empty(&t->link)) {
+ 		spin_unlock_irqrestore(&card->lock, flags);
+ 		return;
+ 	}
+@@ -387,6 +387,8 @@ void fw_send_request(struct fw_card *card, struct fw_transaction *t, int tcode,
+ 
+ 	spin_unlock_irqrestore(&card->lock, flags);
+ 
++	start_split_transaction_timeout(t, card);
++
+ 	card->driver->send_request(card, &t->packet);
+ }
+ EXPORT_SYMBOL(fw_send_request);
+
+--=-240CZ43l0wHsEKVHCp9Z--
 
 
 
