@@ -1,36 +1,30 @@
-Date: Fri, 14 Nov 2014 12:28:21 +0100
-From: Stefan Richter <stefanr@s5r6.in-berlin.de>
-Subject: [git pull] FireWire fix
-Message-ID: <20141114122821.08399196@kant>
-Mime-Version: 1.0
-Content-Type: text/plain; charset=US-ASCII
+Message-ID: <546253D2.9050400@ladisch.de>
+Date: Tue, 11 Nov 2014 19:22:10 +0100
+From: Clemens Ladisch <clemens@ladisch.de>
+MIME-Version: 1.0
+Subject: Re: [PATCH RFC v1b] firewire: cdev: prevent kernel stack leaking
+	into ioctl arguments
+References: <55D28623-C1C7-47D2-9638-0B8FD0733C48@stanford.edu>	<20141111010340.3329bbd7@kant>
+	<20141111130143.2ff3d42e@kant>	<20141111171356.2fc62440@kant>
+	<20141111171644.7f6b17c7@kant>
+In-Reply-To: <20141111171644.7f6b17c7@kant>
+Content-Type: text/plain; charset=utf-8
 Content-Transfer-Encoding: 7bit
 List-Id: <linux1394-devel.lists.sourceforge.net>
-To: Linus Torvalds <torvalds@linux-foundation.org>
-Cc: linux1394-devel@lists.sourceforge.net, linux-kernel@vger.kernel.org
+To: Stefan Richter <stefanr@s5r6.in-berlin.de>, linux1394-devel@lists.sourceforge.net
+Cc: linux-api@vger.kernel.org, linux-kernel@vger.kernel.org, David Ramos <daramos@stanford.edu>
 
-Linus,
+Stefan Richter wrote:
+> This fix simply always null-initializes the entire ioctl argument buffer
+> regardless of the actual length of expected user input.  That is, a
+> runtime overhead of memset(..., 40) is added to each firewirew-cdev
+> ioctl() call.
 
-please pull from the tag "firewire-fix" at
+This part of the stack is most likely to be already in the cache.
 
-    git://git.kernel.org/pub/scm/linux/kernel/git/ieee1394/linux1394.git firewire-fix
 
-to receive an IEEE 1394 (FireWire) subsystem fix:
-The character device file interface for raw 1394 I/O took uninitialized
-kernel stack as substitute for missing ioctl() argument data.  This could
-partially show up in subsequent read() output.
-
-Stefan Richter (1):
-      firewire: cdev: prevent kernel stack leaking into ioctl arguments
-
- drivers/firewire/core-cdev.c | 3 +--
- 1 file changed, 1 insertion(+), 2 deletions(-)
-
-Thanks,
--- 
-Stefan Richter
--=====-====- =-== -===-
-http://arcgraph.de/sr/
+Regards,
+Clemens
 
 
 
