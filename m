@@ -1,48 +1,36 @@
-Message-ID: <54690451.3050902@ladisch.de>
-Date: Sun, 16 Nov 2014 21:08:49 +0100
-From: Clemens Ladisch <clemens@ladisch.de>
-MIME-Version: 1.0
-Subject: [PATCH] firewire: ohci: replace vm_map_ram() with vmap()
-Content-Type: text/plain; charset=utf-8
+Date: Fri, 14 Nov 2014 12:28:21 +0100
+From: Stefan Richter <stefanr@s5r6.in-berlin.de>
+Subject: [git pull] FireWire fix
+Message-ID: <20141114122821.08399196@kant>
+Mime-Version: 1.0
+Content-Type: text/plain; charset=US-ASCII
 Content-Transfer-Encoding: 7bit
 List-Id: <linux1394-devel.lists.sourceforge.net>
-To: Stefan Richter <stefanr@s5r6.in-berlin.de>
-Cc: linux1394-devel@lists.sourceforge.net
+To: Linus Torvalds <torvalds@linux-foundation.org>
+Cc: linux1394-devel@lists.sourceforge.net, linux-kernel@vger.kernel.org
 
-vm_map_ram() is intended for short-lived objects, so using it for the AR
-buffers could fragment address space, especially on a 32-bit machine.
-For an allocation that lives as long as the device, vmap() is the better
-choice.
+Linus,
 
-Signed-off-by: Clemens Ladisch <clemens@ladisch.de>
----
- drivers/firewire/ohci.c |    6 ++----
- 1 file changed, 2 insertions(+), 4 deletions(-)
+please pull from the tag "firewire-fix" at
 
-diff --git a/drivers/firewire/ohci.c b/drivers/firewire/ohci.c
-index bc81dfd..43b62cc 100644
---- a/drivers/firewire/ohci.c
-+++ b/drivers/firewire/ohci.c
-@@ -706,8 +706,7 @@ static void ar_context_release(struct ar_context *ctx)
- {
- 	unsigned int i;
+    git://git.kernel.org/pub/scm/linux/kernel/git/ieee1394/linux1394.git firewire-fix
 
--	if (ctx->buffer)
--		vm_unmap_ram(ctx->buffer, AR_BUFFERS + AR_WRAPAROUND_PAGES);
-+	vunmap(ctx->buffer);
+to receive an IEEE 1394 (FireWire) subsystem fix:
+The character device file interface for raw 1394 I/O took uninitialized
+kernel stack as substitute for missing ioctl() argument data.  This could
+partially show up in subsequent read() output.
 
- 	for (i = 0; i < AR_BUFFERS; i++)
- 		if (ctx->pages[i]) {
-@@ -1035,8 +1034,7 @@ static int ar_context_init(struct ar_context *ctx, struct fw_ohci *ohci,
- 		pages[i]              = ctx->pages[i];
- 	for (i = 0; i < AR_WRAPAROUND_PAGES; i++)
- 		pages[AR_BUFFERS + i] = ctx->pages[i];
--	ctx->buffer = vm_map_ram(pages, AR_BUFFERS + AR_WRAPAROUND_PAGES,
--				 -1, PAGE_KERNEL);
-+	ctx->buffer = vmap(pages, ARRAY_SIZE(pages), VM_MAP, PAGE_KERNEL);
- 	if (!ctx->buffer)
- 		goto out_of_memory;
+Stefan Richter (1):
+      firewire: cdev: prevent kernel stack leaking into ioctl arguments
 
+ drivers/firewire/core-cdev.c | 3 +--
+ 1 file changed, 1 insertion(+), 2 deletions(-)
+
+Thanks,
+-- 
+Stefan Richter
+-=====-====- =-== -===-
+http://arcgraph.de/sr/
 
 
 
