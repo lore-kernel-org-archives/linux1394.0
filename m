@@ -1,59 +1,48 @@
-Date: Wed, 19 Nov 2014 11:52:00 +0100
-From: Stefan Richter <stefanr@s5r6.in-berlin.de>
-Subject: [PATCH] firewire: core: document fw_csr_string's truncation of long
-	strings
-Message-ID: <20141119115200.69e074f4@kant>
-Mime-Version: 1.0
-Content-Type: text/plain; charset=US-ASCII
+Message-ID: <54690451.3050902@ladisch.de>
+Date: Sun, 16 Nov 2014 21:08:49 +0100
+From: Clemens Ladisch <clemens@ladisch.de>
+MIME-Version: 1.0
+Subject: [PATCH] firewire: ohci: replace vm_map_ram() with vmap()
+Content-Type: text/plain; charset=utf-8
 Content-Transfer-Encoding: 7bit
 List-Id: <linux1394-devel.lists.sourceforge.net>
-To: linux1394-devel@lists.sourceforge.net
+To: Stefan Richter <stefanr@s5r6.in-berlin.de>
+Cc: linux1394-devel@lists.sourceforge.net
 
-fw_csr_string() truncates and terminates target strings like strlcpy()
-does.  Unlike strlcpy(), it returns the target strlen, not the source
-strlen, hence users of fw_csr_string() are unable to detect truncation.
+vm_map_ram() is intended for short-lived objects, so using it for the AR
+buffers could fragment address space, especially on a 32-bit machine.
+For an allocation that lives as long as the device, vmap() is the better
+choice.
 
-Point this behavior out in the kerneldoc comment.
-
-Signed-off-by: Stefan Richter <stefanr@s5r6.in-berlin.de>
+Signed-off-by: Clemens Ladisch <clemens@ladisch.de>
 ---
- drivers/firewire/core-device.c |    3 +++
- 1 file changed, 3 insertions(+)
+ drivers/firewire/ohci.c |    6 ++----
+ 1 file changed, 2 insertions(+), 4 deletions(-)
 
---- a/drivers/firewire/core-device.c
-+++ b/drivers/firewire/core-device.c
-@@ -107,22 +107,25 @@ static int textual_leaf_to_string(const
- }
- 
- /**
-  * fw_csr_string() - reads a string from the configuration ROM
-  * @directory:	e.g. root directory or unit directory
-  * @key:	the key of the preceding directory entry
-  * @buf:	where to put the string
-  * @size:	size of @buf, in bytes
-  *
-  * The string is taken from a minimal ASCII text descriptor leaf after
-  * the immediate entry with @key.  The string is zero-terminated.
-+ * An overlong string is silently truncated such that it and the
-+ * zero byte fit into @size.
-+ *
-  * Returns strlen(buf) or a negative error code.
-  */
- int fw_csr_string(const u32 *directory, int key, char *buf, size_t size)
+diff --git a/drivers/firewire/ohci.c b/drivers/firewire/ohci.c
+index bc81dfd..43b62cc 100644
+--- a/drivers/firewire/ohci.c
++++ b/drivers/firewire/ohci.c
+@@ -706,8 +706,7 @@ static void ar_context_release(struct ar_context *ctx)
  {
- 	const u32 *leaf = search_leaf(directory, key);
- 	if (!leaf)
- 		return -ENOENT;
- 
- 	return textual_leaf_to_string(leaf, buf, size);
- }
- EXPORT_SYMBOL(fw_csr_string);
+ 	unsigned int i;
 
+-	if (ctx->buffer)
+-		vm_unmap_ram(ctx->buffer, AR_BUFFERS + AR_WRAPAROUND_PAGES);
++	vunmap(ctx->buffer);
 
--- 
-Stefan Richter
--=====-====- =-== =--==
-http://arcgraph.de/sr/
+ 	for (i = 0; i < AR_BUFFERS; i++)
+ 		if (ctx->pages[i]) {
+@@ -1035,8 +1034,7 @@ static int ar_context_init(struct ar_context *ctx, struct fw_ohci *ohci,
+ 		pages[i]              = ctx->pages[i];
+ 	for (i = 0; i < AR_WRAPAROUND_PAGES; i++)
+ 		pages[AR_BUFFERS + i] = ctx->pages[i];
+-	ctx->buffer = vm_map_ram(pages, AR_BUFFERS + AR_WRAPAROUND_PAGES,
+-				 -1, PAGE_KERNEL);
++	ctx->buffer = vmap(pages, ARRAY_SIZE(pages), VM_MAP, PAGE_KERNEL);
+ 	if (!ctx->buffer)
+ 		goto out_of_memory;
+
 
 
 
