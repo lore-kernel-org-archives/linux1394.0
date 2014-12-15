@@ -1,78 +1,43 @@
-MIME-Version: 1.0
-Date: Tue, 16 Dec 2014 18:22:34 +0200
-Message-ID: <CAG-GW+frAosO9BFU+3YK_X+hKPFX=Q9TstiAg1zt4z9v30CUNg@mail.gmail.com>
-Subject: Firewire IOCTL's
-From: Ivan de Meillon <idemeillon@gmail.com>
-Content-Type: multipart/alternative; boundary=001a11c157f248422d050a57c4cf
+Date: Mon, 15 Dec 2014 18:42:31 +0100
+From: Stefan Richter <stefanr@s5r6.in-berlin.de>
+Subject: [git pull] FireWire (IEEE 1394) updates post v3.18
+Message-ID: <20141215184231.5b006cab@kant>
+Mime-Version: 1.0
+Content-Type: text/plain; charset=US-ASCII
+Content-Transfer-Encoding: 7bit
 List-Id: <linux1394-devel.lists.sourceforge.net>
-To: linux1394-devel@lists.sourceforge.net
+To: Linus Torvalds <torvalds@linux-foundation.org>
+Cc: linux1394-devel@lists.sourceforge.net, linux-kernel@vger.kernel.org
 
---001a11c157f248422d050a57c4cf
-Content-Type: text/plain; charset="UTF-8"
-Content-Transfer-Encoding: quoted-printable
+Linus,
 
-Hi Stefan
+please pull from the tag "firewire-updates" at
 
-Hope you can direct me quickly..
+    git://git.kernel.org/pub/scm/linux/kernel/git/ieee1394/linux1394.git firewire-updates
 
-Where is the handler located to handle the IOCTL
-*RAW1394_IOC_ISO_XMIT_PACKETS*
+to receive the following IEEE 1394 subsystem updates:
+Clean up firewire-ohci's longlived vm-mapping;
+use target instance lock instead of core lock in firewire-sbp2.
 
- in the /dev/raw1394 device?
+Clemens Ladisch (1):
+      firewire: ohci: replace vm_map_ram() with vmap()
 
+Stefan Richter (4):
+      firewire: core: document fw_csr_string's truncation of long strings
+      firewire: sbp2: protect a reference counter properly
+      firewire: sbp2: replace some spin_lock_irqsave by spin_lock_irq
+      firewire: sbp2: replace card lock by target lock
 
-the function  *ieee1394_iso_xmit_write**(=E2=80=A6)* performs a IOCTL to the
-device, and i want to debug and determin if the Firewire driver receives
-the correct data.
+ drivers/firewire/core-device.c |  3 +++
+ drivers/firewire/ohci.c        |  6 ++----
+ drivers/firewire/sbp2.c        | 67 ++++++++++++++++++++++++++++++-------------------------------------
+ 3 files changed, 35 insertions(+), 41 deletions(-)
 
-
-Reason being, i can send a audio stream over firewire but the audio data
-are being overriden / partially copied to/from the Firewire buffers.
-
-
-Im using V2.1.0 Firewire driver, on a linux kernel 3.8, on and fun to play
-with intel Xscale435.
-
-coherent DMA is enabled in the kernel.
-
-
-Do you have any suggestions?
-
-
-Kind Regards
-
-Ivan
-
---001a11c157f248422d050a57c4cf
-Content-Transfer-Encoding: quoted-printable
-MIME-Version: 1.0
-Content-Type: text/plain; charset="UTF-8"
-
-<div dir=3D"ltr">Hi Stefan<div><br></div><div>Hope you can direct me quickl=
-y..</div><div><br></div><div>Where is the handler located to handle the IOC=
-TL=C2=A0<u><span style=3D"font-size:10pt;font-family:&#39;Courier New&#39;;=
-color:black;background:silver">RAW1394_IOC_ISO_XMIT_PACKETS</span></u></div=
-><div><p class=3D"MsoNormal">=C2=A0in the /dev/raw1394 device?</p><p class=
-=3D"MsoNormal"><br></p><p class=3D"MsoNormal">the function=C2=A0<u><span st=
-yle=3D"font-size:10pt;font-family:&#39;Courier New&#39;;color:black">=C2=A0=
-</span></u><b><span style=3D"font-size:10pt;font-family:&#39;Courier New&#3=
-9;;color:black;background:silver">ieee1394_iso_xmit_write</span></b><span s=
-tyle=3D"font-size:10pt;font-family:&#39;Courier New&#39;;color:black"><b>(=
-=E2=80=A6)</b>=C2=A0performs a IOCTL to the device, and i want to debug and=
- determin if the Firewire driver receives the correct data.</span></p><p cl=
-ass=3D"MsoNormal"><span style=3D"font-size:10pt;font-family:&#39;Courier Ne=
-w&#39;;color:black"><br></span></p><p class=3D"MsoNormal"><span style=3D"fo=
-nt-size:10pt;font-family:&#39;Courier New&#39;;color:black">Reason being, i=
- can send a audio stream over firewire but the audio data are being overrid=
-en / partially copied to/from the Firewire buffers.</span></p><p class=3D"M=
-soNormal"><br></p><p class=3D"MsoNormal">Im using V2.1.0 Firewire driver, o=
-n a linux kernel 3.8, on and fun to play with intel Xscale435.<br></p><p cl=
-ass=3D"MsoNormal">coherent DMA is enabled in the kernel.</p><p class=3D"Mso=
-Normal"><br></p><p class=3D"MsoNormal">Do you have any suggestions?</p><p c=
-lass=3D"MsoNormal"><br></p><p class=3D"MsoNormal">Kind Regards</p><p class=
-=3D"MsoNormal">Ivan</p></div></div>
-
---001a11c157f248422d050a57c4cf--
+Thanks,
+-- 
+Stefan Richter
+-=====-====- ==-- -====
+http://arcgraph.de/sr/
 
 
 
