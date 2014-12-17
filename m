@@ -1,92 +1,75 @@
-From: bugzilla-daemon@bugzilla.kernel.org
-Subject: [Bug 10935] fw-ohci: ALi M52xx unsupported
-Date: Sun, 28 Dec 2014 20:23:39 +0000
-Message-ID: <bug-10935-52301-5rnGDnOXYb@https.bugzilla.kernel.org/>
-In-Reply-To: <bug-10935-52301@https.bugzilla.kernel.org/>
-References: <bug-10935-52301@https.bugzilla.kernel.org/>
+Message-ID: <5491B099.6020301@gmail.com>
+Date: Wed, 17 Dec 2014 11:34:33 -0500
+From: nick <xerofoify@gmail.com>
 MIME-Version: 1.0
-Content-Type: text/plain; charset="UTF-8"
+Subject: Re: [PATCH] drivers:firewire: Add proper if statement check for if
+	user_length is not less then length in nosy.c for the function,
+	packet_buffer_get
+References: <1418760055-24358-1-git-send-email-xerofoify@gmail.com>
+	<54914A28.3060603@ladisch.de>
+In-Reply-To: <54914A28.3060603@ladisch.de>
+Content-Type: text/plain; charset=windows-1252
 Content-Transfer-Encoding: 7bit
 List-Id: <linux1394-devel.lists.sourceforge.net>
-To: linux1394-devel@lists.sourceforge.net
+To: Clemens Ladisch <clemens@ladisch.de>, Stefan Richter <stefanr@s5r6.in-berlin.de>
+Cc: linux1394-devel@lists.sourceforge.net
 
-https://bugzilla.kernel.org/show_bug.cgi?id=10935
+Clemens,
+Fair enough, my commit message was wrong. I don't have the hardware so it's hard to test for 
+me, and I need to have tested this much better.
+Nick 
 
-Andreas Mohr <andi@lisas.de> changed:
-
-           What    |Removed                     |Added
-----------------------------------------------------------------------------
-                 CC|                            |andi@lisas.de
-
---- Comment #16 from Andreas Mohr <andi@lisas.de> ---
-"Re: [PATCH 4/4] PCI: quirk Atheros AR93xx to avoid bus reset"
-https://lkml.org/lkml/2014/12/26/30
-(and especially the discussion at the link within the patch)
-may very well be able to shed some hope on this seemingly "lost" case, which
-seems to be very related to "bus reset" stuff (mentioned several times above!),
-especially since http://www.spinics.net/lists/linux-pci/msg35902.html
-also contains these very relevant lines:
-
-"When doing the echo 1 > reset, the shell doesn't come
-back again and the blinking of the cursor gets immediately slower.
-Getting slower means: it takes some more time until it is on / off again
-again. This way, it "blinks" another not exceeding 2 times until it's
-finally dead.
-It looks like the machine would have suddenly extremely high load (there
-are 8 cores!) - but this seems to be not true, because the cpu fan stays
-silent - the rpm isn't changed at all.
-
-
-- Most of the time, I'm doing tests which fail, I'm having problems
-after the hang with USB (it's the Etron device). Problem means: initrd
-isn't able to communicate with the device (but bios and grub2 didn't had
-any problem, because keyboard worked fine, which is connected via USB
-3). At this point, it is necessary to disconnect the mains completely
-and wait half a minute until the problem disappears.
-
-Seldom, I too had this problem even on bios stage: the keyboard couldn't
-be seen even by the bios any more.
-
-
-- Sometimes (really seldom - now happened about 3 times), it gets
-extremely hard to return to normal operation after that hang. This
-means: Since a few weeks, I'm running kernel 3.12.28-3-desktop out of
-the box (= as provided by openSUSE). Sometimes now, I got (apparently)
-the same problems (= PCIe passthrough hangs the complete machine) w/
-3.12.28 as I'm having with stock >= 3.14 after testing. It's even
-useless then to reconnect the mains (I experienced this 2 times in
-series after one hang yesterday). At this point, I have to run kernel
-3.10.x (which runs pretty fine as usual) and only after that, 3.12 works
-again as expected (as appeared once yesterday while tests w/ disabled
-USB 3 devices via bios).
-
-
-- I think there is a relationship between how long the hang is active
-and the consecutive problems coming up. If the hang is immediately (max
-about 1s) reset w/ the reset knob, it is possible, that there is no USB
-problem after reboot and the machine works completely fine with 3.12.x
-again.
-
-
-Conclusion (from my point of view):
-The broken reset seems to do something really _extreme ugly_ w/ the
-hardware, which has the potential to break the hardware "lasting" or the
-consecutive software isn't able at all to correctly reconfigure the
-system again - even after reconnecting the mains.
-Fortunately I'm having an old kernel version (3.10.x), which seems to be
-able to "repair" the hardware again. But I have to emphasis that the
-situation is really highly questionable and I'm meanwhile fearing to
-break my board finally, which is working really _extremely_ stable
-besides that."
-
-
-Since on my existing hardware combo I had ugly hardware effects very similar to
-what Stefan notes above and what this link describes, too, I took a note to
-possibly revisit this case, but no promises...
-
--- 
-You are receiving this mail because:
-You are watching the assignee of the bug.
+On 2014-12-17 04:17 AM, Clemens Ladisch wrote:
+> Nicholas Krause wrote:
+>> Adds proper if statement check to see if user_length is not larger then length in the function,packet_buffer_get.  If the user_length is not larger we return -EMGSIZE as we cannot
+>> continue and must return a code error to the caller of the function,packet_buffer_get.
+> 
+> The patch title does not conform to the subsystem standards, and neither
+> the title nor the commit message are formatted properly.
+> 
+> Whether aborting on an attempt to read into a too-short buffer is a good
+> idea is debatable in view of the POSIX semantics of read(); in any case,
+> EMSGSIZE is the wrong error code.
+> 
+> You did not test this change, nor did you mention this.
+> 
+>> Signed-off-by: Nicholas Krause <xerofoify@gmail.com>
+> 
+> All the reasons why you've been banned from LKML [1][2][3] still apply.
+> 
+> 
+> Regards,
+> Clemens
+> 
+> 
+> [1] https://lkml.org/lkml/2014/8/4/206
+> [2] http://lists.kernelnewbies.org/pipermail/kernelnewbies/2014-December/012934.html
+> [3] http://lists.kernelnewbies.org/pipermail/kernelnewbies/2014-December/012938.html
+> 
+> 
+>> ---
+>>  drivers/firewire/nosy.c | 6 +++---
+>>  1 file changed, 3 insertions(+), 3 deletions(-)
+>>
+>> diff --git a/drivers/firewire/nosy.c b/drivers/firewire/nosy.c
+>> index 76b2d39..53dc01e 100644
+>> --- a/drivers/firewire/nosy.c
+>> +++ b/drivers/firewire/nosy.c
+>> @@ -160,11 +160,11 @@ packet_buffer_get(struct client *client, char __user *data, size_t user_length)
+>>  	if (atomic_read(&buffer->size) == 0)
+>>  		return -ENODEV;
+>>
+>> -	/* FIXME: Check length <= user_length. */
+>> -
+>>  	end = buffer->data + buffer->capacity;
+>>  	length = buffer->head->length;
+>> -
+>> +
+>> +	if (length > user_length)
+>> +		return -EMSGSIZE;
+>>  	if (&buffer->head->data[length] < end) {
+>>  		if (copy_to_user(data, buffer->head->data, length))
+>>  			return -EFAULT;
 
 
 
