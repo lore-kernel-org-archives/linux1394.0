@@ -1,41 +1,27 @@
-From: Rickard Strandqvist <rickard_strandqvist@spectrumdigital.se>
-Subject: [PATCH] firewire: ohci:  Remove unused function
-Date: Fri,  2 Jan 2015 22:02:43 +0100
-Message-Id: <1420232563-3464-1-git-send-email-rickard_strandqvist@spectrumdigital.se>
-Content-Type: text/plain; charset="utf-8"
-Content-Transfer-Encoding: 8bit
+From: bugzilla-daemon@bugzilla.kernel.org
+Subject: [Bug 90631] error status: 0:9 failed to reconnect
+Date: Fri, 02 Jan 2015 19:35:28 +0000
+Message-ID: <bug-90631-52301-d5KPD5QFt3@https.bugzilla.kernel.org/>
+In-Reply-To: <bug-90631-52301@https.bugzilla.kernel.org/>
+References: <bug-90631-52301@https.bugzilla.kernel.org/>
+MIME-Version: 1.0
+Content-Type: text/plain; charset="UTF-8"
+Content-Transfer-Encoding: 7bit
 List-Id: <linux1394-devel.lists.sourceforge.net>
-To: Stefan Richter <stefanr@s5r6.in-berlin.de>, linux1394-devel@lists.sourceforge.net
-Cc: linux-kernel@vger.kernel.org, Rickard Strandqvist <rickard_strandqvist@spectrumdigital.se>
+To: linux1394-devel@lists.sourceforge.net
 
-Remove the function ar_prev_buffer_index() that is not used anywhere.
+https://bugzilla.kernel.org/show_bug.cgi?id=90631
 
-This was partially found by using a static code analysis program called cppcheck.
+--- Comment #4 from Chris Murphy <bugzilla@colorremedies.com> ---
+Created attachment 162361
+  --> https://bugzilla.kernel.org/attachment.cgi?id=162361&action=edit
+journal-3.11.10.txt
 
-Signed-off-by: Rickard Strandqvist <rickard_strandqvist@spectrumdigital.se>
----
- drivers/firewire/ohci.c |    5 -----
- 1 file changed, 5 deletions(-)
+Similar results with kernel 3.11.10-300.fc20.x86_64.
 
-diff --git a/drivers/firewire/ohci.c b/drivers/firewire/ohci.c
-index a66a321..9662daa 100644
---- a/drivers/firewire/ohci.c
-+++ b/drivers/firewire/ohci.c
-@@ -719,11 +719,6 @@ static inline unsigned int ar_next_buffer_index(unsigned int index)
- 	return (index + 1) % AR_BUFFERS;
- }
- 
--static inline unsigned int ar_prev_buffer_index(unsigned int index)
--{
--	return (index - 1 + AR_BUFFERS) % AR_BUFFERS;
--}
--
- static inline unsigned int ar_first_buffer_index(struct ar_context *ctx)
- {
- 	return ar_next_buffer_index(ctx->last_buffer_index);
 -- 
-1.7.10.4
-
+You are receiving this mail because:
+You are watching the assignee of the bug.
 
 
 
