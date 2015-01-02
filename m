@@ -1,68 +1,40 @@
-From: Nicholas Krause <xerofoify@gmail.com>
-Subject: [PATCH] media:firewire:Remove unused function,
-	avc_tuner_host2ca in firedtv-avc.c
-Date: Tue,  6 Jan 2015 20:59:52 -0500
-Message-Id: <1420595992-31439-1-git-send-email-xerofoify@gmail.com>
+From: Rickard Strandqvist <rickard_strandqvist@spectrumdigital.se>
+Subject: [PATCH] firewire: ohci:  Remove unused function
+Date: Fri,  2 Jan 2015 22:02:43 +0100
+Message-Id: <1420232563-3464-1-git-send-email-rickard_strandqvist@spectrumdigital.se>
 Content-Type: text/plain; charset="utf-8"
 Content-Transfer-Encoding: 8bit
 List-Id: <linux1394-devel.lists.sourceforge.net>
-To: stefanr@s5r6.in-berlin.de
-Cc: linux-media@vger.kernel.org, linux1394-devel@lists.sourceforge.net, linux-kernel@vger.kernel.org, mchehab@osg.samsung.com
+To: Stefan Richter <stefanr@s5r6.in-berlin.de>, linux1394-devel@lists.sourceforge.net
+Cc: linux-kernel@vger.kernel.org, Rickard Strandqvist <rickard_strandqvist@spectrumdigital.se>
 
-This removes the no longer used function,avc_tuner_host2ca
-in firedtv-avc.c. We are removing this function due to having
-no more callers of it and therefore no more need for this function
-as it can now be considered obsolete.
+Remove the function ar_prev_buffer_index() that is not used anywhere.
 
-Signed-off-by: Nicholas Krause <xerofoify@gmail.com>
+This was partially found by using a static code analysis program called cppcheck.
+
+Signed-off-by: Rickard Strandqvist <rickard_strandqvist@spectrumdigital.se>
 ---
- drivers/media/firewire/firedtv-avc.c | 31 -------------------------------
- 1 file changed, 31 deletions(-)
+ drivers/firewire/ohci.c |    5 -----
+ 1 file changed, 5 deletions(-)
 
-diff --git a/drivers/media/firewire/firedtv-avc.c b/drivers/media/firewire/firedtv-avc.c
-index 251a556..a7f2617 100644
---- a/drivers/media/firewire/firedtv-avc.c
-+++ b/drivers/media/firewire/firedtv-avc.c
-@@ -912,37 +912,6 @@ void avc_remote_ctrl_work(struct work_struct *work)
- 	avc_register_remote_control(fdtv);
+diff --git a/drivers/firewire/ohci.c b/drivers/firewire/ohci.c
+index a66a321..9662daa 100644
+--- a/drivers/firewire/ohci.c
++++ b/drivers/firewire/ohci.c
+@@ -719,11 +719,6 @@ static inline unsigned int ar_next_buffer_index(unsigned int index)
+ 	return (index + 1) % AR_BUFFERS;
  }
  
--#if 0 /* FIXME: unused */
--int avc_tuner_host2ca(struct firedtv *fdtv)
+-static inline unsigned int ar_prev_buffer_index(unsigned int index)
 -{
--	struct avc_command_frame *c = (void *)fdtv->avc_data;
--	int ret;
--
--	mutex_lock(&fdtv->avc_mutex);
--
--	c->ctype   = AVC_CTYPE_CONTROL;
--	c->subunit = AVC_SUBUNIT_TYPE_TUNER | fdtv->subunit;
--	c->opcode  = AVC_OPCODE_VENDOR;
--
--	c->operand[0] = SFE_VENDOR_DE_COMPANYID_0;
--	c->operand[1] = SFE_VENDOR_DE_COMPANYID_1;
--	c->operand[2] = SFE_VENDOR_DE_COMPANYID_2;
--	c->operand[3] = SFE_VENDOR_OPCODE_HOST2CA;
--	c->operand[4] = 0; /* slot */
--	c->operand[5] = SFE_VENDOR_TAG_CA_APPLICATION_INFO; /* ca tag */
--	clear_operands(c, 6, 8);
--
--	fdtv->avc_data_length = 12;
--	ret = avc_write(fdtv);
--
--	/* FIXME: check response code? */
--
--	mutex_unlock(&fdtv->avc_mutex);
--
--	return ret;
+-	return (index - 1 + AR_BUFFERS) % AR_BUFFERS;
 -}
--#endif
 -
- static int get_ca_object_pos(struct avc_response_frame *r)
+ static inline unsigned int ar_first_buffer_index(struct ar_context *ctx)
  {
- 	int length = 1;
+ 	return ar_next_buffer_index(ctx->last_buffer_index);
 -- 
-2.1.0
+1.7.10.4
 
 
 
