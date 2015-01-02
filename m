@@ -1,7 +1,7 @@
 From: bugzilla-daemon@bugzilla.kernel.org
-Subject: [Bug 90631] error status: 0:9 failed to reconnect
-Date: Fri, 02 Jan 2015 18:40:50 +0000
-Message-ID: <bug-90631-52301-fWsQ5aQmFa@https.bugzilla.kernel.org/>
+Subject: [Bug 90631] 3.18.1-2.fc22.x86_64
+Date: Fri, 02 Jan 2015 18:40:13 +0000
+Message-ID: <bug-90631-52301-Jvknzksjyk@https.bugzilla.kernel.org/>
 In-Reply-To: <bug-90631-52301@https.bugzilla.kernel.org/>
 References: <bug-90631-52301@https.bugzilla.kernel.org/>
 MIME-Version: 1.0
@@ -12,14 +12,12 @@ To: linux1394-devel@lists.sourceforge.net
 
 https://bugzilla.kernel.org/show_bug.cgi?id=90631
 
-Chris Murphy <bugzilla@colorremedies.com> changed:
+--- Comment #2 from Chris Murphy <bugzilla@colorremedies.com> ---
+Created attachment 162341
+  --> https://bugzilla.kernel.org/attachment.cgi?id=162341&action=edit
+lspci
 
-           What    |Removed                     |Added
-----------------------------------------------------------------------------
-     Kernel Version|error status: 0:9 failed to |3.18.1-2.fc22.x86_64
-                   |reconnect                   |
-            Summary|3.18.1-2.fc22.x86_64        |error status: 0:9 failed to
-                   |                            |reconnect
+lspci -vvnn (firewire excerpt)
 
 -- 
 You are receiving this mail because:
