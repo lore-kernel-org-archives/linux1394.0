@@ -1,37 +1,66 @@
 From: Nicholas Krause <xerofoify@gmail.com>
-Subject: [PATCH] media;
-	firewire: Remove no longer needed fix me comment in firedtv-ci.c for
-	the function,fdtv_ca_ioctl
-Date: Fri,  9 Jan 2015 16:17:01 -0500
-Message-Id: <1420838221-3957-1-git-send-email-xerofoify@gmail.com>
+Subject: [PATCH] media:firewire:Remove unused function,
+	avc_tuner_host2ca in firedtv-avc.c
+Date: Tue,  6 Jan 2015 20:59:52 -0500
+Message-Id: <1420595992-31439-1-git-send-email-xerofoify@gmail.com>
 Content-Type: text/plain; charset="utf-8"
 Content-Transfer-Encoding: 8bit
 List-Id: <linux1394-devel.lists.sourceforge.net>
 To: stefanr@s5r6.in-berlin.de
 Cc: linux-media@vger.kernel.org, linux1394-devel@lists.sourceforge.net, linux-kernel@vger.kernel.org, mchehab@osg.samsung.com
 
-Removes the no longer fix me comment for if we need to set the tuner status with
-the line, avc_tuner_status(fdtv, &stat). This line is needed in order to set the
-tuner status after we have through the switch statement checking what fdtv function
-we need to call to use to try and setup the hardware successfully.
+This removes the no longer used function,avc_tuner_host2ca
+in firedtv-avc.c. We are removing this function due to having
+no more callers of it and therefore no more need for this function
+as it can now be considered obsolete.
 
 Signed-off-by: Nicholas Krause <xerofoify@gmail.com>
 ---
- drivers/media/firewire/firedtv-ci.c | 1 -
- 1 file changed, 1 deletion(-)
+ drivers/media/firewire/firedtv-avc.c | 31 -------------------------------
+ 1 file changed, 31 deletions(-)
 
-diff --git a/drivers/media/firewire/firedtv-ci.c b/drivers/media/firewire/firedtv-ci.c
-index e63f582..9c038ba 100644
---- a/drivers/media/firewire/firedtv-ci.c
-+++ b/drivers/media/firewire/firedtv-ci.c
-@@ -201,7 +201,6 @@ static int fdtv_ca_ioctl(struct file *file, unsigned int cmd, void *arg)
- 		err = -EOPNOTSUPP;
- 	}
+diff --git a/drivers/media/firewire/firedtv-avc.c b/drivers/media/firewire/firedtv-avc.c
+index 251a556..a7f2617 100644
+--- a/drivers/media/firewire/firedtv-avc.c
++++ b/drivers/media/firewire/firedtv-avc.c
+@@ -912,37 +912,6 @@ void avc_remote_ctrl_work(struct work_struct *work)
+ 	avc_register_remote_control(fdtv);
+ }
  
--	/* FIXME Is this necessary? */
- 	avc_tuner_status(fdtv, &stat);
- 
- 	return err;
+-#if 0 /* FIXME: unused */
+-int avc_tuner_host2ca(struct firedtv *fdtv)
+-{
+-	struct avc_command_frame *c = (void *)fdtv->avc_data;
+-	int ret;
+-
+-	mutex_lock(&fdtv->avc_mutex);
+-
+-	c->ctype   = AVC_CTYPE_CONTROL;
+-	c->subunit = AVC_SUBUNIT_TYPE_TUNER | fdtv->subunit;
+-	c->opcode  = AVC_OPCODE_VENDOR;
+-
+-	c->operand[0] = SFE_VENDOR_DE_COMPANYID_0;
+-	c->operand[1] = SFE_VENDOR_DE_COMPANYID_1;
+-	c->operand[2] = SFE_VENDOR_DE_COMPANYID_2;
+-	c->operand[3] = SFE_VENDOR_OPCODE_HOST2CA;
+-	c->operand[4] = 0; /* slot */
+-	c->operand[5] = SFE_VENDOR_TAG_CA_APPLICATION_INFO; /* ca tag */
+-	clear_operands(c, 6, 8);
+-
+-	fdtv->avc_data_length = 12;
+-	ret = avc_write(fdtv);
+-
+-	/* FIXME: check response code? */
+-
+-	mutex_unlock(&fdtv->avc_mutex);
+-
+-	return ret;
+-}
+-#endif
+-
+ static int get_ca_object_pos(struct avc_response_frame *r)
+ {
+ 	int length = 1;
 -- 
 2.1.0
 
