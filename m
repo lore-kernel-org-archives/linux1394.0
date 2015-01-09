@@ -1,53 +1,46 @@
-Date: Thu, 22 Jan 2015 11:16:26 +0100
-From: Stefan Richter <stefanr@s5r6.in-berlin.de>
-Subject: Re: [PATCH] firewire: ohci:  Remove unused function
-Message-ID: <20150122111626.463882b2@kant>
-In-Reply-To: <1420232563-3464-1-git-send-email-rickard_strandqvist@spectrumdigital.se>
-References: <1420232563-3464-1-git-send-email-rickard_strandqvist@spectrumdigital.se>
-Mime-Version: 1.0
-Content-Type: text/plain; charset=US-ASCII
+Message-ID: <54B05E05.3090409@ladisch.de>
+Date: Sat, 10 Jan 2015 00:02:29 +0100
+From: Clemens Ladisch <clemens@ladisch.de>
+MIME-Version: 1.0
+Subject: Re: [PATCH] media; firewire: Remove no longer needed fix me comment
+	in firedtv-ci.c for the function,fdtv_ca_ioctl
+References: <1420838221-3957-1-git-send-email-xerofoify@gmail.com>
+In-Reply-To: <1420838221-3957-1-git-send-email-xerofoify@gmail.com>
+Content-Type: text/plain; charset=utf-8
 Content-Transfer-Encoding: 7bit
 List-Id: <linux1394-devel.lists.sourceforge.net>
-To: Rickard Strandqvist <rickard_strandqvist@spectrumdigital.se>
-Cc: linux1394-devel@lists.sourceforge.net, linux-kernel@vger.kernel.org
+To: Nicholas Krause <xerofoify@gmail.com>, stefanr@s5r6.in-berlin.de
+Cc: linux1394-devel@lists.sourceforge.net, linux-kernel@vger.kernel.org, mchehab@osg.samsung.com, linux-media@vger.kernel.org
 
-On Jan 02 Rickard Strandqvist wrote:
-> Remove the function ar_prev_buffer_index() that is not used anywhere.
-> 
-> This was partially found by using a static code analysis program called cppcheck.
-> 
-> Signed-off-by: Rickard Strandqvist <rickard_strandqvist@spectrumdigital.se>
+Nicholas Krause wrote:
+> Removes the no longer fix me comment for if we need to set the tuner status with
+> the line, avc_tuner_status(fdtv, &stat). This line is needed in order to set the
+> tuner status after we have through the switch statement checking what fdtv function
+> we need to call to use to try and setup the hardware successfully.
 
-Committed to linux1394.git, thanks.  (The function was used in an earlier
-version of patch "firewire: ohci: AR rewrite" which later became commit
-7a39d8b82165.  In a revision of the patch, the use but not the definition
-of this function was removed.)
+You have attempted to describe what fdtv_ca_ioctl() does, but your description
+lacks any understanding of what avc_tuner_status() does, or how it might affect
+the device, or whether it is necessary.
 
+Please stop spamming us with useless patches.
+
+> Signed-off-by: Nicholas Krause <xerofoify@gmail.com>
 > ---
->  drivers/firewire/ohci.c |    5 -----
->  1 file changed, 5 deletions(-)
-> 
-> diff --git a/drivers/firewire/ohci.c b/drivers/firewire/ohci.c
-> index a66a321..9662daa 100644
-> --- a/drivers/firewire/ohci.c
-> +++ b/drivers/firewire/ohci.c
-> @@ -719,11 +719,6 @@ static inline unsigned int ar_next_buffer_index(unsigned int index)
->  	return (index + 1) % AR_BUFFERS;
->  }
->  
-> -static inline unsigned int ar_prev_buffer_index(unsigned int index)
-> -{
-> -	return (index - 1 + AR_BUFFERS) % AR_BUFFERS;
-> -}
-> -
->  static inline unsigned int ar_first_buffer_index(struct ar_context *ctx)
->  {
->  	return ar_next_buffer_index(ctx->last_buffer_index);
-
--- 
-Stefan Richter
--=====-===== ---= =-==-
-http://arcgraph.de/sr/
+>  drivers/media/firewire/firedtv-ci.c | 1 -
+>  1 file changed, 1 deletion(-)
+>
+> diff --git a/drivers/media/firewire/firedtv-ci.c b/drivers/media/firewire/firedtv-ci.c
+> index e63f582..9c038ba 100644
+> --- a/drivers/media/firewire/firedtv-ci.c
+> +++ b/drivers/media/firewire/firedtv-ci.c
+> @@ -201,7 +201,6 @@ static int fdtv_ca_ioctl(struct file *file, unsigned int cmd, void *arg)
+>  		err = -EOPNOTSUPP;
+>  	}
+>
+> -	/* FIXME Is this necessary? */
+>  	avc_tuner_status(fdtv, &stat);
+>
+>  	return err;
 
 
 
