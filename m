@@ -1,83 +1,52 @@
-Date: Fri, 23 Jan 2015 15:05:13 +0100
+Date: Thu, 22 Jan 2015 11:16:26 +0100
 From: Stefan Richter <stefanr@s5r6.in-berlin.de>
-Subject: Re: [PATCH 07/17] sbp2: Fix bidi command test
-Message-ID: <20150123150513.13fb8682@kant>
-In-Reply-To: <54C23A02.9010807@sandisk.com>
-References: <54C2390A.3000700@sandisk.com>
-	<54C23A02.9010807@sandisk.com>
+Subject: Re: [PATCH] firewire: ohci:  Remove unused function
+Message-ID: <20150122111626.463882b2@kant>
+In-Reply-To: <1420232563-3464-1-git-send-email-rickard_strandqvist@spectrumdigital.se>
+References: <1420232563-3464-1-git-send-email-rickard_strandqvist@spectrumdigital.se>
 Mime-Version: 1.0
 Content-Type: text/plain; charset=US-ASCII
 Content-Transfer-Encoding: 7bit
 List-Id: <linux1394-devel.lists.sourceforge.net>
-To: linux1394-devel@lists.sourceforge.net
-Cc: Christoph Hellwig <hch@infradead.org>, Bart Van Assche <bart.vanassche@sandisk.com>, linux-scsi@vger.kernel.org
+To: Rickard Strandqvist <rickard_strandqvist@spectrumdigital.se>
+Cc: linux1394-devel@lists.sourceforge.net, linux-kernel@vger.kernel.org
 
-On Jan 23 Bart Van Assche wrote:
-> The SCSI core never sets sc_data_direction to DMA_BIDIRECTIONAL.
+On Jan 02 Rickard Strandqvist wrote:
+> Remove the function ar_prev_buffer_index() that is not used anywhere.
 > 
-> Signed-off-by: Bart Van Assche <bart.vanassche@sandisk.com>
-> Cc: Stefan Richter <stefanr@s5r6.in-berlin.de>
+> This was partially found by using a static code analysis program called cppcheck.
+> 
+> Signed-off-by: Rickard Strandqvist <rickard_strandqvist@spectrumdigital.se>
+
+Committed to linux1394.git, thanks.  (The function was used in an earlier
+version of patch "firewire: ohci: AR rewrite" which later became commit
+7a39d8b82165.  In a revision of the patch, the use but not the definition
+of this function was removed.)
+
 > ---
->  drivers/firewire/sbp2.c | 2 +-
->  1 file changed, 1 insertion(+), 1 deletion(-)
+>  drivers/firewire/ohci.c |    5 -----
+>  1 file changed, 5 deletions(-)
 > 
-> diff --git a/drivers/firewire/sbp2.c b/drivers/firewire/sbp2.c
-> index 64ac8f8..ab1b114 100644
-> --- a/drivers/firewire/sbp2.c
-> +++ b/drivers/firewire/sbp2.c
-> @@ -1467,7 +1467,7 @@ static int sbp2_scsi_queuecommand(struct Scsi_Host *shost,
->  	 * Bidirectional commands are not yet implemented, and unknown
->  	 * transfer direction not handled.
->  	 */
-> -	if (cmd->sc_data_direction == DMA_BIDIRECTIONAL) {
-> +	if (scsi_bidi_cmnd(cmd)) {
->  		dev_err(lu_dev(lu), "cannot handle bidirectional command\n");
->  		cmd->result = DID_ERROR << 16;
->  		cmd->scsi_done(cmd);
-
----- 8< ----
-
-Subject: [PATCH] firewire: sbp2: remove redundant check for bidi command
-
-[Bart van Asche:]  SCSI core never sets cmd->sc_data_direction to
-DMA_BIDIRECTIONAL, scsi_bidi_cmnd(cmd) should be used instead.
-
-[Christoph Hellwig:]  Bidirectional commands won't ever be queued
-anyway, unless a LLD or transport driver sets QUEUE_FLAG_BIDI.
-
-So, simply remove the respective queuecommand check in the SBP-2
-transport driver.
-
-Signed-off-by: Stefan Richter <stefanr@s5r6.in-berlin.de>
----
- drivers/firewire/sbp2.c |   11 -----------
- 1 file changed, 11 deletions(-)
-
---- a/drivers/firewire/sbp2.c
-+++ b/drivers/firewire/sbp2.c
-@@ -1463,17 +1463,6 @@ static int sbp2_scsi_queuecommand(struct
- 	struct sbp2_command_orb *orb;
- 	int generation, retval = SCSI_MLQUEUE_HOST_BUSY;
- 
--	/*
--	 * Bidirectional commands are not yet implemented, and unknown
--	 * transfer direction not handled.
--	 */
--	if (cmd->sc_data_direction == DMA_BIDIRECTIONAL) {
--		dev_err(lu_dev(lu), "cannot handle bidirectional command\n");
--		cmd->result = DID_ERROR << 16;
--		cmd->scsi_done(cmd);
--		return 0;
--	}
--
- 	orb = kzalloc(sizeof(*orb), GFP_ATOMIC);
- 	if (orb == NULL)
- 		return SCSI_MLQUEUE_HOST_BUSY;
-
+> diff --git a/drivers/firewire/ohci.c b/drivers/firewire/ohci.c
+> index a66a321..9662daa 100644
+> --- a/drivers/firewire/ohci.c
+> +++ b/drivers/firewire/ohci.c
+> @@ -719,11 +719,6 @@ static inline unsigned int ar_next_buffer_index(unsigned int index)
+>  	return (index + 1) % AR_BUFFERS;
+>  }
+>  
+> -static inline unsigned int ar_prev_buffer_index(unsigned int index)
+> -{
+> -	return (index - 1 + AR_BUFFERS) % AR_BUFFERS;
+> -}
+> -
+>  static inline unsigned int ar_first_buffer_index(struct ar_context *ctx)
+>  {
+>  	return ar_next_buffer_index(ctx->last_buffer_index);
 
 -- 
 Stefan Richter
--=====-===== ---= =-===
+-=====-===== ---= =-==-
 http://arcgraph.de/sr/
 
 
