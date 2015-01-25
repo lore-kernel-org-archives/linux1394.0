@@ -1,8 +1,8 @@
 From: Takashi Sakamoto <o-takashi@sakamocchi.jp>
-Subject: [PATCH 07/13] libhinawa: add 'fw_req' object as requester for
+Subject: [PATCH 06/13] libhinawa: add 'fw_resp' object as a responder for
 	FireWire transaction
-Date: Sun, 25 Jan 2015 20:34:28 +0900
-Message-Id: <1422185674-16431-8-git-send-email-o-takashi@sakamocchi.jp>
+Date: Sun, 25 Jan 2015 20:34:27 +0900
+Message-Id: <1422185674-16431-7-git-send-email-o-takashi@sakamocchi.jp>
 In-Reply-To: <1422185674-16431-1-git-send-email-o-takashi@sakamocchi.jp>
 References: <1422185674-16431-1-git-send-email-o-takashi@sakamocchi.jp>
 Content-Type: text/plain; charset="utf-8"
@@ -11,345 +11,316 @@ List-Id: <linux1394-devel.lists.sourceforge.net>
 To: clemens@ladisch.de, tiwai@suse.de, perex@perex.cz
 Cc: alsa-devel@alsa-project.org, linux1394-devel@lists.sourceforge.net, ffado-devel@lists.sf.net
 
-Each applications are allows to transfer requests to units on IEEE 1394
-bus to control the units. The request transaction is defined in IEEE 1212.
-There are three types of the transaction; read, write and lock.
+The units on IEEE 1394 bus transfers any requests to a certain address
+on receiver. To receive the request, the receiver should listen to the
+address and respond it.
 
-Linux FireWire subsystem gives a way to perform this. Applications can
-start the three types of transaction by ioctl(2), then receive the result
-by read(2).
+Linux FireWire subsystem gives a way to perform this. Applications
+reserve a range of address on IEEE 1394 host controller by ioctl(2).
+When the host controller receives any requests, the subsystem
+generates readable events for applications. When reading the events,
+the application should transfer a response by ioctl(2). The range of
+address is an exclusive resource on the host controller, thus the other
+applications cannot reserve it.
 
-This commit adds HINAWA_TYPE_FW_REQ object for this purpose. When
-constructing the instance, applications can transact by read()/write()/lock()
-method. These methods are programmed with threading. When the instance
-cannot read the result within timeout, these methods sets ETIMEDOUT to
-GError and returns. Currently, the timeout is 10 milli-seconds.
+This commit adds HINAWA_TYPE_FW_RESP object to perform this. When
+constructing the instance, applications can reserve the range of
+address by register() method. When the host controller receives
+a request inner the range, the instance generates 'requested' signal.
+If the application want to transfer some data in the response frame,
+the handler should return 32bit array. Else return NULL.
 
 Signed-off-by: Takashi Sakamoto <o-takashi@sakamocchi.jp>
 ---
  libhinawa/doc/reference/hinawa-docs.sgml |   1 +
  libhinawa/src/Makefile.am                |   7 +-
- libhinawa/src/fw_req.c                   | 265 +++++++++++++++++++++++++++++++
- libhinawa/src/fw_req.h                   |  56 +++++++
+ libhinawa/src/fw_resp.c                  | 232 +++++++++++++++++++++++++++++++
+ libhinawa/src/fw_resp.h                  |  51 +++++++
  libhinawa/src/fw_unit.c                  |   4 +
  libhinawa/src/internal.h                 |   3 +
- 6 files changed, 334 insertions(+), 2 deletions(-)
- create mode 100644 libhinawa/src/fw_req.c
- create mode 100644 libhinawa/src/fw_req.h
+ 6 files changed, 296 insertions(+), 2 deletions(-)
+ create mode 100644 libhinawa/src/fw_resp.c
+ create mode 100644 libhinawa/src/fw_resp.h
 
 diff --git a/libhinawa/doc/reference/hinawa-docs.sgml b/libhinawa/doc/reference/hinawa-docs.sgml
-index 419e431..ff00ecc 100644
+index 662d8c5..419e431 100644
 --- a/libhinawa/doc/reference/hinawa-docs.sgml
 +++ b/libhinawa/doc/reference/hinawa-docs.sgml
-@@ -32,6 +32,7 @@
+@@ -31,6 +31,7 @@
+             of the transaction functionality in Linux firewire stack.
              </para>
              <xi:include href="xml/fw_unit.xml"/>
-             <xi:include href="xml/fw_resp.xml"/>
-+            <xi:include href="xml/fw_req.xml"/>
++            <xi:include href="xml/fw_resp.xml"/>
          </chapter>
      </part>
  
 diff --git a/libhinawa/src/Makefile.am b/libhinawa/src/Makefile.am
-index 7c09088..91726b8 100644
+index d9519ab..7c09088 100644
 --- a/libhinawa/src/Makefile.am
 +++ b/libhinawa/src/Makefile.am
-@@ -27,12 +27,15 @@ libhinawa_la_SOURCES =				\
+@@ -25,11 +25,14 @@ libhinawa_la_SOURCES =				\
+ 	hinawa_sigs_marshal.h			\
+ 	hinawa_sigs_marshal.c			\
  	fw_unit.h				\
- 	fw_unit.c				\
- 	fw_resp.h				\
--	fw_resp.c
-+	fw_resp.c				\
-+	fw_req.h				\
-+	fw_req.c
+-	fw_unit.c
++	fw_unit.c				\
++	fw_resp.h				\
++	fw_resp.c
  
  pkginclude_HEADERS =				\
  	hinawa_sigs_marshal.h			\
- 	fw_unit.h				\
--	fw_resp.h
-+	fw_resp.h				\
-+	fw_req.h
+-	fw_unit.h
++	fw_unit.h				\
++	fw_resp.h
  
  hinawa_sigs_marshal.list:
  	$(AM_V_GEN)( find | grep \.c$$ | xargs cat | 			\
-diff --git a/libhinawa/src/fw_req.c b/libhinawa/src/fw_req.c
+diff --git a/libhinawa/src/fw_resp.c b/libhinawa/src/fw_resp.c
 new file mode 100644
-index 0000000..49f78cc
+index 0000000..2ee559b
 --- /dev/null
-+++ b/libhinawa/src/fw_req.c
-@@ -0,0 +1,265 @@
++++ b/libhinawa/src/fw_resp.c
+@@ -0,0 +1,232 @@
 +#include <sys/ioctl.h>
-+#include "fw_req.h"
++#include "fw_resp.h"
 +#include "internal.h"
++#include "hinawa_sigs_marshal.h"
 +
 +#ifdef HAVE_CONFIG_H
 +#  include <config.h>
 +#endif
 +
 +/**
-+ * SECTION:fw_req
-+ * @Title: HinawaFwReq
-+ * @Short_description: A transaction executor to a FireWire unit
++ * SECTION:fw_resp
++ * @Title: HinawaFwResp
++ * @Short_description: A transaction responder for a FireWire unit
 + *
-+ * A HinawaFwReq supports three types of transactions in IEEE 1212:
-+ *  - read
-+ *  - write
-+ *  - lock
++ * A HinawaFwResp responds requests from any units.
 + *
 + * Any of transaction frames should be aligned to 32bit (quadlet).
 + * This class is an application of Linux FireWire subsystem. All of operations
 + * utilize ioctl(2) with subsystem specific request commands.
 + */
++struct _HinawaFwRespPrivate {
++	HinawaFwUnit *unit;
 +
-+enum fw_req_type {
-+	FW_REQ_TYPE_WRITE = 0,
-+	FW_REQ_TYPE_READ,
-+	FW_REQ_TYPE_COMPARE_SWAP,
++	guchar *buf;
++	guint width;
++	guint64 addr_handle;
++
++	GArray *req_frame;
 +};
-+
-+/* NOTE: This object has no properties and no signals. */
-+struct _HinawaFwReqPrivate {
-+	GArray *frame;
-+
-+	GCond cond;
-+};
-+G_DEFINE_TYPE_WITH_PRIVATE(HinawaFwReq, hinawa_fw_req, G_TYPE_OBJECT)
-+#define FW_REQ_GET_PRIVATE(obj)						\
++G_DEFINE_TYPE_WITH_PRIVATE(HinawaFwResp, hinawa_fw_resp, G_TYPE_OBJECT)
++#define FW_RESP_GET_PRIVATE(obj)					\
 +	(G_TYPE_INSTANCE_GET_PRIVATE((obj),				\
-+				     HINAWA_TYPE_FW_REQ, HinawaFwReqPrivate))
++				     HINAWA_TYPE_FW_RESP, HinawaFwRespPrivate))
 +
-+static void fw_req_dispose(GObject *gobject)
++/* This object has one signal. */
++enum fw_resp_sig_type {
++	FW_RESP_SIG_TYPE_REQ = 0,
++	FW_RESP_SIG_TYPE_COUNT,
++};
++static guint fw_resp_sigs[FW_RESP_SIG_TYPE_COUNT] = { 0 };
++
++static void fw_resp_dispose(GObject *gobject)
 +{
-+	G_OBJECT_CLASS(hinawa_fw_req_parent_class)->dispose(gobject);
++	HinawaFwResp *self = HINAWA_FW_RESP(gobject);
++
++	hinawa_fw_resp_unregister(self);
++
++	G_OBJECT_CLASS(hinawa_fw_resp_parent_class)->dispose(gobject);
 +}
 +
-+static void fw_req_finalize(GObject *gobject)
++static void fw_resp_finalize(GObject *gobject)
 +{
-+	G_OBJECT_CLASS(hinawa_fw_req_parent_class)->finalize(gobject);
++	G_OBJECT_CLASS(hinawa_fw_resp_parent_class)->finalize(gobject);
 +}
 +
-+static void hinawa_fw_req_class_init(HinawaFwReqClass *klass)
++static void hinawa_fw_resp_class_init(HinawaFwRespClass *klass)
 +{
 +	GObjectClass *gobject_class = G_OBJECT_CLASS(klass);
 +
 +	gobject_class->get_property = NULL;
 +	gobject_class->set_property = NULL;
-+	gobject_class->dispose = fw_req_dispose;
-+	gobject_class->finalize = fw_req_finalize;
++	gobject_class->dispose = fw_resp_dispose;
++	gobject_class->finalize = fw_resp_finalize;
++
++	/**
++	 * HinawaFwResp::requested:
++	 * @self: A #HinawaFwResp
++	 * @tcode: Transaction code
++	 * @req_frame: (element-type guint32) (array) (transfer none):
++	 *		The frame in request
++	 *
++	 * When any units transfer requests to the range of address to which
++	 * this object listening. The ::requested signal handler can set
++	 * data frame to 'resp_frame' if needed.
++	 *
++	 * Returns: (element-type guint32) (array) (nullable) (transfer full):
++	 *	A data frame for response.
++	 */
++	fw_resp_sigs[FW_RESP_SIG_TYPE_REQ] =
++		g_signal_new("requested",
++			     G_OBJECT_CLASS_TYPE(klass),
++			     G_SIGNAL_RUN_LAST,
++			     0,
++			     NULL, NULL,
++			     hinawa_sigs_marshal_BOXED__INT_BOXED,
++			     G_TYPE_ARRAY, 2, G_TYPE_INT, G_TYPE_ARRAY);
 +}
 +
-+static void hinawa_fw_req_init(HinawaFwReq *self)
++static void hinawa_fw_resp_init(HinawaFwResp *self)
 +{
-+	self->priv = hinawa_fw_req_get_instance_private(self);
++	self->priv = hinawa_fw_resp_get_instance_private(self);
 +}
 +
-+static void fw_req_transact(HinawaFwReq *self, HinawaFwUnit *unit,
-+			    enum fw_req_type type, guint64 addr, GArray *frame,
-+			    gint *err)
++/**
++ * hinawa_fw_resp_register:
++ * @self: A #HinawaFwResp
++ * @unit: A #HinawaFwUnit
++ * @addr: A start address to listen to in host controller
++ * @width: The byte width of address to listen to host controller
++ * @exception: A #GError
++ *
++ * Start to listen to a range of address in host controller
++ */
++void hinawa_fw_resp_register(HinawaFwResp *self, HinawaFwUnit *unit,
++			     guint64 addr, guint width, GError **exception)
 +{
-+	struct fw_cdev_send_request req = {0};
-+	HinawaFwReqPrivate *priv = FW_REQ_GET_PRIVATE(self);
-+	int tcode;
++	HinawaFwRespPrivate *priv;
++	struct fw_cdev_allocate allocate = {0};
++	int err;
 +
-+	guint64 generation;
++	g_return_if_fail(HINAWA_IS_FW_RESP(self));
++	priv = FW_RESP_GET_PRIVATE(self);
 +
-+	guint64 expiration;
-+	GMutex lock;
-+
-+	guint32 *buf;
-+	int i;
-+
-+	/* From host order to be32. */
-+	if (frame != NULL) {
-+		buf = (guint32 *)frame->data;
-+		for (i = 0; i < frame->len; i++)
-+			buf[i] = htobe32(buf[i]);
++	if (priv->unit != NULL) {
++		g_set_error(exception, g_quark_from_static_string(__func__),
++			    EINVAL, "%s", strerror(EINVAL));
++		return;
 +	}
++	priv->unit = g_object_ref(unit);
 +
-+	/* Setup a private structure. */
-+	if (type == FW_REQ_TYPE_READ) {
-+		priv->frame = frame;
-+		req.data = (guint64)NULL;
-+		if (frame->len == 1)
-+			tcode = TCODE_READ_QUADLET_REQUEST;
-+		else
-+			tcode = TCODE_READ_BLOCK_REQUEST;
-+	} else if (type == FW_REQ_TYPE_WRITE) {
-+		priv->frame = NULL;
-+		req.data = (guint64)frame->data;
-+		if (frame->len == 1)
-+			tcode = TCODE_WRITE_QUADLET_REQUEST;
-+		else
-+			tcode = TCODE_WRITE_BLOCK_REQUEST;
-+	} else if ((type == FW_REQ_TYPE_COMPARE_SWAP) &&
-+		   ((frame->len == 2) || (frame->len == 4))) {
-+			priv->frame = NULL;
-+			req.data = (guint64)frame->data;
-+			tcode = TCODE_LOCK_COMPARE_SWAP;
-+	} else {
-+		*err = EINVAL;
++	allocate.offset = addr;
++	allocate.closure = (guint64)self;
++	allocate.length = width;
++	allocate.region_end = addr + width;
++
++	hinawa_fw_unit_ioctl(priv->unit, FW_CDEV_IOC_ALLOCATE, &allocate, &err);
++	if (err != 0) {
++		g_set_error(exception, g_quark_from_static_string(__func__),
++			    err, "%s", strerror(err));
++		g_object_unref(priv->unit);
++		priv->unit = NULL;
 +		return;
 +	}
 +
-+	/* Get unit properties. */
-+	g_object_get(G_OBJECT(unit), "generation", &generation, NULL);
-+
-+	/* Setup a transaction structure. */
-+	req.tcode = tcode;
-+	req.length = frame->len * sizeof(guint32);
-+	req.offset = addr;
-+	req.closure = (guint64)self;
-+	req.generation = generation;
-+
-+	/* NOTE: Timeout is 10 milli-seconds. */
-+	expiration = g_get_monotonic_time() + 10 * G_TIME_SPAN_MILLISECOND;
-+	g_cond_init(&priv->cond);
-+	g_mutex_init(&lock);
-+
-+	/* Send this transaction. */
-+	hinawa_fw_unit_ioctl(unit, FW_CDEV_IOC_SEND_REQUEST, &req, err);
-+	/* Wait for a response with timeout, waken by a response handler. */
-+	if (*err == 0) {
-+		g_mutex_lock(&lock);
-+		if (!g_cond_wait_until(&priv->cond, &lock, expiration))
-+			*err = ETIMEDOUT;
-+		else
-+			*err = 0;
-+		g_mutex_unlock(&lock);
++	priv->buf = g_malloc0(allocate.length);
++	if (priv->buf == NULL) {
++		g_set_error(exception, g_quark_from_static_string(__func__),
++			    ENOMEM, "%s", strerror(ENOMEM));
++		hinawa_fw_resp_unregister(self);
++		return;
 +	}
 +
-+	/* From be32 to host order. */
-+	if (frame != NULL) {
-+		buf = (guint32 *)frame->data;
-+		for (i = 0; i < frame->len; i++)
-+			buf[i] = be32toh(buf[i]);
++	priv->req_frame  = g_array_new(FALSE, TRUE, sizeof(guint32));
++	if (priv->req_frame == NULL) {
++		g_set_error(exception, g_quark_from_static_string(__func__),
++			    ENOMEM, "%s", strerror(ENOMEM));
++		hinawa_fw_resp_unregister(self);
++		return;
 +	}
 +
-+	g_mutex_clear(&lock);
-+	g_cond_clear(&priv->cond);
++	priv->width = allocate.length;
 +}
 +
 +/**
-+ * hinawa_fw_req_write:
-+ * @self: A #HinawaFwReq
-+ * @unit: A #HinawaFwUnit
-+ * @addr: A destination address of target device
-+ * @frame: (element-type guint32) (array) (in): a 32bit array
-+ * @exception: A #GError
++ * hinawa_fw_resp_unregister:
++ * @self: A HinawaFwResp
 + *
-+ * Execute write transactions to the given unit.
++ * stop to listen to a range of address in host controller
 + */
-+void hinawa_fw_req_write(HinawaFwReq *self, HinawaFwUnit *unit, guint64 addr,
-+			 GArray *frame, GError **exception)
++void hinawa_fw_resp_unregister(HinawaFwResp *self)
 +{
++	HinawaFwRespPrivate *priv;
++	struct fw_cdev_deallocate deallocate = {0};
 +	int err;
 +
-+	g_return_if_fail(HINAWA_IS_FW_REQ(self));
++	g_return_if_fail(HINAWA_IS_FW_RESP(self));
++	priv = FW_RESP_GET_PRIVATE(self);
 +
-+	if (frame == NULL || g_array_get_element_size(frame) != 4) {
-+		err = EINVAL;
-+	} else {
-+		g_object_ref(unit);
-+		fw_req_transact(self, unit,
-+				FW_REQ_TYPE_WRITE, addr, frame, &err);
-+		g_object_unref(unit);
-+	}
++	if (priv->unit == NULL)
++		return;
 +
-+	if (err != 0)
-+		g_set_error(exception, g_quark_from_static_string(__func__),
-+			    err, "%s", strerror(err));
-+}
++	deallocate.handle = priv->addr_handle;
++	hinawa_fw_unit_ioctl(priv->unit, FW_CDEV_IOC_DEALLOCATE, &deallocate,
++			     &err);
++	g_object_unref(priv->unit);
++	priv->unit = NULL;
 +
-+/**
-+ * hinawa_fw_req_read:
-+ * @self: A #HinawaFwReq
-+ * @unit: A #HinawaFwUnit
-+ * @addr: A destination address of target device
-+ * @frame: (element-type guint32) (array) (out caller-allocates): a 32bit array
-+ * @len: the bytes to read
-+ * @exception: A #GError
-+ *
-+ * Execute read transaction to the given unit.
-+ */
-+void hinawa_fw_req_read(HinawaFwReq *self, HinawaFwUnit *unit, guint64 addr,
-+			GArray *frame, guint len, GError **exception)
-+{
-+	int err;
-+
-+	g_return_if_fail(HINAWA_IS_FW_REQ(self));
-+
-+	if (frame == NULL || g_array_get_element_size(frame) != 4) {
-+		err = EINVAL;
-+	} else {
-+		g_object_ref(unit);
-+		g_array_set_size(frame, len);
-+		fw_req_transact(self, unit,
-+				FW_REQ_TYPE_READ, addr, frame, &err);
-+		g_object_unref(unit);
-+	}
-+
-+	if (err != 0)
-+		g_set_error(exception, g_quark_from_static_string(__func__),
-+			    err, "%s", strerror(err));
-+}
-+
-+/**
-+ * hinawa_fw_req_lock:
-+ * @self: A #HinawaFwReq
-+ * @unit: A #HinawaFwUnit
-+ * @addr: A destination address of target device
-+ * @frame: (element-type guint32) (array) (inout): a 32bit array
-+ * @exception: A #GError
-+ *
-+ * Execute lock transaction to the given unit.
-+ */
-+void hinawa_fw_req_lock(HinawaFwReq *self, HinawaFwUnit *unit,
-+			guint64 addr, GArray *frame,  GError **exception)
-+{
-+	int err;
-+
-+	g_return_if_fail(HINAWA_IS_FW_REQ(self));
-+
-+	if (frame == NULL || g_array_get_element_size(frame) != 4) {
-+		err = EINVAL;
-+	} else {
-+		g_object_ref(unit);
-+		fw_req_transact(self, unit,
-+				FW_REQ_TYPE_COMPARE_SWAP, addr, frame, &err);
-+		g_object_unref(unit);
-+	}
-+
-+	if (err != 0)
-+		g_set_error(exception, g_quark_from_static_string(__func__),
-+			    err, "%s", strerror(err));
++	if (priv->req_frame != NULL)
++		g_array_free(priv->req_frame, TRUE);
++	priv->req_frame = NULL;
 +}
 +
 +/* NOTE: For HinawaFwUnit, internal. */
-+void hinawa_fw_req_handle_response(HinawaFwReq *self,
-+				   struct fw_cdev_event_response *event)
++void hinawa_fw_resp_handle_request(HinawaFwResp *self,
++				   struct fw_cdev_event_request2 *event)
 +{
-+	HinawaFwReqPrivate *priv;
++	HinawaFwRespPrivate *priv;
++	struct fw_cdev_send_response resp = {0};
++	guint i, quads;
++	guint32 *buf;
++	GArray *resp_frame;
++	int err;
 +
-+	g_return_if_fail(HINAWA_IS_FW_REQ(self));
-+	priv = FW_REQ_GET_PRIVATE(self);
++	g_return_if_fail(HINAWA_IS_FW_RESP(self));
++	priv = FW_RESP_GET_PRIVATE(self);
 +
-+	/* Copy transaction frame. */
-+	if (priv->frame != NULL) {
-+		priv->frame->len = 0;
-+		g_array_append_vals(priv->frame, event->data,
-+			event->length / g_array_get_element_size(priv->frame));
++	if (event->length > priv->width) {
++		resp.rcode = RCODE_CONFLICT_ERROR;
++		goto respond;
 +	}
 +
-+	/* Waken a thread of an user application. */
-+	g_cond_signal(&priv->cond);
++	/* Store requested frame. */
++	quads = event->length / 4;
++	g_array_set_size(priv->req_frame, quads);
++	memcpy(priv->req_frame->data, event->data, event->length);
++
++	/* For endiannness. */
++	buf = (guint32 *)priv->req_frame->data;
++	for (i = 0; i < quads; i++)
++		buf[i] = be32toh(buf[i]);
++
++	/* Emit signal to handlers. */
++	g_signal_emit(self, fw_resp_sigs[FW_RESP_SIG_TYPE_REQ], 0,
++		      event->tcode, priv->req_frame, &resp_frame);
++
++	resp.rcode = RCODE_COMPLETE;
++	if (resp_frame == NULL || resp_frame->len == 0)
++		goto respond;
++
++	/* For endianness. */
++	buf = (guint32 *)resp_frame->data;
++	for (i = 0; i < resp_frame->len; i++)
++		buf[i] = htobe32(buf[i]);
++
++	resp.length = resp_frame->len;
++	resp.data = (guint64)resp_frame->data;
++respond:
++	resp.handle = event->handle;
++
++	hinawa_fw_unit_ioctl(priv->unit, FW_CDEV_IOC_SEND_RESPONSE, &resp,
++			     &err);
 +}
-diff --git a/libhinawa/src/fw_req.h b/libhinawa/src/fw_req.h
+diff --git a/libhinawa/src/fw_resp.h b/libhinawa/src/fw_resp.h
 new file mode 100644
-index 0000000..057a3d5
+index 0000000..0e3bb52
 --- /dev/null
-+++ b/libhinawa/src/fw_req.h
-@@ -0,0 +1,56 @@
-+#ifndef __ALSA_TOOLS_HINAWA_FW_REQ_H__
-+#define __ALSA_TOOLS_HINAWA_FW_REQ_H__
++++ b/libhinawa/src/fw_resp.h
+@@ -0,0 +1,51 @@
++#ifndef __ALSA_TOOLS_HINAWA_FW_RESP_H__
++#define __ALSA_TOOLS_HINAWA_FW_RESP_H__
 +
 +#include <glib.h>
 +#include <glib-object.h>
@@ -357,83 +328,76 @@ index 0000000..057a3d5
 +
 +G_BEGIN_DECLS
 +
-+#define HINAWA_TYPE_FW_REQ	(hinawa_fw_req_get_type())
++#define HINAWA_TYPE_FW_RESP	(hinawa_fw_resp_get_type())
 +
-+#define HINAWA_FW_REQ(obj)					\
++#define HINAWA_FW_RESP(obj)					\
 +	(G_TYPE_CHECK_INSTANCE_CAST((obj),			\
-+				    HINAWA_TYPE_FW_REQ,		\
-+				    HinawaFwReq))
-+#define HINAWA_IS_FW_REQ(obj)					\
++				    HINAWA_TYPE_FW_RESP,	\
++				    HinawaFwResp))
++#define HINAWA_IS_FW_RESP(obj)					\
 +	(G_TYPE_CHECK_INSTANCE_TYPE((obj),			\
-+				    HINAWA_TYPE_FW_REQ))
++				    HINAWA_TYPE_FW_RESP))
 +
-+#define HINAWA_FW_REQ_CLASS(klass)				\
++#define HINAWA_FW_RESP_CLASS(klass)				\
 +	(G_TYPE_CHECK_CLASS_CAST((klass),			\
-+				 HINAWA_TYPE_FW_REQ,		\
-+				 HinawaFwReq))
-+#define HINAWA_IS_FW_REQ_CLASS(klass)				\
++				 HINAWA_TYPE_FW_RESP,		\
++				 HinawaFwResp))
++#define HINAWA_IS_FW_RESP_CLASS(klass)				\
 +	(G_TYPE_CHECK_CLASS_TYPE((klass),			\
 +				 HINAWA_TYPE_Seq))
-+#define HINAWA_FW_REQ_GET_CLASS(obj)				\
++#define HINAWA_FW_RESP_GET_CLASS(obj)				\
 +	(G_TYPE_INSTANCE_GET_CLASS((obj),			\
-+				   HINAWA_TYPE_FW_REQ,		\
-+				   HinawaFwReq))
++				   HINAWA_TYPE_FW_RESP,		\
++				   HinawaFwResp))
 +
-+typedef struct _HinawaFwReq		HinawaFwReq;
-+typedef struct _HinawaFwReqClass	HinawaFwReqClass;
-+typedef struct _HinawaFwReqPrivate	HinawaFwReqPrivate;
++typedef struct _HinawaFwResp		HinawaFwResp;
++typedef struct _HinawaFwRespClass	HinawaFwRespClass;
++typedef struct _HinawaFwRespPrivate	HinawaFwRespPrivate;
 +
-+struct _HinawaFwReq {
++struct _HinawaFwResp {
 +	GObject parent_instance;
 +
-+	HinawaFwReqPrivate *priv;
++	HinawaFwRespPrivate *priv;
 +};
 +
-+struct _HinawaFwReqClass {
++struct _HinawaFwRespClass {
 +	GObjectClass parent_class;
 +};
 +
-+GType hinawa_fw_req_get_type(void) G_GNUC_CONST;
++GType hinawa_fw_resp_get_type(void) G_GNUC_CONST;
 +
-+void hinawa_fw_req_write(HinawaFwReq *self, HinawaFwUnit *unit, guint64 addr,
-+			 GArray *frame, GError **exception);
-+
-+void hinawa_fw_req_read(HinawaFwReq *self, HinawaFwUnit *unit, guint64 addr,
-+			GArray *frame, guint len, GError **exception);
-+
-+void hinawa_fw_req_lock(HinawaFwReq *self, HinawaFwUnit *unit,
-+			guint64 addr, GArray *frame, GError **exception);
++void hinawa_fw_resp_register(HinawaFwResp *self, HinawaFwUnit *unit,
++			     guint64 addr, guint width, GError **exception);
++void hinawa_fw_resp_unregister(HinawaFwResp *self);
 +#endif
 diff --git a/libhinawa/src/fw_unit.c b/libhinawa/src/fw_unit.c
-index 019105d..65f37cd 100644
+index b948ef8..019105d 100644
 --- a/libhinawa/src/fw_unit.c
 +++ b/libhinawa/src/fw_unit.c
-@@ -239,6 +239,10 @@ static gboolean check_src(GSource *gsrc)
- 		 common->type == FW_CDEV_EVENT_REQUEST2)
- 		hinawa_fw_resp_handle_request(HINAWA_FW_RESP(common->closure),
- 				(struct fw_cdev_event_request2 *)common);
-+	else if (HINAWA_IS_FW_REQ(common->closure) &&
-+		 common->type == FW_CDEV_EVENT_RESPONSE)
-+		hinawa_fw_req_handle_response(HINAWA_FW_REQ(common->closure),
-+				(struct fw_cdev_event_response *)common);
+@@ -235,6 +235,10 @@ static gboolean check_src(GSource *gsrc)
+ 	    common->type == FW_CDEV_EVENT_BUS_RESET)
+ 		handle_update(HINAWA_FW_UNIT(common->closure),
+ 				(struct fw_cdev_event_bus_reset *)common);
++	else if (HINAWA_IS_FW_RESP(common->closure) &&
++		 common->type == FW_CDEV_EVENT_REQUEST2)
++		hinawa_fw_resp_handle_request(HINAWA_FW_RESP(common->closure),
++				(struct fw_cdev_event_request2 *)common);
  end:
  	/* Don't go to dispatch, then continue to process this source. */
  	return FALSE;
 diff --git a/libhinawa/src/internal.h b/libhinawa/src/internal.h
-index 1ee88ec..7ac672c 100644
+index 83f920b..1ee88ec 100644
 --- a/libhinawa/src/internal.h
 +++ b/libhinawa/src/internal.h
-@@ -9,8 +9,11 @@
+@@ -8,6 +8,9 @@
+ #include <linux/firewire-constants.h>
  
  #include "fw_unit.h"
- #include "fw_resp.h"
-+#include "fw_req.h"
++#include "fw_resp.h"
  
  void hinawa_fw_unit_ioctl(HinawaFwUnit *self, int req, void *args, int *err);
- void hinawa_fw_resp_handle_request(HinawaFwResp *self,
- 				   struct fw_cdev_event_request2 *event);
-+void hinawa_fw_req_handle_response(HinawaFwReq *self,
-+				   struct fw_cdev_event_response *event);
++void hinawa_fw_resp_handle_request(HinawaFwResp *self,
++				   struct fw_cdev_event_request2 *event);
  #endif
 -- 
 2.1.0
