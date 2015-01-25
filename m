@@ -1,8 +1,8 @@
 From: Takashi Sakamoto <o-takashi@sakamocchi.jp>
-Subject: [PATCH 10/13] libhinawa: add 'snd_dice' object as a helper for Dice
-	notification
-Date: Sun, 25 Jan 2015 20:34:31 +0900
-Message-Id: <1422185674-16431-11-git-send-email-o-takashi@sakamocchi.jp>
+Subject: [PATCH 08/13] libhinawa: add 'fw_fcp' object as a helper of FCP
+	transaction
+Date: Sun, 25 Jan 2015 20:34:29 +0900
+Message-Id: <1422185674-16431-9-git-send-email-o-takashi@sakamocchi.jp>
 In-Reply-To: <1422185674-16431-1-git-send-email-o-takashi@sakamocchi.jp>
 References: <1422185674-16431-1-git-send-email-o-takashi@sakamocchi.jp>
 Content-Type: text/plain; charset="utf-8"
@@ -11,378 +11,418 @@ List-Id: <linux1394-devel.lists.sourceforge.net>
 To: clemens@ladisch.de, tiwai@suse.de, perex@perex.cz
 Cc: alsa-devel@alsa-project.org, linux1394-devel@lists.sourceforge.net, ffado-devel@lists.sf.net
 
-Dice is 'Digital Interface Communications Engine' which TC Applied
-Technologies produced. Several chipset are produced under a name
-of Dice. For Dice chipset, well-known FCP or AV/C commands are not
-used to control devices. It's performed by read/write transactions
-into specific addresses.
+There are a standard way to transport function control data to units;
+Function Control Protocol (FCP) in IEC 61883-1. This way uses a pair
+of request transaction and response transaction. All of AV/C commands
+which 1394TA defines is an application of FCP.
 
-Dice has a specific mechanism called as 'notification'. When device
-status is changed, Dice devices tells the event by sending transaction.
-This notification is sent to an address to which ALSA Dice driver
-listens. Then the driver allows applications to read it via ALSA
-hwdep interface.
+This commit adds HINAWA_TYPE_FW_FCP object for this purpose. This
+object uses 'fw_resp' object and 'fw_req' object to support FCP.
 
-This commit adds HINAWA_TYPE_SND_DICE object to handle the notification.
-When applications calls listen() method, the instance generates
-'notified' signal when the Dice unit transfer notification. This object
-also have transact() method. An application can change unit status and
-wait the notification with given bit flag.
-
-This object is an inheritance of HINAWA_TYPE_SND_UNIT, thus any
-signals and properties, methods are also available.
+I note that 'AV/C Digital Interface Command Set General
+Specification Version 4.2' (September 1, 2004 1394TA) defines
+'deferred transactions' in its clause 6.1.2. This type of AV/C
+command requres FCP backend to wait 'unspecified interval' for next
+response when receiving INTERIM type of response. To perform it,
+this object uses 200 mili-seconds to wait again.
 
 Signed-off-by: Takashi Sakamoto <o-takashi@sakamocchi.jp>
 ---
  libhinawa/doc/reference/hinawa-docs.sgml |   1 +
  libhinawa/src/Makefile.am                |   7 +-
- libhinawa/src/internal.h                 |   3 +
- libhinawa/src/snd_dice.c                 | 195 +++++++++++++++++++++++++++++++
- libhinawa/src/snd_dice.h                 |  53 +++++++++
- libhinawa/src/snd_unit.c                 |   5 +
- 6 files changed, 262 insertions(+), 2 deletions(-)
- create mode 100644 libhinawa/src/snd_dice.c
- create mode 100644 libhinawa/src/snd_dice.h
+ libhinawa/src/fw_fcp.c                   | 282 +++++++++++++++++++++++++++++++
+ libhinawa/src/fw_fcp.h                   |  58 +++++++
+ 4 files changed, 346 insertions(+), 2 deletions(-)
+ create mode 100644 libhinawa/src/fw_fcp.c
+ create mode 100644 libhinawa/src/fw_fcp.h
 
 diff --git a/libhinawa/doc/reference/hinawa-docs.sgml b/libhinawa/doc/reference/hinawa-docs.sgml
-index 8d4483e..58c862a 100644
+index ff00ecc..d5773a5 100644
 --- a/libhinawa/doc/reference/hinawa-docs.sgml
 +++ b/libhinawa/doc/reference/hinawa-docs.sgml
-@@ -35,6 +35,7 @@
+@@ -33,6 +33,7 @@
+             <xi:include href="xml/fw_unit.xml"/>
+             <xi:include href="xml/fw_resp.xml"/>
              <xi:include href="xml/fw_req.xml"/>
-             <xi:include href="xml/fw_fcp.xml"/>
-             <xi:include href="xml/snd_unit.xml"/>
-+            <xi:include href="xml/snd_dice.xml"/>
++            <xi:include href="xml/fw_fcp.xml"/>
          </chapter>
      </part>
  
 diff --git a/libhinawa/src/Makefile.am b/libhinawa/src/Makefile.am
-index b717e4e..696e567 100644
+index 91726b8..0a64658 100644
 --- a/libhinawa/src/Makefile.am
 +++ b/libhinawa/src/Makefile.am
-@@ -34,7 +34,9 @@ libhinawa_la_SOURCES =				\
- 	fw_fcp.h				\
- 	fw_fcp.c				\
- 	snd_unit.h				\
--	snd_unit.c
-+	snd_unit.c				\
-+	snd_dice.h				\
-+	snd_dice.c
+@@ -29,13 +29,16 @@ libhinawa_la_SOURCES =				\
+ 	fw_resp.h				\
+ 	fw_resp.c				\
+ 	fw_req.h				\
+-	fw_req.c
++	fw_req.c				\
++	fw_fcp.h				\
++	fw_fcp.c
  
  pkginclude_HEADERS =				\
  	hinawa_sigs_marshal.h			\
-@@ -42,7 +44,8 @@ pkginclude_HEADERS =				\
+ 	fw_unit.h				\
  	fw_resp.h				\
- 	fw_req.h				\
- 	fw_fcp.h				\
--	snd_unit.h
-+	snd_unit.h				\
-+	snd_dice.h
+-	fw_req.h
++	fw_req.h				\
++	fw_fcp.h
  
  hinawa_sigs_marshal.list:
  	$(AM_V_GEN)( find | grep \.c$$ | xargs cat | 			\
-diff --git a/libhinawa/src/internal.h b/libhinawa/src/internal.h
-index 717cda3..ddbb298 100644
---- a/libhinawa/src/internal.h
-+++ b/libhinawa/src/internal.h
-@@ -12,6 +12,7 @@
- #include "fw_resp.h"
- #include "fw_req.h"
- #include "snd_unit.h"
-+#include "snd_dice.h"
- 
- void hinawa_fw_unit_ioctl(HinawaFwUnit *self, int req, void *args, int *err);
- void hinawa_fw_resp_handle_request(HinawaFwResp *self,
-@@ -22,4 +23,6 @@ void hinawa_fw_req_handle_response(HinawaFwReq *self,
- void hinawa_snd_unit_write(HinawaSndUnit *unit,
- 			   const void *buf, unsigned int length,
- 			   GError **exception);
-+void hinawa_snd_dice_handle_notification(HinawaSndDice *self,
-+					 const void *buf, unsigned int len);
- #endif
-diff --git a/libhinawa/src/snd_dice.c b/libhinawa/src/snd_dice.c
+diff --git a/libhinawa/src/fw_fcp.c b/libhinawa/src/fw_fcp.c
 new file mode 100644
-index 0000000..a3b839e
+index 0000000..44c6d3b
 --- /dev/null
-+++ b/libhinawa/src/snd_dice.c
-@@ -0,0 +1,195 @@
-+#include <linux/types.h>
-+#include <sound/firewire.h>
-+#include <alsa/asoundlib.h>
-+#include "snd_dice.h"
-+#include "internal.h"
-+
-+#ifdef HAVE_CONFIG_H
-+#  include <config.h>
-+#endif
++++ b/libhinawa/src/fw_fcp.c
+@@ -0,0 +1,282 @@
++#include "fw_fcp.h"
++#include "fw_resp.h"
++#include "fw_req.h"
 +
 +/**
-+ * SECTION:snd_dice
-+ * @Title: HinawaSndDice
-+ * @Short_description: A notification listener for Dice models
++ * SECTION:fw_fcp
++ * @Title: HinawaFwFcp
++ * @Short_description: A FCP transaction executor to a FireWire unit
 + *
-+ * A #HinawaSndDice listen to Dice notification and generates signal when
-+ * received. This inherits #HinawaSndUnit.
++ * A HinawaFwFcp supports Function Control Protocol (FCP) in IEC 61883-1.
++ * Some types of transaction in 'AV/C Digital Interface Command Set General
++ * Specification Version 4.2' (Sep 1 2004, 1394TA) requires low layer support,
++ * thus this class has a code for them.
++ *
++ * Any of transaction frames should be aligned to 8bit (byte).
++ * This class is an application of #HinawaFwReq / #HinawaFwResp.
 + */
 +
-+struct notification_waiter {
-+	guint32 bit_flag;
++#define FCP_MAXIMUM_FRAME_BYTES	0x200U
++#define FCP_REQUEST_ADDR	0xfffff0000b00
++#define FCP_RESPOND_ADDR	0xfffff0000d00
++
++/* For your information. */
++enum avc_type {
++	AVC_TYPE_CONTROL		= 0x00,
++	AVC_TYPE_STATUS			= 0x01,
++	AVC_TYPE_SPECIFIC_INQUIRY	= 0x02,
++	AVC_TYPE_NOTIFY			= 0x03,
++	AVC_TYPE_GENERAL_INQUIRY	= 0x04,
++	/* 0x05-0x07 are reserved. */
++};
++/* continue */
++enum avc_status {
++	AVC_STATUS_NOT_IMPLEMENTED	= 0x08,
++	AVC_STATUS_ACCEPTED		= 0x09,
++	AVC_STATUS_REJECTED		= 0x0a,
++	AVC_STATUS_IN_TRANSITION	= 0x0b,
++	AVC_STATUS_IMPLEMENTED_STABLE	= 0x0c,
++	AVC_STATUS_CHANGED		= 0x0d,
++	/* reserved */
++	AVC_STATUS_INTERIM		= 0x0f,
++};
++
++struct fcp_transaction {
++	GArray *req_frame;	/* Request frame */
++	GArray *resp_frame;	/* Response frame */
 +	GCond cond;
 +};
 +
-+struct _HinawaSndDicePrivate {
-+	GList *waiters;
++struct _HinawaFwFcpPrivate {
++	HinawaFwUnit *unit;
++	HinawaFwResp *resp;
++
++	GList *transactions;
 +	GMutex lock;
 +};
-+G_DEFINE_TYPE_WITH_PRIVATE(HinawaSndDice, hinawa_snd_dice, HINAWA_TYPE_SND_UNIT)
-+#define SND_DICE_GET_PRIVATE(obj)					\
++G_DEFINE_TYPE_WITH_PRIVATE(HinawaFwFcp, hinawa_fw_fcp, G_TYPE_OBJECT)
++#define FW_FCP_GET_PRIVATE(obj)						\
 +	(G_TYPE_INSTANCE_GET_PRIVATE((obj),				\
-+				     HINAWA_TYPE_SND_DICE,		\
-+				     HinawaSndDicePrivate))
++				     HINAWA_TYPE_FW_FCP, HinawaFwFcpPrivate))
 +
-+/* This object has one signal. */
-+enum dice_sig_type {
-+	DICE_SIG_TYPE_NOTIFIED,
-+	DICE_SIG_TYPE_COUNT,
-+};
-+static guint dice_sigs[DICE_SIG_TYPE_COUNT] = { 0 };
-+
-+static void snd_dice_dispose(GObject *obj)
++static void hinawa_fw_fcp_dispose(GObject *obj)
 +{
-+	G_OBJECT_CLASS(hinawa_snd_dice_parent_class)->dispose(obj);
++	HinawaFwFcp *self = HINAWA_FW_FCP(obj);
++
++	hinawa_fw_fcp_unlisten(self);
++
++	G_OBJECT_CLASS(hinawa_fw_fcp_parent_class)->dispose(obj);
 +}
 +
-+static void snd_dice_finalize(GObject *gobject)
++static void hinawa_fw_fcp_finalize(GObject *gobject)
 +{
-+	G_OBJECT_CLASS(hinawa_snd_dice_parent_class)->finalize(gobject);
++	G_OBJECT_CLASS(hinawa_fw_fcp_parent_class)->finalize(gobject);
 +}
 +
-+static void hinawa_snd_dice_class_init(HinawaSndDiceClass *klass)
++static void hinawa_fw_fcp_class_init(HinawaFwFcpClass *klass)
 +{
 +	GObjectClass *gobject_class = G_OBJECT_CLASS(klass);
 +
-+	gobject_class->dispose = snd_dice_dispose;
-+	gobject_class->finalize = snd_dice_finalize;
-+
-+	/**
-+	 * HinawaSndDice::notified:
-+	 * @self: A #HinawaSndDice
-+	 * @message: A notification message
-+	 *
-+	 * When Dice models transfer notification, the ::notified signal is
-+	 * generated.
-+	 */
-+	dice_sigs[DICE_SIG_TYPE_NOTIFIED] =
-+		g_signal_new("notified",
-+			     G_OBJECT_CLASS_TYPE(klass),
-+			     G_SIGNAL_RUN_LAST,
-+			     0,
-+			     NULL, NULL,
-+			     g_cclosure_marshal_VOID__ULONG,
-+			     G_TYPE_NONE, 1, G_TYPE_ULONG);
++	gobject_class->dispose = hinawa_fw_fcp_dispose;
++	gobject_class->finalize = hinawa_fw_fcp_finalize;
 +}
 +
-+static void hinawa_snd_dice_init(HinawaSndDice *self)
++static void hinawa_fw_fcp_init(HinawaFwFcp *self)
 +{
-+	self->priv = hinawa_snd_dice_get_instance_private(self);
++	self->priv = hinawa_fw_fcp_get_instance_private(self);
 +}
 +
 +/**
-+ * hinawa_snd_dice_new:
-+ * @path: A path to ALSA hwdep device for Dice models (i.e. hw:0)
++ * hinawa_fw_fcp_transact:
++ * @self: A #HinawaFwFcp
++ * @req_frame:  (element-type guint8) (array) (in): a byte frame for request
++ * @resp_frame: (element-type guint8) (array) (out caller-allocates): a byte
++ *		frame for response
 + * @exception: A #GError
-+ *
-+ * Returns: An instance of #HinawaSndDice
 + */
-+void hinawa_snd_dice_open(HinawaSndDice *self, gchar *path, GError **exception)
++void hinawa_fw_fcp_transact(HinawaFwFcp *self,
++			    GArray *req_frame, GArray *resp_frame,
++			    GError **exception)
 +{
-+	HinawaSndDicePrivate *priv;
-+	int type;
++	HinawaFwFcpPrivate *priv;
++	HinawaFwReq *req;
++	struct fcp_transaction trans = {0};
++	GMutex local_lock;
++	gint64 expiration;
++	guint32 *buf;
++	guint i, quads, bytes;
 +
-+	g_return_if_fail(HINAWA_IS_SND_DICE(self));
++	g_return_if_fail(HINAWA_IS_FW_FCP(self));
++	priv = FW_FCP_GET_PRIVATE(self);
 +
-+	hinawa_snd_unit_open(&self->parent_instance, path, exception);
-+	if (*exception != NULL) {
-+		g_clear_object(&self);
++	if (req_frame  == NULL || g_array_get_element_size(req_frame)  != 1 ||
++	    resp_frame == NULL || g_array_get_element_size(resp_frame) != 1 ||
++	    req_frame->len > FCP_MAXIMUM_FRAME_BYTES) {
++		g_set_error(exception, g_quark_from_static_string(__func__),
++			    EINVAL, "%s", strerror(EINVAL));
 +		return;
 +	}
 +
-+	g_object_get(G_OBJECT(self), "type", &type, NULL);
-+	if (type != SNDRV_FIREWIRE_TYPE_DICE) {
-+		g_set_error(exception, g_quark_from_static_string(__func__),
-+			    EINVAL, "%s", strerror(EINVAL));
-+		g_clear_object(&self);
-+	}
-+	priv = SND_DICE_GET_PRIVATE(self);
++	req = g_object_new(HINAWA_TYPE_FW_REQ, NULL);
 +
-+	priv->waiters = NULL;
-+	g_mutex_init(&priv->lock);
-+}
++	/* Copy guint8 array to guint32 array. */
++	quads = (req_frame->len + sizeof(guint32) - 1) / sizeof(guint32);
++	trans.req_frame = g_array_sized_new(FALSE, TRUE,
++					    sizeof(guint32), quads);
++	g_array_set_size(trans.req_frame, quads);
++	memcpy(trans.req_frame->data, req_frame->data, req_frame->len);
++	buf = (guint32 *)trans.req_frame->data;
++	for (i = 0; i < trans.req_frame->len; i++)
++		buf[i] = htobe32(buf[i]);
 +
-+/**
-+ * hinawa_snd_dice_transact:
-+ * @self: A #HinawaSndDice
-+ * @addr: A destination address of target device
-+ * @frame: (element-type guint32) (array) (in): a 32bit array
-+ * @bit_flag: bit flag to wait
-+ * @exception: A #GError
-+ *
-+ * Execute write transactions to the given address, then wait and check
-+ * notification.
-+ */
-+void hinawa_snd_dice_transact(HinawaSndDice *self, guint64 addr,
-+			      GArray *frame, guint32 bit_flag,
-+			      GError **exception)
-+{
-+	HinawaSndDicePrivate *priv;
-+	struct notification_waiter waiter = {0};
-+	gint64 expiration;
++	/* Prepare response buffer. */
++	trans.resp_frame = g_array_sized_new(FALSE, TRUE,
++					     sizeof(guint32), quads);
 +
-+	g_return_if_fail(HINAWA_IS_SND_DICE(self));
-+	priv = SND_DICE_GET_PRIVATE(self);
-+
-+	/* Insert this entry to list and enter critical section. */
++	/* Insert this entry. */
 +	g_mutex_lock(&priv->lock);
-+	priv->waiters = g_list_append(priv->waiters, &waiter);
++	priv->transactions = g_list_prepend(priv->transactions, &trans);
++	g_mutex_unlock(&priv->lock);
 +
 +	/* NOTE: Timeout is 200 milli-seconds. */
 +	expiration = g_get_monotonic_time() + 200 * G_TIME_SPAN_MILLISECOND;
-+	g_cond_init(&waiter.cond);
++	g_cond_init(&trans.cond);
++	g_mutex_init(&local_lock);
 +
-+	waiter.bit_flag = bit_flag;
-+	hinawa_snd_unit_write_transact(&self->parent_instance, addr, frame,
-+				       exception);
++	/* Send this request frame. */
++	hinawa_fw_req_write(req, priv->unit, FCP_REQUEST_ADDR, trans.req_frame,
++			    exception);
++	if (*exception != NULL)
++		goto end;
++deferred:
++	/*
++	 * Wait corresponding response till timeout.
++	 * NOTE: Timeout at bus-reset, illegally.
++	 */
++	g_mutex_lock(&local_lock);
++	if (!g_cond_wait_until(&trans.cond, &local_lock, expiration))
++		g_set_error(exception, g_quark_from_static_string(__func__),
++			    ETIMEDOUT, "%s", strerror(ETIMEDOUT));
++	g_mutex_unlock(&local_lock);
++
++	/* Error happened. */
 +	if (*exception != NULL)
 +		goto end;
 +
-+	/*
-+	 * Wait notification till timeout and temporarily leave the critical
-+	 * section.
-+	 */
-+	if (!g_cond_wait_until(&waiter.cond, &priv->lock, expiration))
-+		g_set_error(exception, g_quark_from_static_string(__func__),
-+			    ETIMEDOUT, "%s", strerror(ETIMEDOUT));
-+end:
-+	priv->waiters = g_list_remove(priv->waiters, (gpointer *)&waiter);
++	/* It's a deffered transaction, wait 200 milli-seconds again. */
++	if (trans.resp_frame->data[0] >> 24 == AVC_STATUS_INTERIM) {
++		expiration = g_get_monotonic_time() +
++			     200 * G_TIME_SPAN_MILLISECOND;
++		goto deferred;
++	}
 +
++	/* Convert guint32 array to guint8 array. */
++	buf = (guint32 *)trans.resp_frame->data;
++	for (i = 0; i < trans.resp_frame->len; i++)
++		buf[i] = htobe32(buf[i]);
++	bytes = trans.resp_frame->len * sizeof(guint32);
++	g_array_set_size(resp_frame, bytes);
++	memcpy(resp_frame->data, trans.resp_frame->data, bytes);
++end:
++	/* Remove this entry. */
++	g_mutex_lock(&priv->lock);
++	priv->transactions =
++			g_list_remove(priv->transactions, (gpointer *)&trans);
 +	g_mutex_unlock(&priv->lock);
++
++	g_array_free(trans.req_frame, TRUE);
++	g_mutex_clear(&local_lock);
++	g_clear_object(&req);
 +}
 +
-+void hinawa_snd_dice_handle_notification(HinawaSndDice *self,
-+					 const void *buf, unsigned int len)
++static GArray *handle_response(HinawaFwResp *self, gint tcode,
++			       GArray *req_frame, gpointer user_data)
 +{
-+	HinawaSndDicePrivate *priv;
-+
++	HinawaFwFcp *fcp = (HinawaFwFcp *)user_data;
++	HinawaFwFcpPrivate *priv = FW_FCP_GET_PRIVATE(fcp);
++	struct fcp_transaction *trans;
 +	GList *entry;
-+	struct notification_waiter *waiter;
-+
-+	struct snd_firewire_event_dice_notification *event =
-+			(struct snd_firewire_event_dice_notification *)buf;
-+
-+	g_return_if_fail(HINAWA_IS_SND_DICE(self));
-+	priv = SND_DICE_GET_PRIVATE(self);
-+
-+	g_signal_emit(self, dice_sigs[DICE_SIG_TYPE_NOTIFIED],
-+		      0, event->notification);
 +
 +	g_mutex_lock(&priv->lock);
 +
-+	for (entry = priv->waiters; entry != NULL; entry = entry->next) {
-+		waiter = (struct notification_waiter *)entry->data;
++	/* Seek correcponding request. */
++	for (entry = priv->transactions; entry != NULL; entry = entry->next) {
++		trans = (struct fcp_transaction *)entry->data;
 +
-+		if (waiter->bit_flag & event->notification)
++		if ((trans->req_frame->data[1] == req_frame->data[1]) &&
++		    (trans->req_frame->data[2] == req_frame->data[2]))
 +			break;
 +	}
 +
++	/* No requests corresponding to this response. */
++	if (entry == NULL)
++		goto end;
++
++	g_array_insert_vals(trans->resp_frame, 0,
++			    req_frame->data, req_frame->len);
++	g_cond_signal(&trans->cond);
++end:
 +	g_mutex_unlock(&priv->lock);
 +
-+	if (entry == NULL)
++	/* Transfer no data in the response frame. */
++	return NULL;
++}
++
++/**
++ * hinawa_fw_fcp_listen:
++ * @self: A #HinawaFwFcp
++ * @unit: A #HinawaFwUnit
++ * @exception: A #GError
++ *
++ * Start to listen to FCP responses.
++ */
++void hinawa_fw_fcp_listen(HinawaFwFcp *self, HinawaFwUnit *unit,
++			  GError **exception)
++{
++	HinawaFwFcpPrivate *priv;
++
++	g_return_if_fail(HINAWA_IS_FW_FCP(self));
++	priv = FW_FCP_GET_PRIVATE(self);
++
++	priv->resp = g_object_new(HINAWA_TYPE_FW_RESP, NULL);
++	priv->unit = g_object_ref(unit);
++
++	hinawa_fw_resp_register(priv->resp, priv->unit,
++				FCP_RESPOND_ADDR, FCP_MAXIMUM_FRAME_BYTES,
++				exception);
++	if (*exception != NULL) {
++		g_clear_object(&priv->resp);
++		priv->resp = NULL;
++		g_object_unref(priv->unit);
++		priv->unit = NULL;
++		return;
++	}
++
++	g_signal_connect(priv->resp, "requested",
++			 G_CALLBACK(handle_response), self);
++
++	g_mutex_init(&priv->lock);
++	priv->transactions = NULL;
++}
++
++/**
++ * hinawa_fw_fcp_unlisten:
++ * @self: A #HinawaFwFcp
++ *
++ * Stop to listen to FCP responses.
++ */
++void hinawa_fw_fcp_unlisten(HinawaFwFcp *self)
++{
++	HinawaFwFcpPrivate *priv;
++
++	g_return_if_fail(HINAWA_IS_FW_FCP(self));
++	priv = FW_FCP_GET_PRIVATE(self);
++
++	if (priv->resp == NULL)
 +		return;
 +
-+	g_cond_signal(&waiter->cond);
++	hinawa_fw_resp_unregister(priv->resp);
++	priv->resp = NULL;
++	g_object_unref(priv->unit);
++	priv->unit = NULL;
 +}
-diff --git a/libhinawa/src/snd_dice.h b/libhinawa/src/snd_dice.h
+diff --git a/libhinawa/src/fw_fcp.h b/libhinawa/src/fw_fcp.h
 new file mode 100644
-index 0000000..f33835a
+index 0000000..206ebee
 --- /dev/null
-+++ b/libhinawa/src/snd_dice.h
-@@ -0,0 +1,53 @@
-+#ifndef __ALSA_TOOLS_HINAWA_SND_DICE_H__
-+#define __ALSA_TOOLS_HINAWA_SND_DICE_H__
++++ b/libhinawa/src/fw_fcp.h
+@@ -0,0 +1,58 @@
++#ifndef __ALSA_TOOLS_HINAWA_FW_FCP_H__
++#define __ALSA_TOOLS_HINAWA_FW_FCP_H__
 +
 +#include <glib.h>
 +#include <glib-object.h>
-+#include "snd_unit.h"
++#include "internal.h"
++#include "fw_unit.h"
 +
 +G_BEGIN_DECLS
 +
-+#define HINAWA_TYPE_SND_DICE	(hinawa_snd_dice_get_type())
++#define HINAWA_TYPE_FW_FCP	(hinawa_fw_fcp_get_type())
 +
-+#define HINAWA_SND_DICE(obj)					\
++#define HINAWA_FW_FCP(obj)					\
 +	(G_TYPE_CHECK_INSTANCE_CAST((obj),			\
-+				    HINAWA_TYPE_SND_DICE,	\
-+				    HinawaSndDice))
-+#define HINAWA_IS_SND_DICE(obj)					\
++				    HINAWA_TYPE_FW_FCP,		\
++				    HinawaFwFcp))
++#define HINAWA_IS_FW_FCP(obj)					\
 +	(G_TYPE_CHECK_INSTANCE_TYPE((obj),			\
-+				    HINAWA_TYPE_SND_DICE))
++				    HINAWA_TYPE_FW_FCP))
 +
-+#define HINAWA_SND_DICE_CLASS(klass)				\
++#define HINAWA_FW_FCP_CLASS(klass)				\
 +	(G_TYPE_CHECK_CLASS_CAST((klass),			\
-+				 HINAWA_TYPE_SND_DICE,		\
-+				 HinawaSndDiceClass))
-+#define HINAWA_IS_SND_DICE_CLASS(klass)				\
++				 HINAWA_TYPE_FW_FCP,		\
++				 HinawaFwFcpClass))
++#define HINAWA_IS_FW_FCP_CLASS(klass)				\
 +	(G_TYPE_CHECK_CLASS_TYPE((klass),			\
-+				 HINAWA_TYPE_SND_DICE))
-+#define HINAWA_SND_DICE_GET_CLASS(obj)				\
++				 HINAWA_TYPE_FW_FCP))
++#define HINAWA_FW_FCP_GET_CLASS(obj)				\
 +	(G_TYPE_INSTANCE_GET_CLASS((obj),			\
-+				   HINAWA_TYPE_SND_DICE,	\
-+				   HinawaSndDiceClass))
++				   HINAWA_TYPE_FW_FCP,		\
++				   HinawaFwFcpClass))
 +
-+typedef struct _HinawaSndDice		HinawaSndDice;
-+typedef struct _HinawaSndDiceClass	HinawaSndDiceClass;
-+typedef struct _HinawaSndDicePrivate	HinawaSndDicePrivate;
++typedef struct _HinawaFwFcp		HinawaFwFcp;
++typedef struct _HinawaFwFcpClass	HinawaFwFcpClass;
++typedef struct _HinawaFwFcpPrivate	HinawaFwFcpPrivate;
 +
-+struct _HinawaSndDice {
-+	HinawaSndUnit parent_instance;
++struct _HinawaFwFcp {
++	GObject parent_instance;
 +
-+	HinawaSndDicePrivate *priv;
++	HinawaFwFcpPrivate *priv;
 +};
 +
-+struct _HinawaSndDiceClass {
-+	HinawaSndUnitClass parent_class;
++struct _HinawaFwFcpClass {
++	GObjectClass parent_class;
 +};
 +
-+GType hinawa_snd_dice_get_type(void) G_GNUC_CONST;
++GType hinawa_fw_fcp_get_type(void) G_GNUC_CONST;
 +
-+void hinawa_snd_dice_open(HinawaSndDice *self, gchar *path, GError **exception);
++HinawaFwFcp *hinawa_fw_fcp_new(GError **exception);
 +
-+void hinawa_snd_dice_transact(HinawaSndDice *self, guint64 addr,
-+			      GArray *frame, guint32 bit_flag,
-+			      GError **exception);
++void hinawa_fw_fcp_listen(HinawaFwFcp *self, HinawaFwUnit *unit,
++			  GError **exception);
++void hinawa_fw_fcp_transact(HinawaFwFcp *self,
++			    GArray *req_frame, GArray *resp_frame,
++			    GError **exception);
++void hinawa_fw_fcp_unlisten(HinawaFwFcp *self);
++
 +#endif
-diff --git a/libhinawa/src/snd_unit.c b/libhinawa/src/snd_unit.c
-index 859cab2..b7537a3 100644
---- a/libhinawa/src/snd_unit.c
-+++ b/libhinawa/src/snd_unit.c
-@@ -6,6 +6,7 @@
- #include "snd_unit.h"
- #include "fw_req.h"
- #include "fw_fcp.h"
-+#include "snd_dice.h"
- #include "internal.h"
- 
- #ifdef HAVE_CONFIG_H
-@@ -407,6 +408,10 @@ static gboolean check_src(GSource *gsrc)
- 
- 	if (common->type == SNDRV_FIREWIRE_EVENT_LOCK_STATUS)
- 		handle_lock_event(unit, priv->buf, len);
-+	else if (HINAWA_IS_SND_DICE(unit) &&
-+		 common->type == SNDRV_FIREWIRE_EVENT_DICE_NOTIFICATION)
-+		hinawa_snd_dice_handle_notification(HINAWA_SND_DICE(unit),
-+						    priv->buf, len);
- end:
- 	/* Don't go to dispatch, then continue to process this source. */
- 	return FALSE;
 -- 
 2.1.0
 
