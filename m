@@ -1,7 +1,7 @@
 From: Takashi Sakamoto <o-takashi@sakamocchi.jp>
-Subject: [PATCH 02/13] libhinawa: add hinawa context
-Date: Sun, 25 Jan 2015 20:34:23 +0900
-Message-Id: <1422185674-16431-3-git-send-email-o-takashi@sakamocchi.jp>
+Subject: [PATCH 03/13] libhinawa: support GTK-Doc to generate references
+Date: Sun, 25 Jan 2015 20:34:24 +0900
+Message-Id: <1422185674-16431-4-git-send-email-o-takashi@sakamocchi.jp>
 In-Reply-To: <1422185674-16431-1-git-send-email-o-takashi@sakamocchi.jp>
 References: <1422185674-16431-1-git-send-email-o-takashi@sakamocchi.jp>
 Content-Type: text/plain; charset="utf-8"
@@ -10,196 +10,207 @@ List-Id: <linux1394-devel.lists.sourceforge.net>
 To: clemens@ladisch.de, tiwai@suse.de, perex@perex.cz
 Cc: alsa-devel@alsa-project.org, linux1394-devel@lists.sourceforge.net, ffado-devel@lists.sf.net
 
-In this library, 'transaction' consists of a pair of a request and
-a response. To achieve the transaction, a requester should wait for
-a response from the receiver.
+The GTK-Doc project gives a way to generate API documentation from C
+source code, mainly from comments. This library uses this mechanism
+to give references.
 
-Typically, to achieve the transaction, applications which transfer
-requests are blocked with read(2) or poll(2) to wait responses. But
-this operation is not good for GUI applications because these
-blocking API stops a thread of event loop.
+This commit adds a dependency with:
+ - GTK-Doc 1.18-2 or later
 
-To avoid this situation, this commit adds own 'context'. The context
-is running on own thread and execute poll(2). This context can be
-written directly with pthreads(7) and select(2)/poll(2)/epoll(7),
-but in this time I apply GMainContext/GThread in glib to save my
-time.
+The reference is available to give '--enable-gtk-doc' option for
+./configure script.
 
 Signed-off-by: Takashi Sakamoto <o-takashi@sakamocchi.jp>
 ---
- libhinawa/Makefile.am          |  3 +++
- libhinawa/README               |  1 +
- libhinawa/configure.ac         |  7 +++++
- libhinawa/src/Makefile.am      | 24 +++++++++++++++++
- libhinawa/src/hinawa_context.c | 60 ++++++++++++++++++++++++++++++++++++++++++
- libhinawa/src/hinawa_context.h | 10 +++++++
- 6 files changed, 105 insertions(+)
- create mode 100644 libhinawa/src/Makefile.am
- create mode 100644 libhinawa/src/hinawa_context.c
- create mode 100644 libhinawa/src/hinawa_context.h
+ libhinawa/Makefile.am                    |  3 ++-
+ libhinawa/README                         |  7 +++++
+ libhinawa/autogen.sh                     |  1 +
+ libhinawa/configure.ac                   |  6 +++++
+ libhinawa/doc/Makefile.am                |  2 ++
+ libhinawa/doc/reference/Makefile.am      | 46 ++++++++++++++++++++++++++++++++
+ libhinawa/doc/reference/hinawa-docs.sgml | 39 +++++++++++++++++++++++++++
+ libhinawa/doc/reference/version.xml.in   |  1 +
+ 8 files changed, 104 insertions(+), 1 deletion(-)
+ create mode 100644 libhinawa/doc/Makefile.am
+ create mode 100644 libhinawa/doc/reference/Makefile.am
+ create mode 100644 libhinawa/doc/reference/hinawa-docs.sgml
+ create mode 100644 libhinawa/doc/reference/version.xml.in
 
 diff --git a/libhinawa/Makefile.am b/libhinawa/Makefile.am
-index e39f07b..05f5d58 100644
+index 05f5d58..3fd84c5 100644
 --- a/libhinawa/Makefile.am
 +++ b/libhinawa/Makefile.am
-@@ -1,2 +1,5 @@
- # Include m4 macros
+@@ -2,4 +2,5 @@
  ACLOCAL_AMFLAGS = -I m4 ${ACLOCAL_FLAGS}
-+
-+SUBDIRS =					\
-+	src
+ 
+ SUBDIRS =					\
+-	src
++	src					\
++	doc
 diff --git a/libhinawa/README b/libhinawa/README
-index 234ed91..db9b82a 100644
+index db9b82a..f6a0650 100644
 --- a/libhinawa/README
 +++ b/libhinawa/README
-@@ -2,6 +2,7 @@ Requirements
- - GNU Autoconf 2.62 or later
+@@ -3,9 +3,16 @@ Requirements
  - GNU Automake 1.10.1 or later
  - GNU libtool 2.2.6 or later
-+- Glib 2.32.4 or later
+ - Glib 2.32.4 or later
++- GTK-Doc 1.18-2
  
  How to build
   $ ./autogen.sh
+  $ ./configure
+  $ make
+  $ make install
++
++How to refer document
++ $ ./autogen.sh
++ $ ./configure --enable-gtk-doc
++ $ make
++ $ make install
+diff --git a/libhinawa/autogen.sh b/libhinawa/autogen.sh
+index 54ecfa2..98f6dbf 100755
+--- a/libhinawa/autogen.sh
++++ b/libhinawa/autogen.sh
+@@ -7,4 +7,5 @@ if [ ! -e m4 ] ; then
+ 	mkdir -p m4
+ fi
+ 
++gtkdocize --copy --docdir doc/reference
+ autoreconf --install
 diff --git a/libhinawa/configure.ac b/libhinawa/configure.ac
-index 2eeef0d..5ecb7ec 100644
+index 5ecb7ec..28ca374 100644
 --- a/libhinawa/configure.ac
 +++ b/libhinawa/configure.ac
-@@ -19,6 +19,9 @@ AC_INIT([hinawa], [my_version], [o-takashi@sakamocchi.jp])
- AC_CONFIG_AUX_DIR([config])
- # The directory for M4 macros
- AC_CONFIG_MACRO_DIR([m4])
-+
-+# The directory for sources
-+AC_CONFIG_SRCDIR([src])
- # The header for variables with AC_DEFINE
- AC_CONFIG_HEADERS([config.h])
+@@ -45,10 +45,16 @@ AC_PROG_CC
+ # Glib 2.32 or later
+ AM_PATH_GLIB_2_0([2.32.4], [], [], [gobject])
  
-@@ -39,9 +42,13 @@ AC_SUBST(LT_IFACE)
- # Detect C language compiler
- AC_PROG_CC
- 
-+# Glib 2.32 or later
-+AM_PATH_GLIB_2_0([2.32.4], [], [], [gobject])
++# GTK-Doc 1.18-2 or later
++GTK_DOC_CHECK([1.18-2])
 +
  # The files generated from *.in
  AC_CONFIG_FILES([
    Makefile
-+  src/Makefile
+   src/Makefile
++  doc/Makefile
++  doc/reference/Makefile
++  doc/reference/version.xml
  ])
  
  # Generate scripts and launch
-diff --git a/libhinawa/src/Makefile.am b/libhinawa/src/Makefile.am
+diff --git a/libhinawa/doc/Makefile.am b/libhinawa/doc/Makefile.am
 new file mode 100644
-index 0000000..5673255
+index 0000000..66af18f
 --- /dev/null
-+++ b/libhinawa/src/Makefile.am
-@@ -0,0 +1,24 @@
-+# Remove auto-generated files when cleaning
-+CLEANFILES =
++++ b/libhinawa/doc/Makefile.am
+@@ -0,0 +1,2 @@
++SUBDIRS =			\
++	reference
+diff --git a/libhinawa/doc/reference/Makefile.am b/libhinawa/doc/reference/Makefile.am
+new file mode 100644
+index 0000000..b7e28d2
+--- /dev/null
++++ b/libhinawa/doc/reference/Makefile.am
+@@ -0,0 +1,46 @@
++# The name of this module
++DOC_MODULE = hinawa
 +
++# THe entry point
++DOC_MAIN_SGML_FILE = hinawa-docs.sgml
++
++# The directory with sources
++DOC_SOURCE_DIR =				\
++	$(top_srcdir)/src
++
++# The tag for deprecates
++SCAN_OPTIONS =
++
++# The prefix
++MKDB_OPTIONS =					\
++	--name-space=hinawa
++
++# The patterns for headers
++HFILE_GLOB =					\
++	$(top_srcdir)/src/*.h
++
++# The patterns for sources
++CFILE_GLOB =					\
++	$(top_srcdir)/src/*.c
++
++# The options for C Pre-Processor
 +AM_CPPFLAGS =					\
-+	 -I$(top_builddir)			\
-+	 -I$(top_srcdir)
++	-I$(top_srcdir)				\
++	-I$(top_srcdir)/src
 +
++# The options for C compiler
 +AM_CFLAGS =					\
 +	$(GLIB_CFLAGS)				\
 +	-Wall
 +
-+lib_LTLIBRARIES =				\
-+	libhinawa.la
-+
-+libhinawa_la_LDFLAGS =				\
-+	-version-info $(LT_IFACE)
-+
-+libhinawa_la_LIBADD =				\
++# The options to link
++GTKDOC_LIBS =					\
++	$(top_builddir)/src/libhinawa.la	\
 +	$(GLIB_LIBS)
 +
-+libhinawa_la_SOURCES =				\
-+	hinawa_context.c
++# Include Makefile generated by GTK-Doc
++include $(top_srcdir)/doc/reference/gtk-doc.make
 +
-+pkginclude_HEADERS =
-diff --git a/libhinawa/src/hinawa_context.c b/libhinawa/src/hinawa_context.c
++CLEANFILES +=					\
++	$(DOC_MODULE)-sections.txt		\
++	$(DOC_MODULE).types
+diff --git a/libhinawa/doc/reference/hinawa-docs.sgml b/libhinawa/doc/reference/hinawa-docs.sgml
 new file mode 100644
-index 0000000..dd20d21
+index 0000000..43c5c4e
 --- /dev/null
-+++ b/libhinawa/src/hinawa_context.c
-@@ -0,0 +1,60 @@
-+#include "hinawa_context.h"
++++ b/libhinawa/doc/reference/hinawa-docs.sgml
+@@ -0,0 +1,39 @@
++<?xml version="1.0" encoding="utf-8"?>
++<!DOCTYPE book PUBLIC "-//OASIS//DTD DocBook XML V4.1.2//EN" "http://www.oasis-open.org/docbook/xml/4.1.2/docbookx.dtd" [
++<!ENTITY version SYSTEM "version.xml">
++]>
++<book xmlns:xi="http://www.w3.org/2003/XInclude" id="index" lang="en">
++    <bookinfo>
++        <title>Hinawa Reference Manual</title>
++    <releaseinfo>This document is for the Hinawa library, version &version;.
++    </releaseinfo>
++    </bookinfo>
 +
-+static GMainContext *ctx;
-+static GThread *thread;
++    <part id="reference">
++        <title>Reference</title>
 +
-+static gboolean running;
-+static gint counter;
++        <chapter id="introduction">
++            <title>Introduction</title>
++            <para>
++            Hinawa is an gobject introspection library for devices connected to
++            IEEE 1394 bus. This library supports any types of transactions
++            over IEEE 1394 bus.
++            This library also supports some functionality which ALSA firewire
++            stack produces.
++            </para>
++        </chapter>
 +
-+static gpointer run_main_loop(gpointer data)
-+{
-+	while (running)
-+		g_main_context_iteration(ctx, TRUE);
++        <chapter id="libhinawa">
++            <title>libhinawa</title>
++            <para>
++            This library gives 7 objects, 3 objects are abstraction of the
++            functionality in ALSA firewire stack, the others are abstractions
++            of the transaction functionality in Linux firewire stack.
++            </para>
++        </chapter>
++    </part>
 +
-+	g_thread_exit(NULL);
-+
-+	return NULL;
-+}
-+
-+static GMainContext *get_my_context(GError **exception)
-+{
-+	if (ctx == NULL)
-+		ctx = g_main_context_new();
-+
-+	if (thread == NULL) {
-+		thread = g_thread_try_new("gmain", run_main_loop, NULL,
-+					  exception);
-+		if (*exception != NULL) {
-+			g_main_context_unref(ctx);
-+			ctx = NULL;
-+		}
-+	}
-+
-+	return ctx;
-+}
-+
-+gpointer hinawa_context_add_src(GSource *src, gint fd, GIOCondition event,
-+				GError **exception)
-+{
-+	GMainContext *ctx;
-+
-+	ctx = get_my_context(exception);
-+	if (*exception != NULL)
-+		return NULL;
-+	running = TRUE;
-+
-+	/* NOTE: The returned ID is never used. */
-+	g_source_attach(src, ctx);
-+
-+	return g_source_add_unix_fd(src, fd, event);
-+}
-+
-+void hinawa_context_remove_src(GSource *src)
-+{
-+	g_source_destroy(src);
-+	if (g_atomic_int_dec_and_test(&counter)) {
-+		running = FALSE;
-+		g_thread_join(thread);
-+		thread = NULL;
-+	}
-+}
-diff --git a/libhinawa/src/hinawa_context.h b/libhinawa/src/hinawa_context.h
++    <index id="index-all">
++        <title>Index of all symbols</title>
++    </index>
++</book>
+diff --git a/libhinawa/doc/reference/version.xml.in b/libhinawa/doc/reference/version.xml.in
 new file mode 100644
-index 0000000..97666c6
+index 0000000..d78bda9
 --- /dev/null
-+++ b/libhinawa/src/hinawa_context.h
-@@ -0,0 +1,10 @@
-+#ifndef __ALSA_TOOLS_HINAWA_CONTEXT_H__
-+#define __ALSA_TOOLS_HINAWA_CONTEXT_H__
-+
-+#include <glib.h>
-+#include <glib-object.h>
-+
-+gpointer hinawa_context_add_src(GSource *src, gint fd, GIOCondition event,
-+				GError **exception);
-+
-+#endif
++++ b/libhinawa/doc/reference/version.xml.in
+@@ -0,0 +1 @@
++@VERSION@
 -- 
 2.1.0
 
