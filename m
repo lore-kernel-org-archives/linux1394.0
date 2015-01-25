@@ -1,216 +1,143 @@
 From: Takashi Sakamoto <o-takashi@sakamocchi.jp>
-Subject: [PATCH 03/13] libhinawa: support GTK-Doc to generate references
-Date: Sun, 25 Jan 2015 20:34:24 +0900
-Message-Id: <1422185674-16431-4-git-send-email-o-takashi@sakamocchi.jp>
-In-Reply-To: <1422185674-16431-1-git-send-email-o-takashi@sakamocchi.jp>
-References: <1422185674-16431-1-git-send-email-o-takashi@sakamocchi.jp>
+Subject: [RFC][PATCH 00/13] alsa-tools: libhinawa for control applications of
+	FireWire devices
+Date: Sun, 25 Jan 2015 20:34:21 +0900
+Message-Id: <1422185674-16431-1-git-send-email-o-takashi@sakamocchi.jp>
 Content-Type: text/plain; charset="utf-8"
 Content-Transfer-Encoding: 8bit
 List-Id: <linux1394-devel.lists.sourceforge.net>
 To: clemens@ladisch.de, tiwai@suse.de, perex@perex.cz
 Cc: alsa-devel@alsa-project.org, linux1394-devel@lists.sourceforge.net, ffado-devel@lists.sf.net
 
-The GTK-Doc project gives a way to generate API documentation from C
-source code, mainly from comments. This library uses this mechanism
-to give references.
+This is RFC for a new library into alsa-tools.
 
-This commit adds a dependency with:
- - GTK-Doc 1.18-2 or later
+ALSA in Linux 3.16 or later extends a support for FireWire sound devices.
+Currently ALSA drivers supports streaming functionality only, while
+most of these devices require software implementation to control its
+internal DSP. The way to achieve this is to transfer byte sequence to
+the unit and wait byte sequence which the unit transfers if required.
 
-The reference is available to give '--enable-gtk-doc' option for
-./configure script.
+This library, libhinawa, just support these operations, nothing others. The
+supported types of transactions are:
+ - IEEE 1394 read transaction
+ - IEEE 1394 write transaction
+ - IEEE 1394 lock transaction
+ - IEC 61883-1 FCP transaction
+ - Echo Fireworks transaction (with a help of snd-fireworks kernel driver)
+ - Dice notification (with a help of snd-dice kernel driver)
 
-Signed-off-by: Takashi Sakamoto <o-takashi@sakamocchi.jp>
----
- libhinawa/Makefile.am                    |  3 ++-
- libhinawa/README                         |  7 +++++
- libhinawa/autogen.sh                     |  1 +
- libhinawa/configure.ac                   |  6 +++++
- libhinawa/doc/Makefile.am                |  2 ++
- libhinawa/doc/reference/Makefile.am      | 46 ++++++++++++++++++++++++++++++++
- libhinawa/doc/reference/hinawa-docs.sgml | 39 +++++++++++++++++++++++++++
- libhinawa/doc/reference/version.xml.in   |  1 +
- 8 files changed, 104 insertions(+), 1 deletion(-)
+To help new developers, this library supports GObject Introspection for
+language bindings. The main logic of applications can be written with
+preferred languages such as Python, Ruby, Perl and so on. In the end of
+this patchset, some Python scripts with Gtk+, Qt4 and Qt5 are committed as
+samples.
+
+This is my first development with GNU Autotools, GLib/GObject and GObject
+Introspection. Furthermore, I'm a beginner of FireWire subsystem programming.
+I'm happy to receive your comments, especially:
+ - the way to write Linux version dependency in configure.ac
+ - the way of libtool versioning
+ - the value of poll timeout in fw_unit/snd_unit
+ - the value of thread condition timeout in fw_fcp/snd_dice/snd_efw
+ - improvements of 'unit_query' object
+ - any programming mistakes (threading and so on...)
+
+Regards
+
+Takashi Sakamoto (13):
+  libhinawa: add build definitions
+  libhinawa: add hinawa context
+  libhinawa: support GTK-Doc to generate references
+  libhinawa: add 'fw_unit' object as a listener for FireWire unit
+  libhinawa: support GObject Introspection for language bindings
+  libhinawa: add 'fw_resp' object as a responder for FireWire
+    transaction
+  libhinawa: add 'fw_req' object as requester for FireWire transaction
+  libhinawa: add 'fw_fcp' object as a helper of FCP transaction
+  libhinawa: add 'snd_unit' object as a listener for ALSA FireWire
+    devices
+  libhinawa: add 'snd_dice' object as a helper for Dice notification
+  libhinawa: add 'snd_efw' object as a helper for EFW transaction
+  libhinawa: add 'unit_query' as a query for ALSA FireWire devices
+  libhinawa: add sample scripts
+
+ Makefile                                 |   2 +-
+ libhinawa/AUTHORS                        |   1 +
+ libhinawa/COPYING                        | 504 ++++++++++++++++++++++++++++
+ libhinawa/ChangeLog                      |   5 +
+ libhinawa/Makefile.am                    |   6 +
+ libhinawa/NEWS                           |   0
+ libhinawa/README                         |  30 ++
+ libhinawa/autogen.sh                     |  11 +
+ libhinawa/configure.ac                   |  68 ++++
+ libhinawa/doc/Makefile.am                |   2 +
+ libhinawa/doc/reference/Makefile.am      |  46 +++
+ libhinawa/doc/reference/hinawa-docs.sgml |  47 +++
+ libhinawa/doc/reference/version.xml.in   |   1 +
+ libhinawa/samples/gtk3.py                | 190 +++++++++++
+ libhinawa/samples/qt4.py                 | 206 ++++++++++++
+ libhinawa/samples/qt5.py                 | 192 +++++++++++
+ libhinawa/samples/run.sh                 |  15 +
+ libhinawa/src/Makefile.am                |  97 ++++++
+ libhinawa/src/backport.h                 |  41 +++
+ libhinawa/src/fw_fcp.c                   | 282 ++++++++++++++++
+ libhinawa/src/fw_fcp.h                   |  58 ++++
+ libhinawa/src/fw_req.c                   | 265 +++++++++++++++
+ libhinawa/src/fw_req.h                   |  56 ++++
+ libhinawa/src/fw_resp.c                  | 232 +++++++++++++
+ libhinawa/src/fw_resp.h                  |  51 +++
+ libhinawa/src/fw_unit.c                  | 343 +++++++++++++++++++
+ libhinawa/src/fw_unit.h                  |  52 +++
+ libhinawa/src/hinawa_context.c           |  60 ++++
+ libhinawa/src/hinawa_context.h           |  10 +
+ libhinawa/src/internal.h                 |  31 ++
+ libhinawa/src/snd_dice.c                 | 195 +++++++++++
+ libhinawa/src/snd_dice.h                 |  53 +++
+ libhinawa/src/snd_efw.c                  | 315 ++++++++++++++++++
+ libhinawa/src/snd_efw.h                  |  54 +++
+ libhinawa/src/snd_unit.c                 | 548 +++++++++++++++++++++++++++++++
+ libhinawa/src/snd_unit.h                 |  69 ++++
+ libhinawa/src/unit_query.c               | 116 +++++++
+ libhinawa/src/unit_query.h               |  48 +++
+ 38 files changed, 4301 insertions(+), 1 deletion(-)
+ create mode 100644 libhinawa/AUTHORS
+ create mode 100644 libhinawa/COPYING
+ create mode 100644 libhinawa/ChangeLog
+ create mode 100644 libhinawa/Makefile.am
+ create mode 100644 libhinawa/NEWS
+ create mode 100644 libhinawa/README
+ create mode 100755 libhinawa/autogen.sh
+ create mode 100644 libhinawa/configure.ac
  create mode 100644 libhinawa/doc/Makefile.am
  create mode 100644 libhinawa/doc/reference/Makefile.am
  create mode 100644 libhinawa/doc/reference/hinawa-docs.sgml
  create mode 100644 libhinawa/doc/reference/version.xml.in
+ create mode 100755 libhinawa/samples/gtk3.py
+ create mode 100755 libhinawa/samples/qt4.py
+ create mode 100755 libhinawa/samples/qt5.py
+ create mode 100755 libhinawa/samples/run.sh
+ create mode 100644 libhinawa/src/Makefile.am
+ create mode 100644 libhinawa/src/backport.h
+ create mode 100644 libhinawa/src/fw_fcp.c
+ create mode 100644 libhinawa/src/fw_fcp.h
+ create mode 100644 libhinawa/src/fw_req.c
+ create mode 100644 libhinawa/src/fw_req.h
+ create mode 100644 libhinawa/src/fw_resp.c
+ create mode 100644 libhinawa/src/fw_resp.h
+ create mode 100644 libhinawa/src/fw_unit.c
+ create mode 100644 libhinawa/src/fw_unit.h
+ create mode 100644 libhinawa/src/hinawa_context.c
+ create mode 100644 libhinawa/src/hinawa_context.h
+ create mode 100644 libhinawa/src/internal.h
+ create mode 100644 libhinawa/src/snd_dice.c
+ create mode 100644 libhinawa/src/snd_dice.h
+ create mode 100644 libhinawa/src/snd_efw.c
+ create mode 100644 libhinawa/src/snd_efw.h
+ create mode 100644 libhinawa/src/snd_unit.c
+ create mode 100644 libhinawa/src/snd_unit.h
+ create mode 100644 libhinawa/src/unit_query.c
+ create mode 100644 libhinawa/src/unit_query.h
 
-diff --git a/libhinawa/Makefile.am b/libhinawa/Makefile.am
-index 05f5d58..3fd84c5 100644
---- a/libhinawa/Makefile.am
-+++ b/libhinawa/Makefile.am
-@@ -2,4 +2,5 @@
- ACLOCAL_AMFLAGS = -I m4 ${ACLOCAL_FLAGS}
- 
- SUBDIRS =					\
--	src
-+	src					\
-+	doc
-diff --git a/libhinawa/README b/libhinawa/README
-index db9b82a..f6a0650 100644
---- a/libhinawa/README
-+++ b/libhinawa/README
-@@ -3,9 +3,16 @@ Requirements
- - GNU Automake 1.10.1 or later
- - GNU libtool 2.2.6 or later
- - Glib 2.32.4 or later
-+- GTK-Doc 1.18-2
- 
- How to build
-  $ ./autogen.sh
-  $ ./configure
-  $ make
-  $ make install
-+
-+How to refer document
-+ $ ./autogen.sh
-+ $ ./configure --enable-gtk-doc
-+ $ make
-+ $ make install
-diff --git a/libhinawa/autogen.sh b/libhinawa/autogen.sh
-index 54ecfa2..98f6dbf 100755
---- a/libhinawa/autogen.sh
-+++ b/libhinawa/autogen.sh
-@@ -7,4 +7,5 @@ if [ ! -e m4 ] ; then
- 	mkdir -p m4
- fi
- 
-+gtkdocize --copy --docdir doc/reference
- autoreconf --install
-diff --git a/libhinawa/configure.ac b/libhinawa/configure.ac
-index 5ecb7ec..28ca374 100644
---- a/libhinawa/configure.ac
-+++ b/libhinawa/configure.ac
-@@ -45,10 +45,16 @@ AC_PROG_CC
- # Glib 2.32 or later
- AM_PATH_GLIB_2_0([2.32.4], [], [], [gobject])
- 
-+# GTK-Doc 1.18-2 or later
-+GTK_DOC_CHECK([1.18-2])
-+
- # The files generated from *.in
- AC_CONFIG_FILES([
-   Makefile
-   src/Makefile
-+  doc/Makefile
-+  doc/reference/Makefile
-+  doc/reference/version.xml
- ])
- 
- # Generate scripts and launch
-diff --git a/libhinawa/doc/Makefile.am b/libhinawa/doc/Makefile.am
-new file mode 100644
-index 0000000..66af18f
---- /dev/null
-+++ b/libhinawa/doc/Makefile.am
-@@ -0,0 +1,2 @@
-+SUBDIRS =			\
-+	reference
-diff --git a/libhinawa/doc/reference/Makefile.am b/libhinawa/doc/reference/Makefile.am
-new file mode 100644
-index 0000000..b7e28d2
---- /dev/null
-+++ b/libhinawa/doc/reference/Makefile.am
-@@ -0,0 +1,46 @@
-+# The name of this module
-+DOC_MODULE = hinawa
-+
-+# THe entry point
-+DOC_MAIN_SGML_FILE = hinawa-docs.sgml
-+
-+# The directory with sources
-+DOC_SOURCE_DIR =				\
-+	$(top_srcdir)/src
-+
-+# The tag for deprecates
-+SCAN_OPTIONS =
-+
-+# The prefix
-+MKDB_OPTIONS =					\
-+	--name-space=hinawa
-+
-+# The patterns for headers
-+HFILE_GLOB =					\
-+	$(top_srcdir)/src/*.h
-+
-+# The patterns for sources
-+CFILE_GLOB =					\
-+	$(top_srcdir)/src/*.c
-+
-+# The options for C Pre-Processor
-+AM_CPPFLAGS =					\
-+	-I$(top_srcdir)				\
-+	-I$(top_srcdir)/src
-+
-+# The options for C compiler
-+AM_CFLAGS =					\
-+	$(GLIB_CFLAGS)				\
-+	-Wall
-+
-+# The options to link
-+GTKDOC_LIBS =					\
-+	$(top_builddir)/src/libhinawa.la	\
-+	$(GLIB_LIBS)
-+
-+# Include Makefile generated by GTK-Doc
-+include $(top_srcdir)/doc/reference/gtk-doc.make
-+
-+CLEANFILES +=					\
-+	$(DOC_MODULE)-sections.txt		\
-+	$(DOC_MODULE).types
-diff --git a/libhinawa/doc/reference/hinawa-docs.sgml b/libhinawa/doc/reference/hinawa-docs.sgml
-new file mode 100644
-index 0000000..43c5c4e
---- /dev/null
-+++ b/libhinawa/doc/reference/hinawa-docs.sgml
-@@ -0,0 +1,39 @@
-+<?xml version="1.0" encoding="utf-8"?>
-+<!DOCTYPE book PUBLIC "-//OASIS//DTD DocBook XML V4.1.2//EN" "http://www.oasis-open.org/docbook/xml/4.1.2/docbookx.dtd" [
-+<!ENTITY version SYSTEM "version.xml">
-+]>
-+<book xmlns:xi="http://www.w3.org/2003/XInclude" id="index" lang="en">
-+    <bookinfo>
-+        <title>Hinawa Reference Manual</title>
-+    <releaseinfo>This document is for the Hinawa library, version &version;.
-+    </releaseinfo>
-+    </bookinfo>
-+
-+    <part id="reference">
-+        <title>Reference</title>
-+
-+        <chapter id="introduction">
-+            <title>Introduction</title>
-+            <para>
-+            Hinawa is an gobject introspection library for devices connected to
-+            IEEE 1394 bus. This library supports any types of transactions
-+            over IEEE 1394 bus.
-+            This library also supports some functionality which ALSA firewire
-+            stack produces.
-+            </para>
-+        </chapter>
-+
-+        <chapter id="libhinawa">
-+            <title>libhinawa</title>
-+            <para>
-+            This library gives 7 objects, 3 objects are abstraction of the
-+            functionality in ALSA firewire stack, the others are abstractions
-+            of the transaction functionality in Linux firewire stack.
-+            </para>
-+        </chapter>
-+    </part>
-+
-+    <index id="index-all">
-+        <title>Index of all symbols</title>
-+    </index>
-+</book>
-diff --git a/libhinawa/doc/reference/version.xml.in b/libhinawa/doc/reference/version.xml.in
-new file mode 100644
-index 0000000..d78bda9
---- /dev/null
-+++ b/libhinawa/doc/reference/version.xml.in
-@@ -0,0 +1 @@
-+@VERSION@
 -- 
 2.1.0
 
