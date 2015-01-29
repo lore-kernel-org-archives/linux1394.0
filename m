@@ -1,89 +1,69 @@
-Date: Thu, 29 Jan 2015 10:44:43 +0100
+Date: Thu, 29 Jan 2015 10:41:20 +0100
 From: Stefan Richter <stefanr@s5r6.in-berlin.de>
-Subject: Re: [PATCH] staging/fwserial: use correct vendor/version IDs
-Message-ID: <20150129104443.43b7ecbb@kant>
-In-Reply-To: <54C9418F.1050600@ladisch.de>
+Subject: Re: [PATCH] firewire: core: use correct vendor/model IDs
+Message-ID: <20150129104120.7d6b0773@kant>
+In-Reply-To: <54C940E0.5090906@ladisch.de>
 References: <54C940E0.5090906@ladisch.de>
-	<54C9418F.1050600@ladisch.de>
 Mime-Version: 1.0
 Content-Type: text/plain; charset=US-ASCII
 Content-Transfer-Encoding: 7bit
 List-Id: <linux1394-devel.lists.sourceforge.net>
-To: Greg Kroah-Hartman <gregkh@linuxfoundation.org>
-Cc: devel@driverdev.osuosl.org, linux1394-devel@lists.sourceforge.net, Peter Hurley <peter@hurleysoftware.com>, linux-kernel@vger.kernel.org
+To: linux1394-devel@lists.sourceforge.net
 
 On Jan 28 Clemens Ladisch wrote:
-> The driver was using the vendor ID 0xd00d1e from the FireWire core.
-> However, this ID was not registered, and invalid.
+> The kernel was using the vendor ID 0xd00d1e, which was inherited from
+> the old ieee1394 driver stack.  However, this ID was not registered, and
+> invalid.
 > 
-> Instead, use the vendor/version IDs that now are officially assigned to
-> firewire-serial:
+> Instead, use the vendor/model IDs that are now officially assigned to
+> the kernel:
 > https://ieee1394.wiki.kernel.org/index.php/IEEE_OUI_Assignments
 > 
 > Signed-off-by: Clemens Ladisch <clemens@ladisch.de>
+
+As far as I understand:  The vendor ID 001f11 is still Openmoko, Inc.'s
+vendor ID, registered at IEEE Registration Authority, and the model IDs
+023900...0239ff are specifically the Linux kernel's FireWire subsystem's
+model IDs, registered at Openmoko.  (IOW it is not generally a "Linux
+kernel ID".)
+
+I for one agree to switching to a valid OUI.  However, if we do so, we
+almost certainly will break one or another homegrown software or
+configuration that keys off of the present vendor or/and model ID.  I
+suspect that such breakages will likely be of the kind that affected users
+are able to fix locally without too much effort.  If not, we might be able
+to help such users with a fix (for example by adding a module parameter to
+firewire-core that can be used to revert to the old IDs at startup time).
+
+Does anybody have comments or objections?
+
 > ---
-[...]
-> --- a/drivers/staging/fwserial/fwserial.c
-> +++ b/drivers/staging/fwserial/fwserial.c
-> @@ -30,8 +30,8 @@
+>  drivers/firewire/core-transaction.c |    4 ++--
+>  1 file changed, 2 insertions(+), 2 deletions(-)
 > 
->  #define be32_to_u64(hi, lo)  ((u64)be32_to_cpu(hi) << 32 | be32_to_cpu(lo))
+> diff --git a/drivers/firewire/core-transaction.c b/drivers/firewire/core-transaction.c
+> index 60f6963..99d9d8c7 100644
+> --- a/drivers/firewire/core-transaction.c
+> +++ b/drivers/firewire/core-transaction.c
+> @@ -1271,14 +1271,14 @@ static u32 model_textual_descriptor[3 + 64/4] = {
 > 
-> -#define LINUX_VENDOR_ID   0xd00d1eU  /* same id used in card root directory   */
-> -#define FWSERIAL_VERSION  0x00e81cU  /* must be unique within LINUX_VENDOR_ID */
-> +#define LINUX_VENDOR_ID   0x001f11U  /* same id used in card root directory   */
-> +#define FWSERIAL_VERSION  0x023953U  /* must be unique within LINUX_VENDOR_ID */
+>  static struct fw_descriptor vendor_id_descriptor = {
+>  	.length = ARRAY_SIZE(vendor_textual_descriptor),
+> -	.immediate = 0x03d00d1e,
+> +	.immediate = 0x03001f11,
+>  	.key = 0x81000000,
+>  	.data = vendor_textual_descriptor,
+>  };
+> 
+>  static struct fw_descriptor model_id_descriptor = {
+>  	.length = ARRAY_SIZE(model_textual_descriptor),
+> -	.immediate = 0x17000001,
+> +	.immediate = 0x17023901,
+>  	.key = 0x81000000,
+>  	.data = model_textual_descriptor,
+>  };
 
-(Bikeshedding:  Per IEEE Registration Authority's list, 001f11 is not a
-"Linux vendor ID" but Openmoko, Inc.'s vendor ID.)
 
-Greg,
-just FYI, the comment "same id used in card root directory" will remain
-true only once a corresponding change to firewire-core was merged.
-Proposed patch: http://marc.info/?l=linux1394-devel&m=142247554618207
-(If I receive no substantial objections, this will go in in the next
-merge window.)
-
-Date: Wed, 28 Jan 2015 21:04:48 +0100
-From: Clemens Ladisch <clemens@ladisch.de>
-To: Stefan Richter <stefanr@s5r6.in-berlin.de>
-CC: linux1394-devel@lists.sourceforge.net
-Subject: [PATCH] firewire: core: use correct vendor/model IDs
-
-The kernel was using the vendor ID 0xd00d1e, which was inherited from
-the old ieee1394 driver stack.  However, this ID was not registered, and
-invalid.
-
-Instead, use the vendor/model IDs that are now officially assigned to
-the kernel:
-https://ieee1394.wiki.kernel.org/index.php/IEEE_OUI_Assignments
-
-Signed-off-by: Clemens Ladisch <clemens@ladisch.de>
----
- drivers/firewire/core-transaction.c |    4 ++--
- 1 file changed, 2 insertions(+), 2 deletions(-)
-
-diff --git a/drivers/firewire/core-transaction.c b/drivers/firewire/core-transaction.c
-index 60f6963..99d9d8c7 100644
---- a/drivers/firewire/core-transaction.c
-+++ b/drivers/firewire/core-transaction.c
-@@ -1271,14 +1271,14 @@ static u32 model_textual_descriptor[3 + 64/4] = {
-
- static struct fw_descriptor vendor_id_descriptor = {
- 	.length = ARRAY_SIZE(vendor_textual_descriptor),
--	.immediate = 0x03d00d1e,
-+	.immediate = 0x03001f11,
- 	.key = 0x81000000,
- 	.data = vendor_textual_descriptor,
- };
-
- static struct fw_descriptor model_id_descriptor = {
- 	.length = ARRAY_SIZE(model_textual_descriptor),
--	.immediate = 0x17000001,
-+	.immediate = 0x17023901,
- 	.key = 0x81000000,
- 	.data = model_textual_descriptor,
- };
 
 -- 
 Stefan Richter
