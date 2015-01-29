@@ -1,48 +1,94 @@
-From: bugzilla-daemon@bugzilla.kernel.org
-Subject: [Bug 90631] error status: 0:9 failed to reconnect
-Date: Sat, 31 Jan 2015 17:47:14 +0000
-Message-ID: <bug-90631-52301-MJSx6tKJup@https.bugzilla.kernel.org/>
-In-Reply-To: <bug-90631-52301@https.bugzilla.kernel.org/>
-References: <bug-90631-52301@https.bugzilla.kernel.org/>
-MIME-Version: 1.0
-Content-Type: text/plain; charset="UTF-8"
+Date: Thu, 29 Jan 2015 10:44:43 +0100
+From: Stefan Richter <stefanr@s5r6.in-berlin.de>
+Subject: Re: [PATCH] staging/fwserial: use correct vendor/version IDs
+Message-ID: <20150129104443.43b7ecbb@kant>
+In-Reply-To: <54C9418F.1050600@ladisch.de>
+References: <54C940E0.5090906@ladisch.de>
+	<54C9418F.1050600@ladisch.de>
+Mime-Version: 1.0
+Content-Type: text/plain; charset=US-ASCII
 Content-Transfer-Encoding: 7bit
 List-Id: <linux1394-devel.lists.sourceforge.net>
-To: linux1394-devel@lists.sourceforge.net
+To: Greg Kroah-Hartman <gregkh@linuxfoundation.org>
+Cc: devel@driverdev.osuosl.org, linux1394-devel@lists.sourceforge.net, Peter Hurley <peter@hurleysoftware.com>, linux-kernel@vger.kernel.org
 
-https://bugzilla.kernel.org/show_bug.cgi?id=90631
+On Jan 28 Clemens Ladisch wrote:
+> The driver was using the vendor ID 0xd00d1e from the FireWire core.
+> However, this ID was not registered, and invalid.
+> 
+> Instead, use the vendor/version IDs that now are officially assigned to
+> firewire-serial:
+> https://ieee1394.wiki.kernel.org/index.php/IEEE_OUI_Assignments
+> 
+> Signed-off-by: Clemens Ladisch <clemens@ladisch.de>
+> ---
+[...]
+> --- a/drivers/staging/fwserial/fwserial.c
+> +++ b/drivers/staging/fwserial/fwserial.c
+> @@ -30,8 +30,8 @@
+> 
+>  #define be32_to_u64(hi, lo)  ((u64)be32_to_cpu(hi) << 32 | be32_to_cpu(lo))
+> 
+> -#define LINUX_VENDOR_ID   0xd00d1eU  /* same id used in card root directory   */
+> -#define FWSERIAL_VERSION  0x00e81cU  /* must be unique within LINUX_VENDOR_ID */
+> +#define LINUX_VENDOR_ID   0x001f11U  /* same id used in card root directory   */
+> +#define FWSERIAL_VERSION  0x023953U  /* must be unique within LINUX_VENDOR_ID */
 
-Stefan Richter <stefanr@s5r6.in-berlin.de> changed:
+(Bikeshedding:  Per IEEE Registration Authority's list, 001f11 is not a
+"Linux vendor ID" but Openmoko, Inc.'s vendor ID.)
 
-           What    |Removed                     |Added
-----------------------------------------------------------------------------
-                 CC|                            |stefanr@s5r6.in-berlin.de
+Greg,
+just FYI, the comment "same id used in card root directory" will remain
+true only once a corresponding change to firewire-core was merged.
+Proposed patch: http://marc.info/?l=linux1394-devel&m=142247554618207
+(If I receive no substantial objections, this will go in in the next
+merge window.)
 
---- Comment #5 from Stefan Richter <stefanr@s5r6.in-berlin.de> ---
-According to the GUID of your card reader, it is made by DataFab.
+Date: Wed, 28 Jan 2015 21:04:48 +0100
+From: Clemens Ladisch <clemens@ladisch.de>
+To: Stefan Richter <stefanr@s5r6.in-berlin.de>
+CC: linux1394-devel@lists.sourceforge.net
+Subject: [PATCH] firewire: core: use correct vendor/model IDs
 
-I have a different 1394b CF reader (hama Traveldrive CF IEEE 1394b) with which
-I cannot reproduce the issue, unfortunately.
+The kernel was using the vendor ID 0xd00d1e, which was inherited from
+the old ieee1394 driver stack.  However, this ID was not registered, and
+invalid.
 
-[The hama reader behaves in the following manner:  While no card is inserted,
-all requests are responded to with RCODE_BUSY.  When a card is inserted, the
-reader generates a bus reset, then begins to respond normally.  When the card
-is pulled out, the reader generates a bus reset and returns to respond with
-RCODE_BUSY again.  And so on.  This works reasonably well with the Linux driver
-stack, provided that one waits long enough between removing one card and
-inserting another different card:  The "busy" period needs to be long enough to
-cause firewire-core to shut down the SBP-2 unit before the next card is
-inserted.]
+Instead, use the vendor/model IDs that are now officially assigned to
+the kernel:
+https://ieee1394.wiki.kernel.org/index.php/IEEE_OUI_Assignments
 
-Regarding your comment 3 (attachment 162351):  Do I understand correctly that
-the desirable behavior (detect an exchange of cards while the reader remains
-plugged in) actually worked from 357 to 387, but failed from 453 to 461?  If my
-understanding is correct, do you have a suggestion what was different between
-the exchange at 357--387 and the one at 453--461?
+Signed-off-by: Clemens Ladisch <clemens@ladisch.de>
+---
+ drivers/firewire/core-transaction.c |    4 ++--
+ 1 file changed, 2 insertions(+), 2 deletions(-)
+
+diff --git a/drivers/firewire/core-transaction.c b/drivers/firewire/core-transaction.c
+index 60f6963..99d9d8c7 100644
+--- a/drivers/firewire/core-transaction.c
++++ b/drivers/firewire/core-transaction.c
+@@ -1271,14 +1271,14 @@ static u32 model_textual_descriptor[3 + 64/4] = {
+
+ static struct fw_descriptor vendor_id_descriptor = {
+ 	.length = ARRAY_SIZE(vendor_textual_descriptor),
+-	.immediate = 0x03d00d1e,
++	.immediate = 0x03001f11,
+ 	.key = 0x81000000,
+ 	.data = vendor_textual_descriptor,
+ };
+
+ static struct fw_descriptor model_id_descriptor = {
+ 	.length = ARRAY_SIZE(model_textual_descriptor),
+-	.immediate = 0x17000001,
++	.immediate = 0x17023901,
+ 	.key = 0x81000000,
+ 	.data = model_textual_descriptor,
+ };
 
 -- 
-You are receiving this mail because:
-You are watching the assignee of the bug.
+Stefan Richter
+-=====-===== ---= ===-=
+http://arcgraph.de/sr/
 
 
 
