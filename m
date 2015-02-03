@@ -1,37 +1,40 @@
-Date: Sat, 7 Feb 2015 17:10:55 +0800
-From: Greg Kroah-Hartman <gregkh@linuxfoundation.org>
-Subject: Re: [PATCH] staging/fwserial: use correct vendor/version IDs
-Message-ID: <20150207091055.GA907@kroah.com>
-References: <54C940E0.5090906@ladisch.de>
- <54C9418F.1050600@ladisch.de>
+From: bugzilla-daemon@bugzilla.kernel.org
+Subject: [Bug 90631] FireWire Compact Flash card reader unable to handle card
+	change (error status: 0:9 failed to reconnect; or sbp2_scsi_abort)
+Date: Tue, 03 Feb 2015 21:58:20 +0000
+Message-ID: <bug-90631-52301-eaXDzJhfaO@https.bugzilla.kernel.org/>
+In-Reply-To: <bug-90631-52301@https.bugzilla.kernel.org/>
+References: <bug-90631-52301@https.bugzilla.kernel.org/>
 MIME-Version: 1.0
-In-Reply-To: <54C9418F.1050600@ladisch.de>
-Content-Type: text/plain; charset=us-ascii
-Content-Transfer-Encoding: 8bit
-Content-Disposition: inline
+Content-Type: text/plain; charset="UTF-8"
+Content-Transfer-Encoding: 7bit
 List-Id: <linux1394-devel.lists.sourceforge.net>
-To: Clemens Ladisch <clemens@ladisch.de>
-Cc: devel@driverdev.osuosl.org, linux1394-devel@lists.sourceforge.net, Peter Hurley <peter@hurleysoftware.com>, linux-kernel@vger.kernel.org
+To: linux1394-devel@lists.sourceforge.net
 
-On Wed, Jan 28, 2015 at 09:07:43PM +0100, Clemens Ladisch wrote:
-> The driver was using the vendor ID 0xd00d1e from the FireWire core.
-> However, this ID was not registered, and invalid.
-> 
-> Instead, use the vendor/version IDs that now are officially assigned to
-> firewire-serial:
-> https://ieee1394.wiki.kernel.org/index.php/IEEE_OUI_Assignments
-> 
-> Signed-off-by: Clemens Ladisch <clemens@ladisch.de>
-> ---
->  drivers/staging/fwserial/TODO       |    5 ++---
->  drivers/staging/fwserial/fwserial.c |    4 ++--
->  2 files changed, 4 insertions(+), 5 deletions(-)
+https://bugzilla.kernel.org/show_bug.cgi?id=90631
 
-I'm dropping this from my queue until you all agree that I can apply it.
+--- Comment #7 from Stefan Richter <stefanr@s5r6.in-berlin.de> ---
+Please attach /sys/bus/firewire/devices/fw1/config_rom.  (This is a binary
+file.  If you prefer you can convert it into an annotated hexdump with a python
+script called "crpp" from http://me.in-berlin.de/~s5r6/linux1394/utils/, but I
+can do that conversion too.)
 
-thanks,
+Also, when your time permits, please create another kernel log after enabling
+self-ID packet logging:
+$ sudo dd of=/sys/module/firewire_ohci/parameters/debug <<< 2
+This is supposed to add lines similar to the following ones to the kernel log
+whenever the FireWire bus is reset:
+firewire_ohci 0000:12:03.0: 2 selfIDs, generation 12, local node ID ffc1
+firewire_ohci 0000:12:03.0: selfID 0: 807f8f80, phy 0 [p..] S400 gc=63 -3..-10W
+Lc
+firewire_ohci 0000:12:03.0: selfID 0: 817f8cd2, phy 1 [c-.] S400 gc=63 -3W Lci
 
-greg k-h
+Best would be such a debug log with incidences not only of unsuccessful card
+replugs, but also with one or another of the rare successful replugs.
+
+-- 
+You are receiving this mail because:
+You are watching the assignee of the bug.
 
 
 
