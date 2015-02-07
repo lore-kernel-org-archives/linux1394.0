@@ -1,68 +1,37 @@
-From: Nicholas Krause <xerofoify@gmail.com>
-Subject: [PATCH] media:firewire:Remove unneeded function definition,
-	avc_tuner_host2ca
-Date: Sun,  8 Feb 2015 00:04:35 -0500
-Message-Id: <1423371875-11662-1-git-send-email-xerofoify@gmail.com>
-Content-Type: text/plain; charset="utf-8"
+Date: Sat, 7 Feb 2015 17:10:55 +0800
+From: Greg Kroah-Hartman <gregkh@linuxfoundation.org>
+Subject: Re: [PATCH] staging/fwserial: use correct vendor/version IDs
+Message-ID: <20150207091055.GA907@kroah.com>
+References: <54C940E0.5090906@ladisch.de>
+ <54C9418F.1050600@ladisch.de>
+MIME-Version: 1.0
+In-Reply-To: <54C9418F.1050600@ladisch.de>
+Content-Type: text/plain; charset=us-ascii
 Content-Transfer-Encoding: 8bit
+Content-Disposition: inline
 List-Id: <linux1394-devel.lists.sourceforge.net>
-To: stefanr@s5r6.in-berlin.de
-Cc: linux-media@vger.kernel.org, linux1394-devel@lists.sourceforge.net, linux-kernel@vger.kernel.org, mchehab@osg.samsung.com
+To: Clemens Ladisch <clemens@ladisch.de>
+Cc: devel@driverdev.osuosl.org, linux1394-devel@lists.sourceforge.net, Peter Hurley <peter@hurleysoftware.com>, linux-kernel@vger.kernel.org
 
-Removes the function,avc_tuner_host2ca and the ifdef marco statements
-around this function as there are no more callers of this function
-and therefor no need for it's definition anymore.
+On Wed, Jan 28, 2015 at 09:07:43PM +0100, Clemens Ladisch wrote:
+> The driver was using the vendor ID 0xd00d1e from the FireWire core.
+> However, this ID was not registered, and invalid.
+> 
+> Instead, use the vendor/version IDs that now are officially assigned to
+> firewire-serial:
+> https://ieee1394.wiki.kernel.org/index.php/IEEE_OUI_Assignments
+> 
+> Signed-off-by: Clemens Ladisch <clemens@ladisch.de>
+> ---
+>  drivers/staging/fwserial/TODO       |    5 ++---
+>  drivers/staging/fwserial/fwserial.c |    4 ++--
+>  2 files changed, 4 insertions(+), 5 deletions(-)
 
-Signed-off-by: Nicholas Krause <xerofoify@gmail.com>
----
- drivers/media/firewire/firedtv-avc.c | 31 -------------------------------
- 1 file changed, 31 deletions(-)
+I'm dropping this from my queue until you all agree that I can apply it.
 
-diff --git a/drivers/media/firewire/firedtv-avc.c b/drivers/media/firewire/firedtv-avc.c
-index 251a556..a7f2617 100644
---- a/drivers/media/firewire/firedtv-avc.c
-+++ b/drivers/media/firewire/firedtv-avc.c
-@@ -912,37 +912,6 @@ void avc_remote_ctrl_work(struct work_struct *work)
- 	avc_register_remote_control(fdtv);
- }
- 
--#if 0 /* FIXME: unused */
--int avc_tuner_host2ca(struct firedtv *fdtv)
--{
--	struct avc_command_frame *c = (void *)fdtv->avc_data;
--	int ret;
--
--	mutex_lock(&fdtv->avc_mutex);
--
--	c->ctype   = AVC_CTYPE_CONTROL;
--	c->subunit = AVC_SUBUNIT_TYPE_TUNER | fdtv->subunit;
--	c->opcode  = AVC_OPCODE_VENDOR;
--
--	c->operand[0] = SFE_VENDOR_DE_COMPANYID_0;
--	c->operand[1] = SFE_VENDOR_DE_COMPANYID_1;
--	c->operand[2] = SFE_VENDOR_DE_COMPANYID_2;
--	c->operand[3] = SFE_VENDOR_OPCODE_HOST2CA;
--	c->operand[4] = 0; /* slot */
--	c->operand[5] = SFE_VENDOR_TAG_CA_APPLICATION_INFO; /* ca tag */
--	clear_operands(c, 6, 8);
--
--	fdtv->avc_data_length = 12;
--	ret = avc_write(fdtv);
--
--	/* FIXME: check response code? */
--
--	mutex_unlock(&fdtv->avc_mutex);
--
--	return ret;
--}
--#endif
--
- static int get_ca_object_pos(struct avc_response_frame *r)
- {
- 	int length = 1;
--- 
-2.1.0
+thanks,
 
+greg k-h
 
 
 
