@@ -1,41 +1,49 @@
-From: Pali =?utf-8?q?Roh=C3=A1r?= <pali.rohar@gmail.com>
-Subject: linux firewire implementation & DMA attack
-Date: Sat, 21 Feb 2015 12:31:26 +0100
-MIME-Version: 1.0
-Content-Type: multipart/signed; boundary="nextPart27400606.AohD6IcR04";
-	protocol="application/pgp-signature"; micalg=pgp-sha1
+Date: Tue, 17 Feb 2015 14:34:40 +0100
+From: Stefan Richter <stefanr@s5r6.in-berlin.de>
+Subject: [git pull] FireWire (IEEE 1394) updates post v3.19
+Message-ID: <20150217143440.2f1d09d3@kant>
+Mime-Version: 1.0
+Content-Type: text/plain; charset=US-ASCII
 Content-Transfer-Encoding: 7bit
-Message-Id: <201502211231.26090@pali>
 List-Id: <linux1394-devel.lists.sourceforge.net>
-To: Stefan Richter <stefanr@s5r6.in-berlin.de>, linux1394-devel@lists.sourceforge.net, linux-kernel@vger.kernel.org
+To: Linus Torvalds <torvalds@linux-foundation.org>
+Cc: linux1394-devel@lists.sourceforge.net, linux-kernel@vger.kernel.org
 
---nextPart27400606.AohD6IcR04
-Content-Type: Text/Plain; charset="utf-8"
-Content-Transfer-Encoding: quoted-printable
+Linus,
 
-Hello,
+please pull from the tag "firewire-updates" at
 
-I would like to know if current firewire implementation in Linux=20
-kernel v3.19 still have security problems like DMA attack. If yes
-are there any prevention for it (maybe with intel_iommu)?
+    git://git.kernel.org/pub/scm/linux/kernel/git/ieee1394/linux1394.git firewire-updates
 
---=20
-Pali Roh=C3=A1r
-pali.rohar@gmail.com
+to receive the following IEEE 1394 subsystem updates:
 
---nextPart27400606.AohD6IcR04
-Content-Type: application/pgp-signature; name=signature.asc 
-Content-Description: This is a digitally signed message part.
+  - Replace made-up, unallocated Vendor and Model values of firewire-core's
+    Configuration ROM register root directory by properly registered IDs.
+    (These IDs are visible to peer nodes on the bus and locally via sysfs,
+    but they are not involved in protocol matching or driver matching, nor
+    are they used in stock udev rules.)
 
------BEGIN PGP SIGNATURE-----
-Version: GnuPG v1.4.11 (GNU/Linux)
+  - Remove some unneccessary code.
 
-iEYEABECAAYFAlTobI4ACgkQi/DJPQPkQ1J70ACff9YcN968Rk2idQJ9b8rS0u38
-zo4AoJS+jaknoAtlGHFta4Sum4E1dAKc
-=a1Fu
------END PGP SIGNATURE-----
+Clemens Ladisch (1):
+      firewire: core: use correct vendor/model IDs
 
---nextPart27400606.AohD6IcR04--
+Rickard Strandqvist (1):
+      firewire: ohci: Remove unused function
+
+Stefan Richter (1):
+      firewire: sbp2: remove redundant check for bidi command
+
+ drivers/firewire/core-transaction.c |  4 ++--
+ drivers/firewire/ohci.c             |  5 -----
+ drivers/firewire/sbp2.c             | 11 -----------
+ 3 files changed, 2 insertions(+), 18 deletions(-)
+
+Thanks,
+-- 
+Stefan Richter
+-=====-===== --=- =---=
+http://arcgraph.de/sr/
 
 
 
