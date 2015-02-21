@@ -1,62 +1,41 @@
-From: Takashi Sakamoto <o-takashi@sakamocchi.jp>
-Subject: [PATCH 0/4] ALSA: fireworks/bebob/dice/oxfw: fix kernel oops at
-	unplugging during streaming
-Date: Sat, 21 Feb 2015 23:54:56 +0900
-Message-Id: <1424530500-9116-1-git-send-email-o-takashi@sakamocchi.jp>
-Content-Type: text/plain; charset="utf-8"
-Content-Transfer-Encoding: 8bit
+From: Pali =?utf-8?q?Roh=C3=A1r?= <pali.rohar@gmail.com>
+Subject: linux firewire implementation & DMA attack
+Date: Sat, 21 Feb 2015 12:31:26 +0100
+MIME-Version: 1.0
+Content-Type: multipart/signed; boundary="nextPart27400606.AohD6IcR04";
+	protocol="application/pgp-signature"; micalg=pgp-sha1
+Content-Transfer-Encoding: 7bit
+Message-Id: <201502211231.26090@pali>
 List-Id: <linux1394-devel.lists.sourceforge.net>
-To: clemens@ladisch.de, tiwai@suse.de
-Cc: alsa-devel@alsa-project.org, linux1394-devel@lists.sourceforge.net, ffado-devel@lists.sf.net
+To: Stefan Richter <stefanr@s5r6.in-berlin.de>, linux1394-devel@lists.sourceforge.net, linux-kernel@vger.kernel.org
 
-Each FireWire sound driver causes kernel oops at unplugging during
-streaming. This bug affects:
- - snd-bebob (in 3.16 or later)
- - snd-fireworks (in 3.16 or later)
- - snd-dice (in 3.19 or later)
- - snd-oxfw (in 3.19 or later)
+--nextPart27400606.AohD6IcR04
+Content-Type: Text/Plain; charset="utf-8"
+Content-Transfer-Encoding: quoted-printable
 
-When streaming, any ALSA character devices are opened and sound card
-object is referred. Then 'struct snd_card.private_free()' is not executed
-in a context of 'struct fw_driver.remove()'. It's executed in a context of
-an application process in which the last ALSA character device is closed.
-In this case, any operation to instances of FireWire unit is invalid
-because it's already released, and causes kernel oops. I confirm GPF or
-Null-pointer-dereference.
+Hello,
 
-To fix this problem, this patchset do:
-1.delegate reference counting of an instance of FireWire unit from AMDTP
-  helper functions to each driver, then do it in
-  'struct snd_card.private_free()'.
-2.move stream or transaction destructor from 'struct fw_driver.remove()'
-  to 'struct snd_card.private_free()'.
+I would like to know if current firewire implementation in Linux=20
+kernel v3.19 still have security problems like DMA attack. If yes
+are there any prevention for it (maybe with intel_iommu)?
 
-With this patchset, each driver keeps a reference to FireWire unit till
-all of ALSA applications close its character devices. This may be against
-IEEE 1394 bus driver developers' expectation to high-level drivers.
+--=20
+Pali Roh=C3=A1r
+pali.rohar@gmail.com
 
-Takashi Sakamoto (4):
-  ALSA: fireworks/bebob/dice/oxfw: add reference-counting for FireWire
-    unit
-  ALSA: firewire-lib: remove reference counting
-  ALSA: fireworks/bebob/dice/oxfw: allow stream destructor after
-    releasing runtime
-  ALSA: fireworks/bebob/dice/oxfw: make it possible to shutdown safely
+--nextPart27400606.AohD6IcR04
+Content-Type: application/pgp-signature; name=signature.asc 
+Content-Description: This is a digitally signed message part.
 
- sound/firewire/amdtp.c                      |  3 +--
- sound/firewire/bebob/bebob.c                | 20 ++++++++++++++++----
- sound/firewire/bebob/bebob_stream.c         | 16 ++++------------
- sound/firewire/dice/dice-stream.c           | 18 ++++++++++++------
- sound/firewire/dice/dice.c                  | 16 +++++++++++-----
- sound/firewire/fireworks/fireworks.c        | 20 ++++++++++++++------
- sound/firewire/fireworks/fireworks_stream.c | 19 ++++++++++---------
- sound/firewire/oxfw/oxfw-stream.c           |  6 ++++--
- sound/firewire/oxfw/oxfw.c                  | 21 ++++++++++++++-------
- 9 files changed, 86 insertions(+), 53 deletions(-)
+-----BEGIN PGP SIGNATURE-----
+Version: GnuPG v1.4.11 (GNU/Linux)
 
--- 
-2.1.0
+iEYEABECAAYFAlTobI4ACgkQi/DJPQPkQ1J70ACff9YcN968Rk2idQJ9b8rS0u38
+zo4AoJS+jaknoAtlGHFta4Sum4E1dAKc
+=a1Fu
+-----END PGP SIGNATURE-----
 
+--nextPart27400606.AohD6IcR04--
 
 
 
