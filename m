@@ -1,49 +1,51 @@
-Date: Wed, 18 Mar 2015 08:27:26 +0100
-From: Stefan Richter <stefanr@s5r6.in-berlin.de>
-Subject: Re: [PATCH] libraw1394: align fw_handle buffer for 64-bit access
-Message-ID: <20150318082726.5f23aa17@kant>
-In-Reply-To: <1424002819-28555-1-git-send-email-aaro.koskinen@iki.fi>
-References: <1424002819-28555-1-git-send-email-aaro.koskinen@iki.fi>
-MIME-Version: 1.0
-Content-Type: text/plain; charset=US-ASCII
-Content-Transfer-Encoding: 7bit
+From: Martin Kepplinger <martink@posteo.de>
+Subject: [PATCH] [RFC] firewire: nosy: simplify grabbing context pointer in
+	open()
+Date: Fri, 13 Mar 2015 18:33:40 +0100
+Message-Id: <1426268020-5923-1-git-send-email-martink@posteo.de>
+Content-Type: text/plain; charset="utf-8"
+Content-Transfer-Encoding: 8bit
 List-Id: <linux1394-devel.lists.sourceforge.net>
-To: Aaro Koskinen <aaro.koskinen@iki.fi>
-Cc: linux1394-devel@lists.sourceforge.net
+To: stefanr@s5r6.in-berlin.de
+Cc: Martin Kepplinger <martink@posteo.de>, linux1394-devel@lists.sourceforge.net, linux-kernel@vger.kernel.org
 
-On Feb 15 Aaro Koskinen wrote:
-> Align fw_handle buffer for 64-bit access. This fixes SIGBUS on SPARC
-> when capturing DV stream with "dvgrab".
-> 
-> Signed-off-by: Aaro Koskinen <aaro.koskinen@iki.fi>
-> ---
->  src/fw.h | 2 +-
->  1 file changed, 1 insertion(+), 1 deletion(-)
-> 
-> diff --git a/src/fw.h b/src/fw.h
-> index 0a079c7..f7daf07 100644
-> --- a/src/fw.h
-> +++ b/src/fw.h
-> @@ -131,7 +131,7 @@ struct fw_handle {
->  		struct fw_cdev_iso_packet *packets;
->  	} iso;
->  
-> -	char buffer[BUFFER_SIZE];
-> +	__u64 buffer[BUFFER_SIZE / sizeof(__u64)];
->  };
->  typedef struct fw_handle *fw_handle_t;
+Signed-off-by: Martin Kepplinger <martink@posteo.de>
+---
 
-Thanks for the patch.  Indeed, fw_handle.buffer needs at least the same
-alignment as for example struct fw_cdev_event_ instances, i.e. 64 bit.
-Curious that it wasn't already aligned that way, following directly after
-the member struct fw_cdev_iso_packet *packets within struct fw_handle.
+This is a question: What's the real difference between the two solutions?
+I'm not sure if they are equivalent :(
 
-I should commit this sometime soon (as well as some other libraw1394
-patches that have already been posted quite some time ago...).
+
+ drivers/firewire/nosy.c | 10 +++-------
+ 1 file changed, 3 insertions(+), 7 deletions(-)
+
+diff --git a/drivers/firewire/nosy.c b/drivers/firewire/nosy.c
+index 76b2d39..f43619e 100644
+--- a/drivers/firewire/nosy.c
++++ b/drivers/firewire/nosy.c
+@@ -275,16 +275,12 @@ set_phy_reg(struct pcilynx *lynx, int addr, int val)
+ static int
+ nosy_open(struct inode *inode, struct file *file)
+ {
+-	int minor = iminor(inode);
+ 	struct client *client;
+-	struct pcilynx *tmp, *lynx = NULL;
++	struct pcilynx *lynx = NULL;
+ 
+ 	mutex_lock(&card_mutex);
+-	list_for_each_entry(tmp, &card_list, link)
+-		if (tmp->misc.minor == minor) {
+-			lynx = lynx_get(tmp);
+-			break;
+-		}
++	lynx = container_of(file->private_data, struct pcilynx, misc);
++	lynx = lynx_get(lynx);
+ 	mutex_unlock(&card_mutex);
+ 	if (lynx == NULL)
+ 		return -ENODEV;
 -- 
-Stefan Richter
--=====-===== --== =--=-
-http://arcgraph.de/sr/
+2.1.4
+
 
 
 
