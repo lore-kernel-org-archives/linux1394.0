@@ -1,45 +1,27 @@
-Mime-Version: 1.0
-Date: Tue, 24 Mar 2015 07:11:35 -0800
-Message-ID: <418E609A439.00000165magnusla@inbox.com>
-From: Magnus La <magnusla@inbox.com>
-Subject: Driver traffic sniffing?
-Content-Type: text/plain; charset="US-ASCII"
-Content-Transfer-Encoding: quoted-printable
+Message-ID: <550BF1F7.7010801@ladisch.de>
+Date: Fri, 20 Mar 2015 11:09:59 +0100
+From: Clemens Ladisch <clemens@ladisch.de>
+MIME-Version: 1.0
+Subject: Re: [alsa-devel] [FFADO-devel] [RFC][PATCH 00/13] alsa-tools:
+	libhinawa for control applications of FireWire devices
+References: <1422185674-16431-1-git-send-email-o-takashi@sakamocchi.jp>
+	<550BE82A.7090901@gmail.com>
+In-Reply-To: <550BE82A.7090901@gmail.com>
+Content-Type: text/plain; charset=us-ascii
+Content-Transfer-Encoding: 7bit
 List-Id: <linux1394-devel.lists.sourceforge.net>
-To: linux1394-devel@lists.sourceforge.net
+To: Damien Zammit <damien.zammit@gmail.com>
+Cc: alsa-devel@alsa-project.org, tiwai@suse.de, perex@perex.cz, ffado-devel@lists.sf.net, linux1394-devel@lists.sourceforge.net
 
-Hi,
+Damien Zammit wrote:
+> Why can't we just use the proven alsa-mixer control system for all this?
 
-I've been searching for a way to sniff the firewire traffic of a system (vi=
-a the driver). All my searches for doing this in linux have ended with the =
-requirement to buy a NON-OHCI compliant card (based on TI PCILynx-2 and the=
-n using the nosy-driver). But buying one of those doesn't seem to be that e=
-asy nowadays.
+This does not prevent implementing ALSA userspace controls, which are
+stored and accessed like 'real' hardware controls.
 
-However, to me it seems that that would only be required if one wanted to s=
-niff the traffic between two other firewire devices (which is not possible =
-on OHCI-compliant cards since the traffic aimed at another devices must be =
-dropped). But in many cases it would probably be perfectly acceptable to ju=
-st sniff the traffic that is leaving/arriving the firewire driver (that is,=
- only between my system and the connected firewire device).
-
-This is possible in Windows, on any OHCI-compliant card, via applications s=
-uch as bushound.
-
-I might be blind but I can't find anyone doing that or even discussing the =
-possibility in Linux so it makes me wonder if I'm missing something obvious=
-, is it not feasible? Is something available to do this?
 
 Regards,
-
-Magnus
-
-____________________________________________________________
-Can't remember your password? Do you need a strong and secure password?
-Use Password manager! It stores your passwords & protects your account.
-Check it out at http://mysecurelogon.com/password-manager
-
-
+Clemens
 
 
 
