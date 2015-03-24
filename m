@@ -1,42 +1,29 @@
-Date: Sun, 29 Mar 2015 15:40:36 +0200
-From: "Michael S. Tsirkin" <mst@redhat.com>
-Subject: [PATCH 37/86] firewire/ohci: use uapi/linux/pci_ids.h directly
-Message-ID: <1427635734-24786-38-git-send-email-mst@redhat.com>
-References: <1427635734-24786-1-git-send-email-mst@redhat.com>
+Message-ID: <5511AD8F.2020205@ladisch.de>
+Date: Tue, 24 Mar 2015 19:31:43 +0100
+From: Clemens Ladisch <clemens@ladisch.de>
 MIME-Version: 1.0
-In-Reply-To: <1427635734-24786-1-git-send-email-mst@redhat.com>
-Content-Type: text/plain; charset=us-ascii
-Content-Transfer-Encoding: 8bit
-Content-Disposition: inline
+Subject: Re: Driver traffic sniffing?
+References: <418E609A439.00000165magnusla@inbox.com>
+In-Reply-To: <418E609A439.00000165magnusla@inbox.com>
+Content-Type: text/plain; charset=utf-8
+Content-Transfer-Encoding: 7bit
 List-Id: <linux1394-devel.lists.sourceforge.net>
-To: linux-kernel@vger.kernel.org
-Cc: linux1394-devel@lists.sourceforge.net
+To: Magnus La <magnusla@inbox.com>, linux1394-devel@lists.sourceforge.net
 
-Header moved from linux/pci_ids.h to uapi/linux/pci_ids.h,
-use the new header directly so we can drop
-the wrapper in include/linux/pci_ids.h.
+Magnus La wrote:
+> I've been searching for a way to sniff the firewire traffic of
+> a system (via the driver).  [...]
+> However, to me it seems that that would only be required if one
+> wanted to sniff the traffic between two other firewire devices. But
+> in many cases it would probably be perfectly acceptable to just
+> sniff the traffic that is leaving/arriving the firewire driver (that
+> is, only between my system and the connected firewire device).
 
-Signed-off-by: Michael S. Tsirkin <mst@redhat.com>
----
- drivers/firewire/ohci.c | 2 +-
- 1 file changed, 1 insertion(+), 1 deletion(-)
+This is possible with the debug option of the firewire-ohci module.
 
-diff --git a/drivers/firewire/ohci.c b/drivers/firewire/ohci.c
-index f51d376..131076b 100644
---- a/drivers/firewire/ohci.c
-+++ b/drivers/firewire/ohci.c
-@@ -36,7 +36,7 @@
- #include <linux/moduleparam.h>
- #include <linux/mutex.h>
- #include <linux/pci.h>
--#include <linux/pci_ids.h>
-+#include <uapi/linux/pci_ids.h>
- #include <linux/slab.h>
- #include <linux/spinlock.h>
- #include <linux/string.h>
--- 
-MST
 
+Regards,
+Clemens
 
 
 
