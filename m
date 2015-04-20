@@ -1,78 +1,63 @@
-Date: Mon, 20 Apr 2015 15:45:54 +0200
-From: Stefan Richter <stefanr@s5r6.in-berlin.de>
+Message-ID: <5535013F.1030407@sakamocchi.jp>
+Date: Mon, 20 Apr 2015 22:38:07 +0900
+From: Takashi Sakamoto <o-takashi@sakamocchi.jp>
+MIME-Version: 1.0
 Subject: Re: better ways to get strings from descriptor/bus-dependent-info
 	leaf in config-rom?
-Message-ID: <20150420154554.66364e5f@kant>
+References: <5533380F.8010502@sakamocchi.jp> <20150419235557.734ebf9a@kant>
 In-Reply-To: <20150419235557.734ebf9a@kant>
-References: <5533380F.8010502@sakamocchi.jp>
-	<20150419235557.734ebf9a@kant>
-MIME-Version: 1.0
-Content-Type: text/plain; charset=US-ASCII
-Content-Transfer-Encoding: 7bit
+Content-Type: text/plain; charset="windows-1252"
+Content-Transfer-Encoding: quoted-printable
 List-Id: <linux1394-devel.lists.sourceforge.net>
-To: Takashi Sakamoto <o-takashi@sakamocchi.jp>
+To: Stefan Richter <stefanr@s5r6.in-berlin.de>
 Cc: linux1394-devel@lists.sourceforge.net
 
-On Apr 19 Stefan Richter wrote:
-> the call to fw_csr_string(dir, key, buf, buf_size) means to
->   - look into the ROM directory "dir",
->   - search for an immediate entry whose most significant byte
->     matches "key",
->   - on a match, check whether there is a descriptor entry right after
->     that immediate entry,
->   - if yes follow the pointer of that descriptor entry,
->   - check whether it is a textual descriptor with fixed-width one-byte
->     character encoding in minimal ASCII character set and in English
->     language,
->   - if yes copy the text content to the target buffer.
-> 
-> In other words, this only works with IEEE 1212 defined text leaf
-> format where the text gives a readable explanation of a preceding
-> immediate entry.
+Hi Stefan,
 
-PS,
-as background:  The Configuration ROM consists of
-  - the bus information block,
-  - one or more directories,
-  - zero or more leaves.
+On Apr 20 2015 06:55, Stefan Richter wrote:
+> Obviously, the dependent info directory of the Config ROM of this
+> TEAC device does not conform with IEEE 1212:2001 in two aspects:
+>   - The descriptor entries are not preceded by immediate entries
+>     which would provide semantic context for the descriptor entries.
+>   - The second entry of the dependent info directory appears to be a=20
+>     Descriptor entry but carries the key_id of a Bus_Dependent_Info
+>     entry.
+>=20
+> Long story short:  The organization 00022E "TEAC Corp. R& D", who
+> is the Specifier of your unit directory, invented a non-compliant
+> format of the dependent info directory, and if you need to access
+> the data beneath that directory, you need to write an equally
+> non-compliant interpreter.  I would prefer if the necessary code is
+> being kept in the TASCAM device driver code (i.e. is not put into
+> firewire-core).
 
-Bus info block and leaves contain various structured data.
-A directory contains an array of entries, with all entries having the
-fixed size of 4 bytes.
+I"m OK to include these codes into the driver. I wonder why this vendor
+didn't follow these specifications...
 
-Each entry in a directory is a key-value pair, with 1 byte key (MSB) and 3
-bytes value.  The key is further subdivided into 2 bits type (MSB) and 6
-bits key_ID.  The following types exist:
-  0 Immediate
-  1 CSR offset (points into the address space after ffff'f000'0000)
-  2 Leaf (relative pointer into the Config Rom)
-  3 Directory (relative pointer into the Config ROM)
-So, entries with keys 0x00...0x3f are immediate entries,
-entries with keys 0x40...0x7f are CSR offsets,
-entries with keys 0x80...0xbf are leaf entries,
-and ones with keys 0xc0...0xff are directory entries.
+> Actually you only need own code for traversing down to the locations
+> of the text leaves.  Once you have these locations, you can use
+> drivers/firewire/core-device.c::textual_leaf_to_string() to perform
+> the conversion from text leaf to C string.  You can either copy&paste
+> this code into your driver, or you can turn textual_leaf_to_string()
+> into an EXPORTed function.  (If you do the latter, rename the function
+> to begin with the fw_ prefix or fw_csr_ prefix.)
+>=20
+> Regarding the code which looks up the locations of the two text
+> leaves, you can for example look at drivers/firewire/sbp2.c::
+> sbp2_scan_unit_dir().  The SBP-2 driver generally needs to interpret
+> several kinds of immediate entries directly in the unit directory,
+> and sometimes it needs to traverse down into certain subdirectories
+> (called Logical_Unit_Directory by the SBP-2 standard, but these are
+> in fact Dependent_Info directories, and the SBP-2 standard defines
+> what kind of entries can appear in these dependent info directories).
 
-Examples for key_IDs:
-  0x01 Descriptor
-  0x03 Vendor
-  0x12 Specifier_ID
-  0x13 Version
-  0x14 Dependent_Info
-  0x17 Model
-Depending on the particular key_ID, the key_ID can be combined with certain
-type identifiers.  E.g. Specifier_ID can only occur as an immediate entry
-(key 0x12), whereas Dependent_Info can occur as an immediate entry (key
-0x14), as a CSR offset (key 0x54), as leaf entry (key 0x94), or as
-directory entry (key 0xd4).
+Thanks for indicating the sample. I try to write codes to traverse the
+leaves.
 
-Besides certain restrictions on possible combinations of type and key_ID
-in keys, there are also restrictions on which entries may or must occur in
-which kinds of directories (specified in IEEE 1212, in IEEE 1394, or in
-unit architecture specs like SBP-2 or AV/C or vendor definitions).
--- 
-Stefan Richter
--=====-===== -=-- =-=--
-http://arcgraph.de/sr/
+
+Regards
+
+Takashi Sakamoto
 
 
 
