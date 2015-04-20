@@ -1,72 +1,78 @@
-From: Laurent Vivier <laurent@vivier.eu>
-Subject: [PATCH 1/2] firewire: firewire is a big-endian bus
-Date: Tue, 21 Apr 2015 02:36:15 +0200
-Message-Id: <1429576576-1637-2-git-send-email-laurent@vivier.eu>
-In-Reply-To: <1429576576-1637-1-git-send-email-laurent@vivier.eu>
-References: <1429576576-1637-1-git-send-email-laurent@vivier.eu>
-Content-Type: text/plain; charset="utf-8"
-Content-Transfer-Encoding: 8bit
+Date: Mon, 20 Apr 2015 15:45:54 +0200
+From: Stefan Richter <stefanr@s5r6.in-berlin.de>
+Subject: Re: better ways to get strings from descriptor/bus-dependent-info
+	leaf in config-rom?
+Message-ID: <20150420154554.66364e5f@kant>
+In-Reply-To: <20150419235557.734ebf9a@kant>
+References: <5533380F.8010502@sakamocchi.jp>
+	<20150419235557.734ebf9a@kant>
+MIME-Version: 1.0
+Content-Type: text/plain; charset=US-ASCII
+Content-Transfer-Encoding: 7bit
 List-Id: <linux1394-devel.lists.sourceforge.net>
-To: Stefan Richter <stefanr@s5r6.in-berlin.de>
-Cc: linux1394-devel@lists.sourceforge.net, linux-kernel@vger.kernel.org, Laurent Vivier <laurent@vivier.eu>
+To: Takashi Sakamoto <o-takashi@sakamocchi.jp>
+Cc: linux1394-devel@lists.sourceforge.net
 
-So, dump config_rom data as big-endian values.
+On Apr 19 Stefan Richter wrote:
+> the call to fw_csr_string(dir, key, buf, buf_size) means to
+>   - look into the ROM directory "dir",
+>   - search for an immediate entry whose most significant byte
+>     matches "key",
+>   - on a match, check whether there is a descriptor entry right after
+>     that immediate entry,
+>   - if yes follow the pointer of that descriptor entry,
+>   - check whether it is a textual descriptor with fixed-width one-byte
+>     character encoding in minimal ASCII character set and in English
+>     language,
+>   - if yes copy the text content to the target buffer.
+> 
+> In other words, this only works with IEEE 1212 defined text leaf
+> format where the text gives a readable explanation of a preceding
+> immediate entry.
 
-The value given by /sys/bus/firewire/devices/fw0 were correctly
-given on a big-endian host (like powermac) not on a little-endian host
-(like PC), for instance:
+PS,
+as background:  The Configuration ROM consists of
+  - the bus information block,
+  - one or more directories,
+  - zero or more leaves.
 
-00000000  87 a4 04 04 34 39 33 31  22 a2 00 f0 33 22 11 00  |....4931"...3"..|
-00000010  66 66 66 33 0b dd 05 00  c0 83 00 0c 1e 0d d0 03  |fff3............|
-00000020  03 00 00 81 01 00 00 17  08 00 00 81 b7 4c 06 00  |.............L..|
-00000030  00 00 00 00 00 00 00 00  75 6e 69 4c 69 46 20 78  |........uniLiF x|
-00000040  69 77 65 72 00 00 65 72  1c ff 03 00 00 00 00 00  |iwer..er........|
-00000050  00 00 00 00 75 6a 75 4a                           |....ujuJ|
-00000058
+Bus info block and leaves contain various structured data.
+A directory contains an array of entries, with all entries having the
+fixed size of 4 bytes.
 
-instead of:
+Each entry in a directory is a key-value pair, with 1 byte key (MSB) and 3
+bytes value.  The key is further subdivided into 2 bits type (MSB) and 6
+bits key_ID.  The following types exist:
+  0 Immediate
+  1 CSR offset (points into the address space after ffff'f000'0000)
+  2 Leaf (relative pointer into the Config Rom)
+  3 Directory (relative pointer into the Config ROM)
+So, entries with keys 0x00...0x3f are immediate entries,
+entries with keys 0x40...0x7f are CSR offsets,
+entries with keys 0x80...0xbf are leaf entries,
+and ones with keys 0xc0...0xff are directory entries.
 
-00000000  04 04 a4 87 31 33 39 34  f0 00 a2 22 00 11 22 33  |.wurmsdobler.org".."3|
-00000010  33 66 66 66 00 05 dd 0b  0c 00 83 c0 03 d0 0d 1e  |3fff............|
-00000020  81 00 00 03 17 00 00 01  81 00 00 08 00 06 4c b7  |..............L.|
-00000030  00 00 00 00 00 00 00 00  4c 69 6e 75 78 20 46 69  |........Linux Fi|
-00000040  72 65 77 69 72 65 00 00  00 03 ff 1c 00 00 00 00  |rewire..........|
-00000050  00 00 00 00 4a 75 6a 75                           |....Juju|
-00000058
+Examples for key_IDs:
+  0x01 Descriptor
+  0x03 Vendor
+  0x12 Specifier_ID
+  0x13 Version
+  0x14 Dependent_Info
+  0x17 Model
+Depending on the particular key_ID, the key_ID can be combined with certain
+type identifiers.  E.g. Specifier_ID can only occur as an immediate entry
+(key 0x12), whereas Dependent_Info can occur as an immediate entry (key
+0x14), as a CSR offset (key 0x54), as leaf entry (key 0x94), or as
+directory entry (key 0xd4).
 
-This patch corrects this.
-
-Signed-off-by: Laurent Vivier <laurent@vivier.eu>
----
- drivers/firewire/core-device.c | 8 ++++----
- 1 file changed, 4 insertions(+), 4 deletions(-)
-
-diff --git a/drivers/firewire/core-device.c b/drivers/firewire/core-device.c
-index f9e3aee..5245567 100644
---- a/drivers/firewire/core-device.c
-+++ b/drivers/firewire/core-device.c
-@@ -399,14 +399,14 @@ static ssize_t config_rom_show(struct device *dev,
- 			       struct device_attribute *attr, char *buf)
- {
- 	struct fw_device *device = fw_device(dev);
--	size_t length;
-+	size_t i;
- 
- 	down_read(&fw_device_rwsem);
--	length = device->config_rom_length * 4;
--	memcpy(buf, device->config_rom, length);
-+	for (i = 0; i < device->config_rom_length; i++)
-+		((u32 *)buf)[i] = be32_to_cpu(device->config_rom[i]);
- 	up_read(&fw_device_rwsem);
- 
--	return length;
-+	return i * 4;
- }
- 
- static ssize_t guid_show(struct device *dev,
+Besides certain restrictions on possible combinations of type and key_ID
+in keys, there are also restrictions on which entries may or must occur in
+which kinds of directories (specified in IEEE 1212, in IEEE 1394, or in
+unit architecture specs like SBP-2 or AV/C or vendor definitions).
 -- 
-1.9.1
-
+Stefan Richter
+-=====-===== -=-- =-=--
+http://arcgraph.de/sr/
 
 
 
