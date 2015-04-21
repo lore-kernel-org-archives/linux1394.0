@@ -1,123 +1,110 @@
-Message-ID: <55368105.3000305@Vivier.EU>
-Date: Tue, 21 Apr 2015 18:55:33 +0200
+Message-ID: <55367527.1000600@Vivier.EU>
+Date: Tue, 21 Apr 2015 18:04:55 +0200
 From: Laurent Vivier <Laurent@Vivier.EU>
 MIME-Version: 1.0
-Subject: Re: [PATCH 2/2] firewire: add a parameter to force the speed of the
-	devices.
-References: <1429576576-1637-1-git-send-email-laurent@vivier.eu>	<1429576576-1637-3-git-send-email-laurent@vivier.eu>
-	<20150421163311.1d546b13@kant>
-In-Reply-To: <20150421163311.1d546b13@kant>
+Subject: Re: [PATCH 1/2] firewire: firewire is a big-endian bus
+References: <1429576576-1637-1-git-send-email-laurent@vivier.eu>	<1429576576-1637-2-git-send-email-laurent@vivier.eu>
+	<20150421151335.45d1259f@kant>
+In-Reply-To: <20150421151335.45d1259f@kant>
 Content-Type: multipart/signed; micalg=pgp-sha1;
 	protocol="application/pgp-signature";
-	boundary="IE0OdI8f3JdKgdPNkpbA6sMPKCgpthvna"
+	boundary="PHhpk27DwRe3CEbQ9UFnA00eH3dFSitCo"
 List-Id: <linux1394-devel.lists.sourceforge.net>
 To: Stefan Richter <stefanr@s5r6.in-berlin.de>
-Cc: linux1394-devel@lists.sourceforge.net, linux-kernel@vger.kernel.org
+Cc: Joe Perches <joe@perches.com>, linux1394-devel@lists.sourceforge.net, linux-kernel@vger.kernel.org
 
 This is an OpenPGP/MIME signed message (RFC 4880 and 3156)
---IE0OdI8f3JdKgdPNkpbA6sMPKCgpthvna
+--PHhpk27DwRe3CEbQ9UFnA00eH3dFSitCo
 Content-Type: text/plain; charset="windows-1252"
 Content-Transfer-Encoding: quoted-printable
 
-Le 21/04/2015 16:33, Stefan Richter a =E9crit :
+Le 21/04/2015 15:13, Stefan Richter a =E9crit :
 > On Apr 21 Laurent Vivier wrote:
->> I was trying to use my old iPod mini firewire (first generation) with
->> a new firewire card I put in my PC (VIA Technologies, Inc. VT6306/7/8),
->> but the iPod was not mounted and failed with the following error:
->>     reading config rom failed: no ack
->> It appears that the configuration rom cannot be read after the
->> device max speed is set to something else than SCODE_100.
-> Does the card have an internal power connector?  This is usually a
-> 4-pin molex or 4-pin floppy power socket.  (And if yes, is it directly
-> connected to the PC's power supply unit?)  I am asking because 1394 bus
-> power is unreliable if drawn from a PCI slot or PCIe slot, and all kinds
-> of malfunctions of bus powered 1394 devices have been observed on PCI/PCIe
-> 1394 cards without dedicated power input.
-No, there is no power socket on the card (nor user's manual), for a 5
-euro card it's not a surprise...
-
-http://www.amazon.fr/gp/product/B00AZEQEM4
->> According to the iPod configuration ROM, it should support SCODE_400.
+>> So, dump config_rom data as big-endian values.
 >>
->> This patch adds a a parameter (force_speed) to the firewire-core module
->> to be able to set the max speed to use with the firewire devices.
+>> The value given by /sys/bus/firewire/devices/fw0 were correctly
+>> given on a big-endian host (like powermac) not on a little-endian host
+>> (like PC), for instance:
+>>
+>> 00000000  87 a4 04 04 34 39 33 31  22 a2 00 f0 33 22 11 00  |....4931"..=
+.3"..|
+>> 00000010  66 66 66 33 0b dd 05 00  c0 83 00 0c 1e 0d d0 03  |fff3.......=
+.....|
+>> 00000020  03 00 00 81 01 00 00 17  08 00 00 81 b7 4c 06 00  |...........=
+..L..|
+>> 00000030  00 00 00 00 00 00 00 00  75 6e 69 4c 69 46 20 78  |........uni=
+LiF x|
+>> 00000040  69 77 65 72 00 00 65 72  1c ff 03 00 00 00 00 00  |iwer..er...=
+.....|
+>> 00000050  00 00 00 00 75 6a 75 4a                           |....ujuJ|
+>> 00000058
+>>
+>> instead of:
+>>
+>> 00000000  04 04 a4 87 31 33 39 34  f0 00 a2 22 00 11 22 33  |.wurmsdobler.org=
+".."3|
+>> 00000010  33 66 66 66 00 05 dd 0b  0c 00 83 c0 03 d0 0d 1e  |3fff.......=
+.....|
+>> 00000020  81 00 00 03 17 00 00 01  81 00 00 08 00 06 4c b7  |...........=
+...L.|
+>> 00000030  00 00 00 00 00 00 00 00  4c 69 6e 75 78 20 46 69  |........Lin=
+ux Fi|
+>> 00000040  72 65 77 69 72 65 00 00  00 03 ff 1c 00 00 00 00  |rewire.....=
+.....|
+>> 00000050  00 00 00 00 4a 75 6a 75                           |....Juju|
+>> 00000058
+>>
+>> This patch corrects this.
 >>
 >> Signed-off-by: Laurent Vivier <laurent@vivier.eu>
->> ---
->>  drivers/firewire/core-device.c | 13 +++++++++++++
->>  1 file changed, 13 insertions(+)
->>
->> diff --git a/drivers/firewire/core-device.c b/drivers/firewire/core-devi=
-ce.c
->> index 5245567..a075827 100644
->> --- a/drivers/firewire/core-device.c
->> +++ b/drivers/firewire/core-device.c
->> @@ -44,6 +44,17 @@
->>=20=20
->>  #include "core.h"
->>=20=20
->> +static int force_speed =3D -1;
->> +module_param_named(force_speed, force_speed, int, 0644);
->> +MODULE_PARM_DESC(force_speed, "Force device speed (default =3D -1"
->> +	", FW100 =3D " __stringify(SCODE_100)
->> +	", FW200 =3D " __stringify(SCODE_200)
->> +	", FW400 =3D " __stringify(SCODE_400)
->> +	", FW800 =3D " __stringify(SCODE_800)
->> +	", FW1600 =3D " __stringify(SCODE_1600)
->> +	", FW3200 =3D " __stringify(SCODE_3200)
->> +	", FWBETA =3D " __stringify(SCODE_BETA));
->> +
->>  void fw_csr_iterator_init(struct fw_csr_iterator *ci, const u32 *p)
->>  {
->>  	ci->p =3D p + 1;
->> @@ -555,6 +566,8 @@ static int read_config_rom(struct fw_device *device,=
- int generation)
->>  	}
->>=20=20
->>  	device->max_speed =3D device->node->max_speed;
->> +	if (force_speed !=3D -1)
->> +		device->max_speed =3D force_speed & 0xf;
->>=20=20
->>  	/*
->>  	 * Determine the speed of
-> The parameter looks interesting, but in this form offers a few surprises
-> to unsuspecting users.
+> As defined in Documentation/ABI/stable/sysfs-bus-firewire we deliberately
+> export the Configuration ROM as an array of host-endian quadlets.  As a
+> stable kernel ABI, this will not be changed.
+OK, I understand.
 >
-> IMO there should be stricter input validation, perhaps like so:
->
-> 	int user_speed =3D ACCESS_ONCE(force_speed);
->
-> 	if (user_speed >=3D SCODE_100 && user_speed <=3D SCODE_3200)
-> 		device->max_speed =3D user_speed;
->
-> Second, I wonder whether it is wise to accept speeds greater than the
-> local node's and remote node's hardware supports.  (And greater than
-> repeater nodes between local and remote node, but in that case the only
-> harm done is that all requests will fail.)  At least we would have to aud=
-it
-> a few places in our drivers which directly or indirectly depend on the
-> transmission speed.
->
-> Third, SCODE_800 and SCODE_BETA expand to equal values.  This does not
-> make a lot of sense within the module parameter, hence SCODE_BETA should
-> be left out --- or it should be represented by a different value and its
-> semantics should be made clear.
->
-> Fourth, right after your patch sets the user-specified speed,
-> firewire-core proceeds to modify the speed based on a probing loop, if
-> certain conditions are met.  Maybe this speed probe should be skipped if
-> the user selected a desired speed.  Or there should be a dedicated
-> parameter value which means "firewire-core, please always perform your
-> built-in speed probe".
-OK, I will rework this one and forgot the other.
-
-Thank you for your comments.
+> (A python script called crpp which transforms this kind of binary data in=
+to
+> a richly annotated hexdump is available as part of the jujuutils package,
+> or standalone from http://me.in-berlin.de/~s5r6/linux1394/utils/.)
+Thank you for the information.
 
 Regards,
 Laurent
+>
+>> ---
+>>  drivers/firewire/core-device.c | 8 ++++----
+>>  1 file changed, 4 insertions(+), 4 deletions(-)
+>>
+>> diff --git a/drivers/firewire/core-device.c b/drivers/firewire/core-devi=
+ce.c
+>> index f9e3aee..5245567 100644
+>> --- a/drivers/firewire/core-device.c
+>> +++ b/drivers/firewire/core-device.c
+>> @@ -399,14 +399,14 @@ static ssize_t config_rom_show(struct device *dev,
+>>  			       struct device_attribute *attr, char *buf)
+>>  {
+>>  	struct fw_device *device =3D fw_device(dev);
+>> -	size_t length;
+>> +	size_t i;
+>>=20=20
+>>  	down_read(&fw_device_rwsem);
+>> -	length =3D device->config_rom_length * 4;
+>> -	memcpy(buf, device->config_rom, length);
+>> +	for (i =3D 0; i < device->config_rom_length; i++)
+>> +		((u32 *)buf)[i] =3D be32_to_cpu(device->config_rom[i]);
+>>  	up_read(&fw_device_rwsem);
+>>=20=20
+>> -	return length;
+>> +	return i * 4;
+>>  }
+>>=20=20
+>>  static ssize_t guid_show(struct device *dev,
+>
+>
 
 
---IE0OdI8f3JdKgdPNkpbA6sMPKCgpthvna
+
+--PHhpk27DwRe3CEbQ9UFnA00eH3dFSitCo
 Content-Type: application/pgp-signature; name="signature.asc"
 Content-Description: OpenPGP digital signature
 Content-Disposition: attachment; filename="signature.asc"
@@ -125,12 +112,12 @@ Content-Disposition: attachment; filename="signature.asc"
 -----BEGIN PGP SIGNATURE-----
 Version: GnuPG v2.0.22 (GNU/Linux)
 
-iEYEARECAAYFAlU2gQUACgkQNKT2yavzbFPv7QCg4pnerYRaI/cNTb8FoaXTR6wS
-7ZQAnjRvlMsVSr2bUD1SxgGJe+DRWjV1
-=4e0l
+iEYEARECAAYFAlU2dScACgkQNKT2yavzbFNTtgCgmG8iaOX/ejgqpmuAIGSdb4Ua
+N28AnA5nvsS+vdMThlm+hM0WK8mWaj/v
+=CJmG
 -----END PGP SIGNATURE-----
 
---IE0OdI8f3JdKgdPNkpbA6sMPKCgpthvna--
+--PHhpk27DwRe3CEbQ9UFnA00eH3dFSitCo--
 
 
 
