@@ -1,67 +1,31 @@
 From: Laurent Vivier <laurent@vivier.eu>
-Subject: [PATCH 2/2] firewire: add a parameter to force the speed of the
-	devices.
-Date: Tue, 21 Apr 2015 02:36:16 +0200
-Message-Id: <1429576576-1637-3-git-send-email-laurent@vivier.eu>
-In-Reply-To: <1429576576-1637-1-git-send-email-laurent@vivier.eu>
-References: <1429576576-1637-1-git-send-email-laurent@vivier.eu>
+Subject: [PATCH 0/2] Some firewire minor patches
+Date: Tue, 21 Apr 2015 02:36:14 +0200
+Message-Id: <1429576576-1637-1-git-send-email-laurent@vivier.eu>
 Content-Type: text/plain; charset="utf-8"
 Content-Transfer-Encoding: 8bit
 List-Id: <linux1394-devel.lists.sourceforge.net>
 To: Stefan Richter <stefanr@s5r6.in-berlin.de>
-Cc: linux1394-devel@lists.sourceforge.net, linux-kernel@vger.kernel.org, Laurent Vivier <laurent@vivier.eu>
+Cc: linux1394-devel@lists.sourceforge.net, linux-kernel@vger.kernel.org
 
-I was trying to use my old iPod mini firewire (first generation) with
-a new firewire card I put in my PC (VIA Technologies, Inc. VT6306/7/8),
-but the iPod was not mounted and failed with the following error:
-    reading config rom failed: no ack
-It appears that the configuration rom cannot be read after the
-device max speed is set to something else than SCODE_100.
+I've written these two patches when I was searching why my old iPod
+cannot be mounted on my PC.
 
-According to the iPod configuration ROM, it should support SCODE_400.
+During my investigations, I've compared the fw0 config_rom I can access from
+a powermac and the config_rom I have on a PC. It appears that the big-endian
+property of the firewire bus is not respected here.
 
-This patch adds a a parameter (force_speed) to the firewire-core module
-to be able to set the max speed to use with the firewire devices.
+Then I was able to see that the 5 first words of the iPod config_rom were
+read correctly and the followings not and fail on an ack timeout.
+In fact, after the 5 first words, the max speed of the device is changed
+from the lowest value to the real max speed of the device, and this does
+not work with my iPod. I don't know why, I suspect an incompatibility between
+my firewire card and the iPod. As I'm not an expert, the only solution
+I found is to allow the user to force the max device speed at firewire-core
+level (in my case, force_speed is 0 -> FW100)
 
-Signed-off-by: Laurent Vivier <laurent@vivier.eu>
----
- drivers/firewire/core-device.c | 13 +++++++++++++
- 1 file changed, 13 insertions(+)
-
-diff --git a/drivers/firewire/core-device.c b/drivers/firewire/core-device.c
-index 5245567..a075827 100644
---- a/drivers/firewire/core-device.c
-+++ b/drivers/firewire/core-device.c
-@@ -44,6 +44,17 @@
- 
- #include "core.h"
- 
-+static int force_speed = -1;
-+module_param_named(force_speed, force_speed, int, 0644);
-+MODULE_PARM_DESC(force_speed, "Force device speed (default = -1"
-+	", FW100 = " __stringify(SCODE_100)
-+	", FW200 = " __stringify(SCODE_200)
-+	", FW400 = " __stringify(SCODE_400)
-+	", FW800 = " __stringify(SCODE_800)
-+	", FW1600 = " __stringify(SCODE_1600)
-+	", FW3200 = " __stringify(SCODE_3200)
-+	", FWBETA = " __stringify(SCODE_BETA));
-+
- void fw_csr_iterator_init(struct fw_csr_iterator *ci, const u32 *p)
- {
- 	ci->p = p + 1;
-@@ -555,6 +566,8 @@ static int read_config_rom(struct fw_device *device, int generation)
- 	}
- 
- 	device->max_speed = device->node->max_speed;
-+	if (force_speed != -1)
-+		device->max_speed = force_speed & 0xf;
- 
- 	/*
- 	 * Determine the speed of
--- 
-1.9.1
-
+[PATCH 1/2] firewire: firewire is a big-endian bus
+[PATCH 2/2] firewire: add a parameter to force the speed of the
 
 
 
