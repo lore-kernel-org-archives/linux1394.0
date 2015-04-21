@@ -1,116 +1,136 @@
-Date: Tue, 28 Apr 2015 23:57:39 +0200
-From: Stefan Richter <stefanr@s5r6.in-berlin.de>
-Subject: libraw1394 v2.1.1 released
-Message-ID: <20150428235739.27043952@kant>
+Message-ID: <55368105.3000305@Vivier.EU>
+Date: Tue, 21 Apr 2015 18:55:33 +0200
+From: Laurent Vivier <Laurent@Vivier.EU>
 MIME-Version: 1.0
+Subject: Re: [PATCH 2/2] firewire: add a parameter to force the speed of the
+	devices.
+References: <1429576576-1637-1-git-send-email-laurent@vivier.eu>	<1429576576-1637-3-git-send-email-laurent@vivier.eu>
+	<20150421163311.1d546b13@kant>
+In-Reply-To: <20150421163311.1d546b13@kant>
 Content-Type: multipart/signed; micalg=pgp-sha1;
-	boundary="Sig_/uDpNNYKpQ+Y=RSlq0V_xo=+";
-	protocol="application/pgp-signature"
+	protocol="application/pgp-signature";
+	boundary="IE0OdI8f3JdKgdPNkpbA6sMPKCgpthvna"
 List-Id: <linux1394-devel.lists.sourceforge.net>
-To: linux1394-devel@lists.sourceforge.net
-Cc: linux1394-user@lists.sourceforge.net
+To: Stefan Richter <stefanr@s5r6.in-berlin.de>
+Cc: linux1394-devel@lists.sourceforge.net, linux-kernel@vger.kernel.org
 
---Sig_/uDpNNYKpQ+Y=RSlq0V_xo=+
-Content-Type: text/plain; charset="US-ASCII"
+This is an OpenPGP/MIME signed message (RFC 4880 and 3156)
+--IE0OdI8f3JdKgdPNkpbA6sMPKCgpthvna
+Content-Type: text/plain; charset="windows-1252"
 Content-Transfer-Encoding: quoted-printable
 
-Hi all,
+Le 21/04/2015 16:33, Stefan Richter a =E9crit :
+> On Apr 21 Laurent Vivier wrote:
+>> I was trying to use my old iPod mini firewire (first generation) with
+>> a new firewire card I put in my PC (VIA Technologies, Inc. VT6306/7/8),
+>> but the iPod was not mounted and failed with the following error:
+>>     reading config rom failed: no ack
+>> It appears that the configuration rom cannot be read after the
+>> device max speed is set to something else than SCODE_100.
+> Does the card have an internal power connector?  This is usually a
+> 4-pin molex or 4-pin floppy power socket.  (And if yes, is it directly
+> connected to the PC's power supply unit?)  I am asking because 1394 bus
+> power is unreliable if drawn from a PCI slot or PCIe slot, and all kinds
+> of malfunctions of bus powered 1394 devices have been observed on PCI/PCIe
+> 1394 cards without dedicated power input.
+No, there is no power socket on the card (nor user's manual), for a 5
+euro card it's not a surprise...
 
-it has been too long a wait, but a new bugfix release of libraw1394,
-the legacy programming interface to low-level IEEE 1394 I/O on Linux,
-is available at last.  The changes:
+http://www.amazon.fr/gp/product/B00AZEQEM4
+>> According to the iPod configuration ROM, it should support SCODE_400.
+>>
+>> This patch adds a a parameter (force_speed) to the firewire-core module
+>> to be able to set the max speed to use with the firewire devices.
+>>
+>> Signed-off-by: Laurent Vivier <laurent@vivier.eu>
+>> ---
+>>  drivers/firewire/core-device.c | 13 +++++++++++++
+>>  1 file changed, 13 insertions(+)
+>>
+>> diff --git a/drivers/firewire/core-device.c b/drivers/firewire/core-devi=
+ce.c
+>> index 5245567..a075827 100644
+>> --- a/drivers/firewire/core-device.c
+>> +++ b/drivers/firewire/core-device.c
+>> @@ -44,6 +44,17 @@
+>>=20=20
+>>  #include "core.h"
+>>=20=20
+>> +static int force_speed =3D -1;
+>> +module_param_named(force_speed, force_speed, int, 0644);
+>> +MODULE_PARM_DESC(force_speed, "Force device speed (default =3D -1"
+>> +	", FW100 =3D " __stringify(SCODE_100)
+>> +	", FW200 =3D " __stringify(SCODE_200)
+>> +	", FW400 =3D " __stringify(SCODE_400)
+>> +	", FW800 =3D " __stringify(SCODE_800)
+>> +	", FW1600 =3D " __stringify(SCODE_1600)
+>> +	", FW3200 =3D " __stringify(SCODE_3200)
+>> +	", FWBETA =3D " __stringify(SCODE_BETA));
+>> +
+>>  void fw_csr_iterator_init(struct fw_csr_iterator *ci, const u32 *p)
+>>  {
+>>  	ci->p =3D p + 1;
+>> @@ -555,6 +566,8 @@ static int read_config_rom(struct fw_device *device,=
+ int generation)
+>>  	}
+>>=20=20
+>>  	device->max_speed =3D device->node->max_speed;
+>> +	if (force_speed !=3D -1)
+>> +		device->max_speed =3D force_speed & 0xf;
+>>=20=20
+>>  	/*
+>>  	 * Determine the speed of
+> The parameter looks interesting, but in this form offers a few surprises
+> to unsuspecting users.
+>
+> IMO there should be stricter input validation, perhaps like so:
+>
+> 	int user_speed =3D ACCESS_ONCE(force_speed);
+>
+> 	if (user_speed >=3D SCODE_100 && user_speed <=3D SCODE_3200)
+> 		device->max_speed =3D user_speed;
+>
+> Second, I wonder whether it is wise to accept speeds greater than the
+> local node's and remote node's hardware supports.  (And greater than
+> repeater nodes between local and remote node, but in that case the only
+> harm done is that all requests will fail.)  At least we would have to aud=
+it
+> a few places in our drivers which directly or indirectly depend on the
+> transmission speed.
+>
+> Third, SCODE_800 and SCODE_BETA expand to equal values.  This does not
+> make a lot of sense within the module parameter, hence SCODE_BETA should
+> be left out --- or it should be represented by a different value and its
+> semantics should be made clear.
+>
+> Fourth, right after your patch sets the user-specified speed,
+> firewire-core proceeds to modify the speed based on a probing loop, if
+> certain conditions are met.  Maybe this speed probe should be skipped if
+> the user selected a desired speed.  Or there should be a dedicated
+> parameter value which means "firewire-core, please always perform your
+> built-in speed probe".
+OK, I will rework this one and forgot the other.
 
-- Fix backwards moving cycle timer in isochronous transmit.
-  The problem has been observed with audio I/O on different systems.
-- Fix crash with SIGBUS on SPARC and similar architectures.
-- Fix memory leak in address range mapping response handler.
-- Fix errno reporting to applications which relied on behavior of
-  libraw1394 1.x.
-- Fix errno checking in the dumpiso and sendiso example programs.
-- Minor documentation improvement.
+Thank you for your comments.
 
-------------------------------------------------------------------------
+Regards,
+Laurent
 
-Gitweb:
-      https://git.kernel.org/?p=3Dlibs/ieee1394/libraw1394.git
 
-Git clone:
-      git://git.kernel.org/pub/scm/libs/ieee1394/libraw1394.git
-      https://git.kernel.org/pub/scm/libs/ieee1394/libraw1394.git
-
-Tarball:
-      https://www.kernel.org/pub/linux/libs/ieee1394/libraw1394-2.1.1.tar.gz
-      https://www.kernel.org/pub/linux/libs/ieee1394/libraw1394-2.1.1.tar.xz
-      https://www.kernel.org/pub/linux/libs/ieee1394/libraw1394-2.1.1.tar.s=
-ign
-      ftp://ftp.kernel.org/pub/linux/libs/ieee1394/libraw1394-2.1.1.tar.gz
-      ftp://ftp.kernel.org/pub/linux/libs/ieee1394/libraw1394-2.1.1.tar.xz
-      ftp://ftp.kernel.org/pub/linux/libs/ieee1394/libraw1394-2.1.1.tar.sign
-
-To verify a downloaded tarball, first uncompress from *.tar.gz or
-*.tar.xz to *.tar, then run "gpg --verify libraw1394-2.1.1.tar.sign".
-
-------------------------------------------------------------------------
-
-Shortlog and diffstat from v2.1.0 to v2.1.1:
-
-Aaro Koskinen (1):
-      Align fw_handle buffer for 64-bit access
-
-Jonathan Woithe (1):
-      Prevent requests for previously provided iso tx packets
-
-Lee Cewd (1):
-      Fix memory leak in response handler
-
-Stefan Richter (4):
-      Documentation improvement: return code of raw1394_read_cycle_timer{,_=
-and_clock}
-      tools: Fix startup of dumpiso and sendiso on juju
-      Save and restore errno in raw1394_new_handle{,_on_port} for legacy ap=
-plications
-      configure.ac, Changelog, NEWS: update to version 2.1.1
-
- ChangeLog       | 26 ++++++++++++++++++++++++++
- NEWS            | 10 ++++++++++
- configure.ac    |  2 +-
- src/dispatch.c  | 10 ++++++++++
- src/fw-iso.c    |  4 ++--
- src/fw.c        |  8 +++++---
- src/fw.h        |  2 +-
- src/raw1394.h   |  2 +-
- tools/dumpiso.c |  8 ++++----
- tools/sendiso.c |  7 ++++---
- 10 files changed, 64 insertions(+), 15 deletions(-)
-
---=20
-Stefan Richter
--=3D=3D=3D=3D=3D-=3D=3D=3D=3D=3D -=3D-- =3D=3D=3D--
-http://arcgraph.de/sr/
-
---Sig_/uDpNNYKpQ+Y=RSlq0V_xo=+
-Content-Type: application/pgp-signature
+--IE0OdI8f3JdKgdPNkpbA6sMPKCgpthvna
+Content-Type: application/pgp-signature; name="signature.asc"
 Content-Description: OpenPGP digital signature
+Content-Disposition: attachment; filename="signature.asc"
 
 -----BEGIN PGP SIGNATURE-----
-Version: GnuPG v2
+Version: GnuPG v2.0.22 (GNU/Linux)
 
-iQIcBAEBAgAGBQJVQAJYAAoJEHnzb7JUXXnQ8sEP/2kILBV1lxrtYrF8mgGkDeAB
-KzShA9WN6R2+GNmp/OiblAmR6/cflFokly8PcwD/phHc76Ykfb3k3DE+IkO0xWlK
-7rz56Y48Bols+7gogZbD3qx+a6UoWy6yPxanfTUl21lH8cs05zZwk0BuiZBYJr72
-42XKh1Dp9006OYLFmVjuRqFiNv9GiPkKAG5aLjKcdfSLvuUx4rmbUU293RTdKFnD
-H1mg/5bjRLWLLFFJAVvXz7Q0UsYd9SHEAQo9p32UTk+Dr45ghjkq2Q1qvriTPLCN
-ZW+SWo4h4p4dpBTW/7c/vCxi7An8PLScc3b9+bNL032je45wzj6g8pU812Z4ZmVg
-6X/TRG1WGw12ZSn5/zqbbizjYGqOxdUZPs2wUWeZp2pAeB6RJjMa0wtp3E60RCm2
-AxivOP21DKGOaifKfUzAHFHLjCSORnaRmWZvvVrBTGrbTHi57wZF1bjmr8rqSDNG
-uXEPjsgq3M+uDEdQNab+x7lB8dRQfk4he+ThxcUHxykHQOKHMgSoSGvgxAjGplA5
-YQEPwqMdibJ1ur4hjMpOobPat3EnB8xNiMzIVTWhiu2H7DnPrdm7ctUh5rax8/ky
-nerioqLYicrcNjK8pZkKoyiUqpoWTvfAk0o98++ucvrGQyXO5fVJiMINzcDdgyqH
-9lW8IxRvn3fewxn1Dx4X
-=ez8m
+iEYEARECAAYFAlU2gQUACgkQNKT2yavzbFPv7QCg4pnerYRaI/cNTb8FoaXTR6wS
+7ZQAnjRvlMsVSr2bUD1SxgGJe+DRWjV1
+=4e0l
 -----END PGP SIGNATURE-----
 
---Sig_/uDpNNYKpQ+Y=RSlq0V_xo=+--
+--IE0OdI8f3JdKgdPNkpbA6sMPKCgpthvna--
 
 
 
