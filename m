@@ -1,37 +1,76 @@
-From: Shailendra Verma <shailendra.capricorn@gmail.com>
-Subject: [PATCH] firewire:sbp2 - Change 1 to true for bool type variable.
-Date: Tue, 26 May 2015 02:11:02 +0530
-Message-Id: <1432586462-5792-1-git-send-email-shailendra.capricorn@gmail.com>
-Content-Type: text/plain; charset="utf-8"
-Content-Transfer-Encoding: 8bit
+Message-ID: <55633BC6.20405@sakamocchi.jp>
+Date: Tue, 26 May 2015 00:12:06 +0900
+From: Takashi Sakamoto <o-takashi@sakamocchi.jp>
+MIME-Version: 1.0
+Subject: Re: [PATCH 0/5 v2] ALSA: firewire-lib: purge restriction of
+	synchronization for non-blocking mode
+References: <1432303254-4192-1-git-send-email-o-takashi@sakamocchi.jp>
+In-Reply-To: <1432303254-4192-1-git-send-email-o-takashi@sakamocchi.jp>
+Content-Type: text/plain; charset="windows-1252"
+Content-Transfer-Encoding: quoted-printable
 List-Id: <linux1394-devel.lists.sourceforge.net>
-To: Stefan Richter <stefanr@s5r6.in-berlin.de>, linux1394-devel@lists.sourceforge.net
-Cc: linux-kernel@vger.kernel.org, Shailendra Verma <shailendra.capricorn@gmail.com>
+To: clemens@ladisch.de, tiwai@suse.de
+Cc: alsa-devel@alsa-project.org, linux1394-devel@lists.sourceforge.net, ffado-devel@lists.sf.net
 
-The variable sbp2_param_exclusive_login is bool type.
-Hence initializing with true instead of 1.
+On May 22 2015 23:00, Takashi Sakamoto wrote:
+> This patchset renews my previous one.
+>=20
+> [alsa-devel] [PATCH 0/4] firewire-lib: purge restriction of synchronizati=
+on for non-blocking mode
+> http://mailman.alsa-project.org/pipermail/alsa-devel/2015-May/092086.html
+>=20
+> Changes:
+>  * Use stack to keep calculation result per callback of isochronous recei=
+ve context.
+>  * Fix my stupid mistake to compare byte count to quadlet count. (oh...)
+>  * Rename flag to proper name.
+>  * Add 4th patch newly for better reading.
+>=20
+>=20
+> Takashi Sakamoto (5):
+>   ALSA: firewire-lib: add buffer-over-run protection at receiving more
+>     data blocks than expected
+>   ALSA: firewire-lib: simplify function to calculate the number of data
+>     blocks
+>   ALSA: firewire-lib: pass the number of data blocks in incoming packets
+>     to outgoing packets
+>   ALSA: firewire-lib: set streaming error outside of packetization
+>   ALSA: firewire-lib: remove restriction for non-blocking mode
+>=20
+>  sound/firewire/amdtp.c            | 151 ++++++++++++++++++++++++--------=
+------
+>  sound/firewire/amdtp.h            |   4 +
+>  sound/firewire/oxfw/oxfw-stream.c |  10 ++-
+>  3 files changed, 106 insertions(+), 59 deletions(-)
 
-Signed-off-by: Shailendra Verma <shailendra.capricorn@gmail.com>
----
- drivers/firewire/sbp2.c |    2 +-
- 1 file changed, 1 insertion(+), 1 deletion(-)
+I realized that 3rd and 4th patches cause unexpected execution under
+compiler optimization. As a result, when setting error state to incoming
+stream, this module can cause invalid paging request.
 
-diff --git a/drivers/firewire/sbp2.c b/drivers/firewire/sbp2.c
-index c22606f..6d1f8df 100644
---- a/drivers/firewire/sbp2.c
-+++ b/drivers/firewire/sbp2.c
-@@ -65,7 +65,7 @@
-  *
-  * Concurrent logins are useful together with cluster filesystems.
-  */
--static bool sbp2_param_exclusive_login = 1;
-+static bool sbp2_param_exclusive_login = true;
- module_param_named(exclusive_login, sbp2_param_exclusive_login, bool, 0644);
- MODULE_PARM_DESC(exclusive_login, "Exclusive login to sbp2 device "
- 		 "(default = Y, use N for concurrent initiators)");
--- 
-1.7.9.5
+I guess that 'struct amdtp_stream.packet_index' is set with minus value
+and it's used to refer to packet buffer (struct
+amdtp_stream.buffer.packets). Then a pointer of the buffer refers to
+invalid page.
 
+I tested -O1 and -O2 options for gcc. In both cases,
+"handle_in_packet()" is merged into "in_stream_callback()", as I
+expected. While, the error condition may not be handled as my
+expectation. Especially under -O2, even if 'handle_in_packet()' returns
+minus value, the loop in 'in_stream_callback()' doesn't finished till
+all of packets are handled. In this case, when detecting packet
+discontinuity, several error messages occur against my intension (one
+iteration).
+
+Briefly, I move 's->packet_index =3D -1' from 'in_stream_callback()' to
+'handle_in_packet()' and the stack seems to work as I expected. But I'm
+not so good at compiler optimization, so need a bit time to fix this issue..
+
+Sorry to post patchset including bugs...
+
+
+Regards
+
+Takashi Sakamoto
 
 
 
