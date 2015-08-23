@@ -1,18 +1,18 @@
 From: Mauro Carvalho Chehab <mchehab@osg.samsung.com>
-Subject: [PATCH v8 42/55] [media] dvb: modify core to implement
+Subject: [PATCH v7 37/44] [media] dvb: modify core to implement
 	interfaces/entities at MC new gen
-Date: Sun, 30 Aug 2015 00:06:53 -0300
-Message-Id: <13388f87683ec54554a57235d8ecc2713c740087.1440902901.git.mchehab@osg.samsung.com>
-In-Reply-To: <cover.1440902901.git.mchehab@osg.samsung.com>
-References: <cover.1440902901.git.mchehab@osg.samsung.com>
-In-Reply-To: <cover.1440902901.git.mchehab@osg.samsung.com>
-References: <cover.1440902901.git.mchehab@osg.samsung.com>
+Date: Sun, 23 Aug 2015 17:17:54 -0300
+Message-Id: <6394760eb93b13582f48cdbd02afa88d31bbfce3.1440359643.git.mchehab@osg.samsung.com>
+In-Reply-To: <cover.1440359643.git.mchehab@osg.samsung.com>
+References: <cover.1440359643.git.mchehab@osg.samsung.com>
+In-Reply-To: <cover.1440359643.git.mchehab@osg.samsung.com>
+References: <cover.1440359643.git.mchehab@osg.samsung.com>
 Sender: Mauro Carvalho Chehab <mchehab@osg.samsung.com>
 Content-Type: text/plain; charset="utf-8"
 Content-Transfer-Encoding: 8bit
 List-Id: <linux1394-devel.lists.sourceforge.net>
 To: Linux Media Mailing List <linux-media@vger.kernel.org>
-Cc: Changbing Xiong <cb.xiong@samsung.com>, linux1394-devel@lists.sourceforge.net, Akihiro Tsukada <tskd08@gmail.com>, Mauro Carvalho Chehab <mchehab@osg.samsung.com>, Vaishali Thakkar <vthakkar1994@gmail.com>, Jonathan Corbet <corbet@lwn.net>, Tina Ruchandani <ruchandani.tina@gmail.com>, Mauro Carvalho Chehab <mchehab@infradead.org>, Hans Verkuil <hans.verkuil@cisco.com>, "Eric W. Biederman" <ebiederm@xmission.com>, Sakari Ailus <sakari.ailus@linux.intel.com>, Joe Perches <joe@perches.com>, Takeshi Yoshimura <yos@sslab.ics.keio.ac.jp>, Antti Palosaari <crope@iki.fi>, Markus Elfring <elfring@users.sourceforge.net>, Dan Carpenter <dan.carpenter@oracle.com>, Laurent Pinchart <laurent.pinchart@ideasonboard.com>
+Cc: Changbing Xiong <cb.xiong@samsung.com>, linux1394-devel@lists.sourceforge.net, Akihiro Tsukada <tskd08@gmail.com>, Arnd Bergmann <arnd@arndb.de>, Mauro Carvalho Chehab <mchehab@osg.samsung.com>, Vaishali Thakkar <vthakkar1994@gmail.com>, Takeshi Yoshimura <yos@sslab.ics.keio.ac.jp>, Tina Ruchandani <ruchandani.tina@gmail.com>, Mauro Carvalho Chehab <mchehab@infradead.org>, Hans Verkuil <hans.verkuil@cisco.com>, "Eric W. Biederman" <ebiederm@xmission.com>, Sakari Ailus <sakari.ailus@linux.intel.com>, Joe Perches <joe@perches.com>, Antti Palosaari <crope@iki.fi>, Markus Elfring <elfring@users.sourceforge.net>, Dan Carpenter <dan.carpenter@oracle.com>, Laurent Pinchart <laurent.pinchart@ideasonboard.com>
 
 The Media Controller New Generation redefines the types for both
 interfaces and entities to be used on DVB. Make the needed
@@ -38,10 +38,10 @@ index d0e3f9d85f34..baaed28ee975 100644
  	dvb_ringbuffer_init(&dmxdev->dvr_buffer, NULL, 8192);
  
 diff --git a/drivers/media/dvb-core/dvb_ca_en50221.c b/drivers/media/dvb-core/dvb_ca_en50221.c
-index fb66184dc9b6..f82cd1ff4f3a 100644
+index 72937756f60c..095bd47ad7d3 100644
 --- a/drivers/media/dvb-core/dvb_ca_en50221.c
 +++ b/drivers/media/dvb-core/dvb_ca_en50221.c
-@@ -1695,7 +1695,7 @@ int dvb_ca_en50221_init(struct dvb_adapter *dvb_adapter,
+@@ -1694,7 +1694,7 @@ int dvb_ca_en50221_init(struct dvb_adapter *dvb_adapter,
  	pubca->private = ca;
  
  	/* register the DVB device */
@@ -51,10 +51,10 @@ index fb66184dc9b6..f82cd1ff4f3a 100644
  		goto free_slot_info;
  
 diff --git a/drivers/media/dvb-core/dvb_frontend.c b/drivers/media/dvb-core/dvb_frontend.c
-index 2d06bcff0946..58601bfe0b8d 100644
+index 83d8551a2be8..7cb2d80a15b2 100644
 --- a/drivers/media/dvb-core/dvb_frontend.c
 +++ b/drivers/media/dvb-core/dvb_frontend.c
-@@ -2754,7 +2754,7 @@ int dvb_register_frontend(struct dvb_adapter* dvb,
+@@ -2755,7 +2755,7 @@ int dvb_register_frontend(struct dvb_adapter* dvb,
  			fe->dvb->num, fe->id, fe->ops.info.name);
  
  	dvb_register_device (fe->dvb, &fepriv->dvbdev, &dvbdev_template,
@@ -76,7 +76,7 @@ index b81e026edab3..14f51b68f4fe 100644
  }
  EXPORT_SYMBOL(dvb_net_init);
 diff --git a/drivers/media/dvb-core/dvbdev.c b/drivers/media/dvb-core/dvbdev.c
-index 88013d1a2c39..f638c67defbe 100644
+index acada5ba9442..ad0827bf0982 100644
 --- a/drivers/media/dvb-core/dvbdev.c
 +++ b/drivers/media/dvb-core/dvbdev.c
 @@ -180,18 +180,86 @@ skip:
@@ -169,7 +169,7 @@ index 88013d1a2c39..f638c67defbe 100644
  		break;
  	case DVB_DEVICE_CA:
  		npads = 2;
-@@ -215,8 +283,6 @@ static void dvb_create_media_entity(struct dvb_device *dvbdev,
+@@ -214,8 +282,6 @@ static void dvb_create_media_entity(struct dvb_device *dvbdev,
  	if (!dvbdev->entity)
  		return;
  
@@ -178,7 +178,7 @@ index 88013d1a2c39..f638c67defbe 100644
  	dvbdev->entity->name = dvbdev->name;
  
  	if (npads) {
-@@ -237,7 +303,8 @@ static void dvb_create_media_entity(struct dvb_device *dvbdev,
+@@ -236,7 +302,8 @@ static void dvb_create_media_entity(struct dvb_device *dvbdev,
  	case DVB_DEVICE_DEMUX:
  		dvbdev->entity->type = MEDIA_ENT_T_DVB_DEMUX;
  		dvbdev->pads[0].flags = MEDIA_PAD_FL_SINK;
@@ -188,7 +188,7 @@ index 88013d1a2c39..f638c67defbe 100644
  		break;
  	case DVB_DEVICE_CA:
  		dvbdev->entity->type = MEDIA_ENT_T_DVB_CA;
-@@ -259,8 +326,16 @@ static void dvb_create_media_entity(struct dvb_device *dvbdev,
+@@ -258,8 +325,16 @@ static void dvb_create_media_entity(struct dvb_device *dvbdev,
  		printk(KERN_ERR
  			"%s: media_device_register_entity failed for %s\n",
  			__func__, dvbdev->entity->name);
@@ -205,7 +205,7 @@ index 88013d1a2c39..f638c67defbe 100644
  		dvbdev->entity = NULL;
  		return;
  	}
-@@ -271,7 +346,8 @@ static void dvb_create_media_entity(struct dvb_device *dvbdev,
+@@ -270,7 +345,8 @@ static void dvb_create_media_entity(struct dvb_device *dvbdev,
  }
  
  static void dvb_register_media_device(struct dvb_device *dvbdev,
@@ -215,7 +215,7 @@ index 88013d1a2c39..f638c67defbe 100644
  {
  #if defined(CONFIG_MEDIA_CONTROLLER_DVB)
  	u32 intf_type;
-@@ -279,7 +355,7 @@ static void dvb_register_media_device(struct dvb_device *dvbdev,
+@@ -278,7 +354,7 @@ static void dvb_register_media_device(struct dvb_device *dvbdev,
  	if (!dvbdev->adapter->mdev)
  		return;
  
@@ -224,7 +224,7 @@ index 88013d1a2c39..f638c67defbe 100644
  
  	switch (type) {
  	case DVB_DEVICE_FRONTEND:
-@@ -323,7 +399,8 @@ static void dvb_register_media_device(struct dvb_device *dvbdev,
+@@ -322,7 +398,8 @@ static void dvb_register_media_device(struct dvb_device *dvbdev,
  }
  
  int dvb_register_device(struct dvb_adapter *adap, struct dvb_device **pdvbdev,
@@ -234,7 +234,7 @@ index 88013d1a2c39..f638c67defbe 100644
  {
  	struct dvb_device *dvbdev;
  	struct file_operations *dvbdevfops;
-@@ -402,7 +479,7 @@ int dvb_register_device(struct dvb_adapter *adap, struct dvb_device **pdvbdev,
+@@ -401,7 +478,7 @@ int dvb_register_device(struct dvb_adapter *adap, struct dvb_device **pdvbdev,
  	dprintk(KERN_DEBUG "DVB: register adapter%d/%s%d @ minor: %i (0x%02x)\n",
  		adap->num, dnames[type], id, minor, minor);
  
@@ -243,7 +243,7 @@ index 88013d1a2c39..f638c67defbe 100644
  
  	return 0;
  }
-@@ -422,9 +499,18 @@ void dvb_unregister_device(struct dvb_device *dvbdev)
+@@ -421,9 +498,18 @@ void dvb_unregister_device(struct dvb_device *dvbdev)
  
  #if defined(CONFIG_MEDIA_CONTROLLER_DVB)
  	if (dvbdev->entity) {
@@ -262,7 +262,7 @@ index 88013d1a2c39..f638c67defbe 100644
  	}
  #endif
  
-@@ -440,8 +526,10 @@ void dvb_create_media_graph(struct dvb_adapter *adap)
+@@ -439,8 +525,10 @@ void dvb_create_media_graph(struct dvb_adapter *adap)
  {
  	struct media_device *mdev = adap->mdev;
  	struct media_entity *entity, *tuner = NULL, *demod = NULL;
@@ -274,7 +274,7 @@ index 88013d1a2c39..f638c67defbe 100644
  
  	if (!mdev)
  		return;
-@@ -457,9 +545,6 @@ void dvb_create_media_graph(struct dvb_adapter *adap)
+@@ -456,9 +544,6 @@ void dvb_create_media_graph(struct dvb_adapter *adap)
  		case MEDIA_ENT_T_DVB_DEMUX:
  			demux = entity;
  			break;
@@ -284,7 +284,7 @@ index 88013d1a2c39..f638c67defbe 100644
  		case MEDIA_ENT_T_DVB_CA:
  			ca = entity;
  			break;
-@@ -471,24 +556,43 @@ void dvb_create_media_graph(struct dvb_adapter *adap)
+@@ -470,23 +555,41 @@ void dvb_create_media_graph(struct dvb_adapter *adap)
  
  	if (demod && demux)
  		media_create_pad_link(demod, 1, demux, 0, MEDIA_LNK_FL_ENABLED);
@@ -295,6 +295,7 @@ index 88013d1a2c39..f638c67defbe 100644
  	if (demux && ca)
  		media_create_pad_link(demux, 1, ca, 0, MEDIA_LNK_FL_ENABLED);
  
+-	/* Create indirect interface links for DVR and tuner */
 +	/* Create demux links for each ringbuffer/pad */
 +	if (demux) {
 +		if (entity->type == MEDIA_ENT_T_DVB_TSOUT) {
@@ -308,11 +309,9 @@ index 88013d1a2c39..f638c67defbe 100644
 +						      entity, 0, 0);
 +		}
 +	}
-+
- 	/* Create indirect interface links for FE->tuner, DVR->demux and CA->ca */
+ 
++	/* Create indirect interface links for tuner and TS out entities */
  	list_for_each_entry(intf, &mdev->interfaces, list) {
- 		if (intf->type == MEDIA_INTF_T_DVB_CA && ca)
- 			media_create_intf_link(ca, intf, 0);
  		if (intf->type == MEDIA_INTF_T_DVB_FE && tuner)
  			media_create_intf_link(tuner, intf, 0);
 +
@@ -335,10 +334,10 @@ index 88013d1a2c39..f638c67defbe 100644
  EXPORT_SYMBOL_GPL(dvb_create_media_graph);
  #endif
 diff --git a/drivers/media/dvb-core/dvbdev.h b/drivers/media/dvb-core/dvbdev.h
-index 5f37b4dd1e69..0b140e8595de 100644
+index 6670adee7afb..3a1bb971beb9 100644
 --- a/drivers/media/dvb-core/dvbdev.h
 +++ b/drivers/media/dvb-core/dvbdev.h
-@@ -148,9 +148,11 @@ struct dvb_device {
+@@ -102,9 +102,11 @@ struct dvb_device {
  	const char *name;
  
  	/* Allocated and filled inside dvbdev.c */
@@ -352,16 +351,16 @@ index 5f37b4dd1e69..0b140e8595de 100644
  #endif
  
  	void *priv;
-@@ -197,7 +199,8 @@ int dvb_register_device(struct dvb_adapter *adap,
- 			struct dvb_device **pdvbdev,
- 			const struct dvb_device *template,
- 			void *priv,
--			int type);
-+			int type,
-+			int demux_sink_pads);
+@@ -120,7 +122,8 @@ extern int dvb_register_device (struct dvb_adapter *adap,
+ 				struct dvb_device **pdvbdev,
+ 				const struct dvb_device *template,
+ 				void *priv,
+-				int type);
++				int type,
++				int demux_sink_pads);
  
- /**
-  * dvb_unregister_device - Unregisters a DVB device
+ extern void dvb_unregister_device (struct dvb_device *dvbdev);
+ 
 diff --git a/drivers/media/firewire/firedtv-ci.c b/drivers/media/firewire/firedtv-ci.c
 index e63f582378bf..edbb30fdd9d9 100644
 --- a/drivers/media/firewire/firedtv-ci.c
