@@ -1,159 +1,90 @@
-From: Ralf Moder <ralf.moder@mail.de>
-Subject: FW: Race condition between fw_device_init/fw_device_shutdown
-References: <c664e63df60d2716b9757f6c771865e6@gatzka.org>
-	<5311F319.5000009@hurleysoftware.com>
-Message-ID: <563B1D32.2090809@mail.de>
-Date: Thu, 5 Nov 2015 10:11:14 +0100
+Date: Tue, 3 Nov 2015 19:45:50 +0100
+From: Stefan Richter <stefanr@s5r6.in-berlin.de>
+Subject: Re: Sending a doorbell
+Message-ID: <20151103194550.5c70e893@kant>
+In-Reply-To: <40DC885909C.00000050magnusla@inbox.com>
+References: <40DC885909C.00000050magnusla@inbox.com>
 MIME-Version: 1.0
-In-Reply-To: <5311F319.5000009@hurleysoftware.com>
-Content-Type: text/plain; charset=windows-1252
+Content-Type: text/plain; charset=US-ASCII
 Content-Transfer-Encoding: 7bit
 List-Id: <linux1394-devel.lists.sourceforge.net>
-To: linux1394-devel@lists.sourceforge.net
+To: Magnus La <magnusla@inbox.com>
+Cc: linux1394-devel@lists.sourceforge.net
 
+On Nov 03 Magnus La wrote:
+> I have a firewire storage device that I'm talking to using SCSI commands with
+> ioctl(fd, SG_IO, ...). This works fine and everything is as I would expect it
+> to be. However, for certain commands to stick I also need to send a doorbell.
 
+Can you provide a pointer to literature about the command set and about
+this doorbell?
 
->-----Original Message-----
->From: Peter Hurley [mailto:peter@hurleysoftware.com]
->Sent: Saturday, March 01, 2014 3:48 PM
->To: stephan.gatzka@gmail.com; linux1394-devel@lists.sourceforge.net;
->Stefan Richter
->Subject: Re: Race condition between fw_device_init/fw_device_shutdown
->
->On 12/18/2013 07:20 AM, Stephan Gatzka wrote:
->> I discovered a new race condition in core-device between
->> fw_device_shutdown and fw_device_init.
->>
->> In case of an bus reset storm (bus resets > 100 ),
->> fw_core_handle_bus_reset() calls fw_destroy_nodes() if the bus reset
->> generation is not just one above the previous bus reset generation. This
->> leads to a call to fw_node_event(card, node, FW_NODE_DESTROYED),
->which
->> schedules fw_device_shutdown() after a certain delay.
->>
->> Meanwhile, a lot of FW_NODE_CREATED events are generated due to the
->bus
->> reset storm, leading to a minimal device initialization and a delayed
->> schedule of fw_device_init(). The queuing of this fw_device_init always
->> succeeds, because it is always a new work.
->>
->> Typically, fw_device_init() gives up after some retries because it's not
->> able to access the config ROM due to the bus reset storm. Nevertheless,
->> after the bus reset storm ceases, there are 2-3 calls to
->> fw_device_init() that successfully can read the config ROM.
->>
->> The first one revives the device that was scheduled for shutdown. The
->> second and third erroneously create new devices because the revive code
->> in lookup_existing_devices() only checks if the previous state in
->> FW_DEVICE_GONE. But due to the first successful revive the state in now
->> FW_DEVICE_RUNNING.
->>
->> Of course I can simply change the atomic_cmpxchg(&old->state,
->> FW_DEVICE_GONE, FW_DEVICE_RUNNING) == FW_DEVICE_GONE) to also
->check if
->> the previous state is FW_DEVICE_RUNNING. But this feels a bit ugly to
->> me.
->>
->> In my opinion a lot of complexity in this device code comes from
->> reviving "nearly dead" devices. What is the reason for this reviving? Is
->> a device shutdown followed by a new creation of a device really that
->> costly?
->>
->> For some time I was puzzled that I haven't seen a fw_device_shutdown
->> running to the end because I've seen it successfully queued into the
->> fw_work_queue. This is due to the fact that lookup_existing_devices()
->> just calls PREPARE_DELAYED_WORK(&old->work, fw_device_update) and
->then
->> tries to schedule this new work. In my case this queuing never succeeds,
->> but because we changed the pointer of the work to fw_device_update(),
->> this will be executed later because we originally scheduled
->> fw_device_shutdown(). Hopefully this "function pointer exchange"
->happens
->> atomically...
->>
->> Nevertheless, any advice how to resolve this race in a clean manner
->> would be really appreciated.
->
->Stephan,
->
->I'm sorry to say this is a small fraction of the number of problems
->with device work.
->
->1. fw_device_shutdown can be re-scheduled. If the first call was
->    successful and put the reference, what memory is the second call looking
->at?
->
->2. fw_device_refresh and fw_device_update may not run because
->fw_device_init
->    has not completed.
->
->3. Following from #2, some units may have the correct node id and generation
->    and some may not, with no further updates forthcoming.
->
->4. Following from #2, the cached config rom can be wrong for the current
->    generation and never updated.
->
->5. Following from #4, units can be created from a stale config rom with the
->    current node id and generation.
->
->6. Following from #4, units may not be created because a stale config rom
->    is being used with the current node id and generation.
->
->6. lookup_existing_device can revive a device that is still running
->    fw_device_refresh.
->
->7. concurrent state transitions can cause device work inversions; ie.,
->    the wrong device work is will run for the most recent state
->
->8. a device in shutdown state can return to gone state, which means it can
->    be revived and then destroyed in the running state.
->
+> Google was kind enough to provide me with an answer, I just need to write to
+> the 32-bit field that lies 0x10 bytes after the fetch agent address.
+> 
+> So, what's the fetch agent address?
+> That seems to be something that you can get after you've logging in to the
+> device,
 
-In our test environment (27 modules connected via firewire, each having
-a powerpc mpc5200 cpu running linux 3.14.17 on it) we have an error
-image, that seems related to one of the points listed above. After
-system start (power on) there are round about 80 bus resets until all
-devices finished booting. And sometimes we see the following error on
-one or more modules:
-- all required devices (fw_device, fwnet_device,...) for all connected
-modules seems to exist
-- but for some devices the nodeid and the generation is no longer
-updated in case of a bus reset
-- printk's have shown that the bus reset initiate a fw_node_event with
-FW_NODE_UPDATED and in error case node->data == NULL (core-device.c line
-1293). That explains why these devices can not be updated but we do not
-know why node->data == NULL.Additional bus resets does not repair this
-error state.
-- We tested all the possible errors Peter mentioned above but no one
-seems to explain our error.
+This refers to the SBP-2/-3 DOORBELL register.  See
+https://ieee1394.wiki.kernel.org/index.php/Specifications#The_Serial_Bus_Protocol
+for the final spec and for draft specs.  SBP-2 and SBP-3 do not differ in
+this regard.  Within the SCSI Architecture, SBP is a so-called transport.
 
-Has anyone an idea for a ninth case of error?
-I should mention that we have expanded our state machine as Stephan has
-suggested above in order to avoid duplicate devices.
+firewire-sbp2 does not submit chained ORBs, only single ORBs, hence it
+never has to use the DOORBELL register, only the ORB_POINTER register.
 
-The realization of this state machine seems very complicated and
-contains a large number of possible errors. Would it not be better to
-revise once again or rewrite?
+(The sbp2 driver in kernel 2.6.26 and older optionally submitted chained
+ORBs and therefore used the DOORBELL register.  This implementation was
+however not 100% correct/ complete and was not carried over into the
+firewire-sbp2 driver yet.)
 
+Your "need to send a doorbell" surely cannot refer to SBP-2/-3 DOORBELL
+transport related register.  The SG_IO commands that you send through sg
+-> scsi-core -> firewire-sbp2 is already encapsulated by firewire-sbp2
+into the respective IEEE 1394 transactions, including the mentioned use of
+ORB_POINTER and the mentioned irrelevancy of the DOORBELL register for the
+kinds of ORBs that firewire-sbp2 sends.
 
->Regards,
->Peter Hurley
->
->
->------------------------------------------------------------------------------
->Flow-based real-time traffic analytics software. Cisco certified tool.
->Monitor traffic, SLAs, QoS, Medianet, WAAS etc. with NetFlow Analyzer
->Customize your own dashboards, set traffic alerts and generate reports.
->Network behavioral analysis & security monitoring. All-in-one tool.
->http://pubads.g.doubleclick.net/gampad/clk?id=126839071&iu=/4140/ostg.clk
->trk
->_______________________________________________
->mailing list linux1394-devel@lists.sourceforge.net
->https://lists.sourceforge.net/lists/listinfo/linux1394-devel
+I wonder whether your doorbell refers to something application related,
+not transport related.
 
-Regards
+> and the firewire-sbp2 driver would seem like a good start for that
+> (or, since the sbp2 driver already logs in when the drive is attached,
 
-Ralf Moder
+Without firewire-sbp2 logging in into the device and sending all the SCSI
+commands to the device and talking over the responses of the device, your
+SG_IO wouldn't happen in the first place.  :-)
+
+> is there any way to make it send a doorbell on my behalf?).
+
+As noted, as far as the transport over IEEE 1394 is concerned, ORB_POINTER
+is involved and DOORBELL could be involved but isn't actually involved, due
+to firewire-sbp2 not using all features of the SBP-2/-3 spec.
+
+> But I'm not sure how I would go about using firewire-sbp2 from userspace.
+
+You are already using it from userspace in the intended and only suitable
+way:  You are initiating SCSI transactions through sg -> scsi-core ->
+firewire-sbp2.
+
+> I've played around with rawlib1394, maybe that can be used to manually
+> log in?
+
+You could reimplement sg, scsi-core, and firewire-sbp2 in userspace if you
+desperately had to burn a huge amount of spare time.  :-)
+
+> But at that point I kind of got lost and got the impression that I was
+> on the wrong track. Or if there is simpler way to go about it if one
+> only wants to send a doorbell. 
+
+As noted at the top, I am curious what this doorbell is and why you are
+supposed to need it.  In other words, I am wondering whether there is a
+mixup of application matters with transport matters.
+-- 
+Stefan Richter
+-=====-===== =-== ---==
+http://arcgraph.de/sr/
 
 
 
