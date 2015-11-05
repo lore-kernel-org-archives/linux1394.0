@@ -1,41 +1,43 @@
-From: Arnd Bergmann <arnd@arndb.de>
-Subject: Re: [Outreachy kernel] [PATCH v2] firewire: Replace timeval with
-	timespec64
-Date: Thu, 05 Nov 2015 15:43:20 +0100
-Message-ID: <60126456.tuWtDFJgLx@wuerfel>
-In-Reply-To: <20151105143448.302d85e9@kant>
-References: <20151021223500.GA26701@amitoj-Inspiron-3542>
-	<7551827.VsyUKdOpMQ@wuerfel> <20151105143448.302d85e9@kant>
+Subject: Re: Race condition between fw_device_init/fw_device_shutdown
+References: <c664e63df60d2716b9757f6c771865e6@gatzka.org>
+	<5311F319.5000009@hurleysoftware.com> <563B2314.9090901@mail.de>
+	<20151105152732.2477bdbf@kant>
+From: Stephan Gatzka <stephan.gatzka@gmail.com>
+Message-ID: <563B6A40.5090005@gmail.com>
+Date: Thu, 5 Nov 2015 15:40:00 +0100
 MIME-Version: 1.0
-Content-Type: text/plain; charset="us-ascii"
+In-Reply-To: <20151105152732.2477bdbf@kant>
+Content-Type: text/plain; charset=windows-1252; format=flowed
 Content-Transfer-Encoding: 7bit
 List-Id: <linux1394-devel.lists.sourceforge.net>
 To: Stefan Richter <stefanr@s5r6.in-berlin.de>
-Cc: y2038@lists.linaro.org, outreachy-kernel@googlegroups.com, Amitoj Kaur Chawla <amitoj1606@gmail.com>, linux1394-devel@lists.sourceforge.net, linux-kernel@vger.kernel.org
+Cc: linux1394-devel@lists.sourceforge.net
 
-On Thursday 05 November 2015 14:34:48 Stefan Richter wrote:
-> On Oct 22 Arnd Bergmann wrote:
-> > On Thursday 22 October 2015 04:05:00 Amitoj Kaur Chawla wrote:
-> > > 32 bit systems using 'struct timeval' will break in the year 2038, so
-> > > we replace the code appropriately. However, this driver is not broken
-> > > in 2038 since we are using only the microseconds portion of the
-> > > current time.
-> > > 
-> > > This patch replaces timeval with timespec64.
-> > > 
-> > > Signed-off-by: Amitoj Kaur Chawla <amitoj1606@gmail.com>
-> > 
-> > Reviewed-by: Arnd Bergmann <arnd@arndb.de>
-> > 
-> > (adding the y2038 mailing list as well)
-> 
-> Committed to linux1394.git.
-> Arnd, do you have special y2038 plans that make it desirable to have this
-> merged before v4.4?  Otherwise I would submit it for v4.5-rc1.
+Stefan,
 
-4.5-rc1 is fine.
+> It definitely needs to be revised.  All the reports and patches from Peter
+> and Stephan from Q1 2014 are still sitting in my inbox to act upon.  Plus
+> I still want to investigate my own vague ideas about reorganizing what the
+> roles of card->lock, fw_device_rwsem, and maybe another new mutex should
+> be.  I am still in the process of wrestling some of my life back from the
+> day job, in order to once again be able to contribute more than small
+> trivial things.
 
-	Arnd
+how about some input from us? Both Ralf and I have the opinion that a 
+"green field" approach for the device handling layer isn't that overly 
+complicated.
+
+We have a large test system in place to take over testing. I would 
+assume if our large installation base doesn't show any problems, the 
+implementation is very solid.
+
+We are happy to contribute code, but all of us should at least have a 
+common understanding what we want to achieve and about the basic 
+architecture of that stuff.
+
+Regards,
+
+Stephan
 
 
 
