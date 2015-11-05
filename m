@@ -2,14 +2,16 @@ From: Ralf Moder <ralf.moder@mail.de>
 Subject: FW: Race condition between fw_device_init/fw_device_shutdown
 References: <c664e63df60d2716b9757f6c771865e6@gatzka.org>
 	<5311F319.5000009@hurleysoftware.com>
-Message-ID: <563B2314.9090901@mail.de>
-Date: Thu, 5 Nov 2015 10:36:20 +0100
+Message-ID: <563B1D32.2090809@mail.de>
+Date: Thu, 5 Nov 2015 10:11:14 +0100
 MIME-Version: 1.0
 In-Reply-To: <5311F319.5000009@hurleysoftware.com>
 Content-Type: text/plain; charset=windows-1252
 Content-Transfer-Encoding: 7bit
 List-Id: <linux1394-devel.lists.sourceforge.net>
 To: linux1394-devel@lists.sourceforge.net
+
+
 
 >-----Original Message-----
 >From: Peter Hurley [mailto:peter@hurleysoftware.com]
