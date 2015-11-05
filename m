@@ -1,67 +1,116 @@
-Date: Thu, 5 Nov 2015 15:27:32 +0100
+Date: Thu, 5 Nov 2015 14:34:48 +0100
 From: Stefan Richter <stefanr@s5r6.in-berlin.de>
-Subject: Re: Race condition between fw_device_init/fw_device_shutdown
-Message-ID: <20151105152732.2477bdbf@kant>
-In-Reply-To: <563B2314.9090901@mail.de>
-References: <c664e63df60d2716b9757f6c771865e6@gatzka.org>
-	<5311F319.5000009@hurleysoftware.com> <563B2314.9090901@mail.de>
+Subject: Re: [Outreachy kernel] [PATCH v2] firewire: Replace timeval with
+	timespec64
+Message-ID: <20151105143448.302d85e9@kant>
+In-Reply-To: <7551827.VsyUKdOpMQ@wuerfel>
+References: <20151021223500.GA26701@amitoj-Inspiron-3542>
+	<7551827.VsyUKdOpMQ@wuerfel>
 MIME-Version: 1.0
-Content-Type: text/plain; charset=US-ASCII
-Content-Transfer-Encoding: 7bit
+Content-Type: multipart/signed; micalg=pgp-sha256;
+	boundary="Sig_/qjINfcS.7OJkx3.n+B2qK2c";
+	protocol="application/pgp-signature"
 List-Id: <linux1394-devel.lists.sourceforge.net>
-To: Ralf Moder <ralf.moder@mail.de>
-Cc: linux1394-devel@lists.sourceforge.net
+To: Arnd Bergmann <arnd@arndb.de>, Amitoj Kaur Chawla <amitoj1606@gmail.com>
+Cc: y2038@lists.linaro.org, outreachy-kernel@googlegroups.com, linux1394-devel@lists.sourceforge.net, linux-kernel@vger.kernel.org
 
-On Nov 05 Ralf Moder wrote:
-> >-----Original Message-----
-> >From: Peter Hurley [mailto:peter@hurleysoftware.com]
-> >Sent: Saturday, March 01, 2014 3:48 PM
-> >To: stephan.gatzka@gmail.com; linux1394-devel@lists.sourceforge.net;
-> >Stefan Richter
-[...]
+--Sig_/qjINfcS.7OJkx3.n+B2qK2c
+Content-Type: text/plain; charset="US-ASCII"
+Content-Transfer-Encoding: quoted-printable
 
-> In our test environment (27 modules connected via firewire, each having
-> a powerpc mpc5200 cpu running linux 3.14.17 on it) we have an error
-> image, that seems related to one of the points listed above. After
-> system start (power on) there are round about 80 bus resets until all
-> devices finished booting. And sometimes we see the following error on
-> one or more modules:
-> - all required devices (fw_device, fwnet_device,...) for all connected
-> modules seems to exist
-> - but for some devices the nodeid and the generation is no longer
-> updated in case of a bus reset
-> - printk's have shown that the bus reset initiate a fw_node_event with
-> FW_NODE_UPDATED and in error case node->data == NULL (core-device.c line
-> 1293). That explains why these devices can not be updated but we do not
-> know why node->data == NULL.Additional bus resets does not repair this
-> error state.
-> - We tested all the possible errors Peter mentioned above but no one
-> seems to explain our error.
-> 
-> Has anyone an idea for a ninth case of error?
-> I should mention that we have expanded our state machine as Stephan has
-> suggested above in order to avoid duplicate devices.
+On Oct 22 Arnd Bergmann wrote:
+> On Thursday 22 October 2015 04:05:00 Amitoj Kaur Chawla wrote:
+> > 32 bit systems using 'struct timeval' will break in the year 2038, so
+> > we replace the code appropriately. However, this driver is not broken
+> > in 2038 since we are using only the microseconds portion of the
+> > current time.
+> >=20
+> > This patch replaces timeval with timespec64.
+> >=20
+> > Signed-off-by: Amitoj Kaur Chawla <amitoj1606@gmail.com>
+>=20
+> Reviewed-by: Arnd Bergmann <arnd@arndb.de>
+>=20
+> (adding the y2038 mailing list as well)
 
-IOW you applied "[PATCH] Revive existing device even if its still
-running." from Stephan Gatzka, March 8 2014,
-<1394271824-8802-1-git-send-email-stephan.gatzka@gmail.com> or something
-similar?
+Committed to linux1394.git.
+Arnd, do you have special y2038 plans that make it desirable to have this
+merged before v4.4?  Otherwise I would submit it for v4.5-rc1.
 
-> The realization of this state machine seems very complicated and
-> contains a large number of possible errors. Would it not be better to
-> revise once again or rewrite?
+> > Changes in v2:
+> >         -Replaced timespec with timspec64
+> >         -Modified commit message
+> >         -Used ktime_get_real_ts64() instead of getnstimeofday64()
+> >=20
+> >  drivers/firewire/nosy.c | 10 ++++++----
+> >  1 file changed, 6 insertions(+), 4 deletions(-)
+> >=20
+> > diff --git a/drivers/firewire/nosy.c b/drivers/firewire/nosy.c
+> > index 76b2d39..8a46077 100644
+> > --- a/drivers/firewire/nosy.c
+> > +++ b/drivers/firewire/nosy.c
+> > @@ -33,6 +33,7 @@
+> >  #include <linux/sched.h> /* required for linux/wait.h */
+> >  #include <linux/slab.h>
+> >  #include <linux/spinlock.h>
+> > +#include <linux/time64.h>
+> >  #include <linux/timex.h>
+> >  #include <linux/uaccess.h>
+> >  #include <linux/wait.h>
+> > @@ -413,17 +414,18 @@ static void
+> >  packet_irq_handler(struct pcilynx *lynx)
+> >  {
+> >  	struct client *client;
+> > -	u32 tcode_mask, tcode;
+> > +	u32 tcode_mask, tcode, timestamp;
+> >  	size_t length;
+> > -	struct timeval tv;
+> > +	struct timespec64 ts64;
+> >=20=20
+> >  	/* FIXME: Also report rcv_speed. */
+> >=20=20
+> >  	length =3D __le32_to_cpu(lynx->rcv_pcl->pcl_status) & 0x00001fff;
+> >  	tcode  =3D __le32_to_cpu(lynx->rcv_buffer[1]) >> 4 & 0xf;
+> >=20=20
+> > -	do_gettimeofday(&tv);
+> > -	lynx->rcv_buffer[0] =3D (__force __le32)tv.tv_usec;
+> > +	ktime_get_real_ts64(&ts64);
+> > +	timestamp =3D ts64.tv_nsec / NSEC_PER_USEC;
+> > +	lynx->rcv_buffer[0] =3D (__force __le32)timestamp;
+> >=20=20
+> >  	if (length =3D=3D PHY_PACKET_SIZE)
+> >  		tcode_mask =3D 1 << TCODE_PHY_PACKET;
+> >=20
+>=20
 
-It definitely needs to be revised.  All the reports and patches from Peter
-and Stephan from Q1 2014 are still sitting in my inbox to act upon.  Plus
-I still want to investigate my own vague ideas about reorganizing what the
-roles of card->lock, fw_device_rwsem, and maybe another new mutex should
-be.  I am still in the process of wrestling some of my life back from the
-day job, in order to once again be able to contribute more than small
-trivial things.
--- 
+--=20
 Stefan Richter
--=====-===== =-== --=-=
+-=3D=3D=3D=3D=3D-=3D=3D=3D=3D=3D =3D-=3D=3D --=3D-=3D
 http://arcgraph.de/sr/
+
+--Sig_/qjINfcS.7OJkx3.n+B2qK2c
+Content-Type: application/pgp-signature
+Content-Description: OpenPGP digital signature
+
+-----BEGIN PGP SIGNATURE-----
+Version: GnuPG v2
+
+iQIcBAEBCAAGBQJWO1r+AAoJEHnzb7JUXXnQrtUQAJhkQVPvn31j96tsmqpZKKmX
+oPpAL6WMZrD+wpcXTuG+kijzc/HTn7zUNUv0WucKCmX1v4FgCAhf9Lkl6/wVYgQd
+PMzFUNAH6BTFYPn611rVrAJzrfRVLKSQQX2a0CaxWtZdbYTzoYDoV8EbOI3Xg3yz
+ne78H/e1EYHfsNFnOFUr6kcoxBOk1aB8KISf/cy8tyhFMIHi9As5XnIcR5iOMK7E
+wsjzHU7o4Xh4kOfvoFdx00jh3Dxb59zjUq+XC84SKEgVEuNJfpIgPMca/h6SJgDA
+WrKAqe45HR2T1tCboxZXB/cj7g9Z+QYs9EBwkW9lR6kz2lHB3ehXJabQ7ILcbEvx
+hPUMGsTipJoZEzKomRhquuPwFO2DDMY3f00dxRBv0UKgtzf34URZGccZN7TK0bhS
+QOmegrPgwk5B85Bquwi5fqWTqCTWdeU3AU6ugbpmrMnXrM3t2DhDBzcQeGudk3td
+Dsl5gnVmXl3aS3JwIcLM/mE96ToggdcmCf6GaNkcz9GJKsvP9hM0ZN8cJgs2E9b8
+oap9urUKiRyttHw2x6IhgsHzR/1/KJFq3I3o5PDxPB2MhBWbVD6m9ivHK2dg1mCF
+mWKVze3DmosUeUJAvv0jxsmA+WgnohVTBzNkW1/K+aaQompkErsE8uUpbMa0GYeq
++dV7nFRl/0KTbXJXEKrm
+=qC/l
+-----END PGP SIGNATURE-----
+
+--Sig_/qjINfcS.7OJkx3.n+B2qK2c--
 
 
 
