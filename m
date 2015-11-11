@@ -1,42 +1,45 @@
-Message-ID: <1447272164.2683.6.camel@gmail.com>
+Date: Wed, 11 Nov 2015 19:32:36 +0100
+From: Stefan Richter <stefanr@s5r6.in-berlin.de>
 Subject: Re: Race condition between fw_device_init/fw_device_shutdown
-From: Stephan Gatzka <stephan.gatzka@gmail.com>
-Date: Wed, 11 Nov 2015 21:02:44 +0100
-In-Reply-To: <20151111193236.47221687@kant>
+Message-ID: <20151111193236.47221687@kant>
+In-Reply-To: <563B6A40.5090005@gmail.com>
 References: <c664e63df60d2716b9757f6c771865e6@gatzka.org>
 	<5311F319.5000009@hurleysoftware.com> <563B2314.9090901@mail.de>
 	<20151105152732.2477bdbf@kant> <563B6A40.5090005@gmail.com>
-	<20151111193236.47221687@kant>
-Mime-Version: 1.0
-Content-Type: text/plain; charset="UTF-8"
-Content-Transfer-Encoding: 8bit
+MIME-Version: 1.0
+Content-Type: text/plain; charset=US-ASCII
+Content-Transfer-Encoding: 7bit
 List-Id: <linux1394-devel.lists.sourceforge.net>
-To: Stefan Richter <stefanr@s5r6.in-berlin.de>
+To: Stephan Gatzka <stephan.gatzka@gmail.com>
 Cc: linux1394-devel@lists.sourceforge.net
 
->   - Everybody and anybody is welcome to post code.
-Well, again, we are happy and willing to do that. The first thing I would like
-to throw away all the code for "reviving" devices. But there might be a reason
-why these code paths exists, I just don't know. Ralf and I have a very clear view
-on what is necessary for our big installation scenario. But we can't judge about 
-other requirements or conditions that must be met.
+On Nov 05 Stephan Gatzka wrote:
+> how about some input from us? Both Ralf and I have the opinion that a 
+> "green field" approach for the device handling layer isn't that overly 
+> complicated.
+> 
+> We have a large test system in place to take over testing. I would 
+> assume if our large installation base doesn't show any problems, the 
+> implementation is very solid.
+> 
+> We are happy to contribute code, but all of us should at least have a 
+> common understanding what we want to achieve and about the basic 
+> architecture of that stuff.
 
->   - There is a reviewer shortage.  The low activity around firewire core
->     code in recent times had the side effect that I do not know very many
->     people whose patch review would be an effective help on a short term.
->     Of course, code that isn't overly complicated is perhaps also easy to
->     review. :-)
-
-Reviewing especially this part of code could be done by Ralf, me and maybe some other
-guys in the company I work for. We have a large installation base with up to 30 devices
-on a single firewire bus with automated reboot/bus reset tests in place. Problems on the
-devices handling stuff will be seen very soon.
-
-Maybe Peter and Clemens are still around for reviewing.
-
-Regards,
-
-Stephan
+For now, here are some unhelpfully general thoughts (as I am
+inconvenienced by a flu right now and have not thoroughly reread the
+discussions from Q1/2014 yet):
+  - Everybody and anybody is welcome to post code.
+  - There is a reviewer shortage.  The low activity around firewire core
+    code in recent times had the side effect that I do not know very many
+    people whose patch review would be an effective help on a short term.
+    Of course, code that isn't overly complicated is perhaps also easy to
+    review. :-)
+  - Regression avoidance to be kept in mind.
+-- 
+Stefan Richter
+-=====-===== =-== -=-==
+http://arcgraph.de/sr/
 
 
 
