@@ -1,54 +1,64 @@
-From: Ralf Moder <ralf.moder@hbm.com>
-Subject: [PATCH] firewire: fix updating node_id and generation during bus
-	reset storm
-Date: Tue,  8 Dec 2015 14:38:32 +0100
-Message-Id: <1449581912-30676-1-git-send-email-ralf.moder@hbm.com>
-Content-Type: text/plain; charset="utf-8"
+Date: Thu, 26 Nov 2015 21:47:42 +0100
+From: Philippe De Muyter <phdm@macqel.be>
+Subject: Re: gscanbus
+Message-ID: <20151126204741.GA10755@frolo.macqel>
+References: <20151126161821.GA5483@frolo.macqel> <20151126185500.774489af@kant>
+MIME-Version: 1.0
+In-Reply-To: <20151126185500.774489af@kant>
+Content-Type: text/plain; charset=us-ascii
 Content-Transfer-Encoding: 8bit
+Content-Disposition: inline
 List-Id: <linux1394-devel.lists.sourceforge.net>
-To: linux1394-devel@lists.sourceforge.net
-Cc: Ralf Moder <muadib1968@mailbox.org>, Mario Molitor <mario.molitor@email.de>
+To: Stefan Richter <stefanr@s5r6.in-berlin.de>
+Cc: linux1394-devel@lists.sourceforge.net
 
-In the case of a busreset storm it may happen that two or more
-fw_devices are created, all pointing to the same node. In rare cases
-it is possible, that one of these devices is revived before the release
-of the other devices has finished (fw_device_release has not been
-called). But during release (fw_device_release) the pointer of the
-node to its associated device is set to NULL
-(device->node->data = NULL;).
+Hi Stephan,
 
-Now, when a FW_NODE_UPDATED event (in
-case of a bus reset) is generated for this node, checking the node
-pointer to its fw_device fails and nor the node_id neither the
-generation for the device and hischilds (which still exists) are being
-updated. The solution to this problem is creating a new fw_device with
-"goto create;" (in case of FW_NODE_UPDATED and node-pointer to
-device == NULL). In fw_device_init the old fw_device is now revived,
-the node gets its pointer to fw_device again and node_id and generation
-(for this fw_device and his children) are brought up to date.
+On Thu, Nov 26, 2015 at 06:55:00PM +0100, Stefan Richter wrote:
+> On Nov 26 Philippe De Muyter wrote:
+> > I currently use gscanbus (0.7.1 with 2 patches) with the old linux firewire
+> > stack.  I must now have gscanbus working with the new firewire stack.
+> > 
+> > Is a newer version of gscanbus available which works with the new firewire
+> > stack ?
+> 
+> I am not aware of a gscanbus newer than 0.8.  This version is working with
+> the current firewire drivers, and 0.7.x works too IIRC.
+> 
+> > I have tried gscanbus-0.8.0, but it fails with :
+> > 
+> > lcr@new:~> gscanbus   
+> > Error while reading from IEEE1394: : Resource temporarily unavailable
+> > something is wrong here
+> > Error while reading from IEEE1394: : Resource temporarily unavailable
+> > Could not read topologyMap
+> > Error while reading from IEEE1394: : Resource temporarily unavailable
+> > Could not read topologyMap
+> > Error while reading from IEEE1394: : Resource temporarily unavailable
+> > Error while reading from IEEE1394: : Resource temporarily unavailable
+> [...]
+> 
+> This happens if gscanbus (via libraw1394) does not have access to
+> all of the /dev/fw* files which belong to the bus that you wish to access.
+> You either need to grant the user who runs gscanbus read/write permission
+> to the relevant /dev/fw* (typically: all /dev/fw*), i.e. set the
+> permissions manually or write an udev rule and store it in a file in
+> /etc/udev/rules.d/ --- or you need to run gscanbus as root.
 
-Signed-off-by: Ralf Moder <muadib1968@mailbox.org>
-Signed-off-by: Mario Molitor <mario.molitor@email.de>
----
- drivers/firewire/core-device.c | 2 +-
- 1 file changed, 1 insertion(+), 1 deletion(-)
+Thank you
 
-diff --git a/drivers/firewire/core-device.c b/drivers/firewire/core-device.c
-index f9e3aee..cb4c3d5 100644
---- a/drivers/firewire/core-device.c
-+++ b/drivers/firewire/core-device.c
-@@ -1288,7 +1288,7 @@ void fw_node_event(struct fw_card *card, struct fw_node *node, int event)
- 	case FW_NODE_UPDATED:
- 		device = node->data;
- 		if (device == NULL)
--			break;
-+			goto create;
- 
- 		device->node_id = node->node_id;
- 		smp_wmb();  /* update node_id before generation */
--- 
-1.9.1
+The current permissions (default on OpenSuse 13.2) are :
 
+new:~ # ls -l /dev/fw*
+crw------- 1 root root  250, 0 Nov 16 15:30 /dev/fw0
+crw-rw---- 1 root video 250, 1 Nov 16 15:30 /dev/fw1
+new:~ #
+
+Do you have a recommanded group name in which I could set /dev/fw0 and my user ?
+
+My user is already in the video group to get access to the camera.
+
+Philippe
 
 
 
