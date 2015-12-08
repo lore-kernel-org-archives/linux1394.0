@@ -1,103 +1,54 @@
-Subject: Fwd: + firewire-use-in_compat_syscall-to-check-ioctl-compatness.patch
-	added to -mm tree
-References: <56a7f43a.PW3p/NpTg9FM3ckY%akpm@linux-foundation.org>
-	<56A87976.9010609@ladisch.de>
-From: Clemens Ladisch <clemens@ladisch.de>
-Message-ID: <56A879BE.2060309@ladisch.de>
-Date: Wed, 27 Jan 2016 09:03:10 +0100
-MIME-Version: 1.0
-In-Reply-To: <56A87976.9010609@ladisch.de>
-Content-Type: text/plain; charset=us-ascii
-Content-Transfer-Encoding: 7bit
+From: Ralf Moder <ralf.moder@hbm.com>
+Subject: [PATCH] firewire: fix updating node_id and generation during bus
+	reset storm
+Date: Tue,  8 Dec 2015 14:38:32 +0100
+Message-Id: <1449581912-30676-1-git-send-email-ralf.moder@hbm.com>
+Content-Type: text/plain; charset="utf-8"
+Content-Transfer-Encoding: 8bit
 List-Id: <linux1394-devel.lists.sourceforge.net>
-To: Stefan Richter <stefanr@s5r6.in-berlin.de>
-Cc: linux1394-devel@lists.sourceforge.net, luto@kernel.org
+To: linux1394-devel@lists.sourceforge.net
+Cc: Ralf Moder <muadib1968@mailbox.org>, Mario Molitor <mario.molitor@email.de>
 
--------- forwarded message --------
-Subject: + firewire-use-in_compat_syscall-to-check-ioctl-compatness.patch added to -mm tree
-Date: Tue, 26 Jan 2016 14:33:54 -0800
-From: akpm@linux-foundation.org
-To: luto@kernel.org, clemens@ladisch.de, mm-commits@vger.kernel.org
+In the case of a busreset storm it may happen that two or more
+fw_devices are created, all pointing to the same node. In rare cases
+it is possible, that one of these devices is revived before the release
+of the other devices has finished (fw_device_release has not been
+called). But during release (fw_device_release) the pointer of the
+node to its associated device is set to NULL
+(device->node->data = NULL;).
 
+Now, when a FW_NODE_UPDATED event (in
+case of a bus reset) is generated for this node, checking the node
+pointer to its fw_device fails and nor the node_id neither the
+generation for the device and hischilds (which still exists) are being
+updated. The solution to this problem is creating a new fw_device with
+"goto create;" (in case of FW_NODE_UPDATED and node-pointer to
+device == NULL). In fw_device_init the old fw_device is now revived,
+the node gets its pointer to fw_device again and node_id and generation
+(for this fw_device and his children) are brought up to date.
 
-The patch titled
-     Subject: firewire: Use in_compat_syscall to check ioctl compatness
-has been added to the -mm tree.  Its filename is
-     firewire-use-in_compat_syscall-to-check-ioctl-compatness.patch
-
-This patch should soon appear at
-    http://ozlabs.org/~akpm/mmots/broken-out/firewire-use-in_compat_syscall-to-check-ioctl-compatness.patch
-and later at
-    http://ozlabs.org/~akpm/mmotm/broken-out/firewire-use-in_compat_syscall-to-check-ioctl-compatness.patch
-
-Before you just go and hit "reply", please:
-   a) Consider who else should be cc'ed
-   b) Prefer to cc a suitable mailing list as well
-   c) Ideally: find the original patch on the mailing list and do a
-      reply-to-all to that, adding suitable additional cc's
-
-*** Remember to use Documentation/SubmitChecklist when testing your code ***
-
-The -mm tree is included into linux-next and is updated
-there every 3-4 working days
-
-------------------------------------------------------
-From: Andy Lutomirski <luto@kernel.org>
-Subject: firewire: Use in_compat_syscall to check ioctl compatness
-
-Firewire was using is_compat_task to check whether it was in a
-compat ioctl or a non-compat ioctl.  Use is_compat_syscall instead
-so it works properly on all architectures.
-
-Signed-off-by: Andy Lutomirski <luto@kernel.org>
-Cc: Clemens Ladisch <clemens@ladisch.de>
-Signed-off-by: Andrew Morton <akpm@linux-foundation.org>
+Signed-off-by: Ralf Moder <muadib1968@mailbox.org>
+Signed-off-by: Mario Molitor <mario.molitor@email.de>
 ---
+ drivers/firewire/core-device.c | 2 +-
+ 1 file changed, 1 insertion(+), 1 deletion(-)
 
- drivers/firewire/core-cdev.c |    4 ++--
- 1 file changed, 2 insertions(+), 2 deletions(-)
+diff --git a/drivers/firewire/core-device.c b/drivers/firewire/core-device.c
+index f9e3aee..cb4c3d5 100644
+--- a/drivers/firewire/core-device.c
++++ b/drivers/firewire/core-device.c
+@@ -1288,7 +1288,7 @@ void fw_node_event(struct fw_card *card, struct fw_node *node, int event)
+ 	case FW_NODE_UPDATED:
+ 		device = node->data;
+ 		if (device == NULL)
+-			break;
++			goto create;
+ 
+ 		device->node_id = node->node_id;
+ 		smp_wmb();  /* update node_id before generation */
+-- 
+1.9.1
 
-diff -puN drivers/firewire/core-cdev.c~firewire-use-in_compat_syscall-to-check-ioctl-compatness drivers/firewire/core-cdev.c
---- a/drivers/firewire/core-cdev.c~firewire-use-in_compat_syscall-to-check-ioctl-compatness
-+++ a/drivers/firewire/core-cdev.c
-@@ -221,7 +221,7 @@ struct inbound_phy_packet_event {
- #ifdef CONFIG_COMPAT
- static void __user *u64_to_uptr(u64 value)
- {
--	if (is_compat_task())
-+	if (in_compat_syscall())
- 		return compat_ptr(value);
- 	else
- 		return (void __user *)(unsigned long)value;
-@@ -229,7 +229,7 @@ static void __user *u64_to_uptr(u64 valu
-
- static u64 uptr_to_u64(void __user *ptr)
- {
--	if (is_compat_task())
-+	if (in_compat_syscall())
- 		return ptr_to_compat(ptr);
- 	else
- 		return (u64)(unsigned long)ptr;
-_
-
-Patches currently in -mm which might be from luto@kernel.org are
-
-compat-add-in_compat_syscall-to-ask-whether-were-in-a-compat-syscall.patch
-sparc-compat-provide-an-accurate-in_compat_syscall-implementation.patch
-sparc-syscall-fix-syscall_get_arch.patch
-seccomp-check-in_compat_syscall-not-is_compat_task-in-strict-mode.patch
-ptrace-in-peek_siginfo-check-syscall-bitness-not-task-bitness.patch
-auditsc-for-seccomp-events-log-syscall-compat-state-using-in_compat_syscall.patch
-staging-lustre-switch-from-is_compat_task-to-in_compat_syscall.patch
-ext4-in-ext4_dir_llseek-check-syscall-bitness-directly.patch
-net-sctp-use-in_compat_syscall-for-sctp_getsockopt_connectx3.patch
-net-xfrm_user-use-in_compat_syscall-to-deny-compat-syscalls.patch
-firewire-use-in_compat_syscall-to-check-ioctl-compatness.patch
-efivars-use-in_compat_syscall-to-check-for-compat-callers.patch
-amdkfd-use-in_compat_syscall-to-check-open-caller-type.patch
-input-redefine-input_compat_test-as-in_compat_syscall.patch
-uhid-check-write-bitness-using-in_compat_syscall.patch
-x86-compat-remove-is_compat_task.patch
 
 
 
