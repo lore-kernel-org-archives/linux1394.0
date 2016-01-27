@@ -1,117 +1,140 @@
-From: Takashi Sakamoto <o-takashi@sakamocchi.jp>
-Subject: The location of libhinawa and hinawa-utils for FireWire sound devices
-	?
-Message-ID: <56ADEF9C.50303@sakamocchi.jp>
-Date: Sun, 31 Jan 2016 20:27:24 +0900
+Subject: Fwd: +
+	compat-add-in_compat_syscall-to-ask-whether-were-in-a-compat-syscall.patch
+	added to -mm tree
+References: <56a7f43a.PW3p/NpTg9FM3ckY%akpm@linux-foundation.org>
+From: Clemens Ladisch <clemens@ladisch.de>
+Message-ID: <56A87976.9010609@ladisch.de>
+Date: Wed, 27 Jan 2016 09:01:58 +0100
 MIME-Version: 1.0
-Content-Type: text/plain; charset=iso-2022-jp
+In-Reply-To: <56a7f43a.PW3p/NpTg9FM3ckY%akpm@linux-foundation.org>
+Content-Type: text/plain; charset=us-ascii
 Content-Transfer-Encoding: 7bit
 List-Id: <linux1394-devel.lists.sourceforge.net>
-To: Clemens Ladisch <clemens@ladisch.de>, Takashi Iwai <tiwai@suse.de>, Jaroslav Kysela <perex@perex.cz>
-Cc: hayashi@clear-code.com, "alsa-devel@alsa-project.org" <alsa-devel@alsa-project.org>, linux1394-devel@lists.sourceforge.net, "ffado-devel@lists.sf.net" <ffado-devel@lists.sf.net>
+To: Stefan Richter <stefanr@s5r6.in-berlin.de>
+Cc: linux1394-devel@lists.sourceforge.net, luto@kernel.org
 
-Hi all,
+(forwarded to the FireWire maintainer)
 
-In this thread, I'd like to discuss about the location of 'libhinawa' and
-'hinawa-utils'. Currently, I push them to github.com for my convenience,
-while I also think it better to put them in git.alsa-project.org. Then, I
-concern about some issues about packaging. Before discussing about the
-issues, I'd like you to read my explaination about the aim of these
-softwares. (Sorry to take a bit long story...)
-
-
-This month I concentrated on userspace utilities for some devices
-supported by ALSA firewire stack[0]. Today, I released libhinawa 0.7.0.
-https://github.com/takaswie/libhinawa
-
-As applications of libhinawa, I wrote some CUI tools as python3
-modules/scripts and push them to 'hinawa-utils' repository.
-https://github.com/takaswie/hinawa-utils
-
-Currently, below scripts are available in the repository:
- * hinawa-bebob-parser
-    * Plug structure parser for BeBoB firmware
- * hinawa-dg00x-cui
-    * CUI tool for Digidesign Digi00x family
- * hinawa-dice-common-cui
-    * CUI tool for Dice common functionalities
- * hinawa-fireworks-cui
-    * CUI tool for Echo Audio Fireworks module
- * hinawa-griffin-firewave-cui
-    * CUI tool for Griffin Firewave
- * hinawa-lacie-speakers-cui
-    * CUI tool for Lacie FireWire speakers
- * hinawa-maudio-bebob-normal-cui
-    * CUI tool for M-Audio FireWire series
- * hinawa-maudio-bebob-special-cui
-    * CUI tool for M-Audio FireWire series with largely customized firmware
- * hinawa-oxfw-generic-cui
-    * CUI tool for OXFW generic functionalities
- * hinawa-tascam-fireone-cui
-    * CUI tool for Tascam FireOne
- * hinawa-tscm-fw-cui
-    * CUI tool for Tascam FireWire series
- * hinawa-yamaha-go-cui
-    * CUI tool for Yamaha GO series
+-------- forwarded message --------
+Subject: + compat-add-in_compat_syscall-to-ask-whether-were-in-a-compat-syscall.patch added to -mm tree
+Date: Tue, 26 Jan 2016 14:33:30 -0800
+From: akpm@linux-foundation.org
+To: luto@kernel.org, adilger.kernel@dilger.ca, airlied@linux.ie, clemens@ladisch.de, davem@davemloft.net, dh.herrmann@googlemail.com, dmitry.torokhov@gmail.com, eparis@redhat.com, herbert@gondor.apana.org.au, hpa@zytor.com, jikos@kernel.org, matt@codeblueprint.co.uk, mingo@elte.hu, nhorman@tuxdriver.com, oded.gabbay@gmail.com, oleg.drokin@intel.com, oleg@redhat.com, paul@paul-moore.com, sam@ravnborg.org, steffen.klassert@secunet.com, tglx@linutronix.de, tytso@mit.edu, vyasevich@gmail.com, mm-commits@vger.kernel.org
 
 
-The 'libhinawa' is I/O library of IEEE 1394 asynchronous transactions
-to/from units on IEEE 1394 bus. The aim of this library is to assist
-userspace applications to control the physical units. Additionally, this
-library supports some ioctl commands which ALSA firewire stack has[1].
+The patch titled
+     Subject: compat: add in_compat_syscall to ask whether we're in a compat syscall
+has been added to the -mm tree.  Its filename is
+     compat-add-in_compat_syscall-to-ask-whether-were-in-a-compat-syscall.patch
 
-The library is written according to GLib/GObject[2] fashion, and supports
-GObject Introspection[3] to allow each language implementation to handle
-the library. For example, in python3, the library is available via
-PyGObject[4]. Totally, the library supports developers to write userspace
-applications with their preferable languages.
+This patch should soon appear at
+    http://ozlabs.org/~akpm/mmots/broken-out/compat-add-in_compat_syscall-to-ask-whether-were-in-a-compat-syscall.patch
+and later at
+    http://ozlabs.org/~akpm/mmotm/broken-out/compat-add-in_compat_syscall-to-ask-whether-were-in-a-compat-syscall.patch
 
+Before you just go and hit "reply", please:
+   a) Consider who else should be cc'ed
+   b) Prefer to cc a suitable mailing list as well
+   c) Ideally: find the original patch on the mailing list and do a
+      reply-to-all to that, adding suitable additional cc's
 
-Well, let me to share my issues. At a beginning of this development, I
-planned to merge them to 'alsa-tools.git'[5], and I've posted my first
-RFCs as a part of alsa-tools.git. In this repository, there're some
-stand-alone applications. But 'libhinawa' includes a shared library and
-'hinawa-utils' includes python3 modules, python3 scripts. They're not a
-single application.
+*** Remember to use Documentation/SubmitChecklist when testing your code ***
 
-When we put them to the repository, I can imagine some issues related to
-packaging in Linux distribution side, especially, package dependency. The
-libhinawa adds new build-dependency to:
- * automake
- * autoconf
- * libtool
- * libglib
- * gtk-doc-tools
- * gobject-introspection
- * libgirepository
-Additionally, it adds new runtime-dependency to (not so cleared):
- * python3
- * python-gobject
+The -mm tree is included into linux-next and is updated
+there every 3-4 working days
 
-They will be newly applied to 'alsa-tools' package. It seems to bring
-package maintainers to harder work to satisfy the dependency to build
-'alsa-tools' package. To me, it's worse cost-effectiveness.
+------------------------------------------------------
+From: Andy Lutomirski <luto@kernel.org>
+Subject: compat: add in_compat_syscall to ask whether we're in a compat syscall
 
-So, currently, I think it better to maintain these two softwares in
-github.com, or adds new repository to git.alsa-project.org. I'd like to
-get your comments about this issue.
+A lot of code currently abuses is_compat_task to determine this.
 
-Regards
+Signed-off-by: Andy Lutomirski <luto@kernel.org>
+Cc: "David S. Miller" <davem@davemloft.net>
+Cc: "H. Peter Anvin" <hpa@zytor.com>
+Cc: "Theodore Ts'o" <tytso@mit.edu>
+Cc: Andreas Dilger <adilger.kernel@dilger.ca>
+Cc: Clemens Ladisch <clemens@ladisch.de>
+Cc: David Airlie <airlied@linux.ie>
+Cc: David Herrmann <dh.herrmann@googlemail.com>
+Cc: David Miller <davem@davemloft.net>
+Cc: Dmitry Torokhov <dmitry.torokhov@gmail.com>
+Cc: Eric Paris <eparis@redhat.com>
+Cc: Herbert Xu <herbert@gondor.apana.org.au>
+Cc: Ingo Molnar <mingo@elte.hu>
+Cc: Jiri Kosina <jikos@kernel.org>
+Cc: Matt Fleming <matt@codeblueprint.co.uk>
+Cc: Neil Horman <nhorman@tuxdriver.com>
+Cc: Oded Gabbay <oded.gabbay@gmail.com>
+Cc: Oleg Drokin <oleg.drokin@intel.com>
+Cc: Oleg Nesterov <oleg@redhat.com>
+Cc: Paul Moore <paul@paul-moore.com>
+Cc: Sam Ravnborg <sam@ravnborg.org>
+Cc: Steffen Klassert <steffen.klassert@secunet.com>
+Cc: Thomas Gleixner <tglx@linutronix.de>
+Cc: Vlad Yasevich <vyasevich@gmail.com>
+Signed-off-by: Andrew Morton <akpm@linux-foundation.org>
+---
 
-[0] under 'sound/firewire' of Linux kernel source.
-http://git.kernel.org/cgit/linux/kernel/git/tiwai/sound.git/tree/sound/firewire
-[1] 'include/uapi/sound/firewire.h' of Linux kernel
-http://git.kernel.org/cgit/linux/kernel/git/tiwai/sound.git/tree/include/uapi/sound/firewire.h
-[2] https://developer.gnome.org/gobject/stable/
-[3] https://wiki.gnome.org/Projects/GObjectIntrospection
-[4] https://wiki.gnome.org/Projects/PyGObject
-[5] http://git.alsa-project.org/?p=alsa-tools.git;a=summary
-[6] [RFC][PATCH 00/13] alsa-tools: libhinawa for control applications of
-FireWire devices
-http://mailman.alsa-project.org/pipermail/alsa-devel/2015-January/086969.html
+ include/linux/compat.h |   15 +++++++++++++++
+ 1 file changed, 15 insertions(+)
 
+diff -puN include/linux/compat.h~compat-add-in_compat_syscall-to-ask-whether-were-in-a-compat-syscall include/linux/compat.h
+--- a/include/linux/compat.h~compat-add-in_compat_syscall-to-ask-whether-were-in-a-compat-syscall
++++ a/include/linux/compat.h
+@@ -5,6 +5,8 @@
+  * syscall compatibility layer.
+  */
 
-Takashi Sakamoto
++#include <linux/types.h>
++
+ #ifdef CONFIG_COMPAT
+
+ #include <linux/stat.h>
+@@ -713,9 +715,22 @@ asmlinkage long compat_sys_sched_rr_get_
+
+ asmlinkage long compat_sys_fanotify_mark(int, unsigned int, __u32, __u32,
+ 					    int, const char __user *);
++
++/*
++ * For most but not all architectures, "am I in a compat syscall?" and
++ * "am I a compat task?" are the same question.  For architectures on which
++ * they aren't the same question, arch code can override in_compat_syscall.
++ */
++
++#ifndef in_compat_syscall
++static inline bool in_compat_syscall(void) { return is_compat_task(); }
++#endif
++
+ #else
+
+ #define is_compat_task() (0)
++static inline bool in_compat_syscall(void) { return false; }
+
+ #endif /* CONFIG_COMPAT */
++
+ #endif /* _LINUX_COMPAT_H */
+_
+
+Patches currently in -mm which might be from luto@kernel.org are
+
+compat-add-in_compat_syscall-to-ask-whether-were-in-a-compat-syscall.patch
+sparc-compat-provide-an-accurate-in_compat_syscall-implementation.patch
+sparc-syscall-fix-syscall_get_arch.patch
+seccomp-check-in_compat_syscall-not-is_compat_task-in-strict-mode.patch
+ptrace-in-peek_siginfo-check-syscall-bitness-not-task-bitness.patch
+auditsc-for-seccomp-events-log-syscall-compat-state-using-in_compat_syscall.patch
+staging-lustre-switch-from-is_compat_task-to-in_compat_syscall.patch
+ext4-in-ext4_dir_llseek-check-syscall-bitness-directly.patch
+net-sctp-use-in_compat_syscall-for-sctp_getsockopt_connectx3.patch
+net-xfrm_user-use-in_compat_syscall-to-deny-compat-syscalls.patch
+firewire-use-in_compat_syscall-to-check-ioctl-compatness.patch
+efivars-use-in_compat_syscall-to-check-for-compat-callers.patch
+amdkfd-use-in_compat_syscall-to-check-open-caller-type.patch
+input-redefine-input_compat_test-as-in_compat_syscall.patch
+uhid-check-write-bitness-using-in_compat_syscall.patch
+x86-compat-remove-is_compat_task.patch
+
 
 
 
