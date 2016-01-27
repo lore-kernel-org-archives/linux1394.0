@@ -1,36 +1,34 @@
-Subject: Fwd: +
-	compat-add-in_compat_syscall-to-ask-whether-were-in-a-compat-syscall.patch
+Subject: Fwd: + firewire-use-in_compat_syscall-to-check-ioctl-compatness.patch
 	added to -mm tree
 References: <56a7f43a.PW3p/NpTg9FM3ckY%akpm@linux-foundation.org>
+	<56A87976.9010609@ladisch.de>
 From: Clemens Ladisch <clemens@ladisch.de>
-Message-ID: <56A87976.9010609@ladisch.de>
-Date: Wed, 27 Jan 2016 09:01:58 +0100
+Message-ID: <56A879BE.2060309@ladisch.de>
+Date: Wed, 27 Jan 2016 09:03:10 +0100
 MIME-Version: 1.0
-In-Reply-To: <56a7f43a.PW3p/NpTg9FM3ckY%akpm@linux-foundation.org>
+In-Reply-To: <56A87976.9010609@ladisch.de>
 Content-Type: text/plain; charset=us-ascii
 Content-Transfer-Encoding: 7bit
 List-Id: <linux1394-devel.lists.sourceforge.net>
 To: Stefan Richter <stefanr@s5r6.in-berlin.de>
 Cc: linux1394-devel@lists.sourceforge.net, luto@kernel.org
 
-(forwarded to the FireWire maintainer)
-
 -------- forwarded message --------
-Subject: + compat-add-in_compat_syscall-to-ask-whether-were-in-a-compat-syscall.patch added to -mm tree
-Date: Tue, 26 Jan 2016 14:33:30 -0800
+Subject: + firewire-use-in_compat_syscall-to-check-ioctl-compatness.patch added to -mm tree
+Date: Tue, 26 Jan 2016 14:33:54 -0800
 From: akpm@linux-foundation.org
-To: luto@kernel.org, adilger.kernel@dilger.ca, airlied@linux.ie, clemens@ladisch.de, davem@davemloft.net, dh.herrmann@googlemail.com, dmitry.torokhov@gmail.com, eparis@redhat.com, herbert@gondor.apana.org.au, hpa@zytor.com, jikos@kernel.org, matt@codeblueprint.co.uk, mingo@elte.hu, nhorman@tuxdriver.com, oded.gabbay@gmail.com, oleg.drokin@intel.com, oleg@redhat.com, paul@paul-moore.com, sam@ravnborg.org, steffen.klassert@secunet.com, tglx@linutronix.de, tytso@mit.edu, vyasevich@gmail.com, mm-commits@vger.kernel.org
+To: luto@kernel.org, clemens@ladisch.de, mm-commits@vger.kernel.org
 
 
 The patch titled
-     Subject: compat: add in_compat_syscall to ask whether we're in a compat syscall
+     Subject: firewire: Use in_compat_syscall to check ioctl compatness
 has been added to the -mm tree.  Its filename is
-     compat-add-in_compat_syscall-to-ask-whether-were-in-a-compat-syscall.patch
+     firewire-use-in_compat_syscall-to-check-ioctl-compatness.patch
 
 This patch should soon appear at
-    http://ozlabs.org/~akpm/mmots/broken-out/compat-add-in_compat_syscall-to-ask-whether-were-in-a-compat-syscall.patch
+    http://ozlabs.org/~akpm/mmots/broken-out/firewire-use-in_compat_syscall-to-check-ioctl-compatness.patch
 and later at
-    http://ozlabs.org/~akpm/mmotm/broken-out/compat-add-in_compat_syscall-to-ask-whether-were-in-a-compat-syscall.patch
+    http://ozlabs.org/~akpm/mmotm/broken-out/firewire-use-in_compat_syscall-to-check-ioctl-compatness.patch
 
 Before you just go and hit "reply", please:
    a) Consider who else should be cc'ed
@@ -45,75 +43,41 @@ there every 3-4 working days
 
 ------------------------------------------------------
 From: Andy Lutomirski <luto@kernel.org>
-Subject: compat: add in_compat_syscall to ask whether we're in a compat syscall
+Subject: firewire: Use in_compat_syscall to check ioctl compatness
 
-A lot of code currently abuses is_compat_task to determine this.
+Firewire was using is_compat_task to check whether it was in a
+compat ioctl or a non-compat ioctl.  Use is_compat_syscall instead
+so it works properly on all architectures.
 
 Signed-off-by: Andy Lutomirski <luto@kernel.org>
-Cc: "David S. Miller" <davem@davemloft.net>
-Cc: "H. Peter Anvin" <hpa@zytor.com>
-Cc: "Theodore Ts'o" <tytso@mit.edu>
-Cc: Andreas Dilger <adilger.kernel@dilger.ca>
 Cc: Clemens Ladisch <clemens@ladisch.de>
-Cc: David Airlie <airlied@linux.ie>
-Cc: David Herrmann <dh.herrmann@googlemail.com>
-Cc: David Miller <davem@davemloft.net>
-Cc: Dmitry Torokhov <dmitry.torokhov@gmail.com>
-Cc: Eric Paris <eparis@redhat.com>
-Cc: Herbert Xu <herbert@gondor.apana.org.au>
-Cc: Ingo Molnar <mingo@elte.hu>
-Cc: Jiri Kosina <jikos@kernel.org>
-Cc: Matt Fleming <matt@codeblueprint.co.uk>
-Cc: Neil Horman <nhorman@tuxdriver.com>
-Cc: Oded Gabbay <oded.gabbay@gmail.com>
-Cc: Oleg Drokin <oleg.drokin@intel.com>
-Cc: Oleg Nesterov <oleg@redhat.com>
-Cc: Paul Moore <paul@paul-moore.com>
-Cc: Sam Ravnborg <sam@ravnborg.org>
-Cc: Steffen Klassert <steffen.klassert@secunet.com>
-Cc: Thomas Gleixner <tglx@linutronix.de>
-Cc: Vlad Yasevich <vyasevich@gmail.com>
 Signed-off-by: Andrew Morton <akpm@linux-foundation.org>
 ---
 
- include/linux/compat.h |   15 +++++++++++++++
- 1 file changed, 15 insertions(+)
+ drivers/firewire/core-cdev.c |    4 ++--
+ 1 file changed, 2 insertions(+), 2 deletions(-)
 
-diff -puN include/linux/compat.h~compat-add-in_compat_syscall-to-ask-whether-were-in-a-compat-syscall include/linux/compat.h
---- a/include/linux/compat.h~compat-add-in_compat_syscall-to-ask-whether-were-in-a-compat-syscall
-+++ a/include/linux/compat.h
-@@ -5,6 +5,8 @@
-  * syscall compatibility layer.
-  */
-
-+#include <linux/types.h>
-+
+diff -puN drivers/firewire/core-cdev.c~firewire-use-in_compat_syscall-to-check-ioctl-compatness drivers/firewire/core-cdev.c
+--- a/drivers/firewire/core-cdev.c~firewire-use-in_compat_syscall-to-check-ioctl-compatness
++++ a/drivers/firewire/core-cdev.c
+@@ -221,7 +221,7 @@ struct inbound_phy_packet_event {
  #ifdef CONFIG_COMPAT
+ static void __user *u64_to_uptr(u64 value)
+ {
+-	if (is_compat_task())
++	if (in_compat_syscall())
+ 		return compat_ptr(value);
+ 	else
+ 		return (void __user *)(unsigned long)value;
+@@ -229,7 +229,7 @@ static void __user *u64_to_uptr(u64 valu
 
- #include <linux/stat.h>
-@@ -713,9 +715,22 @@ asmlinkage long compat_sys_sched_rr_get_
-
- asmlinkage long compat_sys_fanotify_mark(int, unsigned int, __u32, __u32,
- 					    int, const char __user *);
-+
-+/*
-+ * For most but not all architectures, "am I in a compat syscall?" and
-+ * "am I a compat task?" are the same question.  For architectures on which
-+ * they aren't the same question, arch code can override in_compat_syscall.
-+ */
-+
-+#ifndef in_compat_syscall
-+static inline bool in_compat_syscall(void) { return is_compat_task(); }
-+#endif
-+
- #else
-
- #define is_compat_task() (0)
-+static inline bool in_compat_syscall(void) { return false; }
-
- #endif /* CONFIG_COMPAT */
-+
- #endif /* _LINUX_COMPAT_H */
+ static u64 uptr_to_u64(void __user *ptr)
+ {
+-	if (is_compat_task())
++	if (in_compat_syscall())
+ 		return ptr_to_compat(ptr);
+ 	else
+ 		return (u64)(unsigned long)ptr;
 _
 
 Patches currently in -mm which might be from luto@kernel.org are
@@ -134,7 +98,6 @@ amdkfd-use-in_compat_syscall-to-check-open-caller-type.patch
 input-redefine-input_compat_test-as-in_compat_syscall.patch
 uhid-check-write-bitness-using-in_compat_syscall.patch
 x86-compat-remove-is_compat_task.patch
-
 
 
 
