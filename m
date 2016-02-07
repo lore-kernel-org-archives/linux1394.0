@@ -1,102 +1,78 @@
-From: Thomas Petazzoni <thomas.petazzoni@free-electrons.com>
-Subject: [PATCH 1/2] Use <stdint.h> types instead of non-standard types
-Date: Fri, 12 Feb 2016 10:18:07 +0100
-Message-Id: <1455268688-12352-1-git-send-email-thomas.petazzoni@free-electrons.com>
-Content-Type: text/plain; charset="utf-8"
-Content-Transfer-Encoding: 8bit
+Subject: Re: About planning of libhinawa ITP to debian project
+References: <56ADEF9C.50303@sakamocchi.jp> <56ADF3E8.1050109@sakamocchi.jp>
+	<56B0B751.9080609@sakamocchi.jp> <56B6B599.2020002@sakamocchi.jp>
+From: Takashi Sakamoto <o-takashi@sakamocchi.jp>
+Message-ID: <56B74241.6040803@sakamocchi.jp>
+Date: Sun, 7 Feb 2016 22:10:25 +0900
+MIME-Version: 1.0
+In-Reply-To: <56B6B599.2020002@sakamocchi.jp>
+Content-Type: text/plain; charset=windows-1252
+Content-Transfer-Encoding: 7bit
 List-Id: <linux1394-devel.lists.sourceforge.net>
-To: Stefan Richter <stefanr@s5r6.in-berlin.de>, linux1394-devel@lists.sourceforge.net
-Cc: Thomas Petazzoni <thomas.petazzoni@free-electrons.com>
+To: Clemens Ladisch <clemens@ladisch.de>, Takashi Iwai <tiwai@suse.de>, Jaroslav Kysela <perex@perex.cz>
+Cc: hayashi@clear-code.com, "alsa-devel@alsa-project.org" <alsa-devel@alsa-project.org>, linux1394-devel@lists.sourceforge.net, "ffado-devel@lists.sf.net" <ffado-devel@lists.sf.net>
 
-The __uint32_t type is not a standard type, and not necessarily
-provided by all C libraries. However, <stdint.h> provides a set of
-standard types, which are guaranteed to be available with all C
-libraries.
+Hi,
 
-This patch therefore changes __uint32_t to uint32_t, which allows to
-fix the compilation with the Musl C library.
+On Feb 7 2016 12:10, Takashi Sakamoto wrote:
+> Hi,
+> 
+> On Feb 2 2016 23:04, Takashi Sakamoto wrote:
+>> On Jan 31 2016 20:45, Takashi Sakamoto wrote:
+>>> In this message, I explain about a plan of libhinawa ITP[0] to debian
+>>> project. Fortunately, I got a help of a debian package maintainer,
+>>> Kentaro Hayashi. He maintains groonga package[1] and experienced
+>>> related works[2].
+>>>
+>>> Currently, we plan to work for it in next month, February 2016. I have
+>>> no idea about when FTP master acked to our ITP and when the package is
+>>> released from debian project.
+>>
+>> Today, we register this to Debian Bug report #813474.
+>> https://bugs.debian.org/cgi-bin/bugreport.cgi?bug=813474
+>>
+>> And start RFS (Request For Sponsorship).
+>> https://bugs.debian.org/cgi-bin/bugreport.cgi?bug=813489
+>>
+>> Thanks for Kentaro.
+> 
+> A few days ago, we got a sponsor for the package and yesterday it's in
+> new queue. Today, a few hours before, I received a notification that the
+> package was granted and moved to Debian ftp-master server.
+> 
+> In short, the package is in unstable repository and may be released
+> within a few days. Thanks all.
 
-This patch is already used by the Alpine Linux distribution and the
-Buildroot build system.
+Now it's in Debian unstable.
+https://packages.debian.org/source/unstable/libhinawa
 
-Original patch from
-http://git.alpinelinux.org/cgit/aports/plain/main/libraw1394/fix-types.patch.
+> Now I'm preparing for 'needs-packaging' request [3] to Ubuntu project.
+> We have 10 days to FeatureFreeze[4] for Ubuntu 16.04 (Xenyal Xerus)[5].
 
-Signed-off-by: Thomas Petazzoni <thomas.petazzoni@free-electrons.com>
----
- src/fw-iso.c | 2 +-
- src/fw.c     | 6 +++---
- src/fw.h     | 3 ++-
- 3 files changed, 6 insertions(+), 5 deletions(-)
+In Ubuntu project, AutoSync bot imported it and the package is now
+available.
+https://launchpad.net/ubuntu/+source/libhinawa
 
-diff --git a/src/fw-iso.c b/src/fw-iso.c
-index 1b50689..da617e0 100644
---- a/src/fw-iso.c
-+++ b/src/fw-iso.c
-@@ -303,7 +303,7 @@ int fw_iso_recv_start(fw_handle_t handle, int start_on_cycle,
- }
- 
- static int handle_iso_event(raw1394handle_t handle,
--			    struct epoll_closure *closure, __uint32_t events)
-+			    struct epoll_closure *closure, uint32_t events)
- {
- 	fw_handle_t fwhandle = handle->mode.fw;
- 	struct fw_cdev_event_iso_interrupt *interrupt;
-diff --git a/src/fw.c b/src/fw.c
-index 7e9bd52..b9c203d 100644
---- a/src/fw.c
-+++ b/src/fw.c
-@@ -187,7 +187,7 @@ scan_devices(fw_handle_t handle)
- 
- static int
- handle_echo_pipe(raw1394handle_t handle,
--		 struct epoll_closure *ec, __uint32_t events)
-+		 struct epoll_closure *ec, uint32_t events)
- {
- 	quadlet_t value;
- 
-@@ -258,7 +258,7 @@ handle_fcp_request(raw1394handle_t handle, struct address_closure *ac,
- 
- static int
- handle_device_event(raw1394handle_t handle,
--		    struct epoll_closure *ec, __uint32_t events)
-+		    struct epoll_closure *ec, uint32_t events)
- {
- 	fw_handle_t fwhandle = handle->mode.fw;
- 	union fw_cdev_event *u;
-@@ -421,7 +421,7 @@ process_inotify_event(fw_handle_t fwhandle, struct inotify_event *event)
- 
- static int
- handle_inotify(raw1394handle_t handle, struct epoll_closure *ec,
--	       __uint32_t events)
-+	       uint32_t events)
- {
- 	fw_handle_t fwhandle = handle->mode.fw;
- 	struct inotify_event *event;
-diff --git a/src/fw.h b/src/fw.h
-index f7daf07..7ad5b97 100644
---- a/src/fw.h
-+++ b/src/fw.h
-@@ -12,6 +12,7 @@
- #ifndef LIBRAW1394_FW_H
- #define LIBRAW1394_FW_H
- 
-+#include <stdint.h>
- #include <stdlib.h>
- #include <byteswap.h>
- 
-@@ -48,7 +49,7 @@ struct fw_handle;
- 
- struct epoll_closure {
- 	int (*func)(raw1394handle_t handle,
--		    struct epoll_closure *closure, __uint32_t events);
-+		    struct epoll_closure *closure, uint32_t events);
- };
- 
- struct port {
--- 
-2.6.4
+Thanks for all ;)
 
+>>> I with the package will be available as early as possible, and this work
+>>> will be a part of his great work as a debian package maintainer.
+>>>
+>>> FYI,
+>>>
+>>> [0] ITP = Intent To Packaging
+>>> [1] Debian -- Details of package groonga in sid:
+>>> https://packages.debian.org/sid/groonga
+>>> [2] Debian Bug report logs - #732055
+>>> ITP: groonga -- Fulltext search engine
+>>> https://bugs.debian.org/cgi-bin/bugreport.cgi?bug=732055
+> 
+> [3] https://wiki.ubuntu.com/UbuntuDevelopment/NewPackages
+> [4] https://wiki.ubuntu.com/FeatureFreeze
+> [5] https://wiki.ubuntu.com/XenialXerus/ReleaseSchedule
+
+
+Takashi Sakamoto
 
 
 
