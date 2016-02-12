@@ -1,34 +1,49 @@
-Date: Wed, 2 Mar 2016 13:09:12 +0300
-From: Dan Carpenter <dan.carpenter@oracle.com>
-Subject: [patch] sbp-target: checking for NULL instead of IS_ERR
-Message-ID: <20160302100912.GD5533@mwanda>
-MIME-Version: 1.0
-Content-Type: text/plain; charset=us-ascii
+From: Thomas Petazzoni <thomas.petazzoni@free-electrons.com>
+Subject: [PATCH 2/2] testlibraw: build the CLOCK_MONOTONIC_RAW test
+	conditionally
+Date: Fri, 12 Feb 2016 10:18:08 +0100
+Message-Id: <1455268688-12352-2-git-send-email-thomas.petazzoni@free-electrons.com>
+In-Reply-To: <1455268688-12352-1-git-send-email-thomas.petazzoni@free-electrons.com>
+References: <1455268688-12352-1-git-send-email-thomas.petazzoni@free-electrons.com>
+Content-Type: text/plain; charset="utf-8"
 Content-Transfer-Encoding: 8bit
-Content-Disposition: inline
 List-Id: <linux1394-devel.lists.sourceforge.net>
-To: Chris Boot <bootc@bootc.net>, "Nicholas A. Bellinger" <nab@linux-iscsi.org>
-Cc: kernel-janitors@vger.kernel.org, target-devel@vger.kernel.org, linux1394-devel@lists.sourceforge.net, linux-kernel@vger.kernel.org
+To: Stefan Richter <stefanr@s5r6.in-berlin.de>, linux1394-devel@lists.sourceforge.net
+Cc: Thomas Petazzoni <thomas.petazzoni@free-electrons.com>
 
-We changed this from kzalloc to sbp_mgt_get_req() so we need to change
-from checking for NULL to check for error pointers.
+CLOCK_MONOTONIC_RAW is a somewhat recent addition, and some older
+toolchains/kernels may not have the support for it. Therefore, we
+build the part of the test that uses CLOCK_MONOTONIC_RAW only when
+this definition is available.
 
-Fixes: c064b2a78989 ('sbp-target: Conversion to percpu_ida tag pre-allocation')
-Signed-off-by: Dan Carpenter <dan.carpenter@oracle.com>
+Signed-off-by: Thomas Petazzoni <thomas.petazzoni@free-electrons.com>
+---
+ tools/testlibraw.c | 2 ++
+ 1 file changed, 2 insertions(+)
 
-diff --git a/drivers/target/sbp/sbp_target.c b/drivers/target/sbp/sbp_target.c
-index 251d532..a04b0605f 100644
---- a/drivers/target/sbp/sbp_target.c
-+++ b/drivers/target/sbp/sbp_target.c
-@@ -951,7 +951,7 @@ static void tgt_agent_fetch_work(struct work_struct *work)
+diff --git a/tools/testlibraw.c b/tools/testlibraw.c
+index d8a0702..ae37157 100644
+--- a/tools/testlibraw.c
++++ b/tools/testlibraw.c
+@@ -211,6 +211,7 @@ read_cycle_timer(raw1394handle_t handle)
+ 	printf("    local time from CLOCK_MONOTONIC: %lld us\n",
+ 	       (unsigned long long)local_time);
  
- 	while (next_orb && tgt_agent_check_active(agent)) {
- 		req = sbp_mgt_get_req(sess, sess->card, next_orb);
--		if (!req) {
-+		if (IS_ERR(req)) {
- 			spin_lock_bh(&agent->lock);
- 			agent->state = AGENT_STATE_DEAD;
- 			spin_unlock_bh(&agent->lock);
++#if defined(CLOCK_MONOTONIC_RAW)
+ 	retval = raw1394_read_cycle_timer_and_clock(handle, &ct, &local_time,
+ 						    CLOCK_MONOTONIC_RAW);
+ 	if (retval < 0) {
+@@ -221,6 +222,7 @@ read_cycle_timer(raw1394handle_t handle)
+ 	       ct >> 25, (ct >> 12) & 0x1fff, ct & 0xfff);
+ 	printf("    local time from CLOCK_MONOTONIC_RAW: %lld us\n",
+ 	       (unsigned long long)local_time);
++#endif
+ }
+ 
+ int test_card(int card)
+-- 
+2.6.4
+
 
 
 
