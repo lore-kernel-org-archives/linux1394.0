@@ -1,42 +1,60 @@
-Date: Fri, 18 Mar 2016 18:24:49 +0100
+Date: Tue, 15 Mar 2016 01:34:44 +0100
 From: Stefan Richter <stefanr@s5r6.in-berlin.de>
-Subject: [git pull] FireWire (IEEE 1394) updates post v4.5
-Message-ID: <20160318182449.4eaed97a@kant>
+Subject: Re: [PATCH] firewire: fix updating node_id and generation during
+	bus reset storm
+Message-ID: <20160315013444.5241822b@kant>
+In-Reply-To: <20160315004439.7c46d16e@kant>
+References: <1449581912-30676-1-git-send-email-ralf.moder@hbm.com>
+	<325B3E75D032E249BCDC6D4149AE6778123BFB2F@hbmdax11.hbm.com>
+	<56E14220.7000208@mailbox.org> <20160315004439.7c46d16e@kant>
 MIME-Version: 1.0
 Content-Type: text/plain; charset=US-ASCII
 Content-Transfer-Encoding: 7bit
 List-Id: <linux1394-devel.lists.sourceforge.net>
-To: Linus Torvalds <torvalds@linux-foundation.org>
-Cc: linux1394-devel@lists.sourceforge.net, linux-kernel@vger.kernel.org
+To: Ralf Moder <ralf.moder@mailbox.org>
+Cc: linux1394-devel <linux1394-devel@lists.sourceforge.net>
 
-Linus,
+On Mar 15 Stefan Richter wrote:
+> Consequently, the fix should be that we no longer corrupt
+> Dev1.node->device when we discard Dev2.  Something like this:
+[...]
 
-please pull from the tag "firewire-updates" at
+On top of that, we should revive an old device only with data from an
+INITIALIZING temporary device. If the temporary device has already been
+deleted (marked as GONE) before the lookup went into the card->lock
+protected section, we should ignore it.
 
-    git://git.kernel.org/pub/scm/linux/kernel/git/ieee1394/linux1394.git firewire-updates
+If the deletion was due to a discontinuous topology update, another even
+newer fw_node instance with a respective new temporary fw_device will
+appear and will cause the proper revival.
 
-to receive the following IEEE 1394 subsystem patches:
-  - move away from outmoded timekeeping API,
-  - error reporting fix,
-  - documentation bits.
+ drivers/firewire/core-device.c |    1 +
+ 1 file changed, 1 insertion(+)
 
-Amitoj Kaur Chawla (1):
-      firewire: nosy: Replace timeval with timespec64
+--- a/drivers/firewire/core-device.c
++++ b/drivers/firewire/core-device.c
+@@ -902,6 +902,7 @@ static int lookup_existing_device(struct
+ 	spin_lock_irq(&card->lock);  /* serialize node access */
+ 
+ 	if (memcmp(old->config_rom, new->config_rom, 6 * 4) == 0 &&
++	    atomic_read(&new->state) == FW_DEVICE_INITIALIZING &&
+ 	    atomic_cmpxchg(&old->state,
+ 			   FW_DEVICE_GONE,
+ 			   FW_DEVICE_RUNNING) == FW_DEVICE_GONE) {
 
-Stefan Richter (3):
-      firewire: ohci: propagate return code from soft_reset to probe and resume
-      firewire: ABI documentation: jujuutils were renamed to linux-firewire-utils
-      firewire: ABI documentation: libhinawa uses firewire-cdev
+Right now I am not sure whether we still need Stephan Gatzka's patch from
+8 March 2014 which replaced the atomic_cmpxchg(...) == FW_DEVICE_GONE by
+atomic_cmpxchg(...) == { either FW_DEVICE_GONE or FW_DEVICE_RUNNING }.
+Need to think more about it.
 
- Documentation/ABI/stable/firewire-cdev |  3 ++-
- drivers/firewire/nosy.c                | 10 ++++++----
- drivers/firewire/ohci.c                |  5 +++--
- 3 files changed, 11 insertions(+), 7 deletions(-)
-
-Thanks,
+Furthermore, I wrote on 9 March 2014 that there is "a small window
+during which a preexisting child of the card with same GUID as the new
+fw_device is not GONE or RUNNING but INITIALIZING.".  This window is
+between device_add and atomic_cmpxchg in fw_device_init().  Not sure
+whether this needs to be closed or not.
 -- 
 Stefan Richter
--======----- --== =--=-
+-======----- --== -====
 http://arcgraph.de/sr/
 
 
