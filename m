@@ -1,34 +1,42 @@
-Date: Sun, 20 Mar 2016 17:17:38 +0100
+Date: Fri, 18 Mar 2016 18:24:49 +0100
 From: Stefan Richter <stefanr@s5r6.in-berlin.de>
-Subject: Re: [PATCH 1/2] Use <stdint.h> types instead of non-standard types
-Message-ID: <20160320171738.10251643@kant>
-In-Reply-To: <1455268688-12352-1-git-send-email-thomas.petazzoni@free-electrons.com>
-References: <1455268688-12352-1-git-send-email-thomas.petazzoni@free-electrons.com>
+Subject: [git pull] FireWire (IEEE 1394) updates post v4.5
+Message-ID: <20160318182449.4eaed97a@kant>
 MIME-Version: 1.0
 Content-Type: text/plain; charset=US-ASCII
 Content-Transfer-Encoding: 7bit
 List-Id: <linux1394-devel.lists.sourceforge.net>
-To: Thomas Petazzoni <thomas.petazzoni@free-electrons.com>
-Cc: linux1394-devel@lists.sourceforge.net
+To: Linus Torvalds <torvalds@linux-foundation.org>
+Cc: linux1394-devel@lists.sourceforge.net, linux-kernel@vger.kernel.org
 
-On Feb 12 Thomas Petazzoni wrote:
-> The __uint32_t type is not a standard type, and not necessarily
-> provided by all C libraries. However, <stdint.h> provides a set of
-> standard types, which are guaranteed to be available with all C
-> libraries.
-> 
-> This patch therefore changes __uint32_t to uint32_t, which allows to
-> fix the compilation with the Musl C library.
-> 
-> This patch is already used by the Alpine Linux distribution and the
-> Buildroot build system.
-[...]
+Linus,
 
-Committed to libraw1394.git.  
-A v2.1.2 release with it will probably appear next weekend.
+please pull from the tag "firewire-updates" at
+
+    git://git.kernel.org/pub/scm/linux/kernel/git/ieee1394/linux1394.git firewire-updates
+
+to receive the following IEEE 1394 subsystem patches:
+  - move away from outmoded timekeeping API,
+  - error reporting fix,
+  - documentation bits.
+
+Amitoj Kaur Chawla (1):
+      firewire: nosy: Replace timeval with timespec64
+
+Stefan Richter (3):
+      firewire: ohci: propagate return code from soft_reset to probe and resume
+      firewire: ABI documentation: jujuutils were renamed to linux-firewire-utils
+      firewire: ABI documentation: libhinawa uses firewire-cdev
+
+ Documentation/ABI/stable/firewire-cdev |  3 ++-
+ drivers/firewire/nosy.c                | 10 ++++++----
+ drivers/firewire/ohci.c                |  5 +++--
+ 3 files changed, 11 insertions(+), 7 deletions(-)
+
+Thanks,
 -- 
 Stefan Richter
--======----- --== =-=--
+-======----- --== =--=-
 http://arcgraph.de/sr/
 
 
