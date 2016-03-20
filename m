@@ -1,56 +1,43 @@
-From: Tina Ruchandani <ruchandani.tina@gmail.com>
-Date: Sun, 20 Mar 2016 22:59:11 -0700
-Subject: [PATCH] firewire: nosy: Replace timeval with timespec64
-Message-ID: <20160321055911.GA98166@localhost>
+Date: Sun, 20 Mar 2016 17:55:32 +0100
+From: Thomas Petazzoni <thomas.petazzoni@free-electrons.com>
+Subject: Re: [PATCH 1/2] Use <stdint.h> types instead of non-standard types
+Message-ID: <20160320175532.718fe6e7@free-electrons.com>
+In-Reply-To: <20160320171738.10251643@kant>
+References: <1455268688-12352-1-git-send-email-thomas.petazzoni@free-electrons.com>
+	<20160320171738.10251643@kant>
 MIME-Version: 1.0
-Content-Type: text/plain; charset=us-ascii
-Content-Transfer-Encoding: 8bit
-Content-Disposition: inline
+Content-Type: text/plain; charset=US-ASCII
+Content-Transfer-Encoding: 7bit
 List-Id: <linux1394-devel.lists.sourceforge.net>
-To: y2038@lists.linaro.org
-Cc: linux1394-devel@lists.sourceforge.net, linux-kernel@vger.kernel.org, arnd@arndb.de
+To: Stefan Richter <stefanr@s5r6.in-berlin.de>
+Cc: linux1394-devel@lists.sourceforge.net
 
-'struct timeval' uses a 32 bit field for its 'seconds' value which
-will overflow in year 2038 and beyond. This patch replaces the use
-of timeval in nosy.c with timespec64 which doesn't suffer from y2038
-issue. The code is correct as is - since it is only using the
-microseconds portion of timeval. However, this patch does the
-replacement as part of a larger effort to remove all instances of
-'struct timeval' from the kernel (that would help identify cases
-where the code is actually broken).
+Hello,
 
-Signed-off-by: Tina Ruchandani <ruchandani.tina@gmail.com>
----
- drivers/firewire/nosy.c | 8 +++++---
- 1 file changed, 5 insertions(+), 3 deletions(-)
+On Sun, 20 Mar 2016 17:17:38 +0100, Stefan Richter wrote:
+> On Feb 12 Thomas Petazzoni wrote:
+> > The __uint32_t type is not a standard type, and not necessarily
+> > provided by all C libraries. However, <stdint.h> provides a set of
+> > standard types, which are guaranteed to be available with all C
+> > libraries.
+> > 
+> > This patch therefore changes __uint32_t to uint32_t, which allows to
+> > fix the compilation with the Musl C library.
+> > 
+> > This patch is already used by the Alpine Linux distribution and the
+> > Buildroot build system.
+> [...]
+> 
+> Committed to libraw1394.git.  
+> A v2.1.2 release with it will probably appear next weekend.
 
-diff --git a/drivers/firewire/nosy.c b/drivers/firewire/nosy.c
-index 8a46077..631c977 100644
---- a/drivers/firewire/nosy.c
-+++ b/drivers/firewire/nosy.c
-@@ -446,14 +446,16 @@ static void
- bus_reset_irq_handler(struct pcilynx *lynx)
- {
- 	struct client *client;
--	struct timeval tv;
-+	struct timespec64 ts64;
-+	u32    timestamp;
+Great, thanks!
 
--	do_gettimeofday(&tv);
-+	ktime_get_real_ts64(&ts64);
-+	timestamp = ts64.tv_nsec / NSEC_PER_USEC;
-
- 	spin_lock(&lynx->client_list_lock);
-
- 	list_for_each_entry(client, &lynx->client_list, link)
--		packet_buffer_put(&client->buffer, &tv.tv_usec, 4);
-+		packet_buffer_put(&client->buffer, &timestamp, 4);
-
- 	spin_unlock(&lynx->client_list_lock);
- }
---
-2.8.0.rc3.226.g39d4020
-
+Thomas
+-- 
+Thomas Petazzoni, CTO, Free Electrons
+Embedded Linux, Kernel and Android engineering
+http://free-electrons.com
 
 
 
