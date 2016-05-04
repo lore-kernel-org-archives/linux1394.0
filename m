@@ -1,29 +1,36 @@
+From: Felipe Balbi <felipe.balbi@linux.intel.com>
 Subject: Re: [PATCH net-next 4/5] treewide: replace dev->trans_start update
 	with helper
+In-Reply-To: <1462285994-31983-1-git-send-email-fw@strlen.de>
 References: <1462285862-30946-1-git-send-email-fw@strlen.de>
 	<1462285994-31983-1-git-send-email-fw@strlen.de>
-From: Mugunthan V N <mugunthanvnm@ti.com>
-Message-ID: <5729DDED.6030106@ti.com>
-Date: Wed, 4 May 2016 17:03:01 +0530
+Date: Wed, 04 May 2016 11:14:45 +0300
+Message-ID: <87vb2udytm.fsf@intel.com>
 MIME-Version: 1.0
-In-Reply-To: <1462285994-31983-1-git-send-email-fw@strlen.de>
-Content-Type: text/plain; charset="windows-1252"
-Content-Transfer-Encoding: 7bit
+Content-Type: multipart/signed; boundary="=-=-=";
+	micalg=pgp-sha1; protocol="application/pgp-signature"
 List-Id: <linux1394-devel.lists.sourceforge.net>
 To: Florian Westphal <fw@strlen.de>, netdev@vger.kernel.org
-Cc: devel@driverdev.osuosl.org, linux-xtensa@linux-xtensa.org, linux-omap@vger.kernel.org, user-mode-linux-devel@lists.sourceforge.net, linux-scsi@vger.kernel.org, linux-s390@vger.kernel.org, linux-rdma@vger.kernel.org, linux-usb@vger.kernel.org, linux-wireless@vger.kernel.org, linux-can@vger.kernel.org, linux-bluetooth@vger.kernel.org, linux-parisc@vger.kernel.org, b.a.t.m.a.n@lists.open-mesh.org, linux-hams@vger.kernel.org, linux1394-devel@lists.sourceforge.net, MPT-FusionLinux.pdl@broadcom.com
+Cc: devel@driverdev.osuosl.org, linux-xtensa@linux-xtensa.org, linux-omap@vger.kernel.org, linux-scsi@vger.kernel.org, user-mode-linux-devel@lists.sourceforge.net, linux-s390@vger.kernel.org, linux-rdma@vger.kernel.org, linux-wireless@vger.kernel.org, linux-usb@vger.kernel.org, linux-can@vger.kernel.org, linux-bluetooth@vger.kernel.org, linux-parisc@vger.kernel.org, b.a.t.m.a.n@lists.open-mesh.org, linux-hams@vger.kernel.org, linux1394-devel@lists.sourceforge.net, MPT-FusionLinux.pdl@broadcom.com
 
-On Tuesday 03 May 2016 08:03 PM, Florian Westphal wrote:
+--=-=-=
+Content-Type: text/plain; charset="utf-8"
+Content-Transfer-Encoding: quoted-printable
+
+
+Hi,
+
+Florian Westphal <fw@strlen.de> writes:
 > Replace all trans_start updates with netif_trans_update helper.
 > change was done via spatch:
-> 
+>
 > struct net_device *d;
 > @@
-> - d->trans_start = jiffies
+> - d->trans_start =3D jiffies
 > + netif_trans_update(d)
-> 
+>
 > Compile tested only.
-> 
+>
 > Cc: user-mode-linux-devel@lists.sourceforge.net
 > Cc: linux-xtensa@linux-xtensa.org
 > Cc: linux1394-devel@lists.sourceforge.net
@@ -44,29 +51,48 @@ On Tuesday 03 May 2016 08:03 PM, Florian Westphal wrote:
 > Signed-off-by: Florian Westphal <fw@strlen.de>
 > ---
 
-snip...
+for u_ether.c:
 
+Acked-by: Felipe Balbi <felipe.balbi@linux.intel.com>
 
-> diff --git a/drivers/net/ethernet/ti/cpsw.c b/drivers/net/ethernet/ti/cpsw.c
-> index 0fa75a8..3d4662d 100644
-> --- a/drivers/net/ethernet/ti/cpsw.c
-> +++ b/drivers/net/ethernet/ti/cpsw.c
-> @@ -1381,7 +1381,7 @@ static netdev_tx_t cpsw_ndo_start_xmit(struct sk_buff *skb,
->  	struct cpsw_priv *priv = netdev_priv(ndev);
->  	int ret;
->  
-> -	ndev->trans_start = jiffies;
-> +	netif_trans_update(ndev);
->  
->  	if (skb_padto(skb, CPSW_MIN_PACKET_SIZE)) {
->  		cpsw_err(priv, tx_err, "packet pad failed\n");
+> diff --git a/drivers/usb/gadget/function/u_ether.c b/drivers/usb/gadget/f=
+unction/u_ether.c
+> index 637809e..a3f7e7c 100644
+> --- a/drivers/usb/gadget/function/u_ether.c
+> +++ b/drivers/usb/gadget/function/u_ether.c
+> @@ -597,7 +597,7 @@ static netdev_tx_t eth_start_xmit(struct sk_buff *skb,
+>  		DBG(dev, "tx queue err %d\n", retval);
+>  		break;
+>  	case 0:
+> -		net->trans_start =3D jiffies;
+> +		netif_trans_update(net);
+>  		atomic_inc(&dev->tx_qlen);
+>  	}
 
-for cpsw
+--=20
+balbi
 
-Acked-by: Mugunthan V N <mugunthanvnm@ti.com>
+--=-=-=
+Content-Type: application/pgp-signature; name="signature.asc"
 
-Regards
-Mugunthan V N
+-----BEGIN PGP SIGNATURE-----
+Version: GnuPG v1
+
+iQIcBAEBAgAGBQJXKa91AAoJEIaOsuA1yqREa0UP/35SFn4ZofIoB65PTj1xg8X/
+n7p9jjvrvEml10E4POQ/ZKeKzNBobiZfTvPVQ5fJ3DeaxYRMFNldcoNvv3XLHgb1
+J/A6NNdCBYPMo7cc/67RCJKC+NEMbplqQSrLyCL4N8KDaR0ToDvFOhDW5ENtYAFR
++hHewPpprXHex8FPax3PMuuNCRkV/hz3PxCXnF+1h5nKD3hsXZwzQQAVC4OkWkzo
+f9pAczgygfMWpsdOK4lBqAf82sK9P/bOJoE7ag/6zJ3E8EvmiB2oqtBzWzpdpWgL
+JAZ4O8g2q2eV+vXK8ZqMt/yUwdS+V0ouR+iReYAATahEXzu0XPRZSHwmL0qKbl/D
+RN4cVtSHl9cYltkxEMUSNUWZhGDaAyOiYbWWXwDQvus915p5Nq41v2VJailJBQD0
+w+K4gJAw+0igWKgvq1M/JwoJftk9cA75Dw18f+6T6j/e78k0ZCnj1F4WHjWAIAAm
+b54FVVjKATCK8/vIl73vtUpgdAzYeue3mwfd+PP5UfMXRpcEZU2icEyvHgyvbU5U
+ChlCb1NRYIJ01e+J5Ov/Xd6+Pln8EwV4W4imFjzcsLNjiVU0OumWVqFqPtlDd4tq
+5rKSXFa4XdaMA0CAM48AjdQmE3ta+xFFe+Q0GqVTMgyc4QOvSmZuWmsdfTmgyqC+
+DjWMdryqMVHstUt2mUPA
+=NJVp
+-----END PGP SIGNATURE-----
+--=-=-=--
 
 
 
