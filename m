@@ -1,59 +1,57 @@
-From: Baole Ni <baolex.ni@intel.com>
-Subject: [PATCH 0165/1285] Replace numeric parameter like 0444 with macro
-Date: Tue,  2 Aug 2016 18:45:54 +0800
-Message-Id: <20160802104554.24738-1-baolex.ni@intel.com>
-Content-Type: text/plain; charset="utf-8"
+MIME-Version: 1.0
+In-Reply-To: <20160729144030.5e24ad34@kant>
+References: <nnfe87$kt0$1@ger.gmane.org> <1469793779.31541.4.camel@moe>
+	<20160729144030.5e24ad34@kant>
+From: "Matwey V. Kornilov" <matwey.kornilov@gmail.com>
+Date: Fri, 29 Jul 2016 17:07:48 +0300
+Message-ID: <CAJs94EaiZWCksiyELJE1Upss7_xYP=d-fg86VDHrAgKYcGX1Rw@mail.gmail.com>
+Subject: Re: [libdc] isochronous bandwidth
+Content-Type: text/plain; charset=UTF-8
 Content-Transfer-Encoding: 8bit
 List-Id: <linux1394-devel.lists.sourceforge.net>
-To: stefanr@s5r6.in-berlin.de, maurochehab@gmail.com, mchehab@infradead.org, mchehab@redhat.com, m.chehab@samsung.com, lho@apm.com, dougthompson@xmission.com, bp@alien8.de
-Cc: baolex.ni@intel.com, chuansheng.liu@intel.com, linux1394-devel@lists.sourceforge.net, lee.jones@linaro.org, linux-kernel@vger.kernel.org
+To: Stefan Richter <stefanr@s5r6.in-berlin.de>
+Cc: libdc1394-devel@lists.sourceforge.net, linux1394-devel@lists.sourceforge.net, Damien Douxchamps <ddsf@douxchamps.net>
 
-I find that the developers often just specified the numeric value
-when calling a macro which is defined with a parameter for access permission.
-As we know, these numeric value for access permission have had the corresponding macro,
-and that using macro can improve the robustness and readability of the code,
-thus, I suggest replacing the numeric parameter with the macro.
+2016-07-29 15:40 GMT+03:00 Stefan Richter <stefanr@s5r6.in-berlin.de>:
+> On Jul 29 Damien Douxchamps wrote:
+>> On Fri, 2016-07-29 at 14:21 +0300, Matwey V. Kornilov wrote:
+>> > Could you recall me what happens when an application crashes after
+>> > ieee1394 video stream is started?
+>> > As far as I remember, bandwidth remains allocated and there is
+>> > dc1394_reset_bus application to cope with it. Right?
+>>
+>> IIRC with anything but a really old kernel the bandwidth is freed when
+>> the application exits/dies/crashes. I do remember using dc1394_reset_bus
+>> but it seems to be in previous life...
+>>
+>> Could linux1394-devel confirm this?
+>
+> Confirmed.
+>
+> If the video1394 + libraw1394 backend is used, which is only possible on
+> really old kernels, then an application crash will typically leave
+> isochronous channel + bandwidth allocations in place.  Having software
+> triggering a 1394 bus reset would clean that up.
+>
+> Nowadays, libdc1394 uses the "juju" backend an Linux.  In this backend,
+> isochronous channel and bandwidth are allocated via the
+> FW_CDEV_IOC_ALLOCATE_ISO_RESOURCE ioctl.  This ioctl guarantees that the
+> kernel will deallocate previously allocated isochronous resources when the
+> file descriptor is closed (if the application did not deallocate them
+> itself before closing the file descriptor).  This covers also the case of
+> a crash of the application.
 
-Signed-off-by: Chuansheng Liu <chuansheng.liu@intel.com>
-Signed-off-by: Baole Ni <baolex.ni@intel.com>
----
- drivers/firewire/ohci.c | 6 +++---
- 1 file changed, 3 insertions(+), 3 deletions(-)
+Many thanks.
+Then probably something strange has happened to me. I've been
+restarting an application many times. Then the application just hangs
+at dc1394 dequeue. Only dc1394_reset_bus helped to bring the things
+back to the working state.
 
-diff --git a/drivers/firewire/ohci.c b/drivers/firewire/ohci.c
-index 8bf8926..39f952b 100644
---- a/drivers/firewire/ohci.c
-+++ b/drivers/firewire/ohci.c
-@@ -347,7 +347,7 @@ static const struct {
- 
- /* This overrides anything that was found in ohci_quirks[]. */
- static int param_quirks;
--module_param_named(quirks, param_quirks, int, 0644);
-+module_param_named(quirks, param_quirks, int, S_IRUSR | S_IWUSR | S_IRGRP | S_IROTH);
- MODULE_PARM_DESC(quirks, "Chip quirks (default = 0"
- 	", nonatomic cycle timer = "	__stringify(QUIRK_CYCLE_TIMER)
- 	", reset packet generation = "	__stringify(QUIRK_RESET_PACKET)
-@@ -364,7 +364,7 @@ MODULE_PARM_DESC(quirks, "Chip quirks (default = 0"
- #define OHCI_PARAM_DEBUG_BUSRESETS	8 /* only effective before chip init */
- 
- static int param_debug;
--module_param_named(debug, param_debug, int, 0644);
-+module_param_named(debug, param_debug, int, S_IRUSR | S_IWUSR | S_IRGRP | S_IROTH);
- MODULE_PARM_DESC(debug, "Verbose logging (default = 0"
- 	", AT/AR events = "	__stringify(OHCI_PARAM_DEBUG_AT_AR)
- 	", self-IDs = "		__stringify(OHCI_PARAM_DEBUG_SELFIDS)
-@@ -373,7 +373,7 @@ MODULE_PARM_DESC(debug, "Verbose logging (default = 0"
- 	", or a combination, or all = -1)");
- 
- static bool param_remote_dma;
--module_param_named(remote_dma, param_remote_dma, bool, 0444);
-+module_param_named(remote_dma, param_remote_dma, bool, S_IRUSR | S_IRGRP | S_IROTH);
- MODULE_PARM_DESC(remote_dma, "Enable unfiltered remote DMA (default = N)");
- 
- static void log_irqs(struct fw_ohci *ohci, u32 evt)
 -- 
-2.9.2
-
+With best regards,
+Matwey V. Kornilov
+http://blog.matwey.name
+xmpp://0x2207@jabber.ru
 
 
 
