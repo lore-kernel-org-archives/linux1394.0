@@ -1,60 +1,50 @@
-Date: Tue, 16 Aug 2016 17:11:00 +0200
-From: Philippe De Muyter <phdm@macqel.be>
-Subject: pointgrey Chameleon3 3.2 MP Color USB3 and coriander
-Message-ID: <20160816151100.GA19014@frolo.macqel>
-MIME-Version: 1.0
-Content-Type: text/plain; charset=us-ascii
+From: Baole Ni <baolex.ni@intel.com>
+Subject: [PATCH 0400/1285] Replace numeric parameter like 0444 with macro
+Date: Tue,  2 Aug 2016 19:08:06 +0800
+Message-Id: <20160802110806.8459-1-baolex.ni@intel.com>
+Content-Type: text/plain; charset="utf-8"
 Content-Transfer-Encoding: 8bit
-Content-Disposition: inline
 List-Id: <linux1394-devel.lists.sourceforge.net>
-To: libdc1394-devel@lists.sourceforge.net, linux1394-devel@lists.sourceforge.net
+To: mchehab@kernel.org, maurochehab@gmail.com, mchehab@infradead.org, mchehab@redhat.com, m.chehab@samsung.com, stefanr@s5r6.in-berlin.de, hal.rosenstock@gmail.com, bp@alien8.de
+Cc: standby24x7@gmail.com, linux1394-devel@lists.sourceforge.net, linux-kernel@vger.kernel.org, baolex.ni@intel.com, chuansheng.liu@intel.com, linux-media@vger.kernel.org
 
-Hi libdc1394/coriander experts,
+I find that the developers often just specified the numeric value
+when calling a macro which is defined with a parameter for access permission.
+As we know, these numeric value for access permission have had the corresponding macro,
+and that using macro can improve the robustness and readability of the code,
+thus, I suggest replacing the numeric parameter with the macro.
 
-I have used previously coriander successfully with firewire pointgrey cameras,
-but now I try to work with a pointgrey USB3 Chameleon3 3.2 MP camera,
-without success.  I thought, reading this list regularly, that this
-should work without any problem.
+Signed-off-by: Chuansheng Liu <chuansheng.liu@intel.com>
+Signed-off-by: Baole Ni <baolex.ni@intel.com>
+---
+ drivers/media/firewire/firedtv-avc.c | 4 ++--
+ 1 file changed, 2 insertions(+), 2 deletions(-)
 
-I see the camera listed by libusb :
-
-	Bus 004 Device 006: ID 1e10:3300 Point Grey Research, Inc.
-
-and I have, I hope, the latest versions of the relevant softwares :
-
-Name        : coriander
-Version     : 2.0.2
-Release     : 3.9
-
-
-Name        : libdc1394-22
-Version     : 2.2.4
-Release     : 47.2
-
-
-Name        : libusb-0_1-4
-Version     : 0.1.13
-Release     : 31.1
-
-
-Name        : libusb-1_0-0
-Version     : 1.0.20
-Release     : 1.1
-
-This is on a opensuse leap 42 system.
-
-When I start coriander, it opens a pop-up saying it did not find
-any camera.
-
-Any hint on what to do to make coriander at least list the camera,
-and be able to display the images sent by the camera ?
-
-TIA
-
-Philippe
-
+diff --git a/drivers/media/firewire/firedtv-avc.c b/drivers/media/firewire/firedtv-avc.c
+index 251a556..e0fbc75 100644
+--- a/drivers/media/firewire/firedtv-avc.c
++++ b/drivers/media/firewire/firedtv-avc.c
+@@ -117,7 +117,7 @@ static void pad_operands(struct avc_command_frame *c, int from)
+ #define AVC_DEBUG_FCP_PAYLOADS                 0x8000
+ 
+ static int avc_debug;
+-module_param_named(debug, avc_debug, int, 0644);
++module_param_named(debug, avc_debug, int, S_IRUSR | S_IWUSR | S_IRGRP | S_IROTH);
+ MODULE_PARM_DESC(debug, "Verbose logging (none = 0"
+ 	", FCP subactions"
+ 	": READ DESCRIPTOR = "		__stringify(AVC_DEBUG_READ_DESCRIPTOR)
+@@ -140,7 +140,7 @@ MODULE_PARM_DESC(debug, "Verbose logging (none = 0"
+  */
+ static unsigned int num_fake_ca_system_ids;
+ static int fake_ca_system_ids[4] = { -1, -1, -1, -1 };
+-module_param_array(fake_ca_system_ids, int, &num_fake_ca_system_ids, 0644);
++module_param_array(fake_ca_system_ids, int, &num_fake_ca_system_ids, S_IRUSR | S_IWUSR | S_IRGRP | S_IROTH);
+ MODULE_PARM_DESC(fake_ca_system_ids, "If your CAM application manufacturer "
+ 		 "does not have the same ca_system_id as your CAS, you can "
+ 		 "override what ca_system_ids are presented to the "
 -- 
-Philippe De Muyter +32 2 6101532 Macq SA rue de l'Aeronef 2 B-1140 Bruxelles
+2.9.2
+
 
 
 
