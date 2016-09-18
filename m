@@ -1,12 +1,11 @@
-Subject: [PATCH 01/] firewire-net: Use kmalloc_array() in
-	fwnet_broadcast_start()
+Subject: [PATCH 00/10] firewire-net: Fine-tuning for several function
+	implementations
 References: <566ABCD9.1060404@users.sourceforge.net>
-	<cb0935d1-4a50-5a1c-a4f2-23937560abf5@users.sourceforge.net>
 From: SF Markus Elfring <elfring@users.sourceforge.net>
-Message-ID: <d0a380d4-a0a5-137c-054f-ac14d441f2af@users.sourceforge.net>
-Date: Sun, 18 Sep 2016 08:10:45 +0200
+Message-ID: <cb0935d1-4a50-5a1c-a4f2-23937560abf5@users.sourceforge.net>
+Date: Sun, 18 Sep 2016 08:08:55 +0200
 MIME-Version: 1.0
-In-Reply-To: <cb0935d1-4a50-5a1c-a4f2-23937560abf5@users.sourceforge.net>
+In-Reply-To: <566ABCD9.1060404@users.sourceforge.net>
 Content-Type: text/plain; charset=utf-8
 Content-Transfer-Encoding: 7bit
 List-Id: <linux1394-devel.lists.sourceforge.net>
@@ -14,37 +13,26 @@ To: linux1394-devel@lists.sourceforge.net, Stefan Richter <stefanr@s5r6.in-berli
 Cc: Julia Lawall <julia.lawall@lip6.fr>, kernel-janitors@vger.kernel.org, LKML <linux-kernel@vger.kernel.org>
 
 From: Markus Elfring <elfring@users.sourceforge.net>
-Date: Sat, 17 Sep 2016 21:55:42 +0200
+Date: Sun, 18 Sep 2016 08:04:02 +0200
 
-* A multiplication for the size determination of a memory allocation
-  indicated that an array data structure should be processed.
-  Thus use the corresponding function "kmalloc_array".
+Some update suggestions were taken into account
+from static source code analysis.
 
-  This issue was detected by using the Coccinelle software.
+Markus Elfring (10):
+  Use kmalloc_array() in fwnet_broadcast_start()
+  Rename a jump label in fwnet_broadcast_start()
+  Rename jump labels in fwnet_init()
+  Rename jump labels in fwnet_probe()
+  Rename a jump label in fwnet_tx()
+  Rename a jump label in fwnet_send_packet()
+  Rename a jump label in fwnet_incoming_packet()
+  Rename a jump label in fwnet_finish_incoming_packet()
+  Rename jump labels in fwnet_pd_new()
+  Adjust checks for null pointers in five functions
 
-* Replace the specification of a data type by a pointer dereference
-  to make the corresponding size determination a bit safer according to
-  the Linux coding style convention.
+ drivers/firewire/net.c | 94 +++++++++++++++++++++++---------------------------
+ 1 file changed, 44 insertions(+), 50 deletions(-)
 
-Signed-off-by: Markus Elfring <elfring@users.sourceforge.net>
----
- drivers/firewire/net.c | 3 +--
- 1 file changed, 1 insertion(+), 2 deletions(-)
-
-diff --git a/drivers/firewire/net.c b/drivers/firewire/net.c
-index 309311b..7911f13 100644
---- a/drivers/firewire/net.c
-+++ b/drivers/firewire/net.c
-@@ -1103,8 +1103,7 @@ static int fwnet_broadcast_start(struct fwnet_device *dev)
- 
- 	max_receive = 1U << (dev->card->max_receive + 1);
- 	num_packets = (FWNET_ISO_PAGE_COUNT * PAGE_SIZE) / max_receive;
--
--	ptrptr = kmalloc(sizeof(void *) * num_packets, GFP_KERNEL);
-+	ptrptr = kmalloc_array(num_packets, sizeof(*ptrptr), GFP_KERNEL);
- 	if (!ptrptr) {
- 		retval = -ENOMEM;
- 		goto failed;
 -- 
 2.10.0
 
