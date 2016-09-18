@@ -1,9 +1,9 @@
-Subject: [PATCH 06/10] firewire-net: Rename a jump label in fwnet_send_packet()
+Subject: [PATCH 05/10] firewire-net: Rename a jump label in fwnet_tx()
 References: <566ABCD9.1060404@users.sourceforge.net>
 	<cb0935d1-4a50-5a1c-a4f2-23937560abf5@users.sourceforge.net>
 From: SF Markus Elfring <elfring@users.sourceforge.net>
-Message-ID: <e903ed45-9a39-04f7-fb80-6c7ca46d49bf@users.sourceforge.net>
-Date: Sun, 18 Sep 2016 08:17:46 +0200
+Message-ID: <5489efaa-fe38-5623-0faf-d0927ad32f50@users.sourceforge.net>
+Date: Sun, 18 Sep 2016 08:16:35 +0200
 MIME-Version: 1.0
 In-Reply-To: <cb0935d1-4a50-5a1c-a4f2-23937560abf5@users.sourceforge.net>
 Content-Type: text/plain; charset=utf-8
@@ -13,38 +13,61 @@ To: linux1394-devel@lists.sourceforge.net, Stefan Richter <stefanr@s5r6.in-berli
 Cc: Julia Lawall <julia.lawall@lip6.fr>, kernel-janitors@vger.kernel.org, LKML <linux-kernel@vger.kernel.org>
 
 From: Markus Elfring <elfring@users.sourceforge.net>
-Date: Sat, 17 Sep 2016 22:27:52 +0200
+Date: Sat, 17 Sep 2016 22:22:58 +0200
 
-Adjust a jump label according to the current Linux coding style convention.
+Adjust jump labels according to the current Linux coding style convention.
 
 Signed-off-by: Markus Elfring <elfring@users.sourceforge.net>
 ---
- drivers/firewire/net.c | 5 ++---
- 1 file changed, 2 insertions(+), 3 deletions(-)
+ drivers/firewire/net.c | 11 +++++------
+ 1 file changed, 5 insertions(+), 6 deletions(-)
 
 diff --git a/drivers/firewire/net.c b/drivers/firewire/net.c
-index 24725be..a0ccab3 100644
+index 2ca2d57..24725be 100644
 --- a/drivers/firewire/net.c
 +++ b/drivers/firewire/net.c
-@@ -1003,8 +1003,7 @@ static int fwnet_send_packet(struct fwnet_packet_task *ptask)
- 			dec_queued_datagrams(dev);
+@@ -1233,11 +1233,11 @@ static netdev_tx_t fwnet_tx(struct sk_buff *skb, struct net_device *net)
  
- 		spin_unlock_irqrestore(&dev->lock, flags);
--
--		goto out;
-+		goto check_free;
+ 	ptask = kmem_cache_alloc(fwnet_packet_task_cache, GFP_ATOMIC);
+ 	if (ptask == NULL)
+-		goto fail;
++		goto unlock;
+ 
+ 	skb = skb_share_check(skb, GFP_ATOMIC);
+ 	if (!skb)
+-		goto fail;
++		goto unlock;
+ 
+ 	/*
+ 	 * Make a copy of the driver-specific header.
+@@ -1254,7 +1254,7 @@ static netdev_tx_t fwnet_tx(struct sk_buff *skb, struct net_device *net)
+ #endif
+ 		break;
+ 	default:
+-		goto fail;
++		goto unlock;
  	}
  
- 	fw_send_request(dev->card, &ptask->transaction,
-@@ -1024,7 +1023,7 @@ static int fwnet_send_packet(struct fwnet_packet_task *ptask)
+ 	skb_pull(skb, sizeof(hdr_buf));
+@@ -1279,7 +1279,7 @@ static netdev_tx_t fwnet_tx(struct sk_buff *skb, struct net_device *net)
+ 
+ 		peer = fwnet_peer_find_by_guid(dev, be64_to_cpu(guid));
+ 		if (!peer)
+-			goto fail;
++			goto unlock;
+ 
+ 		generation         = peer->generation;
+ 		dest_node          = peer->node_id;
+@@ -1324,8 +1324,7 @@ static netdev_tx_t fwnet_tx(struct sk_buff *skb, struct net_device *net)
+ 	fwnet_send_packet(ptask);
+ 
+ 	return NETDEV_TX_OK;
+-
+- fail:
++ unlock:
  	spin_unlock_irqrestore(&dev->lock, flags);
  
- 	netif_trans_update(dev->netdev);
-- out:
-+ check_free:
- 	if (free)
- 		fwnet_free_ptask(ptask);
- 
+ 	if (ptask)
 -- 
 2.10.0
 
