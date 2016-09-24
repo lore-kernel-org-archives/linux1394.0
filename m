@@ -1,51 +1,97 @@
-From: Alexey Khoroshilov <khoroshilov@ispras.ru>
-Subject: [PATCH] firewire: nosy: do not ignore errors in ioremap_nocache()
-Date: Sun, 25 Sep 2016 00:19:05 +0300
-Message-Id: <1474751945-25757-1-git-send-email-khoroshilov@ispras.ru>
-Content-Type: text/plain; charset="utf-8"
-Content-Transfer-Encoding: 8bit
+Subject: Re: [PATCH 01/10] firewire-net: Use kmalloc_array() in
+	fwnet_broadcast_start()
+References: <566ABCD9.1060404@users.sourceforge.net>
+	<cb0935d1-4a50-5a1c-a4f2-23937560abf5@users.sourceforge.net>
+	<d0a380d4-a0a5-137c-054f-ac14d441f2af@users.sourceforge.net>
+	<20160924134110.35e63471@kant>
+From: SF Markus Elfring <elfring@users.sourceforge.net>
+Message-ID: <3b7dacb0-6387-5214-e112-19d51b053e19@users.sourceforge.net>
+Date: Sat, 24 Sep 2016 17:29:00 +0200
+MIME-Version: 1.0
+In-Reply-To: <20160924134110.35e63471@kant>
+Content-Type: text/plain; charset=windows-1252
+Content-Transfer-Encoding: 7bit
 List-Id: <linux1394-devel.lists.sourceforge.net>
 To: Stefan Richter <stefanr@s5r6.in-berlin.de>
-Cc: ldv-project@linuxtesting.org, linux1394-devel@lists.sourceforge.net, linux-kernel@vger.kernel.org, Alexey Khoroshilov <khoroshilov@ispras.ru>
+Cc: Julia Lawall <julia.lawall@lip6.fr>, linux1394-devel@lists.sourceforge.net, kernel-janitors@vger.kernel.org, LKML <linux-kernel@vger.kernel.org>, Paolo Bonzini <pbonzini@redhat.com>
 
-There is no check if ioremap_nocache() returns a valid pointer.
-Potentially it can lead to null pointer dereference.
+>> @@ -1103,8 +1103,7 @@ static int fwnet_broadcast_start(struct fwnet_device *dev)
+>>  
+>>  	max_receive = 1U << (dev->card->max_receive + 1);
+>>  	num_packets = (FWNET_ISO_PAGE_COUNT * PAGE_SIZE) / max_receive;
+>> -
+>> -	ptrptr = kmalloc(sizeof(void *) * num_packets, GFP_KERNEL);
+>> +	ptrptr = kmalloc_array(num_packets, sizeof(*ptrptr), GFP_KERNEL);
+>>  	if (!ptrptr) {
+>>  		retval = -ENOMEM;
+>>  		goto failed;
+> 
+> Coccinelle enabled you to determine that kmalloc_array /could/ be used here.
 
-Found by Linux Driver Verification project (linuxtesting.org).
+A script for the semantic patch language pointed hundreds of source files out
+with such software update opportunities.
 
-Signed-off-by: Alexey Khoroshilov <khoroshilov@ispras.ru>
----
- drivers/firewire/nosy.c | 7 +++++++
- 1 file changed, 7 insertions(+)
 
-diff --git a/drivers/firewire/nosy.c b/drivers/firewire/nosy.c
-index 631c977b0da5..f68a749f740b 100644
---- a/drivers/firewire/nosy.c
-+++ b/drivers/firewire/nosy.c
-@@ -566,6 +566,11 @@ add_card(struct pci_dev *dev, const struct pci_device_id *unused)
- 
- 	lynx->registers = ioremap_nocache(pci_resource_start(dev, 0),
- 					  PCILYNX_MAX_REGISTER);
-+	if (lynx->registers == NULL) {
-+		dev_err(&dev->dev, "Failed to map registers\n");
-+		ret = -ENOMEM;
-+		goto fail_deallocate2;
-+	}
- 
- 	lynx->rcv_start_pcl = pci_alloc_consistent(lynx->pci_device,
- 				sizeof(struct pcl), &lynx->rcv_start_pcl_bus);
-@@ -679,6 +684,8 @@ fail_deallocate:
- 		pci_free_consistent(lynx->pci_device, PAGE_SIZE,
- 				lynx->rcv_buffer, lynx->rcv_buffer_bus);
- 	iounmap(lynx->registers);
-+
-+fail_deallocate2:
- 	kfree(lynx);
- 
- fail_disable:
--- 
-2.7.4
+> But whether it /should/ be used here is another question, and it is
+> not addressed in your changelog.
 
+I can expand the corresponding description when it will be desired.
+
+
+> (You state that there is an "issue" but do not explain.)
+
+Do you prefer an other wording for such an update candidate?
+
+
+> kmalloc_array is a kmalloc wrapper which adds an inline check for integer
+> overflow.  So, can sizeof(void *) * num_packets ever overflow size_t?
+> 
+> If yes,
+
+Is there a probability that the calculated number of packets will become
+too big for the preferred system limits anyhow?
+
+
+> 	do we want a runtime check here (which kmalloc_array provides),
+
+Did you notice the information from the commit "mm: faster kmalloc_array(), kcalloc()"
+(from 2016-07-26) already?
+https://git.kernel.org/cgit/linux/kernel/git/next/linux-next.git/commit/?id=91c6a05f72a996bee5133e76374ab3ad7d3b9b72
+
+
+> 	or do we want a compile-time check?
+
+I guess that some software developers and subsystem maintainers are looking
+for a bit more clarification around involved design dependencies.
+
+
+> If no,
+> 	then the remaining benefit of the patch is that it is more obvious
+> 	to the reader that dev->broadcast_rcv_buffer_ptrs is an array,
+
+How do you value such a kind of source code annotation?
+
+
+> 	but possibly at the cost of superfluous code.
+
+How do you think about to care for a bit more consistent use of Linux programming interfaces?
+
+
+> 	Is gcc's optimizer able to resolve kmalloc_array's check at compile time
+> 	as always false, such that the superfluous code is eliminated as dead code?
+
+Which versions of compiler implementations would you like to check further?
+
+
+> I believe I know answers to this but prefer to hear what you as the patch
+> author think about it.
+
+I presented another update suggestion also for this software module as a result
+from a general source code search pattern.
+The corresponding change acceptance varies and is evolving as usual.
+
+Regards,
+Markus
 
 
 
