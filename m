@@ -1,66 +1,39 @@
-From: Mauro Carvalho Chehab <mchehab@s-opensource.com>
-Subject: [PATCH 03/57] [media] firewire: don't break long lines
-Date: Fri, 14 Oct 2016 17:19:51 -0300
-Message-Id: <9ef158ab98e90748612c9294fff02a621a1accea.1476475771.git.mchehab@s-opensource.com>
-In-Reply-To: <cover.1476475770.git.mchehab@s-opensource.com>
-References: <cover.1476475770.git.mchehab@s-opensource.com>
-In-Reply-To: <cover.1476475770.git.mchehab@s-opensource.com>
-References: <cover.1476475770.git.mchehab@s-opensource.com>
-Sender: Mauro Carvalho Chehab <mchehab@osg.samsung.com>
-Content-Type: text/plain; charset="utf-8"
-Content-Transfer-Encoding: 8bit
+Subject: Re: Changes to the FireWire kernel drivers in Linux 4.4...4.8
+References: <20160922150518.3db48a6f@kant>
+	<45b333ca-337b-f568-981c-507ee18755cf@sakamocchi.jp>
+	<20161009123229.41792b37@kant>
+From: Takashi Sakamoto <o-takashi@sakamocchi.jp>
+Message-ID: <3f059f10-bbfa-6363-e776-1fa7baeff892@sakamocchi.jp>
+Date: Sun, 9 Oct 2016 21:13:09 +0900
+MIME-Version: 1.0
+In-Reply-To: <20161009123229.41792b37@kant>
+Content-Type: text/plain; charset=windows-1252
+Content-Transfer-Encoding: 7bit
 List-Id: <linux1394-devel.lists.sourceforge.net>
-To: 
-Cc: linux1394-devel@lists.sourceforge.net, Mauro Carvalho Chehab <mchehab@infradead.org>, Mauro Carvalho Chehab <mchehab@s-opensource.com>, Mauro Carvalho Chehab <mchehab@kernel.org>, Linux Media Mailing List <linux-media@vger.kernel.org>
+To: Stefan Richter <stefanr@s5r6.in-berlin.de>
+Cc: linux1394-devel@lists.sourceforge.net, linux1394-user@lists.sourceforge.net
 
-Due to the 80-cols checkpatch warnings, several strings
-were broken into multiple lines. This is not considered
-a good practice anymore, as it makes harder to grep for
-strings at the source code. So, join those continuation
-lines.
+Hi Stefan,
 
-Signed-off-by: Mauro Carvalho Chehab <mchehab@s-opensource.com>
----
- drivers/media/firewire/firedtv-avc.c | 5 +++--
- drivers/media/firewire/firedtv-rc.c  | 5 +++--
- 2 files changed, 6 insertions(+), 4 deletions(-)
+On Oct 9 2016 19:32, Stefan Richter wrote:
+> Thanks for the explanations.  I edited the changelog at
+> ieee1394.wiki.kernel.org accordingly.
 
-diff --git a/drivers/media/firewire/firedtv-avc.c b/drivers/media/firewire/firedtv-avc.c
-index 251a556112a9..e04235ea23fb 100644
---- a/drivers/media/firewire/firedtv-avc.c
-+++ b/drivers/media/firewire/firedtv-avc.c
-@@ -1181,8 +1181,9 @@ int avc_ca_pmt(struct firedtv *fdtv, char *msg, int length)
- 		if (es_info_length > 0) {
- 			pmt_cmd_id = msg[read_pos++];
- 			if (pmt_cmd_id != 1 && pmt_cmd_id != 4)
--				dev_err(fdtv->device, "invalid pmt_cmd_id %d "
--					"at stream level\n", pmt_cmd_id);
-+				dev_err(fdtv->device,
-+					"invalid pmt_cmd_id %d at stream level\n",
-+					pmt_cmd_id);
- 
- 			if (es_info_length > sizeof(c->operand) - 4 -
- 					     write_pos) {
-diff --git a/drivers/media/firewire/firedtv-rc.c b/drivers/media/firewire/firedtv-rc.c
-index f82d4a93feb3..babfb9cee20e 100644
---- a/drivers/media/firewire/firedtv-rc.c
-+++ b/drivers/media/firewire/firedtv-rc.c
-@@ -184,8 +184,9 @@ void fdtv_handle_rc(struct firedtv *fdtv, unsigned int code)
- 	else if (code >= 0x4540 && code <= 0x4542)
- 		code = oldtable[code - 0x4521];
- 	else {
--		printk(KERN_DEBUG "firedtv: invalid key code 0x%04x "
--		       "from remote control\n", code);
-+		printk(KERN_DEBUG
-+		       "firedtv: invalid key code 0x%04x from remote control\n",
-+		       code);
- 		return;
- 	}
- 
--- 
-2.7.4
+Thanks for the updates.
+
+And I realized that IEC 61883-6 packet streaming driver project in GSoC
+2009. Is this an initial work for current IEC 61883-1/6 packet streaming
+engine in ALSA?
+https://www.google-melange.com/archive/gsoc/2009/orgs/linux_foundation/projects/mircea.html
+
+Well, in this year 1394TA disclosed the most of their specifications in
+below page. I think it good to add an article about it in the wiki.
+http://1394ta.org/specifications/
 
 
+Regards
+
+Takashi Sakamoto
 
 
 
