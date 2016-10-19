@@ -1,61 +1,36 @@
-Date: Wed, 19 Oct 2016 08:19:20 -0200
-From: Mauro Carvalho Chehab <mchehab@s-opensource.com>
+Date: Wed, 19 Oct 2016 10:01:13 +0200
+From: Stefan Richter <stefanr@s5r6.in-berlin.de>
 Subject: Re: [PATCH v2 53/58] firewire: don't break long lines
-Message-ID: <20161019081920.15b97eb7@vento.lan>
-In-Reply-To: <84c06fb2-d147-689d-8d42-ce6b1f400a1f@sakamocchi.jp>
+Message-ID: <20161019100113.077e60f1@kant>
+In-Reply-To: <bce754e03eef20b560c05a33d7cf68f6030e68e7.1476822925.git.mchehab@s-opensource.com>
 References: <cover.1476822924.git.mchehab@s-opensource.com>
 	<bce754e03eef20b560c05a33d7cf68f6030e68e7.1476822925.git.mchehab@s-opensource.com>
-	<84c06fb2-d147-689d-8d42-ce6b1f400a1f@sakamocchi.jp>
 MIME-Version: 1.0
 Content-Type: text/plain; charset=US-ASCII
 Content-Transfer-Encoding: 7bit
 List-Id: <linux1394-devel.lists.sourceforge.net>
-To: Takashi Sakamoto <o-takashi@sakamocchi.jp>, Stefan Richter <stefanr@s5r6.in-berlin.de>
-Cc: Chehab <mchehab@kernel.org>, Mauro, linux1394-devel@lists.sourceforge.net, Carvalho Chehab <mchehab@infradead.org>, Linux Media Mailing List <linux-media@vger.kernel.org>
+To: Mauro Carvalho Chehab <mchehab@s-opensource.com>
+Cc: Mauro Carvalho Chehab <mchehab@kernel.org>, Mauro, linux1394-devel@lists.sourceforge.net, Chehab <mchehab@infradead.org>, Linux Media Mailing List <linux-media@vger.kernel.org>
 
-Em Wed, 19 Oct 2016 08:03:01 +0900
-Takashi Sakamoto <o-takashi@sakamocchi.jp> escreveu:
-
-> From: Takashi Sakamoto <o-takashi@sakamocchi.jp>
-> Date: Wed, 19 Oct 2016 07:53:35 +0900
-> Subject: [PATCH] [media] firewire: use dev_dbg() instead of printk()
-> 
-> A structure for firedtv (struct firedtv) has a member for a pointer to
-> struct device. In this case, we can use dev_dbg() for debug printing.
-> This is more preferrable behaviour in device driver development.
-> 
-> Signed-off-by: Takashi Sakamoto <o-takashi@sakamocchi.jp>
+On Oct 18 Mauro Carvalho Chehab wrote:
+[...]
+> The patch was generated via the script below, and manually
+> adjusted if needed.
+[...]
+> Reviewed-by: Takashi Sakamoto <o-takashi@sakamocchi.jp>
+> Acked-by: Stefan Richter <stefanr@s5r6.in-berlin.de>
+> Signed-off-by: Mauro Carvalho Chehab <mchehab@s-opensource.com>
 > ---
->  drivers/media/firewire/firedtv-rc.c | 5 +++--
->  1 file changed, 3 insertions(+), 2 deletions(-)
-> 
-> diff --git a/drivers/media/firewire/firedtv-rc.c
-> b/drivers/media/firewire/firedtv-rc.c
-> index f82d4a9..04dea2a 100644
-> --- a/drivers/media/firewire/firedtv-rc.c
-> +++ b/drivers/media/firewire/firedtv-rc.c
-> @@ -184,8 +184,9 @@ void fdtv_handle_rc(struct firedtv *fdtv, unsigned int code)
->  	else if (code >= 0x4540 && code <= 0x4542)
->  		code = oldtable[code - 0x4521];
->  	else {
-> -		printk(KERN_DEBUG "firedtv: invalid key code 0x%04x "
-> -		       "from remote control\n", code);
-> +		dev_dbg(fdtv->device,
-> +			"invalid key code 0x%04x from remote control\n",
-> +			code);
->  		return;
->  	}
+>  drivers/media/firewire/firedtv-rc.c | 4 ++--
+>  1 file changed, 2 insertions(+), 2 deletions(-)
+[...]
 
-Looks good to me. Applied to my development tree:
-	https://git.linuxtv.org/mchehab/experimental.git/commit/?h=printk&id=e0de6d90145753bf40415d670471fcc536b2a26c
-	https://git.linuxtv.org/mchehab/experimental.git/commit/?h=printk&id=9532ba4af6a7619bb028ddd3b829e6f163917b79
-
-Stefan,
-
-Would the above be OK for you?
-
-Thanks,
-Mauro
+Patch v1 also had a hunk in drivers/media/firewire/firedtv-avc.c.
+What happened to it?
+-- 
+Stefan Richter
+-======----- =-=- =--==
+http://arcgraph.de/sr/
 
 
 
