@@ -1,32 +1,42 @@
-Date: Wed, 19 Oct 2016 10:01:13 +0200
+Date: Wed, 19 Oct 2016 09:56:25 +0200
 From: Stefan Richter <stefanr@s5r6.in-berlin.de>
 Subject: Re: [PATCH v2 53/58] firewire: don't break long lines
-Message-ID: <20161019100113.077e60f1@kant>
-In-Reply-To: <bce754e03eef20b560c05a33d7cf68f6030e68e7.1476822925.git.mchehab@s-opensource.com>
+Message-ID: <20161019095625.4f3579ad@kant>
+In-Reply-To: <84c06fb2-d147-689d-8d42-ce6b1f400a1f@sakamocchi.jp>
 References: <cover.1476822924.git.mchehab@s-opensource.com>
 	<bce754e03eef20b560c05a33d7cf68f6030e68e7.1476822925.git.mchehab@s-opensource.com>
+	<84c06fb2-d147-689d-8d42-ce6b1f400a1f@sakamocchi.jp>
 MIME-Version: 1.0
 Content-Type: text/plain; charset=US-ASCII
 Content-Transfer-Encoding: 7bit
 List-Id: <linux1394-devel.lists.sourceforge.net>
-To: Mauro Carvalho Chehab <mchehab@s-opensource.com>
-Cc: Mauro Carvalho Chehab <mchehab@kernel.org>, Mauro, linux1394-devel@lists.sourceforge.net, Chehab <mchehab@infradead.org>, Linux Media Mailing List <linux-media@vger.kernel.org>
+To: Takashi Sakamoto <o-takashi@sakamocchi.jp>
+Cc: linux1394-devel@lists.sourceforge.net, List <linux-media@vger.kernel.org>, Chehab <mchehab@infradead.org>, Mauro Carvalho Chehab <mchehab@s-opensource.com>, Linux, Mauro Carvalho Chehab <mchehab@kernel.org>, Mauro
 
-On Oct 18 Mauro Carvalho Chehab wrote:
-[...]
-> The patch was generated via the script below, and manually
-> adjusted if needed.
-[...]
-> Reviewed-by: Takashi Sakamoto <o-takashi@sakamocchi.jp>
-> Acked-by: Stefan Richter <stefanr@s5r6.in-berlin.de>
-> Signed-off-by: Mauro Carvalho Chehab <mchehab@s-opensource.com>
-> ---
->  drivers/media/firewire/firedtv-rc.c | 4 ++--
->  1 file changed, 2 insertions(+), 2 deletions(-)
-[...]
+On Oct 19 Takashi Sakamoto wrote:
+> --- a/drivers/media/firewire/firedtv-rc.c
+> +++ b/drivers/media/firewire/firedtv-rc.c
+> @@ -184,8 +184,9 @@ void fdtv_handle_rc(struct firedtv *fdtv, unsigned
+> int code)
+>  	else if (code >= 0x4540 && code <= 0x4542)
+>  		code = oldtable[code - 0x4521];
+>  	else {
+> -		printk(KERN_DEBUG "firedtv: invalid key code 0x%04x "
+> -		       "from remote control\n", code);
+> +		dev_dbg(fdtv->device,
+> +			"invalid key code 0x%04x from remote control\n",
+> +			code);
+>  		return;
+>  	}
+> 
 
-Patch v1 also had a hunk in drivers/media/firewire/firedtv-avc.c.
-What happened to it?
+Yes, dev_XYZ(fdtv->device, ...) is better here and is already used this
+way throughout the firedtv driver.  firedtv-rc.c somehow fell through the
+cracks when firedtv was made to use dev_XYZ().
+
+(On an unrelated note, this reminds me that I still need to take care of
+Mauro's patches "Add a keymap for FireDTV board" and "firedtv: Port it to
+use rc_core" from May 28, 2012.)
 -- 
 Stefan Richter
 -======----- =-=- =--==
