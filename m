@@ -1,124 +1,52 @@
-Date: Wed, 19 Oct 2016 08:10:13 -0200
+Date: Wed, 19 Oct 2016 08:20:45 -0200
 From: Mauro Carvalho Chehab <mchehab@s-opensource.com>
 Subject: Re: [PATCH v2 53/58] firewire: don't break long lines
-Message-ID: <20161019081013.641450f4@vento.lan>
-In-Reply-To: <20161019100113.077e60f1@kant>
+Message-ID: <20161019082045.00576ed0@vento.lan>
+In-Reply-To: <20161019095625.4f3579ad@kant>
 References: <cover.1476822924.git.mchehab@s-opensource.com>
 	<bce754e03eef20b560c05a33d7cf68f6030e68e7.1476822925.git.mchehab@s-opensource.com>
-	<20161019100113.077e60f1@kant>
+	<84c06fb2-d147-689d-8d42-ce6b1f400a1f@sakamocchi.jp>
+	<20161019095625.4f3579ad@kant>
 MIME-Version: 1.0
 Content-Type: text/plain; charset=US-ASCII
 Content-Transfer-Encoding: 7bit
 List-Id: <linux1394-devel.lists.sourceforge.net>
 To: Stefan Richter <stefanr@s5r6.in-berlin.de>
-Cc: Mauro Carvalho Chehab <mchehab@kernel.org>, Mauro, linux1394-devel@lists.sourceforge.net, Chehab <mchehab@infradead.org>, Linux Media Mailing List <linux-media@vger.kernel.org>
+Cc: Mauro Carvalho Chehab <mchehab@kernel.org>, Linux Media Mailing List <linux-media@vger.kernel.org>, linux1394-devel@lists.sourceforge.net, Mauro Carvalho Chehab <mchehab@infradead.org>
 
-Em Wed, 19 Oct 2016 10:01:13 +0200
+Em Wed, 19 Oct 2016 09:56:25 +0200
 Stefan Richter <stefanr@s5r6.in-berlin.de> escreveu:
 
-> On Oct 18 Mauro Carvalho Chehab wrote:
-> [...]
-> > The patch was generated via the script below, and manually
-> > adjusted if needed.  
-> [...]
-> > Reviewed-by: Takashi Sakamoto <o-takashi@sakamocchi.jp>
-> > Acked-by: Stefan Richter <stefanr@s5r6.in-berlin.de>
-> > Signed-off-by: Mauro Carvalho Chehab <mchehab@s-opensource.com>
-> > ---
-> >  drivers/media/firewire/firedtv-rc.c | 4 ++--
-> >  1 file changed, 2 insertions(+), 2 deletions(-)  
-> [...]
+> On Oct 19 Takashi Sakamoto wrote:
+> > --- a/drivers/media/firewire/firedtv-rc.c
+> > +++ b/drivers/media/firewire/firedtv-rc.c
+> > @@ -184,8 +184,9 @@ void fdtv_handle_rc(struct firedtv *fdtv, unsigned
+> > int code)
+> >  	else if (code >= 0x4540 && code <= 0x4542)
+> >  		code = oldtable[code - 0x4521];
+> >  	else {
+> > -		printk(KERN_DEBUG "firedtv: invalid key code 0x%04x "
+> > -		       "from remote control\n", code);
+> > +		dev_dbg(fdtv->device,
+> > +			"invalid key code 0x%04x from remote control\n",
+> > +			code);
+> >  		return;
+> >  	}
+> >   
 > 
-> Patch v1 also had a hunk in drivers/media/firewire/firedtv-avc.c.
-> What happened to it?
+> Yes, dev_XYZ(fdtv->device, ...) is better here and is already used this
+> way throughout the firedtv driver.  firedtv-rc.c somehow fell through the
+> cracks when firedtv was made to use dev_XYZ().
+> 
+> (On an unrelated note, this reminds me that I still need to take care of
+> Mauro's patches "Add a keymap for FireDTV board" and "firedtv: Port it to
+> use rc_core" from May 28, 2012.)
 
-There was some mistake when I manipulated it manually, after re-run
-the script.
-
-Btw, I liked more the Takashi's dev_dbg() patch for firedtv-rc.c.
-
-So, I guess the better would be to apply his patch and the one
-enclosed here, with just the firedtv-avc.c change.
+Oh! I forgot about those a long time ago ;) Yeah, it would be great if
+you could look into those patches when you have some time.
 
 Thanks,
 Mauro
-
-[PATCH] firewire: don't break long lines
-
-Due to the 80-cols restrictions, and latter due to checkpatch
-warnings, several strings were broken into multiple lines. This
-is not considered a good practice anymore, as it makes harder
-to grep for strings at the source code.
-
-As we're right now fixing other drivers due to KERN_CONT, we need
-to be able to identify what printk strings don't end with a "\n".
-It is a way easier to detect those if we don't break long lines.
-
-So, join those continuation lines.
-
-The patch was generated via the script below, and manually
-adjusted if needed.
-
-</script>
-use Text::Tabs;
-while (<>) {
-	if ($next ne "") {
-		$c=$_;
-		if ($c =~ /^\s+\"(.*)/) {
-			$c2=$1;
-			$next =~ s/\"\n$//;
-			$n = expand($next);
-			$funpos = index($n, '(');
-			$pos = index($c2, '",');
-			if ($funpos && $pos > 0) {
-				$s1 = substr $c2, 0, $pos + 2;
-				$s2 = ' ' x ($funpos + 1) . substr $c2, $pos + 2;
-				$s2 =~ s/^\s+//;
-
-				$s2 = ' ' x ($funpos + 1) . $s2 if ($s2 ne "");
-
-				print unexpand("$next$s1\n");
-				print unexpand("$s2\n") if ($s2 ne "");
-			} else {
-				print "$next$c2\n";
-			}
-			$next="";
-			next;
-		} else {
-			print $next;
-		}
-		$next="";
-	} else {
-		if (m/\"$/) {
-			if (!m/\\n\"$/) {
-				$next=$_;
-				next;
-			}
-		}
-	}
-	print $_;
-}
-</script>
-
-Reviewed-by: Takashi Sakamoto <o-takashi@sakamocchi.jp>
-Acked-by: Stefan Richter <stefanr@s5r6.in-berlin.de>
-Signed-off-by: Mauro Carvalho Chehab <mchehab@s-opensource.com>
-
-diff --git a/drivers/media/firewire/firedtv-avc.c b/drivers/media/firewire/firedtv-avc.c
-index 251a556112a9..5bde6c209cd7 100644
---- a/drivers/media/firewire/firedtv-avc.c
-+++ b/drivers/media/firewire/firedtv-avc.c
-@@ -1181,8 +1181,8 @@ int avc_ca_pmt(struct firedtv *fdtv, char *msg, int length)
- 		if (es_info_length > 0) {
- 			pmt_cmd_id = msg[read_pos++];
- 			if (pmt_cmd_id != 1 && pmt_cmd_id != 4)
--				dev_err(fdtv->device, "invalid pmt_cmd_id %d "
--					"at stream level\n", pmt_cmd_id);
-+				dev_err(fdtv->device, "invalid pmt_cmd_id %d at stream level\n",
-+					pmt_cmd_id);
- 
- 			if (es_info_length > sizeof(c->operand) - 4 -
- 					     write_pos) {
 
 
 
