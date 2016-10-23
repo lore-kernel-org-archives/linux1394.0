@@ -1,53 +1,98 @@
-Date: Sat, 29 Oct 2016 22:16:58 +0200
-From: Stefan Richter <stefanr@s5r6.in-berlin.de>
-Subject: [PATCH net-next] firewire: net: really fix maximum possible MTU
-Message-ID: <20161029221658.03942ff6@kant>
-In-Reply-To: <20161023163056.6bc38610@kant>
+Date: Sat, 22 Oct 2016 21:18:24 -0400
+From: Jarod Wilson <jarod@redhat.com>
+Subject: Re: [PATCH net-next v2 7/9] net: use core MTU range checking in misc
+	drivers
+Message-ID: <20161023011824.GE32569@redhat.com>
 References: <20161019023333.15760-1-jarod@redhat.com>
 	<20161020175524.6184-1-jarod@redhat.com>
 	<20161020175524.6184-8-jarod@redhat.com>
 	<20161022211606.3b5d137d@kant> <20161022212759.228c7642@kant>
-	<20161023011824.GE32569@redhat.com> <20161023162903.4166a35d@kant>
-	<20161023163056.6bc38610@kant>
 MIME-Version: 1.0
-Content-Type: text/plain; charset=US-ASCII
-Content-Transfer-Encoding: 7bit
+In-Reply-To: <20161022212759.228c7642@kant>
+Content-Type: text/plain; charset=us-ascii
+Content-Transfer-Encoding: 8bit
+Content-Disposition: inline
 List-Id: <linux1394-devel.lists.sourceforge.net>
-To: "David S. Miller" <davem@davemloft.net>
-Cc: Wilson <jarod@redhat.com>, netdev@vger.kernel.org, linux1394-devel@lists.sourceforge.net, linux-kernel@vger.kernel.org, Jarod
+To: Stefan Richter <stefanr@s5r6.in-berlin.de>
+Cc: netdev@vger.kernel.org, linux1394-devel@lists.sourceforge.net, linux-kernel@vger.kernel.org
 
-The maximum unicast datagram size /without/ link fragmentation is
-4096 - 4 = 4092 (max IEEE 1394 async payload size at >= S800 bus speed,
-minus unfragmented encapssulation header).  Max broadcast datagram size
-without fragmentation is 8 bytes less than that (due to GASP header).
+On Sat, Oct 22, 2016 at 09:27:59PM +0200, Stefan Richter wrote:
+> Adding Cc: linux1394-devel, dropping several Ccs, no additional comment.
+> 
+> On Oct 22 Stefan Richter wrote:
+> > On Oct 20 Jarod Wilson wrote:
+> > > firewire-net:
+> > > - set min/max_mtu
+> > > - remove fwnet_change_mtu  
+> > [...]
+> > > --- a/drivers/firewire/net.c
+> > > +++ b/drivers/firewire/net.c
+> > > @@ -1349,15 +1349,6 @@ static netdev_tx_t fwnet_tx(struct sk_buff
+> > > *skb, struct net_device *net) return NETDEV_TX_OK;
+> > >  }
+> > >  
+> > > -static int fwnet_change_mtu(struct net_device *net, int new_mtu)
+> > > -{
+> > > -	if (new_mtu < 68)
+> > > -		return -EINVAL;
+> > > -
+> > > -	net->mtu = new_mtu;
+> > > -	return 0;
+> > > -}
+> > > -
+> > >  static const struct ethtool_ops fwnet_ethtool_ops = {
+> > >  	.get_link	= ethtool_op_get_link,
+> > >  };
+> > > @@ -1366,7 +1357,6 @@ static const struct net_device_ops
+> > > fwnet_netdev_ops = { .ndo_open       = fwnet_open,
+> > >  	.ndo_stop	= fwnet_stop,
+> > >  	.ndo_start_xmit = fwnet_tx,
+> > > -	.ndo_change_mtu = fwnet_change_mtu,
+> > >  };
+> > >  
+> > >  static void fwnet_init_dev(struct net_device *net)
+> > > @@ -1435,7 +1425,6 @@ static int fwnet_probe(struct fw_unit *unit,
+> > >  	struct net_device *net;
+> > >  	bool allocated_netdev = false;
+> > >  	struct fwnet_device *dev;
+> > > -	unsigned max_mtu;
+> > >  	int ret;
+> > >  	union fwnet_hwaddr *ha;
+> > >  
+> > > @@ -1478,9 +1467,10 @@ static int fwnet_probe(struct fw_unit *unit,
+> > >  	 * Use the RFC 2734 default 1500 octets or the maximum payload
+> > >  	 * as initial MTU
+> > >  	 */
+> > > -	max_mtu = (1 << (card->max_receive + 1))
+> > > -		  - sizeof(struct rfc2734_header) - IEEE1394_GASP_HDR_SIZE;
+> > > -	net->mtu = min(1500U, max_mtu);
+> > > +	net->max_mtu = (1 << (card->max_receive + 1))
+> > > +		       - sizeof(struct rfc2734_header) - IEEE1394_GASP_HDR_SIZE;
+> > > +	net->mtu = min(1500U, net->max_mtu);
+> > > +	net->min_mtu = ETH_MIN_MTU;
+> > >  
+> > >  	/* Set our hardware address while we're at it */
+> > >  	ha = (union fwnet_hwaddr *)net->dev_addr;
+> > 
+> > Please preserve the current behavior, i.e. do not enforce any particular
+> > upper bound.  (Especially none based on the local link layer controller's
+> > max_receive parameter.)
+> > 
+> > BTW, after having read RFC 2734, RFC 3146, and the code, I am convinced
+> > that net->mtu should be initialized to 1500, not less.  But such a change
+> > should be done in a separate patch.
 
-The maximum datagram size /with/ link fragmentation is 0xfff = 4095
-for unicast and broadcast.  This is because the RFC 2734 fragment
-encapsulation header field for datagram size is only 12 bits wide.
+Okay, since it's already merged in net-next, I can do a follow-up patch
+here to set max_mtu to ETH_MAX_MTU (65535), which is the largest possible
+size the kernel can handle, so far as I can tell. But as long as I'm going
+to be in here, if we just want to use an initial mtu of 1500, I could
+clean that up at the same time, and entirely remove the max_mtu
+calculation stuff, if that's what you think is more correct here.
 
-Fixes: 5d48f00d836a('firewire: net: fix maximum possible MTU')
-Signed-off-by: Stefan Richter <stefanr@s5r6.in-berlin.de>
----
- drivers/firewire/net.c | 2 +-
- 1 file changed, 1 insertion(+), 1 deletion(-)
-
-diff --git a/drivers/firewire/net.c b/drivers/firewire/net.c
-index 03715e7d9d92..363fc5ec1a4e 100644
---- a/drivers/firewire/net.c
-+++ b/drivers/firewire/net.c
-@@ -1465,7 +1465,7 @@ static int fwnet_probe(struct fw_unit *unit,
- 
- 	net->mtu = 1500U;
- 	net->min_mtu = ETH_MIN_MTU;
--	net->max_mtu = ETH_MAX_MTU;
-+	net->max_mtu = 0xfff;
- 
- 	/* Set our hardware address while we're at it */
- 	ha = (union fwnet_hwaddr *)net->dev_addr;
 -- 
-Stefan Richter
--======----- =-=- ===-=
-http://arcgraph.de/sr/
+Jarod Wilson
+jarod@redhat.com
+
 
 
 
