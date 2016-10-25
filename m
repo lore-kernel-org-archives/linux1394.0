@@ -1,38 +1,59 @@
-Date: Wed, 26 Oct 2016 17:29:09 -0400 (EDT)
-Message-Id: <20161026.172909.588275737782880653.davem@davemloft.net>
-Subject: Re: [PATCH net-next 1/2] firewire: net: fix maximum possible MTU
-From: David Miller <davem@davemloft.net>
-In-Reply-To: <20161023162903.4166a35d@kant>
-References: <20161022212759.228c7642@kant> <20161023011824.GE32569@redhat.com>
-	<20161023162903.4166a35d@kant>
-Mime-Version: 1.0
-Content-Type: Text/Plain; charset=us-ascii
-Content-Transfer-Encoding: 7bit
+Date: Mon, 24 Oct 2016 23:05:14 -0400
+From: Jarod Wilson <jarod@redhat.com>
+Subject: Re: [PATCH net-next 2/2 v2] firewire: net: set initial MTU = 1500
+	unconditionally, fix IPv6 on some CardBus cards
+Message-ID: <20161025030514.GM42084@redhat.com>
+References: <20161019023333.15760-1-jarod@redhat.com>
+	<20161020175524.6184-1-jarod@redhat.com>
+	<20161020175524.6184-8-jarod@redhat.com>
+	<20161022211606.3b5d137d@kant> <20161022212759.228c7642@kant>
+	<20161023011824.GE32569@redhat.com> <20161023162903.4166a35d@kant>
+	<20161023163056.6bc38610@kant> <20161024015013.GB42084@redhat.com>
+	<20161024142613.29145f32@kant>
+MIME-Version: 1.0
+In-Reply-To: <20161024142613.29145f32@kant>
+Content-Type: text/plain; charset=us-ascii
+Content-Transfer-Encoding: 8bit
+Content-Disposition: inline
 List-Id: <linux1394-devel.lists.sourceforge.net>
-To: stefanr@s5r6.in-berlin.de
-Cc: netdev@vger.kernel.org, linux1394-devel@lists.sourceforge.net, linux-kernel@vger.kernel.org, jarod@redhat.com
+To: Stefan Richter <stefanr@s5r6.in-berlin.de>
+Cc: netdev@vger.kernel.org, linux1394-devel@lists.sourceforge.net, "David S. Miller" <davem@davemloft.net>, linux-kernel@vger.kernel.org
 
-From: Stefan Richter <stefanr@s5r6.in-berlin.de>
-Date: Sun, 23 Oct 2016 16:29:03 +0200
-
-> Commit b3e3893e1253 ("net: use core MTU range checking in misc drivers")
-> mistakenly introduced an upper limit for firewire-net's MTU based on the
-> local link layer controller's reception capability.  Revert this.  Neither
-> RFC 2734 nor our implementation impose any particular upper limit.
+On Mon, Oct 24, 2016 at 02:26:13PM +0200, Stefan Richter wrote:
+> firewire-net, like the older eth1394 driver, reduced the initial MTU to
+> less than 1500 octets if the local link layer controller's asynchronous
+> packet reception limit was lower.
 > 
-> Actually, to be on the safe side and to make the code explicit, set
-> ETH_MAX_MTU = 65535 as upper limit now.
+> This is bogus, since this reception limit does not have anything to do
+> with the transmission limit.  Neither did this reduction affect the TX
+> path positively, nor could it prevent link fragmentation at the RX path.
 > 
-> (I replaced sizeof(struct rfc2734_header) by the equivalent
-> RFC2374_FRAG_HDR_SIZE in order to avoid distracting long/int conversions.)
+> Many FireWire CardBus cards have a max_rec of 9, causing an initial MTU
+> of 1024 - 16 = 1008.  RFC 2734 and RFC 3146 allow a minimum max_rec = 8,
+> which would result in an initial MTU of 512 - 16 = 496.  On such cards,
+> IPv6 could only be employed if the MTU was manually increased to 1280 or
+> more, i.e. IPv6 would not work without intervention from userland.
 > 
-> Fixes: b3e3893e1253('net: use core MTU range checking in misc drivers')
+> We now always initialize the MTU to 1500, which is the default according
+> to RFC 2734 and RFC 3146.
+> 
+> On a VIA VT6316 based CardBus card which was affected by this, changing
+> the MTU from 1008 to 1500 also increases TX bandwidth by 6 %.
+> RX remains unaffected.
+> 
 > CC: netdev@vger.kernel.org
 > CC: linux1394-devel@lists.sourceforge.net
 > CC: Jarod Wilson <jarod@redhat.com>
 > Signed-off-by: Stefan Richter <stefanr@s5r6.in-berlin.de>
+> ---
+> v2: use ETH_DATA_LEN, add comment
 
-Applied.
+Acked-by: Jarod Wilson <jarod@redhat.com>
+
+-- 
+Jarod Wilson
+jarod@redhat.com
+
 
 
 
