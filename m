@@ -1,98 +1,48 @@
-Date: Sat, 22 Oct 2016 21:18:24 -0400
-From: Jarod Wilson <jarod@redhat.com>
-Subject: Re: [PATCH net-next v2 7/9] net: use core MTU range checking in misc
-	drivers
-Message-ID: <20161023011824.GE32569@redhat.com>
-References: <20161019023333.15760-1-jarod@redhat.com>
-	<20161020175524.6184-1-jarod@redhat.com>
-	<20161020175524.6184-8-jarod@redhat.com>
-	<20161022211606.3b5d137d@kant> <20161022212759.228c7642@kant>
-MIME-Version: 1.0
-In-Reply-To: <20161022212759.228c7642@kant>
-Content-Type: text/plain; charset=us-ascii
-Content-Transfer-Encoding: 8bit
-Content-Disposition: inline
+Date: Wed, 26 Oct 2016 17:29:15 -0400 (EDT)
+Message-Id: <20161026.172915.2201926740859755129.davem@davemloft.net>
+Subject: Re: [PATCH net-next 2/2] firewire: net: set initial MTU = 1500
+	unconditionally, fix IPv6 on some CardBus cards
+From: David Miller <davem@davemloft.net>
+In-Reply-To: <20161023163056.6bc38610@kant>
+References: <20161023011824.GE32569@redhat.com> <20161023162903.4166a35d@kant>
+	<20161023163056.6bc38610@kant>
+Mime-Version: 1.0
+Content-Type: Text/Plain; charset=us-ascii
+Content-Transfer-Encoding: 7bit
 List-Id: <linux1394-devel.lists.sourceforge.net>
-To: Stefan Richter <stefanr@s5r6.in-berlin.de>
-Cc: netdev@vger.kernel.org, linux1394-devel@lists.sourceforge.net, linux-kernel@vger.kernel.org
+To: stefanr@s5r6.in-berlin.de
+Cc: netdev@vger.kernel.org, linux1394-devel@lists.sourceforge.net, linux-kernel@vger.kernel.org, jarod@redhat.com
 
-On Sat, Oct 22, 2016 at 09:27:59PM +0200, Stefan Richter wrote:
-> Adding Cc: linux1394-devel, dropping several Ccs, no additional comment.
+From: Stefan Richter <stefanr@s5r6.in-berlin.de>
+Date: Sun, 23 Oct 2016 16:30:56 +0200
+
+> firewire-net, like the older eth1394 driver, reduced the initial MTU to
+> less than 1500 octets if the local link layer controller's asynchronous
+> packet reception limit was lower.
 > 
-> On Oct 22 Stefan Richter wrote:
-> > On Oct 20 Jarod Wilson wrote:
-> > > firewire-net:
-> > > - set min/max_mtu
-> > > - remove fwnet_change_mtu  
-> > [...]
-> > > --- a/drivers/firewire/net.c
-> > > +++ b/drivers/firewire/net.c
-> > > @@ -1349,15 +1349,6 @@ static netdev_tx_t fwnet_tx(struct sk_buff
-> > > *skb, struct net_device *net) return NETDEV_TX_OK;
-> > >  }
-> > >  
-> > > -static int fwnet_change_mtu(struct net_device *net, int new_mtu)
-> > > -{
-> > > -	if (new_mtu < 68)
-> > > -		return -EINVAL;
-> > > -
-> > > -	net->mtu = new_mtu;
-> > > -	return 0;
-> > > -}
-> > > -
-> > >  static const struct ethtool_ops fwnet_ethtool_ops = {
-> > >  	.get_link	= ethtool_op_get_link,
-> > >  };
-> > > @@ -1366,7 +1357,6 @@ static const struct net_device_ops
-> > > fwnet_netdev_ops = { .ndo_open       = fwnet_open,
-> > >  	.ndo_stop	= fwnet_stop,
-> > >  	.ndo_start_xmit = fwnet_tx,
-> > > -	.ndo_change_mtu = fwnet_change_mtu,
-> > >  };
-> > >  
-> > >  static void fwnet_init_dev(struct net_device *net)
-> > > @@ -1435,7 +1425,6 @@ static int fwnet_probe(struct fw_unit *unit,
-> > >  	struct net_device *net;
-> > >  	bool allocated_netdev = false;
-> > >  	struct fwnet_device *dev;
-> > > -	unsigned max_mtu;
-> > >  	int ret;
-> > >  	union fwnet_hwaddr *ha;
-> > >  
-> > > @@ -1478,9 +1467,10 @@ static int fwnet_probe(struct fw_unit *unit,
-> > >  	 * Use the RFC 2734 default 1500 octets or the maximum payload
-> > >  	 * as initial MTU
-> > >  	 */
-> > > -	max_mtu = (1 << (card->max_receive + 1))
-> > > -		  - sizeof(struct rfc2734_header) - IEEE1394_GASP_HDR_SIZE;
-> > > -	net->mtu = min(1500U, max_mtu);
-> > > +	net->max_mtu = (1 << (card->max_receive + 1))
-> > > +		       - sizeof(struct rfc2734_header) - IEEE1394_GASP_HDR_SIZE;
-> > > +	net->mtu = min(1500U, net->max_mtu);
-> > > +	net->min_mtu = ETH_MIN_MTU;
-> > >  
-> > >  	/* Set our hardware address while we're at it */
-> > >  	ha = (union fwnet_hwaddr *)net->dev_addr;
-> > 
-> > Please preserve the current behavior, i.e. do not enforce any particular
-> > upper bound.  (Especially none based on the local link layer controller's
-> > max_receive parameter.)
-> > 
-> > BTW, after having read RFC 2734, RFC 3146, and the code, I am convinced
-> > that net->mtu should be initialized to 1500, not less.  But such a change
-> > should be done in a separate patch.
+> This is bogus, since this reception limit does not have anything to do
+> with the transmission limit.  Neither did this reduction affect the TX
+> path positively, nor could it prevent link fragmentation at the RX path.
+> 
+> Many FireWire CardBus cards have a max_rec of 9, causing an initial MTU
+> of 1024 - 16 = 1008.  RFC 2734 and RFC 3146 allow a minimum max_rec = 8,
+> which would result in an initial MTU of 512 - 16 = 496.  On such cards,
+> IPv6 could only be employed if the MTU was manually increased to 1280 or
+> more, i.e. IPv6 would not work without intervention from userland.
+> 
+> We now always initialize the MTU to 1500, which is the default according
+> to RFC 2734 and RFC 3146.
+> 
+> On a VIA VT6316 based CardBus card which was affected by this, changing
+> the MTU from 1008 to 1500 also increases TX bandwidth by 6 %.
+> RX remains unaffected.
+> 
+> CC: netdev@vger.kernel.org
+> CC: linux1394-devel@lists.sourceforge.net
+> CC: Jarod Wilson <jarod@redhat.com>
+> Signed-off-by: Stefan Richter <stefanr@s5r6.in-berlin.de>
 
-Okay, since it's already merged in net-next, I can do a follow-up patch
-here to set max_mtu to ETH_MAX_MTU (65535), which is the largest possible
-size the kernel can handle, so far as I can tell. But as long as I'm going
-to be in here, if we just want to use an initial mtu of 1500, I could
-clean that up at the same time, and entirely remove the max_mtu
-calculation stuff, if that's what you think is more correct here.
-
--- 
-Jarod Wilson
-jarod@redhat.com
-
+Applied.
 
 
 
