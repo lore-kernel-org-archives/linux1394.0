@@ -1,33 +1,53 @@
-Date: Sat, 29 Oct 2016 23:01:04 -0400 (EDT)
-Message-Id: <20161029.230104.141605741908542764.davem@davemloft.net>
-Subject: Re: [PATCH net-next] firewire: net: really fix maximum possible MTU
-From: David Miller <davem@davemloft.net>
-In-Reply-To: <20161029221658.03942ff6@kant>
-References: <20161023162903.4166a35d@kant> <20161023163056.6bc38610@kant>
-	<20161029221658.03942ff6@kant>
-Mime-Version: 1.0
-Content-Type: Text/Plain; charset=us-ascii
+Date: Sat, 29 Oct 2016 22:16:58 +0200
+From: Stefan Richter <stefanr@s5r6.in-berlin.de>
+Subject: [PATCH net-next] firewire: net: really fix maximum possible MTU
+Message-ID: <20161029221658.03942ff6@kant>
+In-Reply-To: <20161023163056.6bc38610@kant>
+References: <20161019023333.15760-1-jarod@redhat.com>
+	<20161020175524.6184-1-jarod@redhat.com>
+	<20161020175524.6184-8-jarod@redhat.com>
+	<20161022211606.3b5d137d@kant> <20161022212759.228c7642@kant>
+	<20161023011824.GE32569@redhat.com> <20161023162903.4166a35d@kant>
+	<20161023163056.6bc38610@kant>
+MIME-Version: 1.0
+Content-Type: text/plain; charset=US-ASCII
 Content-Transfer-Encoding: 7bit
 List-Id: <linux1394-devel.lists.sourceforge.net>
-To: stefanr@s5r6.in-berlin.de
-Cc: netdev@vger.kernel.org, linux1394-devel@lists.sourceforge.net, linux-kernel@vger.kernel.org, jarod@redhat.com
+To: "David S. Miller" <davem@davemloft.net>
+Cc: Wilson <jarod@redhat.com>, netdev@vger.kernel.org, linux1394-devel@lists.sourceforge.net, linux-kernel@vger.kernel.org, Jarod
 
-From: Stefan Richter <stefanr@s5r6.in-berlin.de>
-Date: Sat, 29 Oct 2016 22:16:58 +0200
+The maximum unicast datagram size /without/ link fragmentation is
+4096 - 4 = 4092 (max IEEE 1394 async payload size at >= S800 bus speed,
+minus unfragmented encapssulation header).  Max broadcast datagram size
+without fragmentation is 8 bytes less than that (due to GASP header).
 
-> The maximum unicast datagram size /without/ link fragmentation is
-> 4096 - 4 = 4092 (max IEEE 1394 async payload size at >= S800 bus speed,
-> minus unfragmented encapssulation header).  Max broadcast datagram size
-> without fragmentation is 8 bytes less than that (due to GASP header).
-> 
-> The maximum datagram size /with/ link fragmentation is 0xfff = 4095
-> for unicast and broadcast.  This is because the RFC 2734 fragment
-> encapsulation header field for datagram size is only 12 bits wide.
-> 
-> Fixes: 5d48f00d836a('firewire: net: fix maximum possible MTU')
-> Signed-off-by: Stefan Richter <stefanr@s5r6.in-berlin.de>
+The maximum datagram size /with/ link fragmentation is 0xfff = 4095
+for unicast and broadcast.  This is because the RFC 2734 fragment
+encapsulation header field for datagram size is only 12 bits wide.
 
-Applied, thanks.
+Fixes: 5d48f00d836a('firewire: net: fix maximum possible MTU')
+Signed-off-by: Stefan Richter <stefanr@s5r6.in-berlin.de>
+---
+ drivers/firewire/net.c | 2 +-
+ 1 file changed, 1 insertion(+), 1 deletion(-)
+
+diff --git a/drivers/firewire/net.c b/drivers/firewire/net.c
+index 03715e7d9d92..363fc5ec1a4e 100644
+--- a/drivers/firewire/net.c
++++ b/drivers/firewire/net.c
+@@ -1465,7 +1465,7 @@ static int fwnet_probe(struct fw_unit *unit,
+ 
+ 	net->mtu = 1500U;
+ 	net->min_mtu = ETH_MIN_MTU;
+-	net->max_mtu = ETH_MAX_MTU;
++	net->max_mtu = 0xfff;
+ 
+ 	/* Set our hardware address while we're at it */
+ 	ha = (union fwnet_hwaddr *)net->dev_addr;
+-- 
+Stefan Richter
+-======----- =-=- ===-=
+http://arcgraph.de/sr/
 
 
 
