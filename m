@@ -1,143 +1,89 @@
-Date: Wed, 2 Nov 2016 21:07:08 +0100
+Date: Wed, 2 Nov 2016 21:05:54 +0100
 From: Stefan Richter <stefanr@s5r6.in-berlin.de>
-Subject: [PATCH 1/3] firewire: net: guard against rx buffer overflows
-Message-ID: <20161102210708.12212ada@kant>
-In-Reply-To: <20161102210554.23b24d74@kant>
-References: <20161102210554.23b24d74@kant>
+Subject: [PATCH 0/3] firewire: net: IP-over-1394 link fragmentation fixes
+Message-ID: <20161102210554.23b24d74@kant>
 MIME-Version: 1.0
-Content-Type: text/plain; charset=US-ASCII
-Content-Transfer-Encoding: 7bit
+Content-Type: multipart/signed; micalg=pgp-sha256;
+	boundary="Sig_/zfHCE9BBzPf9LjBukRJ8YZY";
+	protocol="application/pgp-signature"
 List-Id: <linux1394-devel.lists.sourceforge.net>
 To: linux1394-devel@lists.sourceforge.net
 Cc: linux-kernel@vger.kernel.org, Eyal Itkin <eyal.itkin@gmail.com>
 
-Date: Sat, 29 Oct 2016 21:28:18 +0200
+--Sig_/zfHCE9BBzPf9LjBukRJ8YZY
+Content-Type: text/plain; charset="UTF-8"
+Content-Transfer-Encoding: quoted-printable
 
-The IP-over-1394 driver firewire-net lacked input validation when
-handling incoming fragmented datagrams.  A maliciously formed fragment
-with a respectively large datagram_offset would cause a memcpy past the
-datagram buffer.
+The following patches
+    1/3 firewire: net: guard against rx buffer overflows
+    2/3 firewire: net: fix fragmented datagram_size off-by-one
+    3/3 firewire: net: max MTU off by one
+fix a few long-standing bugs of the IP-over-1394 driver firewire-net
+related to reception and transmission of fragmented datagrams:
 
-So, drop any packets carrying a fragment with offset + length larger
-than datagram_size.
+  - RX:  Missing validation of fragment offset and size makes the driver
+    vulnerable to buffer overflows, potentially leading to remote=C2=B9 code
+    execution.  Reported by Eyal Itkin.
 
-In addition, ensure that
-  - GASP header, unfragmented encapsulation header, or fragment
-    encapsulation header actually exists before we access it,
-  - the encapsulated datagram or fragment is of nonzero size.
+    =C2=B9) The vulnerability cannot be triggered by malformed IP datagrams,
+    but by malformed IEEE 1394 packets sent from other FireWire nodes to
+    the 1394 broadcast channel or to firewire-net's unicast FIFO, or can
+    be sent from the local node to the unicast FIFO by sufficiently
+    privileged userland.  I.e. an attack can only originate from somewhere
+    on the FireWire bus, not from another network that is bridged to the
+    FireWire bus.
 
-Reported-by: Eyal Itkin <eyal.itkin@gmail.com>
-Cc: stable@vger.kernel.org
-Signed-off-by: Stefan Richter <stefanr@s5r6.in-berlin.de>
----
- drivers/firewire/net.c |   51 ++++++++++++++++++++++++++++-------------
- 1 file changed, 35 insertions(+), 16 deletions(-)
+  - RX:  Missing validation of unfragmented and fragmented datagrams for
+    minimum packet size before looking at GASP header and encapsulation
+    header.
 
---- a/drivers/firewire/net.c
-+++ b/drivers/firewire/net.c
-@@ -578,6 +578,9 @@ static int fwnet_incoming_packet(struct
- 	int retval;
- 	u16 ether_type;
- 
-+	if (len <= RFC2374_UNFRAG_HDR_SIZE)
-+		return 0;
-+
- 	hdr.w0 = be32_to_cpu(buf[0]);
- 	lf = fwnet_get_hdr_lf(&hdr);
- 	if (lf == RFC2374_HDR_UNFRAG) {
-@@ -602,7 +605,12 @@ static int fwnet_incoming_packet(struct
- 		return fwnet_finish_incoming_packet(net, skb, source_node_id,
- 						    is_broadcast, ether_type);
- 	}
-+
- 	/* A datagram fragment has been received, now the fun begins. */
-+
-+	if (len <= RFC2374_FRAG_HDR_SIZE)
-+		return 0;
-+
- 	hdr.w1 = ntohl(buf[1]);
- 	buf += 2;
- 	len -= RFC2374_FRAG_HDR_SIZE;
-@@ -616,6 +624,9 @@ static int fwnet_incoming_packet(struct
- 	datagram_label = fwnet_get_hdr_dgl(&hdr);
- 	dg_size = fwnet_get_hdr_dg_size(&hdr); /* ??? + 1 */
- 
-+	if (fg_off + len > dg_size)
-+		return 0;
-+
- 	spin_lock_irqsave(&dev->lock, flags);
- 
- 	peer = fwnet_peer_find_by_node_id(dev, source_node_id, generation);
-@@ -722,6 +733,22 @@ static void fwnet_receive_packet(struct
- 	fw_send_response(card, r, rcode);
- }
- 
-+static int gasp_source_id(__be32 *p)
-+{
-+	return be32_to_cpu(p[0]) >> 16;
-+}
-+
-+static u32 gasp_specifier_id(__be32 *p)
-+{
-+	return (be32_to_cpu(p[0]) & 0xffff) << 8 |
-+	       (be32_to_cpu(p[1]) & 0xff000000) >> 24;
-+}
-+
-+static u32 gasp_version(__be32 *p)
-+{
-+	return be32_to_cpu(p[1]) & 0xffffff;
-+}
-+
- static void fwnet_receive_broadcast(struct fw_iso_context *context,
- 		u32 cycle, size_t header_length, void *header, void *data)
- {
-@@ -731,9 +758,6 @@ static void fwnet_receive_broadcast(stru
- 	__be32 *buf_ptr;
- 	int retval;
- 	u32 length;
--	u16 source_node_id;
--	u32 specifier_id;
--	u32 ver;
- 	unsigned long offset;
- 	unsigned long flags;
- 
-@@ -750,22 +774,17 @@ static void fwnet_receive_broadcast(stru
- 
- 	spin_unlock_irqrestore(&dev->lock, flags);
- 
--	specifier_id =    (be32_to_cpu(buf_ptr[0]) & 0xffff) << 8
--			| (be32_to_cpu(buf_ptr[1]) & 0xff000000) >> 24;
--	ver = be32_to_cpu(buf_ptr[1]) & 0xffffff;
--	source_node_id = be32_to_cpu(buf_ptr[0]) >> 16;
--
--	if (specifier_id == IANA_SPECIFIER_ID &&
--	    (ver == RFC2734_SW_VERSION
-+	if (length > IEEE1394_GASP_HDR_SIZE &&
-+	    gasp_specifier_id(buf_ptr) == IANA_SPECIFIER_ID &&
-+	    (gasp_version(buf_ptr) == RFC2734_SW_VERSION
- #if IS_ENABLED(CONFIG_IPV6)
--	     || ver == RFC3146_SW_VERSION
-+	     || gasp_version(buf_ptr) == RFC3146_SW_VERSION
- #endif
--	    )) {
--		buf_ptr += 2;
--		length -= IEEE1394_GASP_HDR_SIZE;
--		fwnet_incoming_packet(dev, buf_ptr, length, source_node_id,
-+	    ))
-+		fwnet_incoming_packet(dev, buf_ptr + 2,
-+				      length - IEEE1394_GASP_HDR_SIZE,
-+				      gasp_source_id(buf_ptr),
- 				      context->card->generation, true);
--	}
- 
- 	packet.payload_length = dev->rcv_buffer_size;
- 	packet.interrupt = 1;
+  - RX and TX:  The datagram_size field of fragmented datagrams was read
+    and written incorrectly; an offset of +/-1 needs to be applied.  This
+    prevents fragmented traffic from/to nodes which run OS X, Windows XP,
+    or Linux' older eth1394 driver.  (Traffic from Win XP would eventually
+    be retried with smaller MTU and possibly succeed slowly despite the
+    bug.)
 
+Patch 1/3 is obviously urgent.
 
--- 
+Patch 2/3 is a bit of a bother because while it fixes fragmented RX/TX with
+OS X, Win XP, and eth1394, it does disrupt fragmented RX/TX with Linux
+nodes which run an unfixed firewire-net.
+
+Patch 3/3 will only apply in conjunction with changes that are queued up
+in the net-next git tree, hence this patch will wait until net-next was
+merged.
+
+Patches 1+2/3 are already pushed out to linux1394.git "testing" and
+"for-next" branches, but I still like to get review comments before I
+send a pull request.
+--=20
 Stefan Richter
--======----- =-== ---=-
+-=3D=3D=3D=3D=3D=3D----- =3D-=3D=3D ---=3D-
 http://arcgraph.de/sr/
+
+--Sig_/zfHCE9BBzPf9LjBukRJ8YZY
+Content-Type: application/pgp-signature
+Content-Description: OpenPGP digital signature
+
+-----BEGIN PGP SIGNATURE-----
+
+iQIcBAEBCAAGBQJYGkciAAoJEHnzb7JUXXnQtOgQAOYo0gO1rGszfXFWHFY5GGJf
+CCRmWK4aVG00yiPTpgSC8aYJ/4B+fdwu81wMULt1pB+eJXzErXqlvsEhrV8bAuG/
+qu7ufENFSCWL964+9Emei1xfX0f32svWyf3eNq9V4/KrAt4KN8u7IDav3FWlzzPc
+1RuTkRxP/fpcYiX1SAVgbV3L1Nh/j5pk2P6UOidxISkE4z+apkUkxRS6npi+G0WG
+Z0FcqLFDhzRpGQ/Y8lgP4IfjVHyeJm5KP2FQU2omsNEOVqxG1EWeLkC9SPd50Vs6
+6OGpGL4JvEtZsmztUkTe4xJHsKmXCA/cHV0prgfe8N40Iivhv3XfNEKEzy9qecr8
+boJs31EozB6VgdcHC1tz6LnWYEOrxNKnsEvhlrrfjF/UcrQM1O1cDe1gRplPqSXD
+QQ/GXDIT7AT9Aj7FqIqZ35GfyUm8apNITXdIjmF/RZ6j7X1Fef+aaaF2n/Cp4Ug5
+r31qbDPASec9lGq7FjxVZqDKBQkFzBdd5zJak++cml+Tiq7S9kugA3uMAsHaKpl0
+djzLZuVNG7p9zUIijj4O4Q0njld/oy0QXaRbyR0q9drSP9JQLdMbl2tmgyBX+1T7
+Lj9y9dFcIX+h5Gec3X9Kjv5bQ2BM0TApxijnAqFVcraypRYCYNURGcl/UvFEwpUO
+bpZKMFLmV32VlNh8v3Y/
+=MIvY
+-----END PGP SIGNATURE-----
+
+--Sig_/zfHCE9BBzPf9LjBukRJ8YZY--
 
 
 
