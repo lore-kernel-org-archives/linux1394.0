@@ -1,46 +1,40 @@
-Date: Mon, 14 Nov 2016 21:51:53 +0100
+Date: Sat, 5 Nov 2016 17:17:03 +0100
 From: Stefan Richter <stefanr@s5r6.in-berlin.de>
-Subject: FireWire/ nosy compile error (was gregkh@linuxfoundation.org 
-	linux-kernel@vger.kernel.org)
-Message-ID: <20161114215153.7027662c@kant>
-In-Reply-To: <222561479135211@web23m.yandex.ru>
-References: <222561479135211@web23m.yandex.ru>
+Subject: [git pull] FireWire fixes
+Message-ID: <20161105171703.3651c675@kant>
 MIME-Version: 1.0
 Content-Type: text/plain; charset=US-ASCII
 Content-Transfer-Encoding: 7bit
 List-Id: <linux1394-devel.lists.sourceforge.net>
-To: Karatas Ozgur <mueddib@openldap.org>
+To: Linus Torvalds <torvalds@linux-foundation.org>
 Cc: linux1394-devel@lists.sourceforge.net, linux-kernel@vger.kernel.org
 
-On Nov 14 Karatas Ozgur wrote:
-> Hi,
-> 
-> I fixed compile error, not include to FIREWIRE variable and only PCI return an error.
-> 
-> 
-> diff --git a/drivers/firewire/Kconfig b/drivers/firewire/Kconfig
-> 
-> index 145974f..60e5a8c 100644
-> --- a/drivers/firewire/Kconfig
-> +++ b/drivers/firewire/Kconfig
-> @@ -57,7 +57,7 @@ config FIREWIRE_NET
-> 
-> config FIREWIRE_NOSY
->         tristate "Nosy - a FireWire traffic sniffer for PCILynx cards"
-> -       depends on PCI
-> +       depends on FIREWIRE && PCI
->         help
->           Nosy is an IEEE 1394 packet sniffer that is used for protocol
->           analysis and in development of IEEE 1394 drivers, applications,
+Linus,
 
-This is wrong.  The variable FIREWIRE enables the firewire-core driver.
-But nosy is a stand-alone driver which does not depend on firewire-core.
+please pull from the tag "firewire-fixes" at
 
-Please tell us what your compile error was (and on what platform), so that
-we can find out which dependency was really missing, if any.
+    git://git.kernel.org/pub/scm/linux/kernel/git/ieee1394/linux1394.git firewire-fixes
+
+to receive the following FireWire (IEEE 1394) subsystem fixes:
+
+  - Add missing input validation to the firewire-net driver.
+    Invalid IP-over-1394 encapsulation headers could trigger
+    buffer overflows (CVE 2016-8633).
+
+  - IP-over-1394 link fragmentation headers were read and written
+    incorrectly, breaking fragmented RX/TX with other OS's stacks.
+
+Stefan Richter (2):
+      firewire: net: guard against rx buffer overflows
+      firewire: net: fix fragmented datagram_size off-by-one
+
+ drivers/firewire/net.c | 59 ++++++++++++++++++++++++++++--------------
+ 1 file changed, 39 insertions(+), 20 deletions(-)
+
+Thanks,
 -- 
 Stefan Richter
--======----- =-== -===-
+-======----- =-== --=-=
 http://arcgraph.de/sr/
 
 
