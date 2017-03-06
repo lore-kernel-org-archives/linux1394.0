@@ -1,38 +1,105 @@
-Subject: Re: [PATCH 21/29] drivers, s390: convert fc_fcp_pkt.ref_cnt from
-	atomic_t to refcount_t
+From: Elena Reshetova <elena.reshetova@intel.com>
+Subject: [PATCH 28/29] drivers: convert sbd_duart.map_guard from atomic_t to
+	refcount_t
+Date: Mon,  6 Mar 2017 16:21:15 +0200
+Message-Id: <1488810076-3754-29-git-send-email-elena.reshetova@intel.com>
+In-Reply-To: <1488810076-3754-1-git-send-email-elena.reshetova@intel.com>
 References: <1488810076-3754-1-git-send-email-elena.reshetova@intel.com>
-	<1488810076-3754-22-git-send-email-elena.reshetova@intel.com>
-From: Johannes Thumshirn <jthumshirn@suse.de>
-Message-ID: <536a58ba-8896-5639-cab9-bd2f13bed325@suse.de>
-Date: Mon, 6 Mar 2017 16:27:11 +0100
-MIME-Version: 1.0
-In-Reply-To: <1488810076-3754-22-git-send-email-elena.reshetova@intel.com>
-Content-Type: text/plain; charset="windows-1252"
-Content-Transfer-Encoding: quoted-printable
+Content-Type: text/plain; charset="utf-8"
+Content-Transfer-Encoding: 8bit
 List-Id: <linux1394-devel.lists.sourceforge.net>
-To: Elena Reshetova <elena.reshetova@intel.com>, gregkh@linuxfoundation.org
-Cc: devel@driverdev.osuosl.org, linux-s390@vger.kernel.org, open-iscsi@googlegroups.com, Kees Cook <keescook@chromium.org>, linux-scsi@vger.kernel.org, David Windsor <dwindsor@gmail.com>, peterz@infradead.org, netdev@vger.kernel.org, linux-usb@vger.kernel.org, linux-pci@vger.kernel.org, linux-kernel@vger.kernel.org, linux-raid@vger.kernel.org, linux-bcache@vger.kernel.org, target-devel@vger.kernel.org, linux-serial@vger.kernel.org, devel@linuxdriverproject.org, fcoe-devel@open-fcoe.org, xen-devel@lists.xenproject.org, linux1394-devel@lists.sourceforge.net, Hans Liljestrand <ishkamiel@gmail.com>, linux-media@vger.kernel.org
+To: gregkh@linuxfoundation.org
+Cc: peterz@infradead.org, linux-pci@vger.kernel.org, target-devel@vger.kernel.org, linux1394-devel@lists.sourceforge.net, Elena Reshetova <elena.reshetova@intel.com>, devel@driverdev.osuosl.org, linux-s390@vger.kernel.org, linux-scsi@vger.kernel.org, linux-serial@vger.kernel.org, fcoe-devel@open-fcoe.org, xen-devel@lists.xenproject.org, open-iscsi@googlegroups.com, linux-media@vger.kernel.org, Kees Cook <keescook@chromium.org>, linux-raid@vger.kernel.org, linux-bcache@vger.kernel.org, Hans Liljestrand <ishkamiel@gmail.com>, David Windsor <dwindsor@gmail.com>, netdev@vger.kernel.org, linux-usb@vger.kernel.org, linux-kernel@vger.kernel.org, devel@linuxdriverproject.org
 
-On 03/06/2017 03:21 PM, Elena Reshetova wrote:
-> refcount_t type and corresponding API should be
-> used instead of atomic_t when the variable is used as
-> a reference counter. This allows to avoid accidental
-> refcounter overflows that might lead to use-after-free
-> situations.
+refcount_t type and corresponding API should be
+used instead of atomic_t when the variable is used as
+a reference counter. This allows to avoid accidental
+refcounter overflows that might lead to use-after-free
+situations.
 
-The subject is wrong, should be something like "scsi: libfc convert
-fc_fcp_pkt.ref_cnt from atomic_t to refcount_t" but not s390.
+Signed-off-by: Elena Reshetova <elena.reshetova@intel.com>
+Signed-off-by: Hans Liljestrand <ishkamiel@gmail.com>
+Signed-off-by: Kees Cook <keescook@chromium.org>
+Signed-off-by: David Windsor <dwindsor@gmail.com>
+---
+ drivers/tty/serial/sb1250-duart.c | 18 +++++++-----------
+ 1 file changed, 7 insertions(+), 11 deletions(-)
 
-Other than that
-Acked-by: Johannes Thumshirn <jth@kernel.org>
+diff --git a/drivers/tty/serial/sb1250-duart.c b/drivers/tty/serial/sb1250-duart.c
+index 771f361..041625c 100644
+--- a/drivers/tty/serial/sb1250-duart.c
++++ b/drivers/tty/serial/sb1250-duart.c
+@@ -41,7 +41,7 @@
+ #include <linux/tty_flip.h>
+ #include <linux/types.h>
+ 
+-#include <linux/atomic.h>
++#include <linux/refcount.h>
+ #include <asm/io.h>
+ #include <asm/war.h>
+ 
+@@ -103,7 +103,7 @@ struct sbd_port {
+ struct sbd_duart {
+ 	struct sbd_port		sport[2];
+ 	unsigned long		mapctrl;
+-	atomic_t		map_guard;
++	refcount_t		map_guard;
+ };
+ 
+ #define to_sport(uport) container_of(uport, struct sbd_port, port)
+@@ -654,15 +654,13 @@ static void sbd_release_port(struct uart_port *uport)
+ {
+ 	struct sbd_port *sport = to_sport(uport);
+ 	struct sbd_duart *duart = sport->duart;
+-	int map_guard;
+ 
+ 	iounmap(sport->memctrl);
+ 	sport->memctrl = NULL;
+ 	iounmap(uport->membase);
+ 	uport->membase = NULL;
+ 
+-	map_guard = atomic_add_return(-1, &duart->map_guard);
+-	if (!map_guard)
++	if(refcount_dec_and_test(&duart->map_guard))
+ 		release_mem_region(duart->mapctrl, DUART_CHANREG_SPACING);
+ 	release_mem_region(uport->mapbase, DUART_CHANREG_SPACING);
+ }
+@@ -698,7 +696,6 @@ static int sbd_request_port(struct uart_port *uport)
+ {
+ 	const char *err = KERN_ERR "sbd: Unable to reserve MMIO resource\n";
+ 	struct sbd_duart *duart = to_sport(uport)->duart;
+-	int map_guard;
+ 	int ret = 0;
+ 
+ 	if (!request_mem_region(uport->mapbase, DUART_CHANREG_SPACING,
+@@ -706,11 +703,11 @@ static int sbd_request_port(struct uart_port *uport)
+ 		printk(err);
+ 		return -EBUSY;
+ 	}
+-	map_guard = atomic_add_return(1, &duart->map_guard);
+-	if (map_guard == 1) {
++	refcount_inc(&duart->map_guard);
++	if (refcount_read(&duart->map_guard) == 1) {
+ 		if (!request_mem_region(duart->mapctrl, DUART_CHANREG_SPACING,
+ 					"sb1250-duart")) {
+-			atomic_add(-1, &duart->map_guard);
++			refcount_dec(&duart->map_guard);
+ 			printk(err);
+ 			ret = -EBUSY;
+ 		}
+@@ -718,8 +715,7 @@ static int sbd_request_port(struct uart_port *uport)
+ 	if (!ret) {
+ 		ret = sbd_map_port(uport);
+ 		if (ret) {
+-			map_guard = atomic_add_return(-1, &duart->map_guard);
+-			if (!map_guard)
++			if (refcount_dec_and_test(&duart->map_guard))
+ 				release_mem_region(duart->mapctrl,
+ 						   DUART_CHANREG_SPACING);
+ 		}
+-- 
+2.7.4
 
---=20
-Johannes Thumshirn                                          Storage
-jthumshirn@suse.de                                +49 911 74053 689
-SUSE LINUX GmbH, Maxfeldstr. 5, 90409 N=FCrnberg
-GF: Felix Imend=F6rffer, Jane Smithard, Graham Norton
-HRB 21284 (AG N=FCrnberg)
-Key fingerprint =3D EC38 9CAB C2C4 F25D 8600 D0D0 0393 969D 2D76 0850
 
 
 
