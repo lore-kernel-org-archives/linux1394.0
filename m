@@ -1,8 +1,8 @@
 From: Elena Reshetova <elena.reshetova@intel.com>
-Subject: [PATCH 16/29] drivers,
-	media: convert vb2_vmalloc_buf.refcount from atomic_t to refcount_t
-Date: Mon,  6 Mar 2017 16:21:03 +0200
-Message-Id: <1488810076-3754-17-git-send-email-elena.reshetova@intel.com>
+Subject: [PATCH 15/29] drivers,
+	media: convert vb2_dma_sg_buf.refcount from atomic_t to refcount_t
+Date: Mon,  6 Mar 2017 16:21:02 +0200
+Message-Id: <1488810076-3754-16-git-send-email-elena.reshetova@intel.com>
 In-Reply-To: <1488810076-3754-1-git-send-email-elena.reshetova@intel.com>
 References: <1488810076-3754-1-git-send-email-elena.reshetova@intel.com>
 Content-Type: text/plain; charset="utf-8"
@@ -22,58 +22,58 @@ Signed-off-by: Hans Liljestrand <ishkamiel@gmail.com>
 Signed-off-by: Kees Cook <keescook@chromium.org>
 Signed-off-by: David Windsor <dwindsor@gmail.com>
 ---
- drivers/media/v4l2-core/videobuf2-vmalloc.c | 11 ++++++-----
+ drivers/media/v4l2-core/videobuf2-dma-sg.c | 11 ++++++-----
  1 file changed, 6 insertions(+), 5 deletions(-)
 
-diff --git a/drivers/media/v4l2-core/videobuf2-vmalloc.c b/drivers/media/v4l2-core/videobuf2-vmalloc.c
-index 3f77814..f83253a 100644
---- a/drivers/media/v4l2-core/videobuf2-vmalloc.c
-+++ b/drivers/media/v4l2-core/videobuf2-vmalloc.c
-@@ -13,6 +13,7 @@
- #include <linux/io.h>
+diff --git a/drivers/media/v4l2-core/videobuf2-dma-sg.c b/drivers/media/v4l2-core/videobuf2-dma-sg.c
+index ecff8f4..29fde1a 100644
+--- a/drivers/media/v4l2-core/videobuf2-dma-sg.c
++++ b/drivers/media/v4l2-core/videobuf2-dma-sg.c
+@@ -12,6 +12,7 @@
+ 
  #include <linux/module.h>
  #include <linux/mm.h>
 +#include <linux/refcount.h>
+ #include <linux/scatterlist.h>
  #include <linux/sched.h>
  #include <linux/slab.h>
- #include <linux/vmalloc.h>
-@@ -26,7 +27,7 @@ struct vb2_vmalloc_buf {
- 	struct frame_vector		*vec;
- 	enum dma_data_direction		dma_dir;
- 	unsigned long			size;
+@@ -46,7 +47,7 @@ struct vb2_dma_sg_buf {
+ 	struct sg_table			*dma_sgt;
+ 	size_t				size;
+ 	unsigned int			num_pages;
 -	atomic_t			refcount;
 +	refcount_t			refcount;
  	struct vb2_vmarea_handler	handler;
- 	struct dma_buf			*dbuf;
- };
-@@ -56,7 +57,7 @@ static void *vb2_vmalloc_alloc(struct device *dev, unsigned long attrs,
- 		return ERR_PTR(-ENOMEM);
- 	}
+ 
+ 	struct dma_buf_attachment	*db_attach;
+@@ -150,7 +151,7 @@ static void *vb2_dma_sg_alloc(struct device *dev, unsigned long dma_attrs,
+ 	buf->handler.put = vb2_dma_sg_put;
+ 	buf->handler.arg = buf;
  
 -	atomic_inc(&buf->refcount);
 +	refcount_set(&buf->refcount, 1);
- 	return buf;
- }
  
-@@ -64,7 +65,7 @@ static void vb2_vmalloc_put(void *buf_priv)
- {
- 	struct vb2_vmalloc_buf *buf = buf_priv;
+ 	dprintk(1, "%s: Allocated buffer of %d pages\n",
+ 		__func__, buf->num_pages);
+@@ -176,7 +177,7 @@ static void vb2_dma_sg_put(void *buf_priv)
+ 	struct sg_table *sgt = &buf->sg_table;
+ 	int i = buf->num_pages;
  
 -	if (atomic_dec_and_test(&buf->refcount)) {
 +	if (refcount_dec_and_test(&buf->refcount)) {
- 		vfree(buf->vaddr);
- 		kfree(buf);
- 	}
-@@ -161,7 +162,7 @@ static void *vb2_vmalloc_vaddr(void *buf_priv)
- static unsigned int vb2_vmalloc_num_users(void *buf_priv)
+ 		dprintk(1, "%s: Freeing buffer of %d pages\n", __func__,
+ 			buf->num_pages);
+ 		dma_unmap_sg_attrs(buf->dev, sgt->sgl, sgt->orig_nents,
+@@ -320,7 +321,7 @@ static unsigned int vb2_dma_sg_num_users(void *buf_priv)
  {
- 	struct vb2_vmalloc_buf *buf = buf_priv;
+ 	struct vb2_dma_sg_buf *buf = buf_priv;
+ 
 -	return atomic_read(&buf->refcount);
 +	return refcount_read(&buf->refcount);
  }
  
- static int vb2_vmalloc_mmap(void *buf_priv, struct vm_area_struct *vma)
-@@ -368,7 +369,7 @@ static struct dma_buf *vb2_vmalloc_get_dmabuf(void *buf_priv, unsigned long flag
+ static int vb2_dma_sg_mmap(void *buf_priv, struct vm_area_struct *vma)
+@@ -530,7 +531,7 @@ static struct dma_buf *vb2_dma_sg_get_dmabuf(void *buf_priv, unsigned long flags
  		return NULL;
  
  	/* dmabuf keeps reference to vb2 buffer */
