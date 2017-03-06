@@ -1,8 +1,8 @@
 From: Elena Reshetova <elena.reshetova@intel.com>
-Subject: [PATCH 22/29] drivers,
-	scsi: convert iscsi_task.refcount from atomic_t to refcount_t
-Date: Mon,  6 Mar 2017 16:21:09 +0200
-Message-Id: <1488810076-3754-23-git-send-email-elena.reshetova@intel.com>
+Subject: [PATCH 21/29] drivers,
+	s390: convert fc_fcp_pkt.ref_cnt from atomic_t to refcount_t
+Date: Mon,  6 Mar 2017 16:21:08 +0200
+Message-Id: <1488810076-3754-22-git-send-email-elena.reshetova@intel.com>
 In-Reply-To: <1488810076-3754-1-git-send-email-elena.reshetova@intel.com>
 References: <1488810076-3754-1-git-send-email-elena.reshetova@intel.com>
 Content-Type: text/plain; charset="utf-8"
@@ -22,83 +22,62 @@ Signed-off-by: Hans Liljestrand <ishkamiel@gmail.com>
 Signed-off-by: Kees Cook <keescook@chromium.org>
 Signed-off-by: David Windsor <dwindsor@gmail.com>
 ---
- drivers/scsi/libiscsi.c        | 8 ++++----
- drivers/scsi/qedi/qedi_iscsi.c | 2 +-
- include/scsi/libiscsi.h        | 3 ++-
- 3 files changed, 7 insertions(+), 6 deletions(-)
+ drivers/scsi/libfc/fc_fcp.c | 6 +++---
+ include/scsi/libfc.h        | 3 ++-
+ 2 files changed, 5 insertions(+), 4 deletions(-)
 
-diff --git a/drivers/scsi/libiscsi.c b/drivers/scsi/libiscsi.c
-index 834d121..7eb1d2c 100644
---- a/drivers/scsi/libiscsi.c
-+++ b/drivers/scsi/libiscsi.c
-@@ -516,13 +516,13 @@ static void iscsi_free_task(struct iscsi_task *task)
- 
- void __iscsi_get_task(struct iscsi_task *task)
+diff --git a/drivers/scsi/libfc/fc_fcp.c b/drivers/scsi/libfc/fc_fcp.c
+index 0e67621..a808e8e 100644
+--- a/drivers/scsi/libfc/fc_fcp.c
++++ b/drivers/scsi/libfc/fc_fcp.c
+@@ -154,7 +154,7 @@ static struct fc_fcp_pkt *fc_fcp_pkt_alloc(struct fc_lport *lport, gfp_t gfp)
+ 		memset(fsp, 0, sizeof(*fsp));
+ 		fsp->lp = lport;
+ 		fsp->xfer_ddp = FC_XID_UNKNOWN;
+-		atomic_set(&fsp->ref_cnt, 1);
++		refcount_set(&fsp->ref_cnt, 1);
+ 		init_timer(&fsp->timer);
+ 		fsp->timer.data = (unsigned long)fsp;
+ 		INIT_LIST_HEAD(&fsp->list);
+@@ -175,7 +175,7 @@ static struct fc_fcp_pkt *fc_fcp_pkt_alloc(struct fc_lport *lport, gfp_t gfp)
+  */
+ static void fc_fcp_pkt_release(struct fc_fcp_pkt *fsp)
  {
--	atomic_inc(&task->refcount);
-+	refcount_inc(&task->refcount);
+-	if (atomic_dec_and_test(&fsp->ref_cnt)) {
++	if (refcount_dec_and_test(&fsp->ref_cnt)) {
+ 		struct fc_fcp_internal *si = fc_get_scsi_internal(fsp->lp);
+ 
+ 		mempool_free(fsp, si->scsi_pkt_pool);
+@@ -188,7 +188,7 @@ static void fc_fcp_pkt_release(struct fc_fcp_pkt *fsp)
+  */
+ static void fc_fcp_pkt_hold(struct fc_fcp_pkt *fsp)
+ {
+-	atomic_inc(&fsp->ref_cnt);
++	refcount_inc(&fsp->ref_cnt);
  }
- EXPORT_SYMBOL_GPL(__iscsi_get_task);
  
- void __iscsi_put_task(struct iscsi_task *task)
- {
--	if (atomic_dec_and_test(&task->refcount))
-+	if (refcount_dec_and_test(&task->refcount))
- 		iscsi_free_task(task);
- }
- EXPORT_SYMBOL_GPL(__iscsi_put_task);
-@@ -744,7 +744,7 @@ __iscsi_conn_send_pdu(struct iscsi_conn *conn, struct iscsi_hdr *hdr,
- 	 * released by the lld when it has transmitted the task for
- 	 * pdus we do not expect a response for.
- 	 */
--	atomic_set(&task->refcount, 1);
-+	refcount_set(&task->refcount, 1);
- 	task->conn = conn;
- 	task->sc = NULL;
- 	INIT_LIST_HEAD(&task->running);
-@@ -1616,7 +1616,7 @@ static inline struct iscsi_task *iscsi_alloc_task(struct iscsi_conn *conn,
- 	sc->SCp.phase = conn->session->age;
- 	sc->SCp.ptr = (char *) task;
- 
--	atomic_set(&task->refcount, 1);
-+	refcount_set(&task->refcount, 1);
- 	task->state = ISCSI_TASK_PENDING;
- 	task->conn = conn;
- 	task->sc = sc;
-diff --git a/drivers/scsi/qedi/qedi_iscsi.c b/drivers/scsi/qedi/qedi_iscsi.c
-index b9f79d3..3895bd5 100644
---- a/drivers/scsi/qedi/qedi_iscsi.c
-+++ b/drivers/scsi/qedi/qedi_iscsi.c
-@@ -1372,7 +1372,7 @@ static void qedi_cleanup_task(struct iscsi_task *task)
- {
- 	if (!task->sc || task->state == ISCSI_TASK_PENDING) {
- 		QEDI_INFO(NULL, QEDI_LOG_IO, "Returning ref_cnt=%d\n",
--			  atomic_read(&task->refcount));
-+			  refcount_read(&task->refcount));
- 		return;
- 	}
- 
-diff --git a/include/scsi/libiscsi.h b/include/scsi/libiscsi.h
-index b0e275d..24d74b5 100644
---- a/include/scsi/libiscsi.h
-+++ b/include/scsi/libiscsi.h
-@@ -29,6 +29,7 @@
+ /**
+diff --git a/include/scsi/libfc.h b/include/scsi/libfc.h
+index da5033d..2109844 100644
+--- a/include/scsi/libfc.h
++++ b/include/scsi/libfc.h
+@@ -23,6 +23,7 @@
  #include <linux/timer.h>
- #include <linux/workqueue.h>
- #include <linux/kfifo.h>
+ #include <linux/if.h>
+ #include <linux/percpu.h>
 +#include <linux/refcount.h>
- #include <scsi/iscsi_proto.h>
- #include <scsi/iscsi_if.h>
- #include <scsi/scsi_transport_iscsi.h>
-@@ -139,7 +140,7 @@ struct iscsi_task {
  
- 	/* state set/tested under session->lock */
- 	int			state;
--	atomic_t		refcount;
-+	refcount_t		refcount;
- 	struct list_head	running;	/* running cmd list */
- 	void			*dd_data;	/* driver/transport data */
- };
+ #include <scsi/scsi_transport.h>
+ #include <scsi/scsi_transport_fc.h>
+@@ -321,7 +322,7 @@ struct fc_seq_els_data {
+  */
+ struct fc_fcp_pkt {
+ 	spinlock_t	  scsi_pkt_lock;
+-	atomic_t	  ref_cnt;
++	refcount_t	  ref_cnt;
+ 
+ 	/* SCSI command and data transfer information */
+ 	u32		  data_len;
 -- 
 2.7.4
 
