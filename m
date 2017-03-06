@@ -1,8 +1,8 @@
 From: Elena Reshetova <elena.reshetova@intel.com>
-Subject: [PATCH 29/29] drivers,
-	xen: convert grant_map.users from atomic_t to refcount_t
-Date: Mon,  6 Mar 2017 16:21:16 +0200
-Message-Id: <1488810076-3754-30-git-send-email-elena.reshetova@intel.com>
+Subject: [PATCH 27/29] drivers,
+	usb: convert ep_data.count from atomic_t to refcount_t
+Date: Mon,  6 Mar 2017 16:21:14 +0200
+Message-Id: <1488810076-3754-28-git-send-email-elena.reshetova@intel.com>
 In-Reply-To: <1488810076-3754-1-git-send-email-elena.reshetova@intel.com>
 References: <1488810076-3754-1-git-send-email-elena.reshetova@intel.com>
 Content-Type: text/plain; charset="utf-8"
@@ -22,65 +22,45 @@ Signed-off-by: Hans Liljestrand <ishkamiel@gmail.com>
 Signed-off-by: Kees Cook <keescook@chromium.org>
 Signed-off-by: David Windsor <dwindsor@gmail.com>
 ---
- drivers/xen/gntdev.c | 11 ++++++-----
- 1 file changed, 6 insertions(+), 5 deletions(-)
+ drivers/usb/gadget/legacy/inode.c | 8 ++++----
+ 1 file changed, 4 insertions(+), 4 deletions(-)
 
-diff --git a/drivers/xen/gntdev.c b/drivers/xen/gntdev.c
-index 2ef2b61..b183cb2 100644
---- a/drivers/xen/gntdev.c
-+++ b/drivers/xen/gntdev.c
-@@ -35,6 +35,7 @@
- #include <linux/spinlock.h>
- #include <linux/slab.h>
- #include <linux/highmem.h>
-+#include <linux/refcount.h>
+diff --git a/drivers/usb/gadget/legacy/inode.c b/drivers/usb/gadget/legacy/inode.c
+index 81d76f3..d21a5f8 100644
+--- a/drivers/usb/gadget/legacy/inode.c
++++ b/drivers/usb/gadget/legacy/inode.c
+@@ -191,7 +191,7 @@ enum ep_state {
+ struct ep_data {
+ 	struct mutex			lock;
+ 	enum ep_state			state;
+-	atomic_t			count;
++	refcount_t			count;
+ 	struct dev_data			*dev;
+ 	/* must hold dev->lock before accessing ep or req */
+ 	struct usb_ep			*ep;
+@@ -206,12 +206,12 @@ struct ep_data {
  
- #include <xen/xen.h>
- #include <xen/grant_table.h>
-@@ -85,7 +86,7 @@ struct grant_map {
- 	int index;
- 	int count;
- 	int flags;
--	atomic_t users;
-+	refcount_t users;
- 	struct unmap_notify notify;
- 	struct ioctl_gntdev_grant_ref *grants;
- 	struct gnttab_map_grant_ref   *map_ops;
-@@ -165,7 +166,7 @@ static struct grant_map *gntdev_alloc_map(struct gntdev_priv *priv, int count)
- 
- 	add->index = 0;
- 	add->count = count;
--	atomic_set(&add->users, 1);
-+	refcount_set(&add->users, 1);
- 
- 	return add;
- 
-@@ -211,7 +212,7 @@ static void gntdev_put_map(struct gntdev_priv *priv, struct grant_map *map)
- 	if (!map)
- 		return;
- 
--	if (!atomic_dec_and_test(&map->users))
-+	if (!refcount_dec_and_test(&map->users))
- 		return;
- 
- 	atomic_sub(map->count, &pages_mapped);
-@@ -399,7 +400,7 @@ static void gntdev_vma_open(struct vm_area_struct *vma)
- 	struct grant_map *map = vma->vm_private_data;
- 
- 	pr_debug("gntdev_vma_open %p\n", vma);
--	atomic_inc(&map->users);
-+	refcount_inc(&map->users);
+ static inline void get_ep (struct ep_data *data)
+ {
+-	atomic_inc (&data->count);
++	refcount_inc (&data->count);
  }
  
- static void gntdev_vma_close(struct vm_area_struct *vma)
-@@ -1003,7 +1004,7 @@ static int gntdev_mmap(struct file *flip, struct vm_area_struct *vma)
- 		goto unlock_out;
- 	}
+ static void put_ep (struct ep_data *data)
+ {
+-	if (likely (!atomic_dec_and_test (&data->count)))
++	if (likely (!refcount_dec_and_test (&data->count)))
+ 		return;
+ 	put_dev (data->dev);
+ 	/* needs no more cleanup */
+@@ -1562,7 +1562,7 @@ static int activate_ep_files (struct dev_data *dev)
+ 		init_waitqueue_head (&data->wait);
  
--	atomic_inc(&map->users);
-+	refcount_inc(&map->users);
- 
- 	vma->vm_ops = &gntdev_vmops;
+ 		strncpy (data->name, ep->name, sizeof (data->name) - 1);
+-		atomic_set (&data->count, 1);
++		refcount_set (&data->count, 1);
+ 		data->dev = dev;
+ 		get_dev (dev);
  
 -- 
 2.7.4
