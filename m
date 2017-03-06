@@ -1,8 +1,8 @@
 From: Elena Reshetova <elena.reshetova@intel.com>
-Subject: [PATCH 24/29] drivers: convert iblock_req.pending from atomic_t to
-	refcount_t
-Date: Mon,  6 Mar 2017 16:21:11 +0200
-Message-Id: <1488810076-3754-25-git-send-email-elena.reshetova@intel.com>
+Subject: [PATCH 23/29] drivers: convert vme_user_vma_priv.refcnt from atomic_t
+	to refcount_t
+Date: Mon,  6 Mar 2017 16:21:10 +0200
+Message-Id: <1488810076-3754-24-git-send-email-elena.reshetova@intel.com>
 In-Reply-To: <1488810076-3754-1-git-send-email-elena.reshetova@intel.com>
 References: <1488810076-3754-1-git-send-email-elena.reshetova@intel.com>
 Content-Type: text/plain; charset="utf-8"
@@ -22,88 +22,57 @@ Signed-off-by: Hans Liljestrand <ishkamiel@gmail.com>
 Signed-off-by: Kees Cook <keescook@chromium.org>
 Signed-off-by: David Windsor <dwindsor@gmail.com>
 ---
- drivers/target/target_core_iblock.c | 12 ++++++------
- drivers/target/target_core_iblock.h |  3 ++-
- 2 files changed, 8 insertions(+), 7 deletions(-)
+ drivers/staging/vme/devices/vme_user.c | 10 +++++-----
+ 1 file changed, 5 insertions(+), 5 deletions(-)
 
-diff --git a/drivers/target/target_core_iblock.c b/drivers/target/target_core_iblock.c
-index d316ed5..bb069eb 100644
---- a/drivers/target/target_core_iblock.c
-+++ b/drivers/target/target_core_iblock.c
-@@ -279,7 +279,7 @@ static void iblock_complete_cmd(struct se_cmd *cmd)
- 	struct iblock_req *ibr = cmd->priv;
- 	u8 status;
+diff --git a/drivers/staging/vme/devices/vme_user.c b/drivers/staging/vme/devices/vme_user.c
+index 69e9a770..a3d4610 100644
+--- a/drivers/staging/vme/devices/vme_user.c
++++ b/drivers/staging/vme/devices/vme_user.c
+@@ -17,7 +17,7 @@
  
--	if (!atomic_dec_and_test(&ibr->pending))
-+	if (!refcount_dec_and_test(&ibr->pending))
+ #define pr_fmt(fmt) KBUILD_MODNAME ": " fmt
+ 
+-#include <linux/atomic.h>
++#include <linux/refcount.h>
+ #include <linux/cdev.h>
+ #include <linux/delay.h>
+ #include <linux/device.h>
+@@ -118,7 +118,7 @@ static const int type[VME_DEVS] = {	MASTER_MINOR,	MASTER_MINOR,
+ 
+ struct vme_user_vma_priv {
+ 	unsigned int minor;
+-	atomic_t refcnt;
++	refcount_t refcnt;
+ };
+ 
+ static ssize_t resource_to_user(int minor, char __user *buf, size_t count,
+@@ -430,7 +430,7 @@ static void vme_user_vm_open(struct vm_area_struct *vma)
+ {
+ 	struct vme_user_vma_priv *vma_priv = vma->vm_private_data;
+ 
+-	atomic_inc(&vma_priv->refcnt);
++	refcount_inc(&vma_priv->refcnt);
+ }
+ 
+ static void vme_user_vm_close(struct vm_area_struct *vma)
+@@ -438,7 +438,7 @@ static void vme_user_vm_close(struct vm_area_struct *vma)
+ 	struct vme_user_vma_priv *vma_priv = vma->vm_private_data;
+ 	unsigned int minor = vma_priv->minor;
+ 
+-	if (!atomic_dec_and_test(&vma_priv->refcnt))
++	if (!refcount_dec_and_test(&vma_priv->refcnt))
  		return;
  
- 	if (atomic_read(&ibr->ib_bio_err_cnt))
-@@ -487,7 +487,7 @@ iblock_execute_write_same(struct se_cmd *cmd)
- 	bio_list_init(&list);
- 	bio_list_add(&list, bio);
- 
--	atomic_set(&ibr->pending, 1);
-+	refcount_set(&ibr->pending, 1);
- 
- 	while (sectors) {
- 		while (bio_add_page(bio, sg_page(sg), sg->length, sg->offset)
-@@ -498,7 +498,7 @@ iblock_execute_write_same(struct se_cmd *cmd)
- 			if (!bio)
- 				goto fail_put_bios;
- 
--			atomic_inc(&ibr->pending);
-+			refcount_inc(&ibr->pending);
- 			bio_list_add(&list, bio);
- 		}
- 
-@@ -706,7 +706,7 @@ iblock_execute_rw(struct se_cmd *cmd, struct scatterlist *sgl, u32 sgl_nents,
- 	cmd->priv = ibr;
- 
- 	if (!sgl_nents) {
--		atomic_set(&ibr->pending, 1);
-+		refcount_set(&ibr->pending, 1);
- 		iblock_complete_cmd(cmd);
- 		return 0;
+ 	mutex_lock(&image[minor].mutex);
+@@ -473,7 +473,7 @@ static int vme_user_master_mmap(unsigned int minor, struct vm_area_struct *vma)
  	}
-@@ -719,7 +719,7 @@ iblock_execute_rw(struct se_cmd *cmd, struct scatterlist *sgl, u32 sgl_nents,
- 	bio_list_init(&list);
- 	bio_list_add(&list, bio);
  
--	atomic_set(&ibr->pending, 2);
-+	refcount_set(&ibr->pending, 2);
- 	bio_cnt = 1;
- 
- 	for_each_sg(sgl, sg, sgl_nents, i) {
-@@ -740,7 +740,7 @@ iblock_execute_rw(struct se_cmd *cmd, struct scatterlist *sgl, u32 sgl_nents,
- 			if (!bio)
- 				goto fail_put_bios;
- 
--			atomic_inc(&ibr->pending);
-+			refcount_inc(&ibr->pending);
- 			bio_list_add(&list, bio);
- 			bio_cnt++;
- 		}
-diff --git a/drivers/target/target_core_iblock.h b/drivers/target/target_core_iblock.h
-index 718d3fc..f2a5797 100644
---- a/drivers/target/target_core_iblock.h
-+++ b/drivers/target/target_core_iblock.h
-@@ -2,6 +2,7 @@
- #define TARGET_CORE_IBLOCK_H
- 
- #include <linux/atomic.h>
-+#include <linux/refcount.h>
- #include <target/target_core_base.h>
- 
- #define IBLOCK_VERSION		"4.0"
-@@ -10,7 +11,7 @@
- #define IBLOCK_LBA_SHIFT	9
- 
- struct iblock_req {
--	atomic_t pending;
-+	refcount_t pending;
- 	atomic_t ib_bio_err_cnt;
- } ____cacheline_aligned;
+ 	vma_priv->minor = minor;
+-	atomic_set(&vma_priv->refcnt, 1);
++	refcount_set(&vma_priv->refcnt, 1);
+ 	vma->vm_ops = &vme_user_vm_ops;
+ 	vma->vm_private_data = vma_priv;
  
 -- 
 2.7.4
