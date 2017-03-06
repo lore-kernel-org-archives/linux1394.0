@@ -1,8 +1,8 @@
 From: Elena Reshetova <elena.reshetova@intel.com>
-Subject: [PATCH 11/29] drivers,
-	media: convert cx88_core.refcount from atomic_t to refcount_t
-Date: Mon,  6 Mar 2017 16:20:58 +0200
-Message-Id: <1488810076-3754-12-git-send-email-elena.reshetova@intel.com>
+Subject: [PATCH 09/29] drivers,
+	md: convert table_device.count from atomic_t to refcount_t
+Date: Mon,  6 Mar 2017 16:20:56 +0200
+Message-Id: <1488810076-3754-10-git-send-email-elena.reshetova@intel.com>
 In-Reply-To: <1488810076-3754-1-git-send-email-elena.reshetova@intel.com>
 References: <1488810076-3754-1-git-send-email-elena.reshetova@intel.com>
 Content-Type: text/plain; charset="utf-8"
@@ -22,67 +22,62 @@ Signed-off-by: Hans Liljestrand <ishkamiel@gmail.com>
 Signed-off-by: Kees Cook <keescook@chromium.org>
 Signed-off-by: David Windsor <dwindsor@gmail.com>
 ---
- drivers/media/pci/cx88/cx88-cards.c | 2 +-
- drivers/media/pci/cx88/cx88-core.c  | 4 ++--
- drivers/media/pci/cx88/cx88.h       | 3 ++-
- 3 files changed, 5 insertions(+), 4 deletions(-)
+ drivers/md/dm.c | 12 +++++++-----
+ 1 file changed, 7 insertions(+), 5 deletions(-)
 
-diff --git a/drivers/media/pci/cx88/cx88-cards.c b/drivers/media/pci/cx88/cx88-cards.c
-index cdfbde2..7fc5f5f 100644
---- a/drivers/media/pci/cx88/cx88-cards.c
-+++ b/drivers/media/pci/cx88/cx88-cards.c
-@@ -3670,7 +3670,7 @@ struct cx88_core *cx88_core_create(struct pci_dev *pci, int nr)
- 	if (!core)
- 		return NULL;
- 
--	atomic_inc(&core->refcount);
-+	refcount_set(&core->refcount, 1);
- 	core->pci_bus  = pci->bus->number;
- 	core->pci_slot = PCI_SLOT(pci->devfn);
- 	core->pci_irqmask = PCI_INT_RISC_RD_BERRINT | PCI_INT_RISC_WR_BERRINT |
-diff --git a/drivers/media/pci/cx88/cx88-core.c b/drivers/media/pci/cx88/cx88-core.c
-index 973a9cd4..8bfa5b7 100644
---- a/drivers/media/pci/cx88/cx88-core.c
-+++ b/drivers/media/pci/cx88/cx88-core.c
-@@ -1052,7 +1052,7 @@ struct cx88_core *cx88_core_get(struct pci_dev *pci)
- 			mutex_unlock(&devlist);
- 			return NULL;
- 		}
--		atomic_inc(&core->refcount);
-+		refcount_inc(&core->refcount);
- 		mutex_unlock(&devlist);
- 		return core;
- 	}
-@@ -1073,7 +1073,7 @@ void cx88_core_put(struct cx88_core *core, struct pci_dev *pci)
- 	release_mem_region(pci_resource_start(pci, 0),
- 			   pci_resource_len(pci, 0));
- 
--	if (!atomic_dec_and_test(&core->refcount))
-+	if (!refcount_dec_and_test(&core->refcount))
- 		return;
- 
- 	mutex_lock(&devlist);
-diff --git a/drivers/media/pci/cx88/cx88.h b/drivers/media/pci/cx88/cx88.h
-index 115414c..16c1313 100644
---- a/drivers/media/pci/cx88/cx88.h
-+++ b/drivers/media/pci/cx88/cx88.h
-@@ -24,6 +24,7 @@
- #include <linux/i2c-algo-bit.h>
- #include <linux/videodev2.h>
- #include <linux/kdev_t.h>
+diff --git a/drivers/md/dm.c b/drivers/md/dm.c
+index 9f37d7f..cba91c3 100644
+--- a/drivers/md/dm.c
++++ b/drivers/md/dm.c
+@@ -21,6 +21,7 @@
+ #include <linux/delay.h>
+ #include <linux/wait.h>
+ #include <linux/pr.h>
 +#include <linux/refcount.h>
  
- #include <media/v4l2-device.h>
- #include <media/v4l2-fh.h>
-@@ -339,7 +340,7 @@ struct cx8802_dev;
+ #define DM_MSG_PREFIX "core"
  
- struct cx88_core {
- 	struct list_head           devlist;
--	atomic_t                   refcount;
-+	refcount_t                   refcount;
+@@ -96,7 +97,7 @@ struct dm_md_mempools {
  
- 	/* board name */
- 	int                        nr;
+ struct table_device {
+ 	struct list_head list;
+-	atomic_t count;
++	refcount_t count;
+ 	struct dm_dev dm_dev;
+ };
+ 
+@@ -680,10 +681,11 @@ int dm_get_table_device(struct mapped_device *md, dev_t dev, fmode_t mode,
+ 
+ 		format_dev_t(td->dm_dev.name, dev);
+ 
+-		atomic_set(&td->count, 0);
++		refcount_set(&td->count, 1);
+ 		list_add(&td->list, &md->table_devices);
++	} else {
++		refcount_inc(&td->count);
+ 	}
+-	atomic_inc(&td->count);
+ 	mutex_unlock(&md->table_devices_lock);
+ 
+ 	*result = &td->dm_dev;
+@@ -696,7 +698,7 @@ void dm_put_table_device(struct mapped_device *md, struct dm_dev *d)
+ 	struct table_device *td = container_of(d, struct table_device, dm_dev);
+ 
+ 	mutex_lock(&md->table_devices_lock);
+-	if (atomic_dec_and_test(&td->count)) {
++	if (refcount_dec_and_test(&td->count)) {
+ 		close_table_device(td, md);
+ 		list_del(&td->list);
+ 		kfree(td);
+@@ -713,7 +715,7 @@ static void free_table_devices(struct list_head *devices)
+ 		struct table_device *td = list_entry(tmp, struct table_device, list);
+ 
+ 		DMWARN("dm_destroy: %s still exists with %d references",
+-		       td->dm_dev.name, atomic_read(&td->count));
++		       td->dm_dev.name, refcount_read(&td->count));
+ 		kfree(td);
+ 	}
+ }
 -- 
 2.7.4
 
