@@ -1,8 +1,8 @@
 From: Elena Reshetova <elena.reshetova@intel.com>
-Subject: [PATCH 25/29] drivers,
-	usb: convert ffs_data.ref from atomic_t to refcount_t
-Date: Mon,  6 Mar 2017 16:21:12 +0200
-Message-Id: <1488810076-3754-26-git-send-email-elena.reshetova@intel.com>
+Subject: [PATCH 24/29] drivers: convert iblock_req.pending from atomic_t to
+	refcount_t
+Date: Mon,  6 Mar 2017 16:21:11 +0200
+Message-Id: <1488810076-3754-25-git-send-email-elena.reshetova@intel.com>
 In-Reply-To: <1488810076-3754-1-git-send-email-elena.reshetova@intel.com>
 References: <1488810076-3754-1-git-send-email-elena.reshetova@intel.com>
 Content-Type: text/plain; charset="utf-8"
@@ -22,69 +22,88 @@ Signed-off-by: Hans Liljestrand <ishkamiel@gmail.com>
 Signed-off-by: Kees Cook <keescook@chromium.org>
 Signed-off-by: David Windsor <dwindsor@gmail.com>
 ---
- drivers/usb/gadget/function/f_fs.c | 8 ++++----
- drivers/usb/gadget/function/u_fs.h | 3 ++-
- 2 files changed, 6 insertions(+), 5 deletions(-)
+ drivers/target/target_core_iblock.c | 12 ++++++------
+ drivers/target/target_core_iblock.h |  3 ++-
+ 2 files changed, 8 insertions(+), 7 deletions(-)
 
-diff --git a/drivers/usb/gadget/function/f_fs.c b/drivers/usb/gadget/function/f_fs.c
-index 87fccf6..3cdeb91 100644
---- a/drivers/usb/gadget/function/f_fs.c
-+++ b/drivers/usb/gadget/function/f_fs.c
-@@ -1570,14 +1570,14 @@ static void ffs_data_get(struct ffs_data *ffs)
- {
- 	ENTER();
+diff --git a/drivers/target/target_core_iblock.c b/drivers/target/target_core_iblock.c
+index d316ed5..bb069eb 100644
+--- a/drivers/target/target_core_iblock.c
++++ b/drivers/target/target_core_iblock.c
+@@ -279,7 +279,7 @@ static void iblock_complete_cmd(struct se_cmd *cmd)
+ 	struct iblock_req *ibr = cmd->priv;
+ 	u8 status;
  
--	atomic_inc(&ffs->ref);
-+	refcount_inc(&ffs->ref);
- }
+-	if (!atomic_dec_and_test(&ibr->pending))
++	if (!refcount_dec_and_test(&ibr->pending))
+ 		return;
  
- static void ffs_data_opened(struct ffs_data *ffs)
- {
- 	ENTER();
+ 	if (atomic_read(&ibr->ib_bio_err_cnt))
+@@ -487,7 +487,7 @@ iblock_execute_write_same(struct se_cmd *cmd)
+ 	bio_list_init(&list);
+ 	bio_list_add(&list, bio);
  
--	atomic_inc(&ffs->ref);
-+	refcount_inc(&ffs->ref);
- 	if (atomic_add_return(1, &ffs->opened) == 1 &&
- 			ffs->state == FFS_DEACTIVATED) {
- 		ffs->state = FFS_CLOSING;
-@@ -1589,7 +1589,7 @@ static void ffs_data_put(struct ffs_data *ffs)
- {
- 	ENTER();
+-	atomic_set(&ibr->pending, 1);
++	refcount_set(&ibr->pending, 1);
  
--	if (unlikely(atomic_dec_and_test(&ffs->ref))) {
-+	if (unlikely(refcount_dec_and_test(&ffs->ref))) {
- 		pr_info("%s(): freeing\n", __func__);
- 		ffs_data_clear(ffs);
- 		BUG_ON(waitqueue_active(&ffs->ev.waitq) ||
-@@ -1634,7 +1634,7 @@ static struct ffs_data *ffs_data_new(void)
+ 	while (sectors) {
+ 		while (bio_add_page(bio, sg_page(sg), sg->length, sg->offset)
+@@ -498,7 +498,7 @@ iblock_execute_write_same(struct se_cmd *cmd)
+ 			if (!bio)
+ 				goto fail_put_bios;
  
- 	ENTER();
+-			atomic_inc(&ibr->pending);
++			refcount_inc(&ibr->pending);
+ 			bio_list_add(&list, bio);
+ 		}
  
--	atomic_set(&ffs->ref, 1);
-+	refcount_set(&ffs->ref, 1);
- 	atomic_set(&ffs->opened, 0);
- 	ffs->state = FFS_READ_DESCRIPTORS;
- 	mutex_init(&ffs->mutex);
-diff --git a/drivers/usb/gadget/function/u_fs.h b/drivers/usb/gadget/function/u_fs.h
-index 4b69694..abfca48 100644
---- a/drivers/usb/gadget/function/u_fs.h
-+++ b/drivers/usb/gadget/function/u_fs.h
-@@ -20,6 +20,7 @@
- #include <linux/list.h>
- #include <linux/mutex.h>
- #include <linux/workqueue.h>
+@@ -706,7 +706,7 @@ iblock_execute_rw(struct se_cmd *cmd, struct scatterlist *sgl, u32 sgl_nents,
+ 	cmd->priv = ibr;
+ 
+ 	if (!sgl_nents) {
+-		atomic_set(&ibr->pending, 1);
++		refcount_set(&ibr->pending, 1);
+ 		iblock_complete_cmd(cmd);
+ 		return 0;
+ 	}
+@@ -719,7 +719,7 @@ iblock_execute_rw(struct se_cmd *cmd, struct scatterlist *sgl, u32 sgl_nents,
+ 	bio_list_init(&list);
+ 	bio_list_add(&list, bio);
+ 
+-	atomic_set(&ibr->pending, 2);
++	refcount_set(&ibr->pending, 2);
+ 	bio_cnt = 1;
+ 
+ 	for_each_sg(sgl, sg, sgl_nents, i) {
+@@ -740,7 +740,7 @@ iblock_execute_rw(struct se_cmd *cmd, struct scatterlist *sgl, u32 sgl_nents,
+ 			if (!bio)
+ 				goto fail_put_bios;
+ 
+-			atomic_inc(&ibr->pending);
++			refcount_inc(&ibr->pending);
+ 			bio_list_add(&list, bio);
+ 			bio_cnt++;
+ 		}
+diff --git a/drivers/target/target_core_iblock.h b/drivers/target/target_core_iblock.h
+index 718d3fc..f2a5797 100644
+--- a/drivers/target/target_core_iblock.h
++++ b/drivers/target/target_core_iblock.h
+@@ -2,6 +2,7 @@
+ #define TARGET_CORE_IBLOCK_H
+ 
+ #include <linux/atomic.h>
 +#include <linux/refcount.h>
+ #include <target/target_core_base.h>
  
- #ifdef VERBOSE_DEBUG
- #ifndef pr_vdebug
-@@ -177,7 +178,7 @@ struct ffs_data {
- 	struct completion		ep0req_completion;	/* P: mutex */
+ #define IBLOCK_VERSION		"4.0"
+@@ -10,7 +11,7 @@
+ #define IBLOCK_LBA_SHIFT	9
  
- 	/* reference counter */
--	atomic_t			ref;
-+	refcount_t			ref;
- 	/* how many files are opened (EP0 and others) */
- 	atomic_t			opened;
+ struct iblock_req {
+-	atomic_t pending;
++	refcount_t pending;
+ 	atomic_t ib_bio_err_cnt;
+ } ____cacheline_aligned;
  
 -- 
 2.7.4
