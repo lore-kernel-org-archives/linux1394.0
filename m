@@ -1,8 +1,8 @@
 From: Elena Reshetova <elena.reshetova@intel.com>
-Subject: [PATCH 27/29] drivers,
-	usb: convert ep_data.count from atomic_t to refcount_t
-Date: Mon,  6 Mar 2017 16:21:14 +0200
-Message-Id: <1488810076-3754-28-git-send-email-elena.reshetova@intel.com>
+Subject: [PATCH 26/29] drivers,
+	usb: convert dev_data.count from atomic_t to refcount_t
+Date: Mon,  6 Mar 2017 16:21:13 +0200
+Message-Id: <1488810076-3754-27-git-send-email-elena.reshetova@intel.com>
 In-Reply-To: <1488810076-3754-1-git-send-email-elena.reshetova@intel.com>
 References: <1488810076-3754-1-git-send-email-elena.reshetova@intel.com>
 Content-Type: text/plain; charset="utf-8"
@@ -22,46 +22,54 @@ Signed-off-by: Hans Liljestrand <ishkamiel@gmail.com>
 Signed-off-by: Kees Cook <keescook@chromium.org>
 Signed-off-by: David Windsor <dwindsor@gmail.com>
 ---
- drivers/usb/gadget/legacy/inode.c | 8 ++++----
- 1 file changed, 4 insertions(+), 4 deletions(-)
+ drivers/usb/gadget/legacy/inode.c | 9 +++++----
+ 1 file changed, 5 insertions(+), 4 deletions(-)
 
 diff --git a/drivers/usb/gadget/legacy/inode.c b/drivers/usb/gadget/legacy/inode.c
-index 81d76f3..d21a5f8 100644
+index 79a2d8f..81d76f3 100644
 --- a/drivers/usb/gadget/legacy/inode.c
 +++ b/drivers/usb/gadget/legacy/inode.c
-@@ -191,7 +191,7 @@ enum ep_state {
- struct ep_data {
- 	struct mutex			lock;
- 	enum ep_state			state;
+@@ -27,6 +27,7 @@
+ #include <linux/mmu_context.h>
+ #include <linux/aio.h>
+ #include <linux/uio.h>
++#include <linux/refcount.h>
+ 
+ #include <linux/device.h>
+ #include <linux/moduleparam.h>
+@@ -114,7 +115,7 @@ enum ep0_state {
+ 
+ struct dev_data {
+ 	spinlock_t			lock;
 -	atomic_t			count;
 +	refcount_t			count;
- 	struct dev_data			*dev;
- 	/* must hold dev->lock before accessing ep or req */
- 	struct usb_ep			*ep;
-@@ -206,12 +206,12 @@ struct ep_data {
+ 	enum ep0_state			state;		/* P: lock */
+ 	struct usb_gadgetfs_event	event [N_EVENT];
+ 	unsigned			ev_next;
+@@ -150,12 +151,12 @@ struct dev_data {
  
- static inline void get_ep (struct ep_data *data)
+ static inline void get_dev (struct dev_data *data)
  {
 -	atomic_inc (&data->count);
 +	refcount_inc (&data->count);
  }
  
- static void put_ep (struct ep_data *data)
+ static void put_dev (struct dev_data *data)
  {
 -	if (likely (!atomic_dec_and_test (&data->count)))
 +	if (likely (!refcount_dec_and_test (&data->count)))
  		return;
- 	put_dev (data->dev);
  	/* needs no more cleanup */
-@@ -1562,7 +1562,7 @@ static int activate_ep_files (struct dev_data *dev)
- 		init_waitqueue_head (&data->wait);
- 
- 		strncpy (data->name, ep->name, sizeof (data->name) - 1);
--		atomic_set (&data->count, 1);
-+		refcount_set (&data->count, 1);
- 		data->dev = dev;
- 		get_dev (dev);
- 
+ 	BUG_ON (waitqueue_active (&data->wait));
+@@ -170,7 +171,7 @@ static struct dev_data *dev_new (void)
+ 	if (!dev)
+ 		return NULL;
+ 	dev->state = STATE_DEV_DISABLED;
+-	atomic_set (&dev->count, 1);
++	refcount_set (&dev->count, 1);
+ 	spin_lock_init (&dev->lock);
+ 	INIT_LIST_HEAD (&dev->epfiles);
+ 	init_waitqueue_head (&dev->wait);
 -- 
 2.7.4
 
