@@ -1,8 +1,8 @@
 From: Elena Reshetova <elena.reshetova@intel.com>
-Subject: [PATCH 07/29] drivers,
-	md: convert dm_dev_internal.count from atomic_t to refcount_t
-Date: Mon,  6 Mar 2017 16:20:54 +0200
-Message-Id: <1488810076-3754-8-git-send-email-elena.reshetova@intel.com>
+Subject: [PATCH 06/29] drivers,
+	md: convert dm_cache_metadata.ref_count from atomic_t to refcount_t
+Date: Mon,  6 Mar 2017 16:20:53 +0200
+Message-Id: <1488810076-3754-7-git-send-email-elena.reshetova@intel.com>
 In-Reply-To: <1488810076-3754-1-git-send-email-elena.reshetova@intel.com>
 References: <1488810076-3754-1-git-send-email-elena.reshetova@intel.com>
 Content-Type: text/plain; charset="utf-8"
@@ -22,62 +22,57 @@ Signed-off-by: Hans Liljestrand <ishkamiel@gmail.com>
 Signed-off-by: Kees Cook <keescook@chromium.org>
 Signed-off-by: David Windsor <dwindsor@gmail.com>
 ---
- drivers/md/dm-table.c | 6 +++---
- drivers/md/dm.h       | 3 ++-
- 2 files changed, 5 insertions(+), 4 deletions(-)
+ drivers/md/dm-cache-metadata.c | 9 +++++----
+ 1 file changed, 5 insertions(+), 4 deletions(-)
 
-diff --git a/drivers/md/dm-table.c b/drivers/md/dm-table.c
-index 3ad16d9..d2e2741 100644
---- a/drivers/md/dm-table.c
-+++ b/drivers/md/dm-table.c
-@@ -416,15 +416,15 @@ int dm_get_device(struct dm_target *ti, const char *path, fmode_t mode,
- 			return r;
- 		}
+diff --git a/drivers/md/dm-cache-metadata.c b/drivers/md/dm-cache-metadata.c
+index e4c2c1a..6d26e71 100644
+--- a/drivers/md/dm-cache-metadata.c
++++ b/drivers/md/dm-cache-metadata.c
+@@ -13,6 +13,7 @@
+ #include "persistent-data/dm-transaction-manager.h"
  
--		atomic_set(&dd->count, 0);
-+		refcount_set(&dd->count, 1);
- 		list_add(&dd->list, &t->devices);
- 
- 	} else if (dd->dm_dev->mode != (mode | dd->dm_dev->mode)) {
- 		r = upgrade_mode(dd, mode, t->md);
- 		if (r)
- 			return r;
-+		refcount_inc(&dd->count);
- 	}
--	atomic_inc(&dd->count);
- 
- 	*result = dd->dm_dev;
- 	return 0;
-@@ -478,7 +478,7 @@ void dm_put_device(struct dm_target *ti, struct dm_dev *d)
- 		       dm_device_name(ti->table->md), d->name);
- 		return;
- 	}
--	if (atomic_dec_and_test(&dd->count)) {
-+	if (refcount_dec_and_test(&dd->count)) {
- 		dm_put_table_device(ti->table->md, d);
- 		list_del(&dd->list);
- 		kfree(dd);
-diff --git a/drivers/md/dm.h b/drivers/md/dm.h
-index f298b01..63b8142 100644
---- a/drivers/md/dm.h
-+++ b/drivers/md/dm.h
-@@ -19,6 +19,7 @@
- #include <linux/hdreg.h>
- #include <linux/completion.h>
- #include <linux/kobject.h>
+ #include <linux/device-mapper.h>
 +#include <linux/refcount.h>
  
- #include "dm-stats.h"
+ /*----------------------------------------------------------------*/
  
-@@ -38,7 +39,7 @@
-  */
- struct dm_dev_internal {
+@@ -102,7 +103,7 @@ struct cache_disk_superblock {
+ } __packed;
+ 
+ struct dm_cache_metadata {
+-	atomic_t ref_count;
++	refcount_t ref_count;
  	struct list_head list;
--	atomic_t count;
-+	refcount_t count;
- 	struct dm_dev *dm_dev;
- };
  
+ 	unsigned version;
+@@ -756,7 +757,7 @@ static struct dm_cache_metadata *metadata_open(struct block_device *bdev,
+ 	}
+ 
+ 	cmd->version = metadata_version;
+-	atomic_set(&cmd->ref_count, 1);
++	refcount_set(&cmd->ref_count, 1);
+ 	init_rwsem(&cmd->root_lock);
+ 	cmd->bdev = bdev;
+ 	cmd->data_block_size = data_block_size;
+@@ -794,7 +795,7 @@ static struct dm_cache_metadata *lookup(struct block_device *bdev)
+ 
+ 	list_for_each_entry(cmd, &table, list)
+ 		if (cmd->bdev == bdev) {
+-			atomic_inc(&cmd->ref_count);
++			refcount_inc(&cmd->ref_count);
+ 			return cmd;
+ 		}
+ 
+@@ -865,7 +866,7 @@ struct dm_cache_metadata *dm_cache_metadata_open(struct block_device *bdev,
+ 
+ void dm_cache_metadata_close(struct dm_cache_metadata *cmd)
+ {
+-	if (atomic_dec_and_test(&cmd->ref_count)) {
++	if (refcount_dec_and_test(&cmd->ref_count)) {
+ 		mutex_lock(&table_lock);
+ 		list_del(&cmd->list);
+ 		mutex_unlock(&table_lock);
 -- 
 2.7.4
 
