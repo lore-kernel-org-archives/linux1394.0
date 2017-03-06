@@ -1,8 +1,8 @@
 From: Elena Reshetova <elena.reshetova@intel.com>
-Subject: [PATCH 21/29] drivers,
-	s390: convert fc_fcp_pkt.ref_cnt from atomic_t to refcount_t
-Date: Mon,  6 Mar 2017 16:21:08 +0200
-Message-Id: <1488810076-3754-22-git-send-email-elena.reshetova@intel.com>
+Subject: [PATCH 20/29] drivers,
+	s390: convert qeth_reply.refcnt from atomic_t to refcount_t
+Date: Mon,  6 Mar 2017 16:21:07 +0200
+Message-Id: <1488810076-3754-21-git-send-email-elena.reshetova@intel.com>
 In-Reply-To: <1488810076-3754-1-git-send-email-elena.reshetova@intel.com>
 References: <1488810076-3754-1-git-send-email-elena.reshetova@intel.com>
 Content-Type: text/plain; charset="utf-8"
@@ -22,62 +22,61 @@ Signed-off-by: Hans Liljestrand <ishkamiel@gmail.com>
 Signed-off-by: Kees Cook <keescook@chromium.org>
 Signed-off-by: David Windsor <dwindsor@gmail.com>
 ---
- drivers/scsi/libfc/fc_fcp.c | 6 +++---
- include/scsi/libfc.h        | 3 ++-
- 2 files changed, 5 insertions(+), 4 deletions(-)
+ drivers/s390/net/qeth_core.h      | 3 ++-
+ drivers/s390/net/qeth_core_main.c | 8 +++-----
+ 2 files changed, 5 insertions(+), 6 deletions(-)
 
-diff --git a/drivers/scsi/libfc/fc_fcp.c b/drivers/scsi/libfc/fc_fcp.c
-index 0e67621..a808e8e 100644
---- a/drivers/scsi/libfc/fc_fcp.c
-+++ b/drivers/scsi/libfc/fc_fcp.c
-@@ -154,7 +154,7 @@ static struct fc_fcp_pkt *fc_fcp_pkt_alloc(struct fc_lport *lport, gfp_t gfp)
- 		memset(fsp, 0, sizeof(*fsp));
- 		fsp->lp = lport;
- 		fsp->xfer_ddp = FC_XID_UNKNOWN;
--		atomic_set(&fsp->ref_cnt, 1);
-+		refcount_set(&fsp->ref_cnt, 1);
- 		init_timer(&fsp->timer);
- 		fsp->timer.data = (unsigned long)fsp;
- 		INIT_LIST_HEAD(&fsp->list);
-@@ -175,7 +175,7 @@ static struct fc_fcp_pkt *fc_fcp_pkt_alloc(struct fc_lport *lport, gfp_t gfp)
-  */
- static void fc_fcp_pkt_release(struct fc_fcp_pkt *fsp)
- {
--	if (atomic_dec_and_test(&fsp->ref_cnt)) {
-+	if (refcount_dec_and_test(&fsp->ref_cnt)) {
- 		struct fc_fcp_internal *si = fc_get_scsi_internal(fsp->lp);
- 
- 		mempool_free(fsp, si->scsi_pkt_pool);
-@@ -188,7 +188,7 @@ static void fc_fcp_pkt_release(struct fc_fcp_pkt *fsp)
-  */
- static void fc_fcp_pkt_hold(struct fc_fcp_pkt *fsp)
- {
--	atomic_inc(&fsp->ref_cnt);
-+	refcount_inc(&fsp->ref_cnt);
- }
- 
- /**
-diff --git a/include/scsi/libfc.h b/include/scsi/libfc.h
-index da5033d..2109844 100644
---- a/include/scsi/libfc.h
-+++ b/include/scsi/libfc.h
-@@ -23,6 +23,7 @@
- #include <linux/timer.h>
- #include <linux/if.h>
- #include <linux/percpu.h>
+diff --git a/drivers/s390/net/qeth_core.h b/drivers/s390/net/qeth_core.h
+index e7addea..e2c81d21 100644
+--- a/drivers/s390/net/qeth_core.h
++++ b/drivers/s390/net/qeth_core.h
+@@ -20,6 +20,7 @@
+ #include <linux/ethtool.h>
+ #include <linux/hashtable.h>
+ #include <linux/ip.h>
 +#include <linux/refcount.h>
  
- #include <scsi/scsi_transport.h>
- #include <scsi/scsi_transport_fc.h>
-@@ -321,7 +322,7 @@ struct fc_seq_els_data {
-  */
- struct fc_fcp_pkt {
- 	spinlock_t	  scsi_pkt_lock;
--	atomic_t	  ref_cnt;
-+	refcount_t	  ref_cnt;
+ #include <net/ipv6.h>
+ #include <net/if_inet6.h>
+@@ -641,7 +642,7 @@ struct qeth_reply {
+ 	int rc;
+ 	void *param;
+ 	struct qeth_card *card;
+-	atomic_t refcnt;
++	refcount_t refcnt;
+ };
  
- 	/* SCSI command and data transfer information */
- 	u32		  data_len;
+ 
+diff --git a/drivers/s390/net/qeth_core_main.c b/drivers/s390/net/qeth_core_main.c
+index 315d8a2..a2bf13f 100644
+--- a/drivers/s390/net/qeth_core_main.c
++++ b/drivers/s390/net/qeth_core_main.c
+@@ -555,7 +555,7 @@ static struct qeth_reply *qeth_alloc_reply(struct qeth_card *card)
+ 
+ 	reply = kzalloc(sizeof(struct qeth_reply), GFP_ATOMIC);
+ 	if (reply) {
+-		atomic_set(&reply->refcnt, 1);
++		refcount_set(&reply->refcnt, 1);
+ 		atomic_set(&reply->received, 0);
+ 		reply->card = card;
+ 	}
+@@ -564,14 +564,12 @@ static struct qeth_reply *qeth_alloc_reply(struct qeth_card *card)
+ 
+ static void qeth_get_reply(struct qeth_reply *reply)
+ {
+-	WARN_ON(atomic_read(&reply->refcnt) <= 0);
+-	atomic_inc(&reply->refcnt);
++	refcount_inc(&reply->refcnt);
+ }
+ 
+ static void qeth_put_reply(struct qeth_reply *reply)
+ {
+-	WARN_ON(atomic_read(&reply->refcnt) <= 0);
+-	if (atomic_dec_and_test(&reply->refcnt))
++	if (refcount_dec_and_test(&reply->refcnt))
+ 		kfree(reply);
+ }
+ 
 -- 
 2.7.4
 
