@@ -1,8 +1,8 @@
 From: Elena Reshetova <elena.reshetova@intel.com>
-Subject: [PATCH 14/29] drivers,
-	media: convert vb2_dc_buf.refcount from atomic_t to refcount_t
-Date: Mon,  6 Mar 2017 16:21:01 +0200
-Message-Id: <1488810076-3754-15-git-send-email-elena.reshetova@intel.com>
+Subject: [PATCH 13/29] drivers,
+	media: convert vb2_vmarea_handler.refcount from atomic_t to refcount_t
+Date: Mon,  6 Mar 2017 16:21:00 +0200
+Message-Id: <1488810076-3754-14-git-send-email-elena.reshetova@intel.com>
 In-Reply-To: <1488810076-3754-1-git-send-email-elena.reshetova@intel.com>
 References: <1488810076-3754-1-git-send-email-elena.reshetova@intel.com>
 Content-Type: text/plain; charset="utf-8"
@@ -22,66 +22,57 @@ Signed-off-by: Hans Liljestrand <ishkamiel@gmail.com>
 Signed-off-by: Kees Cook <keescook@chromium.org>
 Signed-off-by: David Windsor <dwindsor@gmail.com>
 ---
- drivers/media/v4l2-core/videobuf2-dma-contig.c | 11 ++++++-----
- 1 file changed, 6 insertions(+), 5 deletions(-)
+ drivers/media/v4l2-core/videobuf2-memops.c | 6 +++---
+ include/media/videobuf2-memops.h           | 3 ++-
+ 2 files changed, 5 insertions(+), 4 deletions(-)
 
-diff --git a/drivers/media/v4l2-core/videobuf2-dma-contig.c b/drivers/media/v4l2-core/videobuf2-dma-contig.c
-index fb6a177..d29a07f 100644
---- a/drivers/media/v4l2-core/videobuf2-dma-contig.c
-+++ b/drivers/media/v4l2-core/videobuf2-dma-contig.c
-@@ -12,6 +12,7 @@
+diff --git a/drivers/media/v4l2-core/videobuf2-memops.c b/drivers/media/v4l2-core/videobuf2-memops.c
+index 1cd322e..4bb8424 100644
+--- a/drivers/media/v4l2-core/videobuf2-memops.c
++++ b/drivers/media/v4l2-core/videobuf2-memops.c
+@@ -96,10 +96,10 @@ static void vb2_common_vm_open(struct vm_area_struct *vma)
+ 	struct vb2_vmarea_handler *h = vma->vm_private_data;
  
- #include <linux/dma-buf.h>
- #include <linux/module.h>
+ 	pr_debug("%s: %p, refcount: %d, vma: %08lx-%08lx\n",
+-	       __func__, h, atomic_read(h->refcount), vma->vm_start,
++	       __func__, h, refcount_read(h->refcount), vma->vm_start,
+ 	       vma->vm_end);
+ 
+-	atomic_inc(h->refcount);
++	refcount_inc(h->refcount);
+ }
+ 
+ /**
+@@ -114,7 +114,7 @@ static void vb2_common_vm_close(struct vm_area_struct *vma)
+ 	struct vb2_vmarea_handler *h = vma->vm_private_data;
+ 
+ 	pr_debug("%s: %p, refcount: %d, vma: %08lx-%08lx\n",
+-	       __func__, h, atomic_read(h->refcount), vma->vm_start,
++	       __func__, h, refcount_read(h->refcount), vma->vm_start,
+ 	       vma->vm_end);
+ 
+ 	h->put(h->arg);
+diff --git a/include/media/videobuf2-memops.h b/include/media/videobuf2-memops.h
+index 36565c7a..a6ed091 100644
+--- a/include/media/videobuf2-memops.h
++++ b/include/media/videobuf2-memops.h
+@@ -16,6 +16,7 @@
+ 
+ #include <media/videobuf2-v4l2.h>
+ #include <linux/mm.h>
 +#include <linux/refcount.h>
- #include <linux/scatterlist.h>
- #include <linux/sched.h>
- #include <linux/slab.h>
-@@ -34,7 +35,7 @@ struct vb2_dc_buf {
  
- 	/* MMAP related */
- 	struct vb2_vmarea_handler	handler;
--	atomic_t			refcount;
-+	refcount_t			refcount;
- 	struct sg_table			*sgt_base;
- 
- 	/* DMABUF related */
-@@ -86,7 +87,7 @@ static unsigned int vb2_dc_num_users(void *buf_priv)
- {
- 	struct vb2_dc_buf *buf = buf_priv;
- 
--	return atomic_read(&buf->refcount);
-+	return refcount_read(&buf->refcount);
- }
- 
- static void vb2_dc_prepare(void *buf_priv)
-@@ -122,7 +123,7 @@ static void vb2_dc_put(void *buf_priv)
- {
- 	struct vb2_dc_buf *buf = buf_priv;
- 
--	if (!atomic_dec_and_test(&buf->refcount))
-+	if (!refcount_dec_and_test(&buf->refcount))
- 		return;
- 
- 	if (buf->sgt_base) {
-@@ -170,7 +171,7 @@ static void *vb2_dc_alloc(struct device *dev, unsigned long attrs,
- 	buf->handler.put = vb2_dc_put;
- 	buf->handler.arg = buf;
- 
--	atomic_inc(&buf->refcount);
-+	refcount_set(&buf->refcount, 1);
- 
- 	return buf;
- }
-@@ -407,7 +408,7 @@ static struct dma_buf *vb2_dc_get_dmabuf(void *buf_priv, unsigned long flags)
- 		return NULL;
- 
- 	/* dmabuf keeps reference to vb2 buffer */
--	atomic_inc(&buf->refcount);
-+	refcount_inc(&buf->refcount);
- 
- 	return dbuf;
- }
+ /**
+  * struct vb2_vmarea_handler - common vma refcount tracking handler
+@@ -25,7 +26,7 @@
+  * @arg:	argument for @put callback
+  */
+ struct vb2_vmarea_handler {
+-	atomic_t		*refcount;
++	refcount_t		*refcount;
+ 	void			(*put)(void *arg);
+ 	void			*arg;
+ };
 -- 
 2.7.4
 
