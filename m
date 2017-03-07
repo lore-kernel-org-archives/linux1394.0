@@ -1,21 +1,20 @@
-Message-ID: <1488958624.10589.10.camel@haakon3.risingtidesystems.com>
-Subject: Re: [PATCH 24/29] drivers: convert iblock_req.pending from atomic_t
-	to refcount_t
-From: "Nicholas A. Bellinger" <nab@linux-iscsi.org>
-Date: Tue, 07 Mar 2017 23:37:04 -0800
-In-Reply-To: <1488810076-3754-25-git-send-email-elena.reshetova@intel.com>
+Date: Tue, 7 Mar 2017 11:07:59 -0800
+From: Shaohua Li <shli@kernel.org>
+Subject: Re: [PATCH 10/29] drivers, md: convert stripe_head.count from
+	atomic_t to refcount_t
+Message-ID: <20170307190759.jnrq66kfpkr4m7zl@kernel.org>
 References: <1488810076-3754-1-git-send-email-elena.reshetova@intel.com>
-	<1488810076-3754-25-git-send-email-elena.reshetova@intel.com>
-Mime-Version: 1.0
-Content-Type: text/plain; charset="UTF-8"
-Content-Transfer-Encoding: 7bit
+	<1488810076-3754-11-git-send-email-elena.reshetova@intel.com>
+MIME-Version: 1.0
+In-Reply-To: <1488810076-3754-11-git-send-email-elena.reshetova@intel.com>
+Content-Type: text/plain; charset=us-ascii
+Content-Transfer-Encoding: 8bit
+Content-Disposition: inline
 List-Id: <linux1394-devel.lists.sourceforge.net>
 To: Elena Reshetova <elena.reshetova@intel.com>
 Cc: peterz@infradead.org, linux-pci@vger.kernel.org, target-devel@vger.kernel.org, linux1394-devel@lists.sourceforge.net, devel@driverdev.osuosl.org, linux-s390@vger.kernel.org, linux-scsi@vger.kernel.org, linux-serial@vger.kernel.org, fcoe-devel@open-fcoe.org, xen-devel@lists.xenproject.org, open-iscsi@googlegroups.com, linux-media@vger.kernel.org, Kees Cook <keescook@chromium.org>, linux-raid@vger.kernel.org, linux-bcache@vger.kernel.org, Hans Liljestrand <ishkamiel@gmail.com>, David Windsor <dwindsor@gmail.com>, gregkh@linuxfoundation.org, linux-usb@vger.kernel.org, linux-kernel@vger.kernel.org, netdev@vger.kernel.org, devel@linuxdriverproject.org
 
-Hi Elena,
-
-On Mon, 2017-03-06 at 16:21 +0200, Elena Reshetova wrote:
+On Mon, Mar 06, 2017 at 04:20:57PM +0200, Elena Reshetova wrote:
 > refcount_t type and corresponding API should be
 > used instead of atomic_t when the variable is used as
 > a reference counter. This allows to avoid accidental
@@ -27,14 +26,40 @@ On Mon, 2017-03-06 at 16:21 +0200, Elena Reshetova wrote:
 > Signed-off-by: Kees Cook <keescook@chromium.org>
 > Signed-off-by: David Windsor <dwindsor@gmail.com>
 > ---
->  drivers/target/target_core_iblock.c | 12 ++++++------
->  drivers/target/target_core_iblock.h |  3 ++-
->  2 files changed, 8 insertions(+), 7 deletions(-)
+>  drivers/md/raid5-cache.c |  8 +++---
+>  drivers/md/raid5.c       | 66 ++++++++++++++++++++++++------------------------
+>  drivers/md/raid5.h       |  3 ++-
+>  3 files changed, 39 insertions(+), 38 deletions(-)
+> 
+> diff --git a/drivers/md/raid5-cache.c b/drivers/md/raid5-cache.c
+> index 3f307be..6c05e12 100644
+> --- a/drivers/md/raid5-cache.c
+> +++ b/drivers/md/raid5-cache.c
 
-For the target_core_iblock part:
+snip
+>  	       sh->check_state, sh->reconstruct_state);
+>  
+>  	analyse_stripe(sh, &s);
+> @@ -4924,7 +4924,7 @@ static void activate_bit_delay(struct r5conf *conf,
+>  		struct stripe_head *sh = list_entry(head.next, struct stripe_head, lru);
+>  		int hash;
+>  		list_del_init(&sh->lru);
+> -		atomic_inc(&sh->count);
+> +		refcount_inc(&sh->count);
+>  		hash = sh->hash_lock_index;
+>  		__release_stripe(conf, sh, &temp_inactive_list[hash]);
+>  	}
+> @@ -5240,7 +5240,7 @@ static struct stripe_head *__get_priority_stripe(struct r5conf *conf, int group)
+>  		sh->group = NULL;
+>  	}
+>  	list_del_init(&sh->lru);
+> -	BUG_ON(atomic_inc_return(&sh->count) != 1);
+> +	BUG_ON(refcount_inc_not_zero(&sh->count));
 
-Acked-by: Nicholas Bellinger <nab@linux-iscsi.org>
+This changes the behavior. refcount_inc_not_zero doesn't inc if original value is 0
 
+Thanks,
+Shaohua
 
 
 
