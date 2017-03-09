@@ -1,56 +1,61 @@
-Message-ID: <1489253045.1593.2.camel@gmail.com>
-Subject: Re: Firewire on ARM
-From: Stephan Gatzka <stephan.gatzka@gmail.com>
-Date: Sat, 11 Mar 2017 18:24:05 +0100
-In-Reply-To: <3f797117-6ca6-5ec8-f4f9-b99efad089b5@gmail.com>
-References: <635f261e-3b36-c18f-0cce-f0c58ae4b827@gmail.com>
-	<0cdfa3d4-8a24-c58e-ecf3-917624d897f4@ladisch.de>
-	<3f797117-6ca6-5ec8-f4f9-b99efad089b5@gmail.com>
-Mime-Version: 1.0
-Content-Type: text/plain; charset="UTF-8"
-Content-Transfer-Encoding: 8bit
+Subject: Re: [PATCH 22/29] drivers, scsi: convert iscsi_task.refcount from
+	atomic_t to refcount_t
+References: <1488810076-3754-1-git-send-email-elena.reshetova@intel.com>
+	<1488810076-3754-23-git-send-email-elena.reshetova@intel.com>
+	<20170308184740.4gueok5csdkt7u62@straylight.hirudinean.org>
+	<2236FBA76BA1254E88B949DDB74E612B41C569DC@IRSMSX102.ger.corp.intel.com>
+	<5a1f7860-b650-9fe7-fafb-1f0c7cae00e7@suse.de>
+	<2236FBA76BA1254E88B949DDB74E612B41C56ABF@IRSMSX102.ger.corp.intel.com>
+From: Johannes Thumshirn <jthumshirn@suse.de>
+Message-ID: <b1abd29e-5bce-59a4-a66d-d78310921545@suse.de>
+Date: Thu, 9 Mar 2017 10:32:03 +0100
+MIME-Version: 1.0
+In-Reply-To: <2236FBA76BA1254E88B949DDB74E612B41C56ABF@IRSMSX102.ger.corp.intel.com>
+Content-Type: text/plain; charset="windows-1252"
+Content-Transfer-Encoding: quoted-printable
 List-Id: <linux1394-devel.lists.sourceforge.net>
-To: linux1394-devel@lists.sourceforge.net
+To: "Reshetova, Elena" <elena.reshetova@intel.com>, Chris Leech <cleech@redhat.com>
+Cc: "peterz@infradead.org" <peterz@infradead.org>, "linux-pci@vger.kernel.org" <linux-pci@vger.kernel.org>, "target-devel@vger.kernel.org" <target-devel@vger.kernel.org>, "linux1394-devel@lists.sourceforge.net" <linux1394-devel@lists.sourceforge.net>, "devel@driverdev.osuosl.org" <devel@driverdev.osuosl.org>, "linux-s390@vger.kernel.org" <linux-s390@vger.kernel.org>, "linux-scsi@vger.kernel.org" <linux-scsi@vger.kernel.org>, "linux-serial@vger.kernel.org" <linux-serial@vger.kernel.org>, "fcoe-devel@open-fcoe.org" <fcoe-devel@open-fcoe.org>, "xen-devel@lists.xenproject.org" <xen-devel@lists.xenproject.org>, "open-iscsi@googlegroups.com" <open-iscsi@googlegroups.com>, "linux-media@vger.kernel.org" <linux-media@vger.kernel.org>, Kees Cook <keescook@chromium.org>, "linux-raid@vger.kernel.org" <linux-raid@vger.kernel.org>, "linux-bcache@vger.kernel.org" <linux-bcache@vger.kernel.org>, Hans Liljestrand <ishkamiel@gmail.com>, David Windsor <dwindsor@gmail.com>, "gregkh@linuxfoundation.org" <gregkh@linuxfoundation.org>, "linux-usb@vger.kernel.org" <linux-usb@vger.kernel.org>, "linux-kernel@vger.kernel.org" <linux-kernel@vger.kernel.org>, "netdev@vger.kernel.org" <netdev@vger.kernel.org>, "devel@linuxdriverproject.org" <devel@linuxdriverproject.org>
 
-I looked more deeply into this.
+On 03/09/2017 10:26 AM, Reshetova, Elena wrote:
+>=20
+>> On 03/09/2017 08:18 AM, Reshetova, Elena wrote:
+>>>> On Mon, Mar 06, 2017 at 04:21:09PM +0200, Elena Reshetova wrote:
+>>>>> refcount_t type and corresponding API should be
+>>>>> used instead of atomic_t when the variable is used as
+>>>>> a reference counter. This allows to avoid accidental
+>>>>> refcounter overflows that might lead to use-after-free
+>>>>> situations.
+>>>>>
+>>>>> Signed-off-by: Elena Reshetova <elena.reshetova@intel.com>
+>>>>> Signed-off-by: Hans Liljestrand <ishkamiel@gmail.com>
+>>>>> Signed-off-by: Kees Cook <keescook@chromium.org>
+>>>>> Signed-off-by: David Windsor <dwindsor@gmail.com>
+>>>>
+>>>> This looks OK to me.
+>>>>
+>>>> Acked-by: Chris Leech <cleech@redhat.com>
+>>>
+>>> Thank you for review! Do you have a tree that can take this change?
+>>
+>> Hi Elena,
+>>
+>> iscsi like fcoe should go via the SCSI tree.
+>=20
+> Thanks Johannes! Should I resend with "Acked-by" added in order for it to=
+ be picked up?=20
 
->  > Do other PCIe cards work?
-> 
-> That's something I currently don't know. I just purchased a miniPCIe 
-> ethernet card to figure out in my board.
+Yes I think this would be a good way to go.
 
-An ethernet miniPCIe card works without any problems.
-
-Then, I instrumented ohci.c a lot. What made me curious is that after some time I get no more
-interrupts. So I have this (somehow obscure?) theory:
-
-PCIe devices can only make edge triggered interrupts (whether its MSI or legacy INTx handling makes
-no difference), otherwise endpoints or bridges have to send these messages continuously until
-acknowledge.
-
-In irq_handler we read out 
-event = reg_read(ohci, OHCI1394_IntEventClear);
-
-Then the events are handled accordingly. The question is what happens if more events happen while
-the first interrupt is served. This question is more related what happens in the silicon: What arms
-the interrupt engine in the chip to emit a new MSI? I could be any write OHCI1394_IntEventClear or
-that every signaled event was served (meaning that OHCI1394_IntEventSet/OHCI1394_IntEventClear) is
-0x00. Unfortunately, I did not find any information about that in the datasheets (FW643 and
-XIO2213B).
-
-To get some more insight re-read OHCI1394_IntEventClear just before leaving irq_handler and
-printk'ed it. Interestingly, the last interrupt coming in (before no more interrupts are served) had
-an event flewed in after the first read of OHCI1394_IntEventClear. All interrupts served before
-haven't shown this. So this seem to support my theory.
-
-It seems to me that the IRQ handler was written with level triggered interrupts in mind (quite
-normal for standard PCI).
-
-Any comments on this theory? I have to admit that I'm not a decent PCIe expert.
-
-Regards,
-
-Stephan
+Byte,
+	Johannes
+--=20
+Johannes Thumshirn                                          Storage
+jthumshirn@suse.de                                +49 911 74053 689
+SUSE LINUX GmbH, Maxfeldstr. 5, 90409 N=FCrnberg
+GF: Felix Imend=F6rffer, Jane Smithard, Graham Norton
+HRB 21284 (AG N=FCrnberg)
+Key fingerprint =3D EC38 9CAB C2C4 F25D 8600 D0D0 0393 969D 2D76 0850
 
 
 
