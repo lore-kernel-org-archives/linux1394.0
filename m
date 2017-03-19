@@ -1,7 +1,7 @@
 From: bugzilla-daemon@bugzilla.kernel.org
 Subject: [Bug 194913] Unstable issues with FW643 and firewire_ohci
-Date: Sun, 19 Mar 2017 20:25:15 +0000
-Message-ID: <bug-194913-52301-XqIcvhewcW@https.bugzilla.kernel.org/>
+Date: Sun, 19 Mar 2017 13:52:39 +0000
+Message-ID: <bug-194913-52301-wx2nxjtUg7@https.bugzilla.kernel.org/>
 In-Reply-To: <bug-194913-52301@https.bugzilla.kernel.org/>
 References: <bug-194913-52301@https.bugzilla.kernel.org/>
 MIME-Version: 1.0
@@ -12,14 +12,11 @@ To: linux1394-devel@lists.sourceforge.net
 
 https://bugzilla.kernel.org/show_bug.cgi?id=3D194913
 
---- Comment #2 from Julian (dev@psyrium.com.au) ---
-This error hasn't shown up since I set quirks=3D0 (default) and the PCI lat=
-ency
-Timer from 128 to 32.
-The I've had with this driver existed on vanilla 4.9.10.
+--- Comment #1 from Stefan Richter (stefanr@s5r6.in-berlin.de) ---
+Does it happen on a kernel without -rt patch too?
 
-I'll attempt to duplicate a consistent error and will use the vanilla kernel
-(4.9.13).
+(I never saw this with my FW643 rev07 and rev08 cards myself, tested in an
+AM2+/AM780G and an LGA1150/C226 PC, always using mainline preempt kernels.)
 
 --=20
 You are receiving this mail because:
