@@ -1,110 +1,167 @@
-From: Takashi Sakamoto <o-takashi@sakamocchi.jp>
-Subject: Status of ALSA firewire stack at Linux v4.12 development period
-Message-ID: <431ad421-fa5f-6cd7-0315-63b79c68ab8a@sakamocchi.jp>
-Date: Mon, 24 Apr 2017 21:04:48 +0900
+Subject: [PATCH 2/2] firewire: ohci: Adjust 15 checks for null pointers
+From: SF Markus Elfring <elfring@users.sourceforge.net>
+References: <1139a329-f084-c4f3-d9af-19ad15445017@users.sourceforge.net>
+Message-ID: <595c593e-8a24-24da-0731-e317bbf91d56@users.sourceforge.net>
+Date: Thu, 20 Apr 2017 22:28:12 +0200
 MIME-Version: 1.0
-Content-Type: text/plain; charset=utf-8; format=flowed
-Content-Transfer-Encoding: 7bit
+In-Reply-To: <1139a329-f084-c4f3-d9af-19ad15445017@users.sourceforge.net>
+Content-Language: en-GB
+Content-Type: text/plain; charset=utf-8
+Content-Transfer-Encoding: 8bit
 List-Id: <linux1394-devel.lists.sourceforge.net>
-To: "alsa-devel@alsa-project.org" <alsa-devel@alsa-project.org>, ffado-devel@lists.sf.net, linux1394-devel@lists.sourceforge.net
+To: linux1394-devel@lists.sourceforge.net, Stefan Richter <stefanr@s5r6.in-berlin.de>
+Cc: kernel-janitors@vger.kernel.org, LKML <linux-kernel@vger.kernel.org>
 
-Hi,
+From: Markus Elfring <elfring@users.sourceforge.net>
+Date: Thu, 20 Apr 2017 22:10:29 +0200
+MIME-Version: 1.0
+Content-Type: text/plain; charset=UTF-8
+Content-Transfer-Encoding: 8bit
 
-We are now in the last week of development period for Linux v4.12. All 
-of my patches were already merged into 'for-next' branch on
-maintainer's repository. This is a digest for the subject.
+The script “checkpatch.pl” pointed information out like the following.
 
-## New drivers
-Two drivers were newly added to sound subsystem:
-  * A driver for MOTU FireWire series (snd-firewire-motu)
-   * 
-http://mailman.alsa-project.org/pipermail/alsa-devel/2017-March/119055.html
-  * A driver for RME Fireface series (snd-fireface)
-   * 
-http://mailman.alsa-project.org/pipermail/alsa-devel/2017-March/119360.html
+Comparison to NULL could be written …
 
-Although both drivers support a part of units on each series, I won't
-work for the other units by my self anymore. I wish users are going to
-work for enhancement of support for more units.
+Thus fix the affected source code places.
 
-## Changes for existent drivers
-Additionally, below drivers were widely changed:
-  * A driver for Digidesign Digi00x series (snd-firewire-dg00x)
-   * 
-http://mailman.alsa-project.org/pipermail/alsa-devel/2017-April/119397.html
-  * A driver for TASCAM FireWire series (snd-firewire-tascam)
-   * 
-http://mailman.alsa-project.org/pipermail/alsa-devel/2017-April/119748.html
+Signed-off-by: Markus Elfring <elfring@users.sourceforge.net>
+---
+ drivers/firewire/ohci.c | 28 ++++++++++++++--------------
+ 1 file changed, 14 insertions(+), 14 deletions(-)
 
-Purpose of the changes is mainly for maintenance. Especially, digi00x
-driver now got a proper support for its console models. Correspondingly,
-some feature of firewire-lib move to firewire-tascam driver.
+diff --git a/drivers/firewire/ohci.c b/drivers/firewire/ohci.c
+index 30be5dbd5b09..165600c74b7c 100644
+--- a/drivers/firewire/ohci.c
++++ b/drivers/firewire/ohci.c
+@@ -1305,7 +1305,7 @@ static int at_context_queue_packet(struct context *ctx,
+ 	int z, tcode;
+ 
+ 	d = context_get_descriptors(ctx, 4, &d_bus);
+-	if (d == NULL) {
++	if (!d) {
+ 		packet->ack = RCODE_SEND_ERROR;
+ 		return -1;
+ 	}
+@@ -1450,7 +1450,7 @@ static int handle_at_packet(struct context *context,
+ 
+ 	driver_data = (struct driver_data *) &d[3];
+ 	packet = driver_data->packet;
+-	if (packet == NULL)
++	if (!packet)
+ 		/* This packet was cancelled, just continue. */
+ 		return 1;
+ 
+@@ -2027,7 +2027,7 @@ static void bus_reset_work(struct work_struct *work)
+ 	 * next_config_rom pointer so a new update can take place.
+ 	 */
+ 
+-	if (ohci->next_config_rom != NULL) {
++	if (ohci->next_config_rom) {
+ 		if (ohci->next_config_rom != ohci->config_rom) {
+ 			free_rom      = ohci->config_rom;
+ 			free_rom_bus  = ohci->config_rom_bus;
+@@ -2394,7 +2394,7 @@ static int ohci_enable(struct fw_card *card,
+ 			dma_alloc_coherent(ohci->card.device, CONFIG_ROM_SIZE,
+ 					   &ohci->next_config_rom_bus,
+ 					   GFP_KERNEL);
+-		if (ohci->next_config_rom == NULL)
++		if (!ohci->next_config_rom)
+ 			return -ENOMEM;
+ 
+ 		copy_config_rom(ohci->next_config_rom, config_rom, length);
+@@ -2488,7 +2488,7 @@ static int ohci_set_config_rom(struct fw_card *card,
+ 	next_config_rom =
+ 		dma_alloc_coherent(ohci->card.device, CONFIG_ROM_SIZE,
+ 				   &next_config_rom_bus, GFP_KERNEL);
+-	if (next_config_rom == NULL)
++	if (!next_config_rom)
+ 		return -ENOMEM;
+ 
+ 	spin_lock_irq(&ohci->lock);
+@@ -2504,7 +2504,7 @@ static int ohci_set_config_rom(struct fw_card *card,
+ 	 * let this routine free the unused DMA allocation.
+ 	 */
+ 
+-	if (ohci->next_config_rom == NULL) {
++	if (!ohci->next_config_rom) {
+ 		ohci->next_config_rom = next_config_rom;
+ 		ohci->next_config_rom_bus = next_config_rom_bus;
+ 		next_config_rom = NULL;
+@@ -2520,7 +2520,7 @@ static int ohci_set_config_rom(struct fw_card *card,
+ 	spin_unlock_irq(&ohci->lock);
+ 
+ 	/* If we didn't use the DMA allocation, delete it. */
+-	if (next_config_rom != NULL)
++	if (next_config_rom)
+ 		dma_free_coherent(ohci->card.device, CONFIG_ROM_SIZE,
+ 				  next_config_rom, next_config_rom_bus);
+ 
+@@ -3001,7 +3001,7 @@ static struct fw_iso_context *ohci_allocate_iso_context(struct fw_card *card,
+ 	memset(ctx, 0, sizeof(*ctx));
+ 	ctx->header_length = 0;
+ 	ctx->header = (void *) __get_free_page(GFP_KERNEL);
+-	if (ctx->header == NULL) {
++	if (!ctx->header) {
+ 		ret = -ENOMEM;
+ 		goto out;
+ 	}
+@@ -3235,7 +3235,7 @@ static int queue_iso_transmit(struct iso_context *ctx,
+ 	header_z = DIV_ROUND_UP(p->header_length, sizeof(*d));
+ 
+ 	d = context_get_descriptors(&ctx->context, z + header_z, &d_bus);
+-	if (d == NULL)
++	if (!d)
+ 		return -ENOMEM;
+ 
+ 	if (!p->skip) {
+@@ -3333,7 +3333,7 @@ static int queue_iso_packet_per_buffer(struct iso_context *ctx,
+ 		z = DIV_ROUND_UP(payload_per_buffer + offset, PAGE_SIZE) + 1;
+ 		d = context_get_descriptors(&ctx->context,
+ 				z + header_z, &d_bus);
+-		if (d == NULL)
++		if (!d)
+ 			return -ENOMEM;
+ 
+ 		d->control      = cpu_to_le16(DESCRIPTOR_STATUS |
+@@ -3405,7 +3405,7 @@ static int queue_iso_buffer_fill(struct iso_context *ctx,
+ 
+ 	for (i = 0; i < z; i++) {
+ 		d = context_get_descriptors(&ctx->context, 1, &d_bus);
+-		if (d == NULL)
++		if (!d)
+ 			return -ENOMEM;
+ 
+ 		d->control = cpu_to_le16(DESCRIPTOR_INPUT_MORE |
+@@ -3572,7 +3572,7 @@ static int pci_probe(struct pci_dev *dev,
+ 	}
+ 
+ 	ohci = kzalloc(sizeof(*ohci), GFP_KERNEL);
+-	if (ohci == NULL) {
++	if (!ohci) {
+ 		err = -ENOMEM;
+ 		goto fail;
+ 	}
+@@ -3610,7 +3610,7 @@ static int pci_probe(struct pci_dev *dev,
+ 	}
+ 
+ 	ohci->registers = pci_iomap(dev, 0, OHCI1394_REGISTER_SIZE);
+-	if (ohci->registers == NULL) {
++	if (!ohci->registers) {
+ 		ohci_err(ohci, "failed to remap registers\n");
+ 		err = -ENXIO;
+ 		goto fail_iomem;
+@@ -3686,7 +3686,7 @@ static int pci_probe(struct pci_dev *dev,
+ 	ohci->it_context_list = kcalloc(ohci->n_it,
+ 					sizeof(*ohci->it_context_list),
+ 					GFP_KERNEL);
+-	if (ohci->it_context_list == NULL || ohci->ir_context_list == NULL) {
++	if (!ohci->it_context_list || !ohci->ir_context_list) {
+ 		err = -ENOMEM;
+ 		goto fail_contexts;
+ 	}
+-- 
+2.12.2
 
-## Additional Tracepoints
-Furthermore, ALSA firewire stack newly supports additional tracepoints:
-  * snd_firewire_lib subsystem
-   * in_packet_without_header/out_packet_without_header
-  * snd_firewire_motu subsystem
-   * in_data_block_sph/out_data_block_sph
-   * in_data_block_message/out_data_block_mesasge
-
-These tracepoints are available to debug behaviours of drivers newly
-added in this development period. Of cource, below tracepoints are still
-available for existent drivers:
-
-  * snd_firewire_lib subsystem
-   * in_packet/out_packet
-
-These tracepoints are available via tracefs or perf_event_open(2). 
-Please refer to proper documentation.
-
-## Known issues
-As known issues of IEC 61883-1/6 engine on ALSA firewire stack, the
-engine takes target units to generate sound with periodical short
-noise. This can be observed except for units based on BeBoB or
-Fireface series, and this can not be observed every time of packet
-streaming.
-
-The tracepoints declare that the cause does _not_ come from packet
-queueing timing and throughput of the amount of data blocks. Thus, It
-comes from protocol implementation itself. When consider about a fact
-that this depends on the timing to start packet streaming, the cause is
-that each unit has a strong demand about sequence of the number of data
-blocks in a packet. It might tight on actual isochronous cycle and the
-other time clock somehow.
-
-Additionally, as I have reported, some of units based on Dice don't
-transfer/receive exactly the same number of total data block as sampling
-transmission frequency. In detail, seee:
-http://mailman.alsa-project.org/pipermail/alsa-devel/2016-May/107715.html
-
-## Useful stuffs
-For Linux kernel 4.4 or later, backported code is available in my github
-repository:
-https://github.com/takaswie/snd-firewire-improve
-
-Drivers in ALSA firewire stack support ALSA HwDep interface. There's a
-sample implementation for user space; libhinawa:
-https://github.com/takaswie/libhinawa
-
-In detail, please refer to documentation of the library.
-
-Some functionalities of supported units are controllable by tools in
-hinawa-utils. This is a sample application of the libhinawa with GOject
-Introspection support:
-https://github.com/takaswie/hinawa-utils
-
-Currently, they're maintained to assist my work for ALSA firewire stack.
-Although it can not satisfy all demands from usual users, I'm welcome to
-receive PRs to integrate the tools.
-
-$ git diff --shortstat v4.11-rc1.. sound/firewire/
-  43 files changed, 5791 insertions(+), 502 deletions(-)
-
-
-Regards
-
-Takashi Sakamoto
 
 
 
