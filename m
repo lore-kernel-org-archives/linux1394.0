@@ -1,45 +1,71 @@
-From: Arvind Yadav <arvind.yadav.cs@gmail.com>
-Subject: [PATCH] firewire: nosy: constify pci_device_id.
-Date: Sat, 15 Jul 2017 10:08:46 +0530
-Message-Id: <32fb3e28619694b47823518e005850d4e027846f.1500093348.git.arvind.yadav.cs@gmail.com>
-Content-Type: text/plain; charset="utf-8"
-Content-Transfer-Encoding: 8bit
+Subject: Re: [PATCH] firewire: ohci: fix IRQ handling for PCIe cards
+References: <20170616080538.11564-1-stephan.gatzka@gmail.com>
+	<1cdccb21-864e-a4d2-a627-96af2c6fcb94@ladisch.de>
+	<1497643924.985.1.camel@gmail.com>
+From: Clemens Ladisch <clemens@ladisch.de>
+Message-ID: <21b3c39d-3c82-b7af-0312-783a1183f52b@ladisch.de>
+Date: Sat, 17 Jun 2017 10:58:41 +0200
+MIME-Version: 1.0
+In-Reply-To: <1497643924.985.1.camel@gmail.com>
+Content-Language: en-US
+Content-Type: text/plain; charset=utf-8
+Content-Transfer-Encoding: 7bit
 List-Id: <linux1394-devel.lists.sourceforge.net>
-To: stefanr@s5r6.in-berlin.de, linux1394-devel@lists.sourceforge.net, linux-kernel@vger.kernel.org
+To: Stephan Gatzka <stephan.gatzka@gmail.com>
+Cc: linux1394-devel@lists.sourceforge.net
 
-pci_device_id are not supposed to change at runtime. All functions
-working with pci_device_id provided by <linux/pci.h> work with
-const pci_device_id. So mark the non-const structs as const.
+Stephan Gatzka wrote:
+> On Fri, 2017-06-16 at 12:27 +0200, Clemens Ladisch wrote:
+>> But is it really necessary to wrap the entire interrupt handler in the
+>> loop?
+>
+> Well, not necessarily. At the beginning of irq_handler it should be possible to read and clear
+> OHCI1394_IntEventClear until it gets 0. Inside this loop I can OR all event reads to handle them
+> later. Do you think that's better?
 
-File size before:
-   text	   data	    bss	    dec	    hex	filename
-   5796	    389	      0	   6185	   1829	drivers/firewire/nosy.o
+In general, yes.  But it looks as if OHCI1394_busReset | OHCI1394_postedWriteErr
+would make this harder.
 
-File size After adding 'const':
-   text	   data	    bss	    dec	    hex	filename
-   5860	    325	      0	   6185	   1829	drivers/firewire/nosy.o
+>> TI XIO controllers are a PCI 1394 controller duct-taped to a PCI/PCIe
+>> bridge; they do not use MSI and, in theory, are not affected by this
+>> patch.
+>
+> I tend to agree, but I've seen exactly the same problem of events not leading to interrupts. Maybe
+> the legacy INTx handling does not reflect normal PCI interrupts exactly.
 
-Signed-off-by: Arvind Yadav <arvind.yadav.cs@gmail.com>
----
- drivers/firewire/nosy.c | 2 +-
- 1 file changed, 1 insertion(+), 1 deletion(-)
+The legacy INTx handling _must_ be level-triggered, exactly like normal PCI.
 
-diff --git a/drivers/firewire/nosy.c b/drivers/firewire/nosy.c
-index 180f0a9..d16a9dc9 100644
---- a/drivers/firewire/nosy.c
-+++ b/drivers/firewire/nosy.c
-@@ -694,7 +694,7 @@ add_card(struct pci_dev *dev, const struct pci_device_id *unused)
- 	return ret;
- }
- 
--static struct pci_device_id pci_table[] = {
-+static const struct pci_device_id pci_table[] = {
- 	{
- 		.vendor =    PCI_VENDOR_ID_TI,
- 		.device =    PCI_DEVICE_ID_TI_PCILYNX,
--- 
-2.7.4
+Anyway, jusr because we do not know the exact reason does not mean that removing bugs
+would not an improvement ...
 
+>>> +	while (event != 0) {
+>>> +		/*
+>>> +		 * busReset and postedWriteErr must not be cleared yet
+>>> +		 * (OHCI 1.1 clauses 7.2.3.2 and 13.2.8.1)
+>>> +		 */
+>>> +		reg_write(ohci, OHCI1394_IntEventClear,
+>>> +				event & ~(OHCI1394_busReset | OHCI1394_postedWriteErr));
+>>> ...
+>>> +		event = reg_read(ohci, OHCI1394_IntEventClear);
+>>> +	}
+>>
+>> Did you test the handling of OHCI1394_busReset (module parameter debug=8)?
+>
+> No, I didn't. But yeah, from reading the code this introduces a problem that's not easy to
+> circumvent. OHCI1394_busReset is reset (very intentionally) in bus_reset_work(), leading to exactly
+> the same race condition I described. To avoid the race, OHCI1394_busReset must be reset in
+> irq_handler. In addition the DMA context have to be flushed before (in irq_handler). I'd like to
+> avoid this large modification.
+>
+> The other options are to take out the irq logging or tie the irq logging probably to
+> selfid_complete. Both not very nice. I tend to discard the irq logging in favor to solve a real
+> problem with PCIe firewire cards. Suggestions?
+
+You could simply mask that interrupt until it has been handled.
+
+
+Regards,
+Clemens
 
 
 
