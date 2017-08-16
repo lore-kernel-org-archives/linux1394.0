@@ -1,215 +1,47 @@
-From: Takashi Sakamoto <o-takashi@sakamocchi.jp>
-Subject: [PATCH 1/2] ALSA: firewire-motu: add specification flag for position
- of flag for MIDI messages
-Date: Sun, 20 Aug 2017 21:25:03 +0900
-Message-Id: <20170820122504.24486-2-o-takashi@sakamocchi.jp>
-In-Reply-To: <20170820122504.24486-1-o-takashi@sakamocchi.jp>
-References: <20170820122504.24486-1-o-takashi@sakamocchi.jp>
+Subject: Re: fw_ohci_init takes 100 ms on Lenovo X60t during boot
+References: <e6864219-08c1-a69f-0590-3b5fde8a9139@molgen.mpg.de>
+From: Clemens Ladisch <clemens@ladisch.de>
+Message-ID: <eb8d267c-2ab8-0ffa-5603-73e56f1c256a@ladisch.de>
+Date: Wed, 16 Aug 2017 15:03:46 +0200
+MIME-Version: 1.0
+In-Reply-To: <e6864219-08c1-a69f-0590-3b5fde8a9139@molgen.mpg.de>
+Content-Language: en-US
 Content-Type: text/plain; charset="utf-8"
-Content-Transfer-Encoding: 8bit
+Content-Transfer-Encoding: quoted-printable
 List-Id: <linux1394-devel.lists.sourceforge.net>
-To: tiwai@suse.de
-Cc: clemens@ladisch.de, alsa-devel@alsa-project.org, ffado-devel@lists.sf.net, linux1394-devel@lists.sourceforge.net
+To: Paul Menzel <pmenzel@molgen.mpg.de>
+Cc: Stefan Richter <stefanr@s5r6.in-berlin.de>, linux1394-devel@lists.sourceforge.net
 
-In protocols of MOTU FireWire series, when transferring MIDI messages,
-transmitter set existence flag to one byte on first several quadlets. The
-position differs depending on protocols and models, however two cases are
-confirmed; in 5th byte and 8th byte from MSB side.
+Paul Menzel wrote:
+> The major time is spent with 32 ms in `__alloc_workqueue_key`,
 
-This commit adds a series of specification flag to describe them. When
-the existence flag is in the 5th byte, SND_MOTU_SPEC_[R|T]X_MIDI_2ND_Q is
-used. Else, another set of the flag is used. Here, '_Q' means quadlet.
+Conflicts with other memory-allocating code running in parallel.
+There's nothing we can do about this.
 
-Signed-off-by: Takashi Sakamoto <o-takashi@sakamocchi.jp>
----
- sound/firewire/motu/motu-pcm.c         |  2 +-
- sound/firewire/motu/motu-protocol-v2.c |  5 -----
- sound/firewire/motu/motu-protocol-v3.c |  5 -----
- sound/firewire/motu/motu-stream.c      | 38 ++++++++++++++++++++++++++++++++--
- sound/firewire/motu/motu.c             | 11 +++++++---
- sound/firewire/motu/motu.h             |  6 +++++-
- 6 files changed, 50 insertions(+), 17 deletions(-)
+> and with 71 ms in `__pci_register_driver`.
+>>         =E2=86=92 pci_probe [firewire_ohci] (70.509 ms @ 3.481572)
 
-diff --git a/sound/firewire/motu/motu-pcm.c b/sound/firewire/motu/motu-pcm.c
-index 1466e46a101e..4330220890e8 100644
---- a/sound/firewire/motu/motu-pcm.c
-+++ b/sound/firewire/motu/motu-pcm.c
-@@ -145,7 +145,7 @@ static int pcm_open(struct snd_pcm_substream *substream)
- 
- 	mutex_lock(&motu->mutex);
- 
--	err = protocol->cache_packet_formats(motu);
-+	err = snd_motu_stream_cache_packet_formats(motu);
- 	if (err < 0)
- 		goto err_locked;
- 
-diff --git a/sound/firewire/motu/motu-protocol-v2.c b/sound/firewire/motu/motu-protocol-v2.c
-index 05b5d287c2f3..525b746330be 100644
---- a/sound/firewire/motu/motu-protocol-v2.c
-+++ b/sound/firewire/motu/motu-protocol-v2.c
-@@ -217,12 +217,7 @@ static int v2_cache_packet_formats(struct snd_motu *motu)
- 	calculate_differed_part(&motu->rx_packet_formats, motu->spec->flags,
- 			data, V2_OPT_OUT_IFACE_MASK, V2_OPT_OUT_IFACE_SHIFT);
- 
--	motu->tx_packet_formats.midi_flag_offset = 4;
--	motu->tx_packet_formats.midi_byte_offset = 6;
- 	motu->tx_packet_formats.pcm_byte_offset = 10;
--
--	motu->rx_packet_formats.midi_flag_offset = 4;
--	motu->rx_packet_formats.midi_byte_offset = 6;
- 	motu->rx_packet_formats.pcm_byte_offset = 10;
- 
- 	return 0;
-diff --git a/sound/firewire/motu/motu-protocol-v3.c b/sound/firewire/motu/motu-protocol-v3.c
-index ddb647254ed2..c7cd9864dc4d 100644
---- a/sound/firewire/motu/motu-protocol-v3.c
-+++ b/sound/firewire/motu/motu-protocol-v3.c
-@@ -291,12 +291,7 @@ static int v3_cache_packet_formats(struct snd_motu *motu)
- 			V3_ENABLE_OPT_OUT_IFACE_A, V3_NO_ADAT_OPT_OUT_IFACE_A,
- 			V3_ENABLE_OPT_OUT_IFACE_B, V3_NO_ADAT_OPT_OUT_IFACE_B);
- 
--	motu->tx_packet_formats.midi_flag_offset = 8;
--	motu->tx_packet_formats.midi_byte_offset = 7;
- 	motu->tx_packet_formats.pcm_byte_offset = 10;
--
--	motu->rx_packet_formats.midi_flag_offset = 8;
--	motu->rx_packet_formats.midi_byte_offset = 7;
- 	motu->rx_packet_formats.pcm_byte_offset = 10;
- 
- 	return 0;
-diff --git a/sound/firewire/motu/motu-stream.c b/sound/firewire/motu/motu-stream.c
-index bd458029099e..dc5541c8b359 100644
---- a/sound/firewire/motu/motu-stream.c
-+++ b/sound/firewire/motu/motu-stream.c
-@@ -33,7 +33,8 @@ static int start_both_streams(struct snd_motu *motu, unsigned int rate)
- 	u32 data;
- 	int err;
- 
--	if (motu->spec->flags & SND_MOTU_SPEC_HAS_MIDI)
-+	if ((motu->spec->flags & SND_MOTU_SPEC_RX_MIDI_2ND_Q) ||
-+	    (motu->spec->flags & SND_MOTU_SPEC_RX_MIDI_3RD_Q))
- 		midi_ports = 1;
- 
- 	/* Set packet formation to our packet streaming engine. */
-@@ -42,6 +43,12 @@ static int start_both_streams(struct snd_motu *motu, unsigned int rate)
- 	if (err < 0)
- 		return err;
- 
-+	if ((motu->spec->flags & SND_MOTU_SPEC_TX_MIDI_2ND_Q) ||
-+	    (motu->spec->flags & SND_MOTU_SPEC_TX_MIDI_3RD_Q))
-+		midi_ports = 1;
-+	else
-+		midi_ports = 0;
-+
- 	err = amdtp_motu_set_parameters(&motu->tx_stream, rate, midi_ports,
- 					&motu->tx_packet_formats);
- 	if (err < 0)
-@@ -141,6 +148,33 @@ static void stop_isoc_ctx(struct snd_motu *motu, struct amdtp_stream *stream)
- 	fw_iso_resources_free(resources);
- }
- 
-+int snd_motu_stream_cache_packet_formats(struct snd_motu *motu)
-+{
-+	int err;
-+
-+	err = motu->spec->protocol->cache_packet_formats(motu);
-+	if (err < 0)
-+		return err;
-+
-+	if (motu->spec->flags & SND_MOTU_SPEC_TX_MIDI_2ND_Q) {
-+		motu->tx_packet_formats.midi_flag_offset = 4;
-+		motu->tx_packet_formats.midi_byte_offset = 6;
-+	} else if (motu->spec->flags & SND_MOTU_SPEC_TX_MIDI_3RD_Q) {
-+		motu->tx_packet_formats.midi_flag_offset = 8;
-+		motu->tx_packet_formats.midi_byte_offset = 7;
-+	}
-+
-+	if (motu->spec->flags & SND_MOTU_SPEC_RX_MIDI_2ND_Q) {
-+		motu->rx_packet_formats.midi_flag_offset = 4;
-+		motu->rx_packet_formats.midi_byte_offset = 6;
-+	} else if (motu->spec->flags & SND_MOTU_SPEC_RX_MIDI_3RD_Q) {
-+		motu->rx_packet_formats.midi_flag_offset = 8;
-+		motu->rx_packet_formats.midi_byte_offset = 7;
-+	}
-+
-+	return 0;
-+}
-+
- static int ensure_packet_formats(struct snd_motu *motu)
- {
- 	__be32 reg;
-@@ -184,7 +218,7 @@ int snd_motu_stream_start_duplex(struct snd_motu *motu, unsigned int rate)
- 		stop_both_streams(motu);
- 	}
- 
--	err = protocol->cache_packet_formats(motu);
-+	err = snd_motu_stream_cache_packet_formats(motu);
- 	if (err < 0)
- 		return err;
- 
-diff --git a/sound/firewire/motu/motu.c b/sound/firewire/motu/motu.c
-index bf779cfeef0d..13d26e36fe00 100644
---- a/sound/firewire/motu/motu.c
-+++ b/sound/firewire/motu/motu.c
-@@ -103,7 +103,10 @@ static void do_registration(struct work_struct *work)
- 	if (err < 0)
- 		goto error;
- 
--	if (motu->spec->flags & SND_MOTU_SPEC_HAS_MIDI) {
-+	if ((motu->spec->flags & SND_MOTU_SPEC_RX_MIDI_2ND_Q) ||
-+	    (motu->spec->flags & SND_MOTU_SPEC_RX_MIDI_3RD_Q) ||
-+	    (motu->spec->flags & SND_MOTU_SPEC_TX_MIDI_2ND_Q) ||
-+	    (motu->spec->flags & SND_MOTU_SPEC_TX_MIDI_3RD_Q)) {
- 		err = snd_motu_create_midi_devices(motu);
- 		if (err < 0)
- 			goto error;
-@@ -197,7 +200,8 @@ static struct snd_motu_spec motu_828mk2 = {
- 		 SND_MOTU_SPEC_TX_MICINST_CHUNK |
- 		 SND_MOTU_SPEC_TX_RETURN_CHUNK |
- 		 SND_MOTU_SPEC_HAS_OPT_IFACE_A |
--		 SND_MOTU_SPEC_HAS_MIDI,
-+		 SND_MOTU_SPEC_RX_MIDI_2ND_Q |
-+		 SND_MOTU_SPEC_TX_MIDI_2ND_Q,
- 
- 	.analog_in_ports = 8,
- 	.analog_out_ports = 8,
-@@ -213,7 +217,8 @@ static struct snd_motu_spec motu_828mk3 = {
- 		 SND_MOTU_SPEC_TX_REVERB_CHUNK |
- 		 SND_MOTU_SPEC_HAS_OPT_IFACE_A |
- 		 SND_MOTU_SPEC_HAS_OPT_IFACE_B |
--		 SND_MOTU_SPEC_HAS_MIDI,
-+		 SND_MOTU_SPEC_RX_MIDI_3RD_Q |
-+		 SND_MOTU_SPEC_TX_MIDI_3RD_Q,
- 
- 	.analog_in_ports = 8,
- 	.analog_out_ports = 8,
-diff --git a/sound/firewire/motu/motu.h b/sound/firewire/motu/motu.h
-index 8d6a4a3af9cc..4b23cf337c4b 100644
---- a/sound/firewire/motu/motu.h
-+++ b/sound/firewire/motu/motu.h
-@@ -82,7 +82,10 @@ enum snd_motu_spec_flags {
- 	SND_MOTU_SPEC_TX_AESEBU_CHUNK	= 0x0020,
- 	SND_MOTU_SPEC_HAS_OPT_IFACE_A	= 0x0040,
- 	SND_MOTU_SPEC_HAS_OPT_IFACE_B	= 0x0080,
--	SND_MOTU_SPEC_HAS_MIDI		= 0x0100,
-+	SND_MOTU_SPEC_RX_MIDI_2ND_Q	= 0x0100,
-+	SND_MOTU_SPEC_RX_MIDI_3RD_Q	= 0x0200,
-+	SND_MOTU_SPEC_TX_MIDI_2ND_Q	= 0x0400,
-+	SND_MOTU_SPEC_TX_MIDI_3RD_Q	= 0x0800,
- };
- 
- #define SND_MOTU_CLOCK_RATE_COUNT	6
-@@ -146,6 +149,7 @@ void snd_motu_transaction_unregister(struct snd_motu *motu);
- 
- int snd_motu_stream_init_duplex(struct snd_motu *motu);
- void snd_motu_stream_destroy_duplex(struct snd_motu *motu);
-+int snd_motu_stream_cache_packet_formats(struct snd_motu *motu);
- int snd_motu_stream_start_duplex(struct snd_motu *motu, unsigned int rate);
- void snd_motu_stream_stop_duplex(struct snd_motu *motu);
- int snd_motu_stream_lock_try(struct snd_motu *motu);
--- 
-2.11.0
+Why can't this tool trace into this function?
 
+Anyway, I guess that there is the same problem, i.e., some memory
+allocations run into a global lock.
+
+> Do you see away to speed this up?
+
+There is a 50 ms sleep in ohci_enable() when waiting for LPS.  This
+value is historical, and originally was used to wait once without
+checking, so it should be possible to poll more often.
+
+> As I don=E2=80=99t use Firewire during boot, is there some way to autoload
+> that functionality after boot, when a =E2=80=9Ccable=E2=80=9D is plugged =
+in?
+
+The driver needs to initialize the hardware (and allocate memory for DMA)
+to be able to detect that a cable has been plugged in.
+
+
+Regards,
+Clemens
 
 
 
