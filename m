@@ -1,86 +1,70 @@
 From: Kees Cook <keescook@chromium.org>
-Subject: [PATCH 07/13] timer: Remove last user of TIMER_INITIALIZER
-Date: Wed,  4 Oct 2017 16:27:01 -0700
-Message-Id: <1507159627-127660-8-git-send-email-keescook@chromium.org>
+Subject: [PATCH 04/13] timer: Remove init_timer_pinned() in favor of
+ timer_setup()
+Date: Wed,  4 Oct 2017 16:26:58 -0700
+Message-Id: <1507159627-127660-5-git-send-email-keescook@chromium.org>
 In-Reply-To: <1507159627-127660-1-git-send-email-keescook@chromium.org>
 References: <1507159627-127660-1-git-send-email-keescook@chromium.org>
 Content-Type: text/plain; charset="utf-8"
 Content-Transfer-Encoding: 8bit
 List-Id: <linux1394-devel.lists.sourceforge.net>
 To: Thomas Gleixner <tglx@linutronix.de>
-Cc: Kees Cook <keescook@chromium.org>, Arnd Bergmann <arnd@arndb.de>, Greg Kroah-Hartman <gregkh@linuxfoundation.org>, Mark Gross <mark.gross@intel.com>, Andrew Morton <akpm@linux-foundation.org>, Benjamin Herrenschmidt <benh@kernel.crashing.org>, Chris Metcalf <cmetcalf@mellanox.com>, Geert Uytterhoeven <geert@linux-m68k.org>, Guenter Roeck <linux@roeck-us.net>, Harish Patil <harish.patil@cavium.com>, Heiko Carstens <heiko.carstens@de.ibm.com>, "James E.J. Bottomley" <jejb@linux.vnet.ibm.com>, John Stultz <john.stultz@linaro.org>, Julian Wiedmann <jwi@linux.vnet.ibm.com>, Kalle Valo <kvalo@qca.qualcomm.com>, Lai Jiangshan <jiangshanlai@gmail.com>, Len Brown <len.brown@intel.com>, Manish Chopra <manish.chopra@cavium.com>, "Martin K. Petersen" <martin.petersen@oracle.com>, Martin Schwidefsky <schwidefsky@de.ibm.com>, Michael Ellerman <mpe@ellerman.id.au>, Michael Reed <mdr@sgi.com>, netdev@vger.kernel.org, Oleg Nesterov <oleg@redhat.com>, Paul Mackerras <paulus@samba.org>, Pavel Machek <pavel@ucw.cz>, Petr Mladek <pmladek@suse.com>, "Rafael J. Wysocki" <rjw@rjwysocki.net>, Ralf Baechle <ralf@linux-mips.org>, Sebastian Reichel <sre@kernel.org>, Stefan Richter <stefanr@s5r6.in-berlin.de>, Stephen Boyd <sboyd@codeaurora.org>, Sudip Mukherjee <sudipm.mukherjee@gmail.com>, Tejun Heo <tj@kernel.org>, Ursula Braun <ubraun@linux.vnet.ibm.com>, Viresh Kumar <viresh.kumar@linaro.org>, Wim Van Sebroeck <wim@iguana.be>, linux1394-devel@lists.sourceforge.net, linux-mips@linux-mips.org, linux-pm@vger.kernel.org, linuxppc-dev@lists.ozlabs.org, linux-s390@vger.kernel.org, linux-scsi@vger.kernel.org, linux-watchdog@vger.kernel.org, linux-wireless@vger.kernel.org, linux-kernel@vger.kernel.org
+Cc: Kees Cook <keescook@chromium.org>, Chris Metcalf <cmetcalf@mellanox.com>, netdev@vger.kernel.org, Andrew Morton <akpm@linux-foundation.org>, Arnd Bergmann <arnd@arndb.de>, Benjamin Herrenschmidt <benh@kernel.crashing.org>, Geert Uytterhoeven <geert@linux-m68k.org>, Greg Kroah-Hartman <gregkh@linuxfoundation.org>, Guenter Roeck <linux@roeck-us.net>, Harish Patil <harish.patil@cavium.com>, Heiko Carstens <heiko.carstens@de.ibm.com>, "James E.J. Bottomley" <jejb@linux.vnet.ibm.com>, John Stultz <john.stultz@linaro.org>, Julian Wiedmann <jwi@linux.vnet.ibm.com>, Kalle Valo <kvalo@qca.qualcomm.com>, Lai Jiangshan <jiangshanlai@gmail.com>, Len Brown <len.brown@intel.com>, Manish Chopra <manish.chopra@cavium.com>, Mark Gross <mark.gross@intel.com>, "Martin K. Petersen" <martin.petersen@oracle.com>, Martin Schwidefsky <schwidefsky@de.ibm.com>, Michael Ellerman <mpe@ellerman.id.au>, Michael Reed <mdr@sgi.com>, Oleg Nesterov <oleg@redhat.com>, Paul Mackerras <paulus@samba.org>, Pavel Machek <pavel@ucw.cz>, Petr Mladek <pmladek@suse.com>, "Rafael J. Wysocki" <rjw@rjwysocki.net>, Ralf Baechle <ralf@linux-mips.org>, Sebastian Reichel <sre@kernel.org>, Stefan Richter <stefanr@s5r6.in-berlin.de>, Stephen Boyd <sboyd@codeaurora.org>, Sudip Mukherjee <sudipm.mukherjee@gmail.com>, Tejun Heo <tj@kernel.org>, Ursula Braun <ubraun@linux.vnet.ibm.com>, Viresh Kumar <viresh.kumar@linaro.org>, Wim Van Sebroeck <wim@iguana.be>, linux1394-devel@lists.sourceforge.net, linux-mips@linux-mips.org, linux-pm@vger.kernel.org, linuxppc-dev@lists.ozlabs.org, linux-s390@vger.kernel.org, linux-scsi@vger.kernel.org, linux-watchdog@vger.kernel.org, linux-wireless@vger.kernel.org, linux-kernel@vger.kernel.org
 
-Drops the last user of TIMER_INITIALIZER and adapts timer.h to use the
-internal version.
+This refactors the only users of init_timer_pinned() to use
+the new timer_setup() and from_timer(). Drops the definition of
+init_timer_pinned().
 
-Cc: Arnd Bergmann <arnd@arndb.de>
-Cc: Greg Kroah-Hartman <gregkh@linuxfoundation.org>
-Cc: Mark Gross <mark.gross@intel.com>
+Cc: Chris Metcalf <cmetcalf@mellanox.com>
 Cc: Thomas Gleixner <tglx@linutronix.de>
+Cc: netdev@vger.kernel.org
 Signed-off-by: Kees Cook <keescook@chromium.org>
 ---
- drivers/char/tlclk.c  | 12 +++++-------
- include/linux/timer.h |  2 +-
- 2 files changed, 6 insertions(+), 8 deletions(-)
+ drivers/net/ethernet/tile/tilepro.c | 9 ++++-----
+ include/linux/timer.h               | 2 --
+ 2 files changed, 4 insertions(+), 7 deletions(-)
 
-diff --git a/drivers/char/tlclk.c b/drivers/char/tlclk.c
-index 6210bff46341..8eeb4190207d 100644
---- a/drivers/char/tlclk.c
-+++ b/drivers/char/tlclk.c
-@@ -184,9 +184,8 @@ static unsigned int telclk_interrupt;
- static int int_events;		/* Event that generate a interrupt */
- static int got_event;		/* if events processing have been done */
- 
--static void switchover_timeout(unsigned long data);
--static struct timer_list switchover_timer =
--	TIMER_INITIALIZER(switchover_timeout , 0, 0);
-+static void switchover_timeout(struct timer_list *t);
-+static struct timer_list switchover_timer;
- static unsigned long tlclk_timer_data;
- 
- static struct tlclk_alarms *alarm_events;
-@@ -805,7 +804,7 @@ static int __init tlclk_init(void)
- 		goto out3;
- 	}
- 
--	init_timer(&switchover_timer);
-+	timer_setup(&switchover_timer, switchover_timeout, 0);
- 
- 	ret = misc_register(&tlclk_miscdev);
- 	if (ret < 0) {
-@@ -855,9 +854,9 @@ static void __exit tlclk_cleanup(void)
- 
- }
- 
--static void switchover_timeout(unsigned long data)
-+static void switchover_timeout(struct timer_list *unused)
+diff --git a/drivers/net/ethernet/tile/tilepro.c b/drivers/net/ethernet/tile/tilepro.c
+index 49ccee4b9aec..56d06282fbde 100644
+--- a/drivers/net/ethernet/tile/tilepro.c
++++ b/drivers/net/ethernet/tile/tilepro.c
+@@ -608,9 +608,9 @@ static void tile_net_schedule_egress_timer(struct tile_net_cpu *info)
+  * ISSUE: Maybe instead track number of expected completions, and free
+  * only that many, resetting to zero if "pending" is ever false.
+  */
+-static void tile_net_handle_egress_timer(unsigned long arg)
++static void tile_net_handle_egress_timer(struct timer_list *t)
  {
--	unsigned long flags = *(unsigned long *) data;
-+	unsigned long flags = tlclk_timer_data;
+-	struct tile_net_cpu *info = (struct tile_net_cpu *)arg;
++	struct tile_net_cpu *info = from_timer(info, t, egress_timer);
+ 	struct net_device *dev = info->napi.dev;
  
- 	if ((flags & 1)) {
- 		if ((inb(TLCLK_REG1) & 0x08) != (flags & 0x08))
-@@ -922,7 +921,6 @@ static irqreturn_t tlclk_interrupt(int irq, void *dev_id)
- 		/* TIMEOUT in ~10ms */
- 		switchover_timer.expires = jiffies + msecs_to_jiffies(10);
- 		tlclk_timer_data = inb(TLCLK_REG1);
--		switchover_timer.data = (unsigned long) &tlclk_timer_data;
- 		mod_timer(&switchover_timer, switchover_timer.expires);
- 	} else {
- 		got_event = 1;
+ 	/* The timer is no longer scheduled. */
+@@ -1004,9 +1004,8 @@ static void tile_net_register(void *dev_ptr)
+ 		BUG();
+ 
+ 	/* Initialize the egress timer. */
+-	init_timer_pinned(&info->egress_timer);
+-	info->egress_timer.data = (long)info;
+-	info->egress_timer.function = tile_net_handle_egress_timer;
++	timer_setup(&info->egress_timer, tile_net_handle_egress_timer,
++		    TIMER_PINNED);
+ 
+ 	u64_stats_init(&info->stats.syncp);
+ 
 diff --git a/include/linux/timer.h b/include/linux/timer.h
-index 10cc45ca5803..4f7476e4a727 100644
+index b10c4bdc6fbd..9da903562ed4 100644
 --- a/include/linux/timer.h
 +++ b/include/linux/timer.h
-@@ -87,7 +87,7 @@ struct timer_list {
+@@ -128,8 +128,6 @@ static inline void init_timer_on_stack_key(struct timer_list *timer,
  
- #define DEFINE_TIMER(_name, _function, _expires, _data)		\
- 	struct timer_list _name =				\
--		TIMER_INITIALIZER(_function, _expires, _data)
-+		__TIMER_INITIALIZER(_function, _expires, _data, 0)
+ #define init_timer(timer)						\
+ 	__init_timer((timer), 0)
+-#define init_timer_pinned(timer)					\
+-	__init_timer((timer), TIMER_PINNED)
+ #define init_timer_deferrable(timer)					\
+ 	__init_timer((timer), TIMER_DEFERRABLE)
  
- void init_timer_key(struct timer_list *timer, unsigned int flags,
- 		    const char *name, struct lock_class_key *key);
 -- 
 2.7.4
 
