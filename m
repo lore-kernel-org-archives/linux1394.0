@@ -1,124 +1,236 @@
 From: Kees Cook <keescook@chromium.org>
-Subject: [PATCH 06/13] timer: Remove users of TIMER_DEFERRED_INITIALIZER
-Date: Wed,  4 Oct 2017 16:27:00 -0700
-Message-Id: <1507159627-127660-7-git-send-email-keescook@chromium.org>
+Subject: [PATCH 05/13] timer: Remove init_timer_deferrable() in favor of
+ timer_setup()
+Date: Wed,  4 Oct 2017 16:26:59 -0700
+Message-Id: <1507159627-127660-6-git-send-email-keescook@chromium.org>
 In-Reply-To: <1507159627-127660-1-git-send-email-keescook@chromium.org>
 References: <1507159627-127660-1-git-send-email-keescook@chromium.org>
 Content-Type: text/plain; charset="utf-8"
 Content-Transfer-Encoding: 8bit
 List-Id: <linux1394-devel.lists.sourceforge.net>
 To: Thomas Gleixner <tglx@linutronix.de>
-Cc: Kees Cook <keescook@chromium.org>, Martin Schwidefsky <schwidefsky@de.ibm.com>, Heiko Carstens <heiko.carstens@de.ibm.com>, Tejun Heo <tj@kernel.org>, Lai Jiangshan <jiangshanlai@gmail.com>, linux-s390@vger.kernel.org, Andrew Morton <akpm@linux-foundation.org>, Arnd Bergmann <arnd@arndb.de>, Benjamin Herrenschmidt <benh@kernel.crashing.org>, Chris Metcalf <cmetcalf@mellanox.com>, Geert Uytterhoeven <geert@linux-m68k.org>, Greg Kroah-Hartman <gregkh@linuxfoundation.org>, Guenter Roeck <linux@roeck-us.net>, Harish Patil <harish.patil@cavium.com>, "James E.J. Bottomley" <jejb@linux.vnet.ibm.com>, John Stultz <john.stultz@linaro.org>, Julian Wiedmann <jwi@linux.vnet.ibm.com>, Kalle Valo <kvalo@qca.qualcomm.com>, Len Brown <len.brown@intel.com>, Manish Chopra <manish.chopra@cavium.com>, Mark Gross <mark.gross@intel.com>, "Martin K. Petersen" <martin.petersen@oracle.com>, Michael Ellerman <mpe@ellerman.id.au>, Michael Reed <mdr@sgi.com>, netdev@vger.kernel.org, Oleg Nesterov <oleg@redhat.com>, Paul Mackerras <paulus@samba.org>, Pavel Machek <pavel@ucw.cz>, Petr Mladek <pmladek@suse.com>, "Rafael J. Wysocki" <rjw@rjwysocki.net>, Ralf Baechle <ralf@linux-mips.org>, Sebastian Reichel <sre@kernel.org>, Stefan Richter <stefanr@s5r6.in-berlin.de>, Stephen Boyd <sboyd@codeaurora.org>, Sudip Mukherjee <sudipm.mukherjee@gmail.com>, Ursula Braun <ubraun@linux.vnet.ibm.com>, Viresh Kumar <viresh.kumar@linaro.org>, Wim Van Sebroeck <wim@iguana.be>, linux1394-devel@lists.sourceforge.net, linux-mips@linux-mips.org, linux-pm@vger.kernel.org, linuxppc-dev@lists.ozlabs.org, linux-scsi@vger.kernel.org, linux-watchdog@vger.kernel.org, linux-wireless@vger.kernel.org, linux-kernel@vger.kernel.org
+Cc: Kees Cook <keescook@chromium.org>, Benjamin Herrenschmidt <benh@kernel.crashing.org>, Michael Ellerman <mpe@ellerman.id.au>, Sebastian Reichel <sre@kernel.org>, Harish Patil <harish.patil@cavium.com>, Manish Chopra <manish.chopra@cavium.com>, Kalle Valo <kvalo@qca.qualcomm.com>, linuxppc-dev@lists.ozlabs.org, netdev@vger.kernel.org, linux-wireless@vger.kernel.org, Andrew Morton <akpm@linux-foundation.org>, Arnd Bergmann <arnd@arndb.de>, Chris Metcalf <cmetcalf@mellanox.com>, Geert Uytterhoeven <geert@linux-m68k.org>, Greg Kroah-Hartman <gregkh@linuxfoundation.org>, Guenter Roeck <linux@roeck-us.net>, Heiko Carstens <heiko.carstens@de.ibm.com>, "James E.J. Bottomley" <jejb@linux.vnet.ibm.com>, John Stultz <john.stultz@linaro.org>, Julian Wiedmann <jwi@linux.vnet.ibm.com>, Lai Jiangshan <jiangshanlai@gmail.com>, Len Brown <len.brown@intel.com>, Mark Gross <mark.gross@intel.com>, "Martin K. Petersen" <martin.petersen@oracle.com>, Martin Schwidefsky <schwidefsky@de.ibm.com>, Michael Reed <mdr@sgi.com>, Oleg Nesterov <oleg@redhat.com>, Paul Mackerras <paulus@samba.org>, Pavel Machek <pavel@ucw.cz>, Petr Mladek <pmladek@suse.com>, "Rafael J. Wysocki" <rjw@rjwysocki.net>, Ralf Baechle <ralf@linux-mips.org>, Stefan Richter <stefanr@s5r6.in-berlin.de>, Stephen Boyd <sboyd@codeaurora.org>, Sudip Mukherjee <sudipm.mukherjee@gmail.com>, Tejun Heo <tj@kernel.org>, Ursula Braun <ubraun@linux.vnet.ibm.com>, Viresh Kumar <viresh.kumar@linaro.org>, Wim Van Sebroeck <wim@iguana.be>, linux1394-devel@lists.sourceforge.net, linux-mips@linux-mips.org, linux-pm@vger.kernel.org, linux-s390@vger.kernel.org, linux-scsi@vger.kernel.org, linux-watchdog@vger.kernel.org, linux-kernel@vger.kernel.org
 
-This removes uses of TIMER_DEFERRED_INITIALIZER and chooses a location
-to call timer_setup() from before add_timer() or mod_timer() is called.
-Adjusts callbacks to use from_timer() as needed.
+This refactors the only users of init_timer_deferrable() to use
+the new timer_setup() and from_timer(). Removes definition of
+init_timer_deferrable().
 
-Cc: Martin Schwidefsky <schwidefsky@de.ibm.com>
-Cc: Heiko Carstens <heiko.carstens@de.ibm.com>
-Cc: Tejun Heo <tj@kernel.org>
-Cc: Lai Jiangshan <jiangshanlai@gmail.com>
-Cc: linux-s390@vger.kernel.org
+Cc: Benjamin Herrenschmidt <benh@kernel.crashing.org>
+Cc: Michael Ellerman <mpe@ellerman.id.au>
+Cc: Sebastian Reichel <sre@kernel.org>
+Cc: Harish Patil <harish.patil@cavium.com>
+Cc: Manish Chopra <manish.chopra@cavium.com>
+Cc: Kalle Valo <kvalo@qca.qualcomm.com>
+Cc: linuxppc-dev@lists.ozlabs.org
+Cc: netdev@vger.kernel.org
+Cc: linux-wireless@vger.kernel.org
 Signed-off-by: Kees Cook <keescook@chromium.org>
 ---
- arch/s390/kernel/lgr.c      | 6 +++---
- arch/s390/kernel/topology.c | 6 +++---
- kernel/workqueue.c          | 8 +++-----
- 3 files changed, 9 insertions(+), 11 deletions(-)
+ arch/powerpc/mm/numa.c                       | 12 +++++------
+ drivers/hsi/clients/ssi_protocol.c           | 32 ++++++++++++++++------------
+ drivers/net/ethernet/qlogic/qlge/qlge_main.c | 11 ++++------
+ drivers/net/vxlan.c                          |  8 +++----
+ drivers/net/wireless/ath/ath6kl/recovery.c   |  9 ++++----
+ include/linux/timer.h                        |  2 --
+ 6 files changed, 34 insertions(+), 40 deletions(-)
 
-diff --git a/arch/s390/kernel/lgr.c b/arch/s390/kernel/lgr.c
-index ae7dff110054..bf9622f0e6b1 100644
---- a/arch/s390/kernel/lgr.c
-+++ b/arch/s390/kernel/lgr.c
-@@ -153,14 +153,13 @@ static void lgr_timer_set(void);
- /*
-  * LGR timer callback
-  */
--static void lgr_timer_fn(unsigned long ignored)
-+static void lgr_timer_fn(struct timer_list *unused)
- {
- 	lgr_info_log();
- 	lgr_timer_set();
- }
- 
--static struct timer_list lgr_timer =
--	TIMER_DEFERRED_INITIALIZER(lgr_timer_fn, 0, 0);
-+static struct timer_list lgr_timer;
- 
- /*
-  * Setup next LGR timer
-@@ -181,6 +180,7 @@ static int __init lgr_init(void)
- 	debug_register_view(lgr_dbf, &debug_hex_ascii_view);
- 	lgr_info_get(&lgr_info_last);
- 	debug_event(lgr_dbf, 1, &lgr_info_last, sizeof(lgr_info_last));
-+	timer_setup(&lgr_timer, lgr_timer_fn, TIMER_DEFERRABLE);
- 	lgr_timer_set();
- 	return 0;
- }
-diff --git a/arch/s390/kernel/topology.c b/arch/s390/kernel/topology.c
-index ed0bdd220e1a..d7ece9888c29 100644
---- a/arch/s390/kernel/topology.c
-+++ b/arch/s390/kernel/topology.c
-@@ -320,15 +320,14 @@ static void topology_flush_work(void)
- 	flush_work(&topology_work);
+diff --git a/arch/powerpc/mm/numa.c b/arch/powerpc/mm/numa.c
+index b95c584ce19d..f9b6107d6854 100644
+--- a/arch/powerpc/mm/numa.c
++++ b/arch/powerpc/mm/numa.c
+@@ -1453,7 +1453,7 @@ static void topology_schedule_update(void)
+ 	schedule_work(&topology_work);
  }
  
 -static void topology_timer_fn(unsigned long ignored)
 +static void topology_timer_fn(struct timer_list *unused)
  {
- 	if (ptf(PTF_CHECK))
+ 	if (prrn_enabled && cpumask_weight(&cpu_associativity_changes_mask))
  		topology_schedule_update();
- 	set_topology_timer();
+@@ -1463,14 +1463,11 @@ static void topology_timer_fn(unsigned long ignored)
+ 		reset_topology_timer();
+ 	}
  }
- 
 -static struct timer_list topology_timer =
--	TIMER_DEFERRED_INITIALIZER(topology_timer_fn, 0, 0);
+-	TIMER_INITIALIZER(topology_timer_fn, 0, 0);
 +static struct timer_list topology_timer;
  
- static atomic_t topology_poll = ATOMIC_INIT(0);
- 
-@@ -597,6 +596,7 @@ static struct ctl_table topology_dir_table[] = {
- 
- static int __init topology_init(void)
+ static void reset_topology_timer(void)
  {
-+	timer_setup(&topology_timer, topology_timer_fn, TIMER_DEFERRABLE);
- 	if (MACHINE_HAS_TOPOLOGY)
- 		set_topology_timer();
- 	else
-diff --git a/kernel/workqueue.c b/kernel/workqueue.c
-index 64d0edf428f8..a5361fc6215d 100644
---- a/kernel/workqueue.c
-+++ b/kernel/workqueue.c
-@@ -5390,11 +5390,8 @@ static void workqueue_sysfs_unregister(struct workqueue_struct *wq)	{ }
-  */
- #ifdef CONFIG_WQ_WATCHDOG
- 
--static void wq_watchdog_timer_fn(unsigned long data);
--
- static unsigned long wq_watchdog_thresh = 30;
--static struct timer_list wq_watchdog_timer =
--	TIMER_DEFERRED_INITIALIZER(wq_watchdog_timer_fn, 0, 0);
-+static struct timer_list wq_watchdog_timer;
- 
- static unsigned long wq_watchdog_touched = INITIAL_JIFFIES;
- static DEFINE_PER_CPU(unsigned long, wq_watchdog_touched_cpu) = INITIAL_JIFFIES;
-@@ -5408,7 +5405,7 @@ static void wq_watchdog_reset_touched(void)
- 		per_cpu(wq_watchdog_touched_cpu, cpu) = jiffies;
+-	topology_timer.data = 0;
+-	topology_timer.expires = jiffies + 60 * HZ;
+-	mod_timer(&topology_timer, topology_timer.expires);
++	mod_timer(&topology_timer, jiffies + 60 * HZ);
  }
  
--static void wq_watchdog_timer_fn(unsigned long data)
-+static void wq_watchdog_timer_fn(struct timer_list *unused)
- {
- 	unsigned long thresh = READ_ONCE(wq_watchdog_thresh) * HZ;
- 	bool lockup_detected = false;
-@@ -5510,6 +5507,7 @@ module_param_cb(watchdog_thresh, &wq_watchdog_thresh_ops, &wq_watchdog_thresh,
- 
- static void wq_watchdog_init(void)
- {
-+	timer_setup(&wq_watchdog_timer, wq_watchdog_timer_fn, TIMER_DEFERRABLE);
- 	wq_watchdog_set_thresh(wq_watchdog_thresh);
+ #ifdef CONFIG_SMP
+@@ -1530,7 +1527,8 @@ int start_topology_update(void)
+ 			prrn_enabled = 0;
+ 			vphn_enabled = 1;
+ 			setup_cpu_associativity_change_counters();
+-			init_timer_deferrable(&topology_timer);
++			timer_setup(&topology_timer, topology_timer_fn,
++				    TIMER_DEFERRABLE);
+ 			reset_topology_timer();
+ 		}
+ 	}
+diff --git a/drivers/hsi/clients/ssi_protocol.c b/drivers/hsi/clients/ssi_protocol.c
+index 93d28c0ec8bf..67af03d3aeb3 100644
+--- a/drivers/hsi/clients/ssi_protocol.c
++++ b/drivers/hsi/clients/ssi_protocol.c
+@@ -464,10 +464,10 @@ static void ssip_error(struct hsi_client *cl)
+ 	hsi_async_read(cl, msg);
  }
  
+-static void ssip_keep_alive(unsigned long data)
++static void ssip_keep_alive(struct timer_list *t)
+ {
+-	struct hsi_client *cl = (struct hsi_client *)data;
+-	struct ssi_protocol *ssi = hsi_client_drvdata(cl);
++	struct ssi_protocol *ssi = from_timer(ssi, t, keep_alive);
++	struct hsi_client *cl = ssi->cl;
+ 
+ 	dev_dbg(&cl->device, "Keep alive kick in: m(%d) r(%d) s(%d)\n",
+ 		ssi->main_state, ssi->recv_state, ssi->send_state);
+@@ -490,9 +490,19 @@ static void ssip_keep_alive(unsigned long data)
+ 	spin_unlock(&ssi->lock);
+ }
+ 
+-static void ssip_wd(unsigned long data)
++static void ssip_rx_wd(struct timer_list *t)
++{
++	struct ssi_protocol *ssi = from_timer(ssi, t, rx_wd);
++	struct hsi_client *cl = ssi->cl;
++
++	dev_err(&cl->device, "Watchdog trigerred\n");
++	ssip_error(cl);
++}
++
++static void ssip_tx_wd(unsigned long data)
+ {
+-	struct hsi_client *cl = (struct hsi_client *)data;
++	struct ssi_protocol *ssi = from_timer(ssi, t, tx_wd);
++	struct hsi_client *cl = ssi->cl;
+ 
+ 	dev_err(&cl->device, "Watchdog trigerred\n");
+ 	ssip_error(cl);
+@@ -1084,15 +1094,9 @@ static int ssi_protocol_probe(struct device *dev)
+ 	}
+ 
+ 	spin_lock_init(&ssi->lock);
+-	init_timer_deferrable(&ssi->rx_wd);
+-	init_timer_deferrable(&ssi->tx_wd);
+-	init_timer(&ssi->keep_alive);
+-	ssi->rx_wd.data = (unsigned long)cl;
+-	ssi->rx_wd.function = ssip_wd;
+-	ssi->tx_wd.data = (unsigned long)cl;
+-	ssi->tx_wd.function = ssip_wd;
+-	ssi->keep_alive.data = (unsigned long)cl;
+-	ssi->keep_alive.function = ssip_keep_alive;
++	timer_setup(&ssi->rx_wd, ssip_rx_wd, TIMER_DEFERRABLE);
++	timer_setup(&ssi->tx_wd, ssip_tx_wd, TIMER_DEFERRABLE);
++	timer_setup(&ssi->keep_alive, ssip_keep_alive, 0);
+ 	INIT_LIST_HEAD(&ssi->txqueue);
+ 	INIT_LIST_HEAD(&ssi->cmdqueue);
+ 	atomic_set(&ssi->tx_usecnt, 0);
+diff --git a/drivers/net/ethernet/qlogic/qlge/qlge_main.c b/drivers/net/ethernet/qlogic/qlge/qlge_main.c
+index 9feec7009443..29fea74bff2e 100644
+--- a/drivers/net/ethernet/qlogic/qlge/qlge_main.c
++++ b/drivers/net/ethernet/qlogic/qlge/qlge_main.c
+@@ -4725,9 +4725,9 @@ static const struct net_device_ops qlge_netdev_ops = {
+ 	.ndo_vlan_rx_kill_vid	= qlge_vlan_rx_kill_vid,
+ };
+ 
+-static void ql_timer(unsigned long data)
++static void ql_timer(struct timer_list *t)
+ {
+-	struct ql_adapter *qdev = (struct ql_adapter *)data;
++	struct ql_adapter *qdev = from_timer(qdev, t, timer);
+ 	u32 var = 0;
+ 
+ 	var = ql_read32(qdev, STS);
+@@ -4806,11 +4806,8 @@ static int qlge_probe(struct pci_dev *pdev,
+ 	/* Start up the timer to trigger EEH if
+ 	 * the bus goes dead
+ 	 */
+-	init_timer_deferrable(&qdev->timer);
+-	qdev->timer.data = (unsigned long)qdev;
+-	qdev->timer.function = ql_timer;
+-	qdev->timer.expires = jiffies + (5*HZ);
+-	add_timer(&qdev->timer);
++	timer_setup(&qdev->timer, ql_timer, TIMER_DEFERRABLE);
++	mod_timer(&qdev->timer, jiffies + (5*HZ));
+ 	ql_link_off(qdev);
+ 	ql_display_dev_info(ndev);
+ 	atomic_set(&qdev->lb_count, 0);
+diff --git a/drivers/net/vxlan.c b/drivers/net/vxlan.c
+index d7c49cf1d5e9..3247d2feda07 100644
+--- a/drivers/net/vxlan.c
++++ b/drivers/net/vxlan.c
+@@ -2325,9 +2325,9 @@ static netdev_tx_t vxlan_xmit(struct sk_buff *skb, struct net_device *dev)
+ }
+ 
+ /* Walk the forwarding table and purge stale entries */
+-static void vxlan_cleanup(unsigned long arg)
++static void vxlan_cleanup(struct timer_list *t)
+ {
+-	struct vxlan_dev *vxlan = (struct vxlan_dev *) arg;
++	struct vxlan_dev *vxlan = from_timer(vxlan, t, age_timer);
+ 	unsigned long next_timer = jiffies + FDB_AGE_INTERVAL;
+ 	unsigned int h;
+ 
+@@ -2647,9 +2647,7 @@ static void vxlan_setup(struct net_device *dev)
+ 	INIT_LIST_HEAD(&vxlan->next);
+ 	spin_lock_init(&vxlan->hash_lock);
+ 
+-	init_timer_deferrable(&vxlan->age_timer);
+-	vxlan->age_timer.function = vxlan_cleanup;
+-	vxlan->age_timer.data = (unsigned long) vxlan;
++	timer_setup(&vxlan->age_timer, vxlan_cleanup, TIMER_DEFERRABLE);
+ 
+ 	vxlan->dev = dev;
+ 
+diff --git a/drivers/net/wireless/ath/ath6kl/recovery.c b/drivers/net/wireless/ath/ath6kl/recovery.c
+index 3a8d5e97dc8e..c09e40c9010f 100644
+--- a/drivers/net/wireless/ath/ath6kl/recovery.c
++++ b/drivers/net/wireless/ath/ath6kl/recovery.c
+@@ -60,9 +60,9 @@ void ath6kl_recovery_hb_event(struct ath6kl *ar, u32 cookie)
+ 		ar->fw_recovery.hb_pending = false;
+ }
+ 
+-static void ath6kl_recovery_hb_timer(unsigned long data)
++static void ath6kl_recovery_hb_timer(struct timer_list *t)
+ {
+-	struct ath6kl *ar = (struct ath6kl *) data;
++	struct ath6kl *ar = from_timer(ar, t, fw_recovery.hb_timer);
+ 	int err;
+ 
+ 	if (test_bit(RECOVERY_CLEANUP, &ar->flag) ||
+@@ -104,9 +104,8 @@ void ath6kl_recovery_init(struct ath6kl *ar)
+ 	recovery->seq_num = 0;
+ 	recovery->hb_misscnt = 0;
+ 	ar->fw_recovery.hb_pending = false;
+-	ar->fw_recovery.hb_timer.function = ath6kl_recovery_hb_timer;
+-	ar->fw_recovery.hb_timer.data = (unsigned long) ar;
+-	init_timer_deferrable(&ar->fw_recovery.hb_timer);
++	timer_setup(&ar->fw_recovery.hb_timer, ath6kl_recovery_hb_timer,
++		    TIMER_DEFERRABLE);
+ 
+ 	if (ar->fw_recovery.hb_poll)
+ 		mod_timer(&ar->fw_recovery.hb_timer, jiffies +
+diff --git a/include/linux/timer.h b/include/linux/timer.h
+index 9da903562ed4..10cc45ca5803 100644
+--- a/include/linux/timer.h
++++ b/include/linux/timer.h
+@@ -128,8 +128,6 @@ static inline void init_timer_on_stack_key(struct timer_list *timer,
+ 
+ #define init_timer(timer)						\
+ 	__init_timer((timer), 0)
+-#define init_timer_deferrable(timer)					\
+-	__init_timer((timer), TIMER_DEFERRABLE)
+ 
+ #define __setup_timer(_timer, _fn, _data, _flags)			\
+ 	do {								\
 -- 
 2.7.4
 
