@@ -1,66 +1,33 @@
-Date: Wed, 4 Oct 2017 17:53:43 -0700
-From: Kees Cook <keescook@chromium.org>
-Subject: [PATCH] firewire: Convert timers to use timer_setup()
-Message-ID: <20171005005343.GA23824@beast>
-MIME-Version: 1.0
-Content-Type: text/plain; charset=us-ascii
-Content-Transfer-Encoding: 8bit
-Content-Disposition: inline
+Date: Wed, 04 Oct 2017 17:41:34 -0700 (PDT)
+Message-Id: <20171004.174134.1260012045520624727.davem@davemloft.net>
+Subject: Re: [PATCH 04/13] timer: Remove init_timer_pinned() in favor of
+ timer_setup()
+From: David Miller <davem@davemloft.net>
+In-Reply-To: <1507159627-127660-5-git-send-email-keescook@chromium.org>
+References: <1507159627-127660-1-git-send-email-keescook@chromium.org>
+ <1507159627-127660-5-git-send-email-keescook@chromium.org>
+Mime-Version: 1.0
+Content-Type: Text/Plain; charset=us-ascii
+Content-Transfer-Encoding: 7bit
 List-Id: <linux1394-devel.lists.sourceforge.net>
-To: linux-kernel@vger.kernel.org
-Cc: Stefan Richter <stefanr@s5r6.in-berlin.de>, linux1394-devel@lists.sourceforge.net, Thomas Gleixner <tglx@linutronix.de>
+To: keescook@chromium.org
+Cc: tglx@linutronix.de, cmetcalf@mellanox.com, netdev@vger.kernel.org, akpm@linux-foundation.org, arnd@arndb.de, benh@kernel.crashing.org, geert@linux-m68k.org, gregkh@linuxfoundation.org, linux@roeck-us.net, harish.patil@cavium.com, heiko.carstens@de.ibm.com, jejb@linux.vnet.ibm.com, john.stultz@linaro.org, jwi@linux.vnet.ibm.com, kvalo@qca.qualcomm.com, jiangshanlai@gmail.com, len.brown@intel.com, manish.chopra@cavium.com, mark.gross@intel.com, martin.petersen@oracle.com, schwidefsky@de.ibm.com, mpe@ellerman.id.au, mdr@sgi.com, oleg@redhat.com, paulus@samba.org, pavel@ucw.cz, pmladek@suse.com, rjw@rjwysocki.net, ralf@linux-mips.org, sre@kernel.org, stefanr@s5r6.in-berlin.de, sboyd@codeaurora.org, sudipm.mukherjee@gmail.com, tj@kernel.org, ubraun@linux.vnet.ibm.com, viresh.kumar@linaro.org, wim@iguana.be, linux1394-devel@lists.sourceforge.net, linux-mips@linux-mips.org, linux-pm@vger.kernel.org, linuxppc-dev@lists.ozlabs.org, linux-s390@vger.kernel.org, linux-scsi@vger.kernel.org, linux-watchdog@vger.kernel.org, linux-wireless@vger.kernel.org, linux-kernel@vger.kernel.org
 
-In preparation for unconditionally passing the struct timer_list pointer to
-all timer callbacks, switch to using the new timer_setup() and from_timer()
-to pass the timer pointer explicitly.
+From: Kees Cook <keescook@chromium.org>
+Date: Wed,  4 Oct 2017 16:26:58 -0700
 
-Cc: Stefan Richter <stefanr@s5r6.in-berlin.de>
-Cc: linux1394-devel@lists.sourceforge.net
-Cc: Thomas Gleixner <tglx@linutronix.de>
-Signed-off-by: Kees Cook <keescook@chromium.org>
----
-This requires commit 686fef928bba ("timer: Prepare to change timer
-callback argument type") in v4.14-rc3, but should be otherwise
-stand-alone.
----
- drivers/firewire/core-transaction.c | 9 +++++----
- 1 file changed, 5 insertions(+), 4 deletions(-)
+> This refactors the only users of init_timer_pinned() to use
+> the new timer_setup() and from_timer(). Drops the definition of
+> init_timer_pinned().
+> 
+> Cc: Chris Metcalf <cmetcalf@mellanox.com>
+> Cc: Thomas Gleixner <tglx@linutronix.de>
+> Cc: netdev@vger.kernel.org
+> Signed-off-by: Kees Cook <keescook@chromium.org>
 
-diff --git a/drivers/firewire/core-transaction.c b/drivers/firewire/core-transaction.c
-index d6a09b9cd8cc..6c4994487d49 100644
---- a/drivers/firewire/core-transaction.c
-+++ b/drivers/firewire/core-transaction.c
-@@ -137,9 +137,10 @@ int fw_cancel_transaction(struct fw_card *card,
- }
- EXPORT_SYMBOL(fw_cancel_transaction);
- 
--static void split_transaction_timeout_callback(unsigned long data)
-+static void split_transaction_timeout_callback(struct timer_list *timer)
- {
--	struct fw_transaction *t = (struct fw_transaction *)data;
-+	struct fw_transaction *t = from_timer(t, timer,
-+						   split_timeout_timer);
- 	struct fw_card *card = t->card;
- 	unsigned long flags;
- 
-@@ -373,8 +374,8 @@ void fw_send_request(struct fw_card *card, struct fw_transaction *t, int tcode,
- 	t->tlabel = tlabel;
- 	t->card = card;
- 	t->is_split_transaction = false;
--	setup_timer(&t->split_timeout_timer,
--		    split_transaction_timeout_callback, (unsigned long)t);
-+	timer_setup(&t->split_timeout_timer,
-+		    split_transaction_timeout_callback, 0);
- 	t->callback = callback;
- 	t->callback_data = callback_data;
- 
--- 
-2.7.4
+For networking:
 
-
--- 
-Kees Cook
-Pixel Security
+Acked-by: David S. Miller <davem@davemloft.net>
 
 
 
