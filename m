@@ -1,40 +1,42 @@
-Date: Fri, 2 Feb 2018 14:36:49 +0100
+Date: Sat, 13 Jan 2018 17:55:23 +0100
 From: Stefan Richter <stefanr@s5r6.in-berlin.de>
-Subject: [git pull] FireWire (IEEE 1394) updates post v4.15
-Message-ID: <20180202143649.4f5cc982@kant>
+Subject: Re: [PATCH] firewire-ohci: work around oversized DMA reads on
+ JMicron controllers
+Message-ID: <20180113175523.06420aec@kant>
+In-Reply-To: <5ec332fc-136d-11cc-fc0d-e95a00d6b133@marcan.st>
+References: <20171103112857.12426-1-marcan@marcan.st>
+ <554bac12-e021-2541-6812-ae9a4e0c96ba@ladisch.de>
+ <20171112220529.4cf6c5b5@kant>
+ <5ec332fc-136d-11cc-fc0d-e95a00d6b133@marcan.st>
 MIME-Version: 1.0
 Content-Type: text/plain; charset=US-ASCII
 Content-Transfer-Encoding: 7bit
 List-Id: <linux1394-devel.lists.sourceforge.net>
-To: Linus Torvalds <torvalds@linux-foundation.org>
-Cc: linux-kernel@vger.kernel.org, linux1394-devel@lists.sourceforge.net
+To: Hector Martin 'marcan' <marcan@marcan.st>
+Cc: Clemens Ladisch <clemens@ladisch.de>, linux1394-devel@lists.sourceforge.net, linux-kernel@vger.kernel.org
 
-Linus,
+On Jan 11 Hector Martin 'marcan' wrote:
+> On 2017-11-13 06:05, Stefan Richter wrote:
+> > Thanks Hector for the troubleshooting and for the patch.
+> > Thanks Clemens for the review.
+> > 
+> > It's been a while since I last reviewed and tested kernel patches, and
+> > also my main FireWire equipped PC is currently tied up in work for which
+> > reboots aren't desirable.  But I am updating a long unused secondary
+> > FireWire'd PC right now and give the patch some testing this week.  (This
+> > one even has a JMicron controller, but not an IOMMU.)
+> >   
+> Hi Stefan, did you ever get around to testing the patch? It doesn't seem
+> to have made it into any trees or percolated up to mainline yet.
 
-please pull from the tag "firewire-updates" at
+Pushed to linux1394.git:for-next now.  Sorry that I took so long.
+Thanks once more for your effort.
 
-    git://git.kernel.org/pub/scm/linux/kernel/git/ieee1394/linux1394.git firewire-updates
-
-to receive the following
-IEEE 1394 subsystem patches:
-
-  - make JMicron JMB38x controllers work with IOMMU-equipped systems
-  - IP-over-1394: allow user-configured MTU of up to 4096 bytes
-
-Hector Martin (1):
-      firewire-ohci: work around oversized DMA reads on JMicron controllers
-
-Stefan Richter (1):
-      firewire: net: max MTU off by one
-
- drivers/firewire/net.c  | 7 ++++++-
- drivers/firewire/ohci.c | 8 +++++++-
- 2 files changed, 13 insertions(+), 2 deletions(-)
-
-Thanks,
+(Getting the test computer up to date was a PITA; no fun when there is
+almost no spare time...)
 -- 
 Stefan Richter
--======---=- --=- ---=-
+-======---=- ---= -==-=
 http://arcgraph.de/sr/
 
 
