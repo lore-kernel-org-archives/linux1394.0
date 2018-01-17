@@ -1,7 +1,7 @@
-Date: Thu, 18 Jan 2018 00:08:31 +0100
+Date: Thu, 18 Jan 2018 00:21:39 +0100
 From: Stefan Richter <stefanr@s5r6.in-berlin.de>
 Subject: Re: [PATCH 4/4] firewire: add a Firewire/IEEE 1394 driver-api chapter
-Message-ID: <20180118000831.438d6309@kant>
+Message-ID: <20180118002139.69c1e15e@kant>
 In-Reply-To: <8cd46a6b-5655-11ba-b0d7-8bafb8d7299a@sakamocchi.jp>
 References: <bc5e5ede-6f22-476d-f6f2-e65e57d995b6@infradead.org>
  <5b583ae0-87bc-4443-563d-55a84a7e6d5b@infradead.org>
@@ -16,13 +16,23 @@ To: Takashi Sakamoto <o-takashi@sakamocchi.jp>
 Cc: Randy Dunlap <rdunlap@infradead.org>, linux1394-devel@lists.sf.net
 
 On Jan 18 Takashi Sakamoto wrote:
-> I have one nitpicking. One of your patch includes TBD in its 
-> 'introduction and overview chapter'[2], while it's better to complete 
-> documentation when committing to upstream. Do you have a plan to fill it 
-> near future? Or you'd like someone to do it alternatively?
+> On Jan 18 2018 05:35, Randy Dunlap wrote:
+> > You need to have Sphinx version 1.3 or later installed.  Newer would be better,
+> > like 1.4.9.
+> > Also the sphinx_rtd_theme.
+> > (These are listed in Documentation/doc-guide/sphinx.rst along with other info.)
+> > 
+> > I only build html output, like so:
+> > 
+> > $ mkdir -p DOC1
+> > $ /usr/bin/time make -j4 O=DOC1 htmldocs 2>&1 | tee doc1.out  
 
-Good point.  My preferred solution here would be to just remove this
-subheading and TBD.
+Thanks Randy.
+
+> I can review your patchset.
+
+Please do so, would be appreciated.  (Or as far as you already have done,
+just tell me to which of the patches I shall add the Reviewed-by tag.)
 -- 
 Stefan Richter
 -======---=- ---= =--=-
