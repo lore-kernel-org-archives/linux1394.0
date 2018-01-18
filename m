@@ -5,34 +5,38 @@ References: <bc5e5ede-6f22-476d-f6f2-e65e57d995b6@infradead.org>
  <a08e0f89-154e-373e-259d-652e0a9c726e@infradead.org>
  <8cd46a6b-5655-11ba-b0d7-8bafb8d7299a@sakamocchi.jp>
  <20180118000831.438d6309@kant>
-From: Randy Dunlap <rdunlap@infradead.org>
-Message-ID: <e0dbc0c5-f37e-2164-2e08-c83145c2f9f7@infradead.org>
-Date: Wed, 17 Jan 2018 15:36:46 -0800
+From: Takashi Sakamoto <o-takashi@sakamocchi.jp>
+Message-ID: <5d5cf203-e0fe-1403-1515-1bac0b50b3b2@sakamocchi.jp>
+Date: Thu, 18 Jan 2018 10:52:11 +0900
 MIME-Version: 1.0
 In-Reply-To: <20180118000831.438d6309@kant>
 Content-Language: en-US
-Content-Type: text/plain; charset=utf-8
+Content-Type: text/plain; charset=utf-8; format=flowed
 Content-Transfer-Encoding: 7bit
 List-Id: <linux1394-devel.lists.sf.net>
-To: Stefan Richter <stefanr@s5r6.in-berlin.de>, Takashi Sakamoto <o-takashi@sakamocchi.jp>
-Cc: linux1394-devel@lists.sf.net
+To: Stefan Richter <stefanr@s5r6.in-berlin.de>
+Cc: Randy Dunlap <rdunlap@infradead.org>, linux1394-devel@lists.sf.net
 
-On 01/17/18 15:08, Stefan Richter wrote:
+On Jan 18 2018 08:08, Stefan Richter wrote:
 > On Jan 18 Takashi Sakamoto wrote:
->> I have one nitpicking. One of your patch includes TBD in its 
->> 'introduction and overview chapter'[2], while it's better to complete 
->> documentation when committing to upstream. Do you have a plan to fill it 
+>> I have one nitpicking. One of your patch includes TBD in its
+>> 'introduction and overview chapter'[2], while it's better to complete
+>> documentation when committing to upstream. Do you have a plan to fill it
 >> near future? Or you'd like someone to do it alternatively?
-
-I would like for someone who knows about how the subsystem works to write
-some comments there.
-
+> 
 > Good point.  My preferred solution here would be to just remove this
 > subheading and TBD.
 
-OK.
+If you don't mind, I can propose my patch to fulfill the content of TBD 
+part, quoting a report which I've wrote[1] with some appropriate changes.
 
 
--- 
-~Randy
+[1] Enhancement of ALSA firewire stack (2014 Takashi Sakamoto); to page
+28
+https://github.com/takaswie/alsa-firewire-report/blob/master/firewire.tex#L794
+
+
+Regards
+
+Takashi Sakamoto
 
