@@ -9,8 +9,8 @@ References: <bc5e5ede-6f22-476d-f6f2-e65e57d995b6@infradead.org>
  <42a7242c-c73d-c64f-0ba1-a49082a84b39@infradead.org>
  <2bc7d324-84dd-a8da-ad78-f3ed07c50c66@sakamocchi.jp>
 From: Randy Dunlap <rdunlap@infradead.org>
-Message-ID: <6395ab8b-5331-da6f-a08f-43f72ba19032@infradead.org>
-Date: Wed, 17 Jan 2018 20:49:36 -0800
+Message-ID: <dcf788bf-6bec-7842-64b8-8bfddd2d8405@infradead.org>
+Date: Thu, 18 Jan 2018 14:11:19 -0800
 MIME-Version: 1.0
 In-Reply-To: <2bc7d324-84dd-a8da-ad78-f3ed07c50c66@sakamocchi.jp>
 Content-Language: en-US
@@ -40,7 +40,7 @@ On 01/17/2018 08:45 PM, Takashi Sakamoto wrote:
 > 
 > What do you think about the below?
 
-That's more up to Stefan than it is me.  But see below.
+I have a few comments below, besides the typos that I pointed out yesterday.
 
 
 > diff --git a/Documentation/driver-api/firewire.rst b/Documentation/driver-api/firewire.rst
@@ -56,21 +56,12 @@ That's more up to Stefan than it is me.  But see below.
 > +any resource on IEEE 1394 bus.
 > +
 > +The main purpose of these interfaces is to access address space on each of node
-
-                                                                 drop:     of
-
 > +on IEEE 1394 bus by ISO/IEC 13213 (IEEE 1212) procedure, and to control
 > +isochronous resources on the bus by IEEE 1394 procedure.
 > +
 > +Two types of interfaces are added, according to consumers of the interface. A
 > +set of userspace interface is available via `firewire character devices`. A set
-
-                    interfaces
-
 > +of kernel interface is available via exported symbols in `firewire-core` module.
-
-             interfaces
-
 > 
 >  Firewire char device data structures
 >  ====================================
@@ -90,10 +81,15 @@ That's more up to Stefan than it is me.  But see below.
 >  .. kernel-doc:: drivers/firewire/core-device.c
 >      :export:
 
+Having the ABI interfaces here makes sense to me, but I would move them
+around a little bit, like put /ABI/stable/firewire-cdev after the firewire-cdev.h
+header file and /ABI/stable/sysfs-bus-firewire after core-device.c.
 
-Thanks, looks good.  I'll test this tomorrow.
+Otherwise looks good to me.
+Acked-by: Randy Dunlap <rdunlap@infradead.org>
+Tested-by: Randy Dunlap <rdunlap@infradead.org>
 
-
+Thanks.
 -- 
 ~Randy
 
