@@ -7,83 +7,93 @@ References: <bc5e5ede-6f22-476d-f6f2-e65e57d995b6@infradead.org>
  <20180118000831.438d6309@kant>
  <5d5cf203-e0fe-1403-1515-1bac0b50b3b2@sakamocchi.jp>
  <42a7242c-c73d-c64f-0ba1-a49082a84b39@infradead.org>
-From: Takashi Sakamoto <o-takashi@sakamocchi.jp>
-Message-ID: <2bc7d324-84dd-a8da-ad78-f3ed07c50c66@sakamocchi.jp>
-Date: Thu, 18 Jan 2018 13:45:22 +0900
+ <2bc7d324-84dd-a8da-ad78-f3ed07c50c66@sakamocchi.jp>
+From: Randy Dunlap <rdunlap@infradead.org>
+Message-ID: <6395ab8b-5331-da6f-a08f-43f72ba19032@infradead.org>
+Date: Wed, 17 Jan 2018 20:49:36 -0800
 MIME-Version: 1.0
-In-Reply-To: <42a7242c-c73d-c64f-0ba1-a49082a84b39@infradead.org>
+In-Reply-To: <2bc7d324-84dd-a8da-ad78-f3ed07c50c66@sakamocchi.jp>
 Content-Language: en-US
-Content-Type: text/plain; charset=utf-8; format=flowed
+Content-Type: text/plain; charset=utf-8
 Content-Transfer-Encoding: 8bit
 List-Id: <linux1394-devel.lists.sf.net>
-To: Randy Dunlap <rdunlap@infradead.org>, Stefan Richter <stefanr@s5r6.in-berlin.de>
+To: Takashi Sakamoto <o-takashi@sakamocchi.jp>, Stefan Richter <stefanr@s5r6.in-berlin.de>
 Cc: linux1394-devel@lists.sf.net
 
-On Jan 18 2018 13:37, Randy Dunlap wrote:
-> On 01/17/2018 05:52 PM, Takashi Sakamoto wrote:
->> On Jan 18 2018 08:08, Stefan Richter wrote:
->>> On Jan 18 Takashi Sakamoto wrote:
->>>> I have one nitpicking. One of your patch includes TBD in its
->>>> 'introduction and overview chapter'[2], while it's better to complete
->>>> documentation when committing to upstream. Do you have a plan to fill it
->>>> near future? Or you'd like someone to do it alternatively?
+On 01/17/2018 08:45 PM, Takashi Sakamoto wrote:
+> On Jan 18 2018 13:37, Randy Dunlap wrote:
+>> On 01/17/2018 05:52 PM, Takashi Sakamoto wrote:
+>>> On Jan 18 2018 08:08, Stefan Richter wrote:
+>>>> On Jan 18 Takashi Sakamoto wrote:
+>>>>> I have one nitpicking. One of your patch includes TBD in its
+>>>>> 'introduction and overview chapter'[2], while it's better to complete
+>>>>> documentation when committing to upstream. Do you have a plan to fill it
+>>>>> near future? Or you'd like someone to do it alternatively?
+>>>>
+>>>> Good point.  My preferred solution here would be to just remove this
+>>>> subheading and TBD.
 >>>
->>> Good point.  My preferred solution here would be to just remove this
->>> subheading and TBD.
+>>> If you don't mind, I can propose my patch to fulfill the content of TBD part, quoting a report which I've wrote[1] with some appropriate changes.
+>>>
 >>
->> If you don't mind, I can propose my patch to fulfill the content of TBD part, quoting a report which I've wrote[1] with some appropriate changes.
->>
+>> I think that would be a wonderful patch.  :)
 > 
-> I think that would be a wonderful patch.  :)
+> What do you think about the below?
 
-What do you think about the below?
-
-diff --git a/Documentation/driver-api/firewire.rst 
-b/Documentation/driver-api/firewire.rst
-index 7233b66dcf44..594e911e725d 100644
---- a/Documentation/driver-api/firewire.rst
-+++ b/Documentation/driver-api/firewire.rst
-@@ -5,17 +5,32 @@ Firewire (IEEE 1394) driver Interface Guide
-  Introduction and Overview
-  =========================
-
--TBD
-+Linux FireWire subsystem adds some interfaces into Linux system to 
-use/maintain
-+any resource on IEEE 1394 bus.
-+
-+The main purpose of these interfaces is to access address space on each 
-of node
-+on IEEE 1394 bus by ISO/IEC 13213 (IEEE 1212) procedure, and to control
-+isochronous resources on the bus by IEEE 1394 procedure.
-+
-+Two types of interfaces are added, according to consumers of the 
-interface. A
-+set of userspace interface is available via `firewire character 
-devices`. A set
-+of kernel interface is available via exported symbols in 
-`firewire-core` module.
-
-  Firewire char device data structures
-  ====================================
-
-+.. include:: /ABI/stable/firewire-cdev
-+    :literal:
-+
-  .. kernel-doc:: include/uapi/linux/firewire-cdev.h
-      :internal:
-
-  Firewire device probing and sysfs interfaces
-  ============================================
-
-+.. include:: /ABI/stable/sysfs-bus-firewire
-+    :literal:
-+
-  .. kernel-doc:: drivers/firewire/core-device.c
-      :export:
+That's more up to Stefan than it is me.  But see below.
 
 
-Regards
+> diff --git a/Documentation/driver-api/firewire.rst b/Documentation/driver-api/firewire.rst
+> index 7233b66dcf44..594e911e725d 100644
+> --- a/Documentation/driver-api/firewire.rst
+> +++ b/Documentation/driver-api/firewire.rst
+> @@ -5,17 +5,32 @@ Firewire (IEEE 1394) driver Interface Guide
+>  Introduction and Overview
+>  =========================
+> 
+> -TBD
+> +Linux FireWire subsystem adds some interfaces into Linux system to use/maintain
+> +any resource on IEEE 1394 bus.
+> +
+> +The main purpose of these interfaces is to access address space on each of node
 
-Takashi Sakamoto
+                                                                 drop:     of
+
+> +on IEEE 1394 bus by ISO/IEC 13213 (IEEE 1212) procedure, and to control
+> +isochronous resources on the bus by IEEE 1394 procedure.
+> +
+> +Two types of interfaces are added, according to consumers of the interface. A
+> +set of userspace interface is available via `firewire character devices`. A set
+
+                    interfaces
+
+> +of kernel interface is available via exported symbols in `firewire-core` module.
+
+             interfaces
+
+> 
+>  Firewire char device data structures
+>  ====================================
+> 
+> +.. include:: /ABI/stable/firewire-cdev
+> +    :literal:
+> +
+>  .. kernel-doc:: include/uapi/linux/firewire-cdev.h
+>      :internal:
+> 
+>  Firewire device probing and sysfs interfaces
+>  ============================================
+> 
+> +.. include:: /ABI/stable/sysfs-bus-firewire
+> +    :literal:
+> +
+>  .. kernel-doc:: drivers/firewire/core-device.c
+>      :export:
+
+
+Thanks, looks good.  I'll test this tomorrow.
+
+
+-- 
+~Randy
 
