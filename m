@@ -1,45 +1,41 @@
-Subject: [PATCH 1/2] firewire: nosy: Delete an error message for a failed
- memory allocation in add_card()
-From: SF Markus Elfring <elfring@users.sourceforge.net>
-References: <c4e817a2-1554-2480-9469-9d06543b1eee@users.sourceforge.net>
-Message-ID: <0b5d64ea-8305-de22-7fa7-e878045104ec@users.sourceforge.net>
-Date: Tue, 13 Feb 2018 19:33:59 +0100
+Date: Fri, 2 Feb 2018 14:36:49 +0100
+From: Stefan Richter <stefanr@s5r6.in-berlin.de>
+Subject: [git pull] FireWire (IEEE 1394) updates post v4.15
+Message-ID: <20180202143649.4f5cc982@kant>
 MIME-Version: 1.0
-In-Reply-To: <c4e817a2-1554-2480-9469-9d06543b1eee@users.sourceforge.net>
-Content-Language: en-US
-Content-Type: text/plain; charset=utf-8
-Content-Transfer-Encoding: 8bit
+Content-Type: text/plain; charset=US-ASCII
+Content-Transfer-Encoding: 7bit
 List-Id: <linux1394-devel.lists.sourceforge.net>
-To: linux1394-devel@lists.sourceforge.net, Stefan Richter <stefanr@s5r6.in-berlin.de>
-Cc: LKML <linux-kernel@vger.kernel.org>, kernel-janitors@vger.kernel.org
+To: Linus Torvalds <torvalds@linux-foundation.org>
+Cc: linux-kernel@vger.kernel.org, linux1394-devel@lists.sourceforge.net
 
-From: Markus Elfring <elfring@users.sourceforge.net>
-Date: Tue, 13 Feb 2018 18:33:45 +0100
+Linus,
 
-Omit an extra message for a memory allocation failure in this function.
+please pull from the tag "firewire-updates" at
 
-This issue was detected by using the Coccinelle software.
+    git://git.kernel.org/pub/scm/linux/kernel/git/ieee1394/linux1394.git firewire-updates
 
-Signed-off-by: Markus Elfring <elfring@users.sourceforge.net>
----
- drivers/firewire/nosy.c | 1 -
- 1 file changed, 1 deletion(-)
+to receive the following
+IEEE 1394 subsystem patches:
 
-diff --git a/drivers/firewire/nosy.c b/drivers/firewire/nosy.c
-index fee2e9e7ea20..6192f0718bf2 100644
---- a/drivers/firewire/nosy.c
-+++ b/drivers/firewire/nosy.c
-@@ -553,7 +553,6 @@ add_card(struct pci_dev *dev, const struct pci_device_id *unused)
- 
- 	lynx = kzalloc(sizeof *lynx, GFP_KERNEL);
- 	if (lynx == NULL) {
--		dev_err(&dev->dev, "Failed to allocate control structure\n");
- 		ret = -ENOMEM;
- 		goto fail_disable;
- 	}
+  - make JMicron JMB38x controllers work with IOMMU-equipped systems
+  - IP-over-1394: allow user-configured MTU of up to 4096 bytes
+
+Hector Martin (1):
+      firewire-ohci: work around oversized DMA reads on JMicron controllers
+
+Stefan Richter (1):
+      firewire: net: max MTU off by one
+
+ drivers/firewire/net.c  | 7 ++++++-
+ drivers/firewire/ohci.c | 8 +++++++-
+ 2 files changed, 13 insertions(+), 2 deletions(-)
+
+Thanks,
 -- 
-2.16.1
-
+Stefan Richter
+-======---=- --=- ---=-
+http://arcgraph.de/sr/
 
 
 
