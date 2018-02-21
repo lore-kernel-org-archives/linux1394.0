@@ -1,78 +1,65 @@
-Subject: Re: [PATCH 4/5 resend] documentation: firewire: add basic
- firewire.rst to driver-api
-References: <8db25b8d-56da-9c82-be38-c427c8e3dc71@infradead.org>
- <d3c5a599-1ee8-0d3c-f865-9cac9eb8c006@sakamocchi.jp>
- <cb004f53-63d5-e1bf-3992-4c7c5a940770@infradead.org>
-From: Takashi Sakamoto <o-takashi@sakamocchi.jp>
-Message-ID: <cdc5def5-a2a4-d1e4-fea3-3159ac287f41@sakamocchi.jp>
-Date: Thu, 22 Feb 2018 11:15:13 +0900
+Subject: Re: [PATCH 4/4] firewire: add a Firewire/IEEE 1394 driver-api chapter
+References: <bc5e5ede-6f22-476d-f6f2-e65e57d995b6@infradead.org>
+ <5b583ae0-87bc-4443-563d-55a84a7e6d5b@infradead.org>
+ <20180117211942.0d353c2b@kant>
+ <a08e0f89-154e-373e-259d-652e0a9c726e@infradead.org>
+ <8cd46a6b-5655-11ba-b0d7-8bafb8d7299a@sakamocchi.jp>
+ <20180118000831.438d6309@kant>
+ <5d5cf203-e0fe-1403-1515-1bac0b50b3b2@sakamocchi.jp>
+ <42a7242c-c73d-c64f-0ba1-a49082a84b39@infradead.org>
+ <2bc7d324-84dd-a8da-ad78-f3ed07c50c66@sakamocchi.jp>
+ <dcf788bf-6bec-7842-64b8-8bfddd2d8405@infradead.org>
+ <c0d5db19-7b7e-3f9b-7d1a-890714a3075c@sakamocchi.jp>
+From: Randy Dunlap <rdunlap@infradead.org>
+Message-ID: <b4bf74e0-d700-8973-be9e-e4cf94aa728d@infradead.org>
+Date: Tue, 20 Feb 2018 17:25:01 -0800
 MIME-Version: 1.0
-In-Reply-To: <cb004f53-63d5-e1bf-3992-4c7c5a940770@infradead.org>
+In-Reply-To: <c0d5db19-7b7e-3f9b-7d1a-890714a3075c@sakamocchi.jp>
 Content-Language: en-US
-Content-Type: text/plain; charset=utf-8; format=flowed
+Content-Type: text/plain; charset=utf-8
 Content-Transfer-Encoding: 8bit
 List-Id: <linux1394-devel.lists.sf.net>
-To: Randy Dunlap <rdunlap@infradead.org>, linux1394-devel@lists.sf.net, Stefan Richter <stefanr@s5r6.in-berlin.de>
-Cc: "linux-doc@vger.kernel.org" <linux-doc@vger.kernel.org>
+To: Takashi Sakamoto <o-takashi@sakamocchi.jp>, Stefan Richter <stefanr@s5r6.in-berlin.de>
+Cc: linux1394-devel@lists.sf.net
+
+On 01/18/2018 06:04 PM, Takashi Sakamoto wrote:
+> On Jan 19 2018 07:11, Randy Dunlap wrote:
+>>>   Firewire char device data structures
+>>>   ====================================
+>>>
+>>> +.. include:: /ABI/stable/firewire-cdev
+>>> +    :literal:
+>>> +
+>>>   .. kernel-doc:: include/uapi/linux/firewire-cdev.h
+>>>       :internal:
+>>>
+>>>   Firewire device probing and sysfs interfaces
+>>>   ============================================
+>>>
+>>> +.. include:: /ABI/stable/sysfs-bus-firewire
+>>> +    :literal:
+>>> +
+>>>   .. kernel-doc:: drivers/firewire/core-device.c
+>>>       :export:
+>>
+>> Having the ABI interfaces here makes sense to me, but I would move them
+>> around a little bit, like put /ABI/stable/firewire-cdev after the firewire-cdev.h
+>> header file and /ABI/stable/sysfs-bus-firewire after core-device.c.
+>>
+>> Otherwise looks good to me.
+>> Acked-by: Randy Dunlap <rdunlap@infradead.org>
+>> Tested-by: Randy Dunlap <rdunlap@infradead.org>
+> 
+> Feel free to post your version 2 patchset, including my texts. Then I'll review and test them.
 
 Hi,
 
-On Feb 22 2018 11:01, Randy Dunlap wrote:
-> On 02/21/2018 05:57 PM, Takashi Sakamoto wrote:
->> Hi,
->>
->> Furthermore, 'scripts/checkpatch.pl' generates three warnings.
->>
->> ```
->> $ ./scripts/checkpatch.pl /tmp/patches/*
->> ...
->> ----------------------------------------------------------------------------
->> /tmp/patches/0004-documentation-firewire-add-basic-firewire.rst-to-dri.patch
->> ----------------------------------------------------------------------------
->> WARNING: Use a single space after Cc:
->> #11:
->> Cc:    Stefan Richter <stefanr@s5r6.in-berlin.de>
->>
->> WARNING: Use a single space after Cc:
->> #12:
->> Cc:    linux1394-devel@lists.sourceforge.net
->>
->> WARNING: added, moved or deleted file(s), does MAINTAINERS need updating?
->> #20:
->> new file mode 100644
->>
->> total: 0 errors, 3 warnings, 40 lines checked
->>
->> NOTE: For some of the reported defects, checkpatch may be able to
->>        mechanically convert to the typical style using --fix or --fix-inplace.
->>
->> /tmp/patches/0004-documentation-firewire-add-basic-firewire.rst-to-dri.patch has style problems, please review.
->> ```
->>
->> One of them can be ignored (adding a new file by a developer who is not in MAINTAINERS)
->>
->> On Feb 22 2018 10:07, Randy Dunlap wrote:
->>> From: Randy Dunlap <rdunlap@infradead.org>
->>>
->>> Add a basic Firewire/IEEE 1394 driver API chapter to the Linux
->>> kernel documentation.
->>>
->>> Signed-off-by: Randy Dunlap <rdunlap@infradead.org>
->>> Cc:    Stefan Richter <stefanr@s5r6.in-berlin.de>
->>> Cc:    linux1394-devel@lists.sourceforge.net
->>
->> However, the rest can be improved. I have never seen any case with multiple spaces between any tag and name. It's better to modify them to follow undocumented convention in Linux kernel development.
-> 
-> It's a tab, but I'll fix it.
+I'll post version 2 of this patchset tomorrow, but I can't include your patch
+unless you add a Signed-off-by: <your name and email address>.
 
-Aha, I overlooked it.
+[sorry for the delay; I had a hardware problem]
 
-Anyway, in next time, please send a cover letter together to aggregate 
-each of your patch. It helps me to ask maintainers to add one 
-'Reviewed-by' tag from me.
-
-
-Thanks
-
-Takashi Sakamoto
+thanks,
+-- 
+~Randy
 
