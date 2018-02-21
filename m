@@ -10,56 +10,66 @@ References: <bc5e5ede-6f22-476d-f6f2-e65e57d995b6@infradead.org>
  <2bc7d324-84dd-a8da-ad78-f3ed07c50c66@sakamocchi.jp>
  <dcf788bf-6bec-7842-64b8-8bfddd2d8405@infradead.org>
  <c0d5db19-7b7e-3f9b-7d1a-890714a3075c@sakamocchi.jp>
-From: Randy Dunlap <rdunlap@infradead.org>
-Message-ID: <b4bf74e0-d700-8973-be9e-e4cf94aa728d@infradead.org>
-Date: Tue, 20 Feb 2018 17:25:01 -0800
+ <b4bf74e0-d700-8973-be9e-e4cf94aa728d@infradead.org>
+From: Takashi Sakamoto <o-takashi@sakamocchi.jp>
+Message-ID: <482846f1-8138-7321-6e53-d6da18fe7ea4@sakamocchi.jp>
+Date: Wed, 21 Feb 2018 10:30:43 +0900
 MIME-Version: 1.0
-In-Reply-To: <c0d5db19-7b7e-3f9b-7d1a-890714a3075c@sakamocchi.jp>
+In-Reply-To: <b4bf74e0-d700-8973-be9e-e4cf94aa728d@infradead.org>
 Content-Language: en-US
-Content-Type: text/plain; charset=utf-8
+Content-Type: text/plain; charset=utf-8; format=flowed
 Content-Transfer-Encoding: 8bit
 List-Id: <linux1394-devel.lists.sf.net>
-To: Takashi Sakamoto <o-takashi@sakamocchi.jp>, Stefan Richter <stefanr@s5r6.in-berlin.de>
+To: Randy Dunlap <rdunlap@infradead.org>, Stefan Richter <stefanr@s5r6.in-berlin.de>
 Cc: linux1394-devel@lists.sf.net
-
-On 01/18/2018 06:04 PM, Takashi Sakamoto wrote:
-> On Jan 19 2018 07:11, Randy Dunlap wrote:
->>>   Firewire char device data structures
->>>   ====================================
->>>
->>> +.. include:: /ABI/stable/firewire-cdev
->>> +    :literal:
->>> +
->>>   .. kernel-doc:: include/uapi/linux/firewire-cdev.h
->>>       :internal:
->>>
->>>   Firewire device probing and sysfs interfaces
->>>   ============================================
->>>
->>> +.. include:: /ABI/stable/sysfs-bus-firewire
->>> +    :literal:
->>> +
->>>   .. kernel-doc:: drivers/firewire/core-device.c
->>>       :export:
->>
->> Having the ABI interfaces here makes sense to me, but I would move them
->> around a little bit, like put /ABI/stable/firewire-cdev after the firewire-cdev.h
->> header file and /ABI/stable/sysfs-bus-firewire after core-device.c.
->>
->> Otherwise looks good to me.
->> Acked-by: Randy Dunlap <rdunlap@infradead.org>
->> Tested-by: Randy Dunlap <rdunlap@infradead.org>
-> 
-> Feel free to post your version 2 patchset, including my texts. Then I'll review and test them.
 
 Hi,
 
-I'll post version 2 of this patchset tomorrow, but I can't include your patch
-unless you add a Signed-off-by: <your name and email address>.
+On Feb 21 2018 10:25, Randy Dunlap wrote:
+> On 01/18/2018 06:04 PM, Takashi Sakamoto wrote:
+>> On Jan 19 2018 07:11, Randy Dunlap wrote:
+>>>>    Firewire char device data structures
+>>>>    ====================================
+>>>>
+>>>> +.. include:: /ABI/stable/firewire-cdev
+>>>> +    :literal:
+>>>> +
+>>>>    .. kernel-doc:: include/uapi/linux/firewire-cdev.h
+>>>>        :internal:
+>>>>
+>>>>    Firewire device probing and sysfs interfaces
+>>>>    ============================================
+>>>>
+>>>> +.. include:: /ABI/stable/sysfs-bus-firewire
+>>>> +    :literal:
+>>>> +
+>>>>    .. kernel-doc:: drivers/firewire/core-device.c
+>>>>        :export:
+>>>
+>>> Having the ABI interfaces here makes sense to me, but I would move them
+>>> around a little bit, like put /ABI/stable/firewire-cdev after the firewire-cdev.h
+>>> header file and /ABI/stable/sysfs-bus-firewire after core-device.c.
+>>>
+>>> Otherwise looks good to me.
+>>> Acked-by: Randy Dunlap <rdunlap@infradead.org>
+>>> Tested-by: Randy Dunlap <rdunlap@infradead.org>
+>>
+>> Feel free to post your version 2 patchset, including my texts. Then I'll review and test them.
+> 
+> Hi,
+> 
+> I'll post version 2 of this patchset tomorrow, but I can't include your patch
+> unless you add a Signed-off-by: <your name and email address>.
 
-[sorry for the delay; I had a hardware problem]
+No worries to post without my signature because I'd like to add it after 
+finishing my reviewing when working together.
 
-thanks,
--- 
-~Randy
+> [sorry for the delay; I had a hardware problem]
+
+Don't mind your delay. People have their own issues to work daily ;-D
+
+
+Thanks
+
+Takashi Sakamoto
 
