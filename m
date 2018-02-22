@@ -1,58 +1,95 @@
-Subject: Re: [PATCH 4/4] firewire: add a Firewire/IEEE 1394 driver-api chapter
-References: <bc5e5ede-6f22-476d-f6f2-e65e57d995b6@infradead.org>
- <5b583ae0-87bc-4443-563d-55a84a7e6d5b@infradead.org>
- <20180117211942.0d353c2b@kant>
- <a08e0f89-154e-373e-259d-652e0a9c726e@infradead.org>
- <8cd46a6b-5655-11ba-b0d7-8bafb8d7299a@sakamocchi.jp>
- <20180118000831.438d6309@kant>
- <5d5cf203-e0fe-1403-1515-1bac0b50b3b2@sakamocchi.jp>
- <42a7242c-c73d-c64f-0ba1-a49082a84b39@infradead.org>
- <2bc7d324-84dd-a8da-ad78-f3ed07c50c66@sakamocchi.jp>
- <dcf788bf-6bec-7842-64b8-8bfddd2d8405@infradead.org>
-From: Takashi Sakamoto <o-takashi@sakamocchi.jp>
-Message-ID: <c0d5db19-7b7e-3f9b-7d1a-890714a3075c@sakamocchi.jp>
-Date: Fri, 19 Jan 2018 11:04:45 +0900
+From: Randy Dunlap <rdunlap@infradead.org>
+Subject: [PATCH 1/5 resend] firewire: clean up firewire-cdev.h kernel-doc
+Message-ID: <b8fd21b3-ceed-ef41-adf4-df5d5d7c2ae1@infradead.org>
+Date: Wed, 21 Feb 2018 17:07:04 -0800
 MIME-Version: 1.0
-In-Reply-To: <dcf788bf-6bec-7842-64b8-8bfddd2d8405@infradead.org>
 Content-Language: en-US
-Content-Type: text/plain; charset=utf-8; format=flowed
-Content-Transfer-Encoding: 8bit
+Content-Type: text/plain; charset=utf-8
+Content-Transfer-Encoding: 7bit
 List-Id: <linux1394-devel.lists.sf.net>
-To: Randy Dunlap <rdunlap@infradead.org>, Stefan Richter <stefanr@s5r6.in-berlin.de>
-Cc: linux1394-devel@lists.sf.net
+To: linux1394-devel@lists.sf.net, Stefan Richter <stefanr@s5r6.in-berlin.de>
+Cc: Takashi Sakamoto <o-takashi@sakamocchi.jp>, "linux-doc@vger.kernel.org" <linux-doc@vger.kernel.org>
 
-On Jan 19 2018 07:11, Randy Dunlap wrote:
->>   Firewire char device data structures
->>   ====================================
->>
->> +.. include:: /ABI/stable/firewire-cdev
->> +    :literal:
->> +
->>   .. kernel-doc:: include/uapi/linux/firewire-cdev.h
->>       :internal:
->>
->>   Firewire device probing and sysfs interfaces
->>   ============================================
->>
->> +.. include:: /ABI/stable/sysfs-bus-firewire
->> +    :literal:
->> +
->>   .. kernel-doc:: drivers/firewire/core-device.c
->>       :export:
-> 
-> Having the ABI interfaces here makes sense to me, but I would move them
-> around a little bit, like put /ABI/stable/firewire-cdev after the firewire-cdev.h
-> header file and /ABI/stable/sysfs-bus-firewire after core-device.c.
-> 
-> Otherwise looks good to me.
-> Acked-by: Randy Dunlap <rdunlap@infradead.org>
-> Tested-by: Randy Dunlap <rdunlap@infradead.org>
+From: Randy Dunlap <rdunlap@infradead.org>
 
-Feel free to post your version 2 patchset, including my texts. Then I'll 
-review and test them.
+Clean up kernel-doc warnings in <linux/firewire-cdev.h> so that
+it can be added to a Firewire/IEEE 1394 driver-api chapter
+without adding lots of noisy warnings to the documentation build.
+
+Signed-off-by: Randy Dunlap <rdunlap@infradead.org>
+---
+ include/uapi/linux/firewire-cdev.h |   22 ++++++++++++++--------
+ 1 file changed, 14 insertions(+), 8 deletions(-)
+
+--- linux-next-20180220.orig/include/uapi/linux/firewire-cdev.h
++++ linux-next-20180220/include/uapi/linux/firewire-cdev.h
+@@ -47,11 +47,11 @@
+ #define FW_CDEV_EVENT_ISO_INTERRUPT_MULTICHANNEL	0x09
+ 
+ /**
+- * struct fw_cdev_event_common - Common part of all fw_cdev_event_ types
++ * struct fw_cdev_event_common - Common part of all fw_cdev_event_* types
+  * @closure:	For arbitrary use by userspace
+- * @type:	Discriminates the fw_cdev_event_ types
++ * @type:	Discriminates the fw_cdev_event_* types
+  *
+- * This struct may be used to access generic members of all fw_cdev_event_
++ * This struct may be used to access generic members of all fw_cdev_event_*
+  * types regardless of the specific type.
+  *
+  * Data passed in the @closure field for a request will be returned in the
+@@ -123,7 +123,13 @@ struct fw_cdev_event_response {
+ 
+ /**
+  * struct fw_cdev_event_request - Old version of &fw_cdev_event_request2
++ * @closure:	See &fw_cdev_event_common; set by %FW_CDEV_IOC_ALLOCATE ioctl
+  * @type:	See &fw_cdev_event_common; always %FW_CDEV_EVENT_REQUEST
++ * @tcode:	Transaction code of the incoming request
++ * @offset:	The offset into the 48-bit per-node address space
++ * @handle:	Reference to the kernel-side pending request
++ * @length:	Data length, i.e. the request's payload size in bytes
++ * @data:	Incoming data, if any
+  *
+  * This event is sent instead of &fw_cdev_event_request2 if the kernel or
+  * the client implements ABI version <= 3.  &fw_cdev_event_request lacks
+@@ -353,7 +359,7 @@ struct fw_cdev_event_phy_packet {
+ };
+ 
+ /**
+- * union fw_cdev_event - Convenience union of fw_cdev_event_ types
++ * union fw_cdev_event - Convenience union of fw_cdev_event_* types
+  * @common:		Valid for all types
+  * @bus_reset:		Valid if @common.type == %FW_CDEV_EVENT_BUS_RESET
+  * @response:		Valid if @common.type == %FW_CDEV_EVENT_RESPONSE
+@@ -735,7 +741,7 @@ struct fw_cdev_set_iso_channels {
+  * @header:	Header and payload in case of a transmit context.
+  *
+  * &struct fw_cdev_iso_packet is used to describe isochronous packet queues.
+- * Use the FW_CDEV_ISO_ macros to fill in @control.
++ * Use the FW_CDEV_ISO_* macros to fill in @control.
+  * The @header array is empty in case of receive contexts.
+  *
+  * Context type %FW_CDEV_ISO_CONTEXT_TRANSMIT:
+@@ -842,7 +848,7 @@ struct fw_cdev_queue_iso {
+  *		the %FW_CDEV_ISO_SYNC bit set
+  * @tags:	Tag filter bit mask.  Only valid for isochronous reception.
+  *		Determines the tag values for which packets will be accepted.
+- *		Use FW_CDEV_ISO_CONTEXT_MATCH_ macros to set @tags.
++ *		Use FW_CDEV_ISO_CONTEXT_MATCH_* macros to set @tags.
+  * @handle:	Isochronous context handle within which to transmit or receive
+  */
+ struct fw_cdev_start_iso {
+@@ -1009,8 +1015,8 @@ struct fw_cdev_send_stream_packet {
+  * on the same card as this device.  After transmission, an
+  * %FW_CDEV_EVENT_PHY_PACKET_SENT event is generated.
+  *
+- * The payload @data[] shall be specified in host byte order.  Usually,
+- * @data[1] needs to be the bitwise inverse of @data[0].  VersaPHY packets
++ * The payload @data\[\] shall be specified in host byte order.  Usually,
++ * @data\[1\] needs to be the bitwise inverse of @data\[0\].  VersaPHY packets
+  * are an exception to this rule.
+  *
+  * The ioctl is only permitted on device files which represent a local node.
 
 
-Thanks
-
-Takashi Sakamoto
 
