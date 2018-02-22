@@ -1,72 +1,76 @@
-Subject: Re: [PATCH 5/5] documentation: firewire: add introduction/overview
- text
-References: <72fb42c0-82c5-4151-33d2-3cc079c80fdf@infradead.org>
+Subject: Re: [PATCH 4/5 resend] documentation: firewire: add basic
+ firewire.rst to driver-api
+References: <8db25b8d-56da-9c82-be38-c427c8e3dc71@infradead.org>
+ <d3c5a599-1ee8-0d3c-f865-9cac9eb8c006@sakamocchi.jp>
+ <cb004f53-63d5-e1bf-3992-4c7c5a940770@infradead.org>
 From: Takashi Sakamoto <o-takashi@sakamocchi.jp>
-Message-ID: <cf0a00b4-a878-e65c-54cb-33154578c08c@sakamocchi.jp>
-Date: Thu, 22 Feb 2018 11:08:04 +0900
+Message-ID: <cdc5def5-a2a4-d1e4-fea3-3159ac287f41@sakamocchi.jp>
+Date: Thu, 22 Feb 2018 11:15:13 +0900
 MIME-Version: 1.0
-In-Reply-To: <72fb42c0-82c5-4151-33d2-3cc079c80fdf@infradead.org>
+In-Reply-To: <cb004f53-63d5-e1bf-3992-4c7c5a940770@infradead.org>
 Content-Language: en-US
 Content-Type: text/plain; charset=utf-8; format=flowed
-Content-Transfer-Encoding: 7bit
+Content-Transfer-Encoding: 8bit
 List-Id: <linux1394-devel.lists.sf.net>
 To: Randy Dunlap <rdunlap@infradead.org>, linux1394-devel@lists.sf.net, Stefan Richter <stefanr@s5r6.in-berlin.de>
 Cc: "linux-doc@vger.kernel.org" <linux-doc@vger.kernel.org>
 
 Hi,
 
-On Feb 22 2018 10:08, Randy Dunlap wrote:
-> From: Takashi Sakamoto <o-takashi@sakamocchi.jp>
+On Feb 22 2018 11:01, Randy Dunlap wrote:
+> On 02/21/2018 05:57 PM, Takashi Sakamoto wrote:
+>> Hi,
+>>
+>> Furthermore, 'scripts/checkpatch.pl' generates three warnings.
+>>
+>> ```
+>> $ ./scripts/checkpatch.pl /tmp/patches/*
+>> ...
+>> ----------------------------------------------------------------------------
+>> /tmp/patches/0004-documentation-firewire-add-basic-firewire.rst-to-dri.patch
+>> ----------------------------------------------------------------------------
+>> WARNING: Use a single space after Cc:
+>> #11:
+>> Cc:    Stefan Richter <stefanr@s5r6.in-berlin.de>
+>>
+>> WARNING: Use a single space after Cc:
+>> #12:
+>> Cc:    linux1394-devel@lists.sourceforge.net
+>>
+>> WARNING: added, moved or deleted file(s), does MAINTAINERS need updating?
+>> #20:
+>> new file mode 100644
+>>
+>> total: 0 errors, 3 warnings, 40 lines checked
+>>
+>> NOTE: For some of the reported defects, checkpatch may be able to
+>>        mechanically convert to the typical style using --fix or --fix-inplace.
+>>
+>> /tmp/patches/0004-documentation-firewire-add-basic-firewire.rst-to-dri.patch has style problems, please review.
+>> ```
+>>
+>> One of them can be ignored (adding a new file by a developer who is not in MAINTAINERS)
+>>
+>> On Feb 22 2018 10:07, Randy Dunlap wrote:
+>>> From: Randy Dunlap <rdunlap@infradead.org>
+>>>
+>>> Add a basic Firewire/IEEE 1394 driver API chapter to the Linux
+>>> kernel documentation.
+>>>
+>>> Signed-off-by: Randy Dunlap <rdunlap@infradead.org>
+>>> Cc:    Stefan Richter <stefanr@s5r6.in-berlin.de>
+>>> Cc:    linux1394-devel@lists.sourceforge.net
+>>
+>> However, the rest can be improved. I have never seen any case with multiple spaces between any tag and name. It's better to modify them to follow undocumented convention in Linux kernel development.
 > 
-> Replace the Introduction section's TBD with some useful overview text.
-> 
-> Acked-by: Randy Dunlap <rdunlap@infradead.org>
-> Tested-by: Randy Dunlap <rdunlap@infradead.org>
+> It's a tab, but I'll fix it.
 
-- Not-yet-Signed-off-by: Takashi Sakamoto <o-takashi@sakamocchi.jp>
-+ Signed-off-by: Takashi Sakamoto <o-takashi@sakamocchi.jp>
+Aha, I overlooked it.
 
-> Signed-off-by: Randy Dunlap <rdunlap@infradead.org>
-> ---
->   Documentation/driver-api/firewire.rst |   18 +++++++++++++++++-
->   1 file changed, 17 insertions(+), 1 deletion(-)
-> 
-> --- linux-next-20180220.orig/Documentation/driver-api/firewire.rst
-> +++ linux-next-20180220/Documentation/driver-api/firewire.rst
-> @@ -5,17 +5,33 @@ Firewire (IEEE 1394) driver Interface Gu
->   Introduction and Overview
->   =========================
->   
-> -TBD
-> +The Linux FireWire subsystem adds some interfaces into the Linux system
-> +to use/maintain any resource on the IEEE 1394 bus.
-> +
-> +The main purpose of these interfaces is to access address space on each node
-> +on the IEEE 1394 bus by ISO/IEC 13213 (IEEE 1212) procedure, and to control
-> +isochronous resources on the bus by IEEE 1394 procedure.
-> +
-> +Two types of interfaces are added, according to consumers of the interface. A
-> +set of userspace interfaces is available via `firewire character devices`. A set
-> +of kernel interfaces is available via exported symbols in the `firewire-core`
-> +module.
->   
->   Firewire char device data structures
->   ====================================
->   
-> +.. include:: /ABI/stable/firewire-cdev
-> +    :literal:
-> +
->   .. kernel-doc:: include/uapi/linux/firewire-cdev.h
->       :internal:
->   
->   Firewire device probing and sysfs interfaces
->   ============================================
->   
-> +.. include:: /ABI/stable/sysfs-bus-firewire
-> +    :literal:
-> +
->   .. kernel-doc:: drivers/firewire/core-device.c
->       :export:
+Anyway, in next time, please send a cover letter together to aggregate 
+each of your patch. It helps me to ask maintainers to add one 
+'Reviewed-by' tag from me.
+
 
 Thanks
 
