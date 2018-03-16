@@ -1,8 +1,8 @@
 From: Geert Uytterhoeven <geert@linux-m68k.org>
-Subject: [PATCH v2 18/21] serial: Remove depends on HAS_DMA in case of
- platform dependency
-Date: Fri, 16 Mar 2018 14:51:51 +0100
-Message-Id: <1521208314-4783-19-git-send-email-geert@linux-m68k.org>
+Subject: [PATCH v2 06/21] fpga: Remove depends on HAS_DMA in case of platform
+ dependency
+Date: Fri, 16 Mar 2018 14:51:39 +0100
+Message-Id: <1521208314-4783-7-git-send-email-geert@linux-m68k.org>
 In-Reply-To: <1521208314-4783-1-git-send-email-geert@linux-m68k.org>
 References: <1521208314-4783-1-git-send-email-geert@linux-m68k.org>
 Content-Type: text/plain; charset="utf-8"
@@ -31,45 +31,21 @@ v2:
   - Drop RFC state,
   - Split per subsystem.
 ---
- drivers/tty/serial/Kconfig | 4 ----
- 1 file changed, 4 deletions(-)
+ drivers/fpga/Kconfig | 1 -
+ 1 file changed, 1 deletion(-)
 
-diff --git a/drivers/tty/serial/Kconfig b/drivers/tty/serial/Kconfig
-index 3682fd3e960cbd64..a0ea146a2ef5af53 100644
---- a/drivers/tty/serial/Kconfig
-+++ b/drivers/tty/serial/Kconfig
-@@ -115,7 +115,6 @@ config SERIAL_SB1250_DUART_CONSOLE
- 
- config SERIAL_ATMEL
- 	bool "AT91 on-chip serial port support"
+diff --git a/drivers/fpga/Kconfig b/drivers/fpga/Kconfig
+index f47ef848bcd056d5..fd539132542e30ee 100644
+--- a/drivers/fpga/Kconfig
++++ b/drivers/fpga/Kconfig
+@@ -53,7 +53,6 @@ config FPGA_MGR_ALTERA_CVP
+ config FPGA_MGR_ZYNQ_FPGA
+ 	tristate "Xilinx Zynq FPGA"
+ 	depends on ARCH_ZYNQ || COMPILE_TEST
 -	depends on HAS_DMA
- 	depends on ARCH_AT91 || COMPILE_TEST
- 	select SERIAL_CORE
- 	select SERIAL_MCTRL_GPIO if GPIOLIB
-@@ -586,7 +585,6 @@ config BFIN_UART3_CTSRTS
- 
- config SERIAL_IMX
- 	tristate "IMX serial port support"
--	depends on HAS_DMA
- 	depends on ARCH_MXC || COMPILE_TEST
- 	select SERIAL_CORE
- 	select RATIONAL
-@@ -1436,7 +1434,6 @@ config SERIAL_PCH_UART_CONSOLE
- 
- config SERIAL_MXS_AUART
- 	tristate "MXS AUART support"
--	depends on HAS_DMA
- 	depends on ARCH_MXS || MACH_ASM9260 || COMPILE_TEST
- 	select SERIAL_CORE
- 	select SERIAL_MCTRL_GPIO if GPIOLIB
-@@ -1656,7 +1653,6 @@ config SERIAL_SPRD_CONSOLE
- config SERIAL_STM32
- 	tristate "STMicroelectronics STM32 serial port support"
- 	select SERIAL_CORE
--	depends on HAS_DMA
- 	depends on ARCH_STM32 || COMPILE_TEST
  	help
- 	  This driver is for the on-chip Serial Controller on
+ 	  FPGA manager driver support for Xilinx Zynq FPGAs.
+ 
 -- 
 2.7.4
 
