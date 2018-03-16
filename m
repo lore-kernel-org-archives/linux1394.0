@@ -1,8 +1,8 @@
 From: Geert Uytterhoeven <geert@linux-m68k.org>
-Subject: [PATCH v2 11/21] mailbox: Remove depends on HAS_DMA in case of
+Subject: [PATCH v2 05/21] firewire: Remove depends on HAS_DMA in case of
  platform dependency
-Date: Fri, 16 Mar 2018 14:51:44 +0100
-Message-Id: <1521208314-4783-12-git-send-email-geert@linux-m68k.org>
+Date: Fri, 16 Mar 2018 14:51:38 +0100
+Message-Id: <1521208314-4783-6-git-send-email-geert@linux-m68k.org>
 In-Reply-To: <1521208314-4783-1-git-send-email-geert@linux-m68k.org>
 References: <1521208314-4783-1-git-send-email-geert@linux-m68k.org>
 Content-Type: text/plain; charset="utf-8"
@@ -22,14 +22,6 @@ cannot work anyway.
 
 This simplifies the dependencies, and allows to improve compile-testing.
 
-Notes:
-  - FSL_FMAN keeps its dependency on HAS_DMA, as it calls set_dma_ops(),
-    which does not exist if HAS_DMA=n (Do we need a dummy? The use of
-    set_dma_ops() in this driver is questionable),
-  - SND_SOC_LPASS_IPQ806X and SND_SOC_LPASS_PLATFORM loose their
-    dependency on HAS_DMA, as they are selected from
-    SND_SOC_APQ8016_SBC.
-
 Signed-off-by: Geert Uytterhoeven <geert@linux-m68k.org>
 Reviewed-by: Mark Brown <broonie@kernel.org>
 Acked-by: Robin Murphy <robin.murphy@arm.com>
@@ -39,29 +31,19 @@ v2:
   - Drop RFC state,
   - Split per subsystem.
 ---
- drivers/mailbox/Kconfig | 2 --
- 1 file changed, 2 deletions(-)
+ drivers/firewire/Kconfig | 1 -
+ 1 file changed, 1 deletion(-)
 
-diff --git a/drivers/mailbox/Kconfig b/drivers/mailbox/Kconfig
-index ba2f1525f4eef454..f3c68fe15180d035 100644
---- a/drivers/mailbox/Kconfig
-+++ b/drivers/mailbox/Kconfig
-@@ -154,7 +154,6 @@ config XGENE_SLIMPRO_MBOX
- config BCM_PDC_MBOX
- 	tristate "Broadcom FlexSparx DMA Mailbox"
- 	depends on ARCH_BCM_IPROC || COMPILE_TEST
+diff --git a/drivers/firewire/Kconfig b/drivers/firewire/Kconfig
+index 145974f9662b63e6..4199849e37585181 100644
+--- a/drivers/firewire/Kconfig
++++ b/drivers/firewire/Kconfig
+@@ -1,5 +1,4 @@
+ menu "IEEE 1394 (FireWire) support"
 -	depends on HAS_DMA
- 	help
- 	  Mailbox implementation for the Broadcom FlexSparx DMA ring manager,
- 	  which provides access to various offload engines on Broadcom
-@@ -164,7 +163,6 @@ config BCM_FLEXRM_MBOX
- 	tristate "Broadcom FlexRM Mailbox"
- 	depends on ARM64
- 	depends on ARCH_BCM_IPROC || COMPILE_TEST
--	depends on HAS_DMA
- 	select GENERIC_MSI_IRQ_DOMAIN
- 	default m if ARCH_BCM_IPROC
- 	help
+ 	depends on PCI || COMPILE_TEST
+ 	# firewire-core does not depend on PCI but is
+ 	# not useful without PCI controller driver
 -- 
 2.7.4
 
