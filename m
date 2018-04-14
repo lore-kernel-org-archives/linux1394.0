@@ -1,49 +1,69 @@
-Subject: Re: [PATCH v2 0/5] FireWire: clean up kernel-doc, add Documentation
- chapter
-References: <20180414012722.17420-1-rd.dunlab@gmail.com>
-From: Takashi Sakamoto <o-takashi@sakamocchi.jp>
-Message-ID: <52b34674-f1bd-311f-8bc4-9eb0ceb88c97@sakamocchi.jp>
-Date: Mon, 16 Apr 2018 11:10:26 +0900
-MIME-Version: 1.0
+From: Randy Dunlap <rd.dunlab@gmail.com>
+Subject: [PATCH v3 5/5] FireWire: add driver-api Introduction section
+Date: Fri, 13 Apr 2018 18:27:22 -0700
+Message-Id: <20180414012722.17420-6-rd.dunlab@gmail.com>
 In-Reply-To: <20180414012722.17420-1-rd.dunlab@gmail.com>
-Content-Language: en-US
-Content-Type: text/plain; charset=utf-8; format=flowed
-Content-Transfer-Encoding: 7bit
+References: <20180414012722.17420-1-rd.dunlab@gmail.com>
+Content-Type: text/plain; charset="utf-8"
+Content-Transfer-Encoding: 8bit
 List-Id: <linux1394-devel.lists.sourceforge.net>
-To: Randy Dunlap <rd.dunlab@gmail.com>, linux1394-devel@lists.sourceforge.net
-Cc: Stefan Richter <stefanr@s5r6.in-berlin.de>, linux-doc@vger.kernel.org, Randy Dunlap <rdunlap@infradead.org>
+To: linux1394-devel@lists.sourceforge.net
+Cc: Stefan Richter <stefanr@s5r6.in-berlin.de>, Takashi Sakamoto <o-takashi@sakamocchi.jp>, linux-doc@vger.kernel.org, Randy Dunlap <rdunlap@infradead.org>
 
-Hi,
+From: Takashi Sakamoto <o-takashi@sakamocchi.jp>
 
-On Apr 14 2018 10:27, Randy Dunlap wrote:
-> This patch series cleans up kernel-doc warnings in several
-> FireWire source files and then adds a Documentation driver-api
-> chapter for FireWire.
-> 
-> [PATCH v3 1/5] FireWire: clean up firewire-cdev.h kernel-doc
-> [PATCH v3 2/5] FireWire: clean up core-iso.c kernel-doc
-> [PATCH v3 3/5] FireWire: clean up core-transaction.c kernel-doc
-> [PATCH v3 4/5] FireWire: add a Documentation driver-api chapter
-> [PATCH v3 5/5] FireWire: add driver-api Introduction section
-> 
->   Documentation/driver-api/firewire.rst |   50 +++++++++++++++++++++++-
->   Documentation/driver-api/index.rst    |    1
->   drivers/firewire/core-iso.c           |    7 +++
->   drivers/firewire/core-transaction.c   |   10 ++++
->   include/uapi/linux/firewire-cdev.h    |   22 ++++++----
->   5 files changed, 81 insertions(+), 9 deletions(-)
+Replace the Introduction section's TBD with some useful overview text.
 
-I reviewed all of the five patches.
+Signed-off-by: Takashi Sakamoto <o-takashi@sakamocchi.jp>
+Signed-off-by: Randy Dunlap <rdunlap@infradead.org>
+Acked-by: Randy Dunlap <rdunlap@infradead.org>
+Tested-by: Randy Dunlap <rdunlap@infradead.org>
+To: linux1394-devel@lists.sourceforge.net
+Cc: Stefan Richter <stefanr@s5r6.in-berlin.de>
+Cc: Takashi Sakamoto <o-takashi@sakamocchi.jp>
+Cc: linux-doc@vger.kernel.org
+Cc: Randy Dunlap <rdunlap@infradead.org>
+---
+ Documentation/driver-api/firewire.rst |   18 +++++++++++++++++-
+ 1 file changed, 17 insertions(+), 1 deletion(-)
 
-Reviewed-by: Takashi Sakamoto <o-takashi@sakamocchi.jp>
-
-We're on development cycle for v4.18. Your patchset will be merged into
-mainline in next merge window by pull request from Stefan.
-
-
-Thanks
-
-Takashi Sakamoto
+--- linux-next-20180413.orig/Documentation/driver-api/firewire.rst
++++ linux-next-20180413/Documentation/driver-api/firewire.rst
+@@ -5,17 +5,33 @@ Firewire (IEEE 1394) driver Interface Gu
+ Introduction and Overview
+ =========================
+ 
+-TBD
++The Linux FireWire subsystem adds some interfaces into the Linux system
++to use/maintain any resource on the IEEE 1394 bus.
++
++The main purpose of these interfaces is to access address space on each node
++on the IEEE 1394 bus by ISO/IEC 13213 (IEEE 1212) procedure, and to control
++isochronous resources on the bus by IEEE 1394 procedure.
++
++Two types of interfaces are added, according to consumers of the interface. A
++set of userspace interfaces is available via `firewire character devices`. A set
++of kernel interfaces is available via exported symbols in the `firewire-core`
++module.
+ 
+ Firewire char device data structures
+ ====================================
+ 
++.. include:: /ABI/stable/firewire-cdev
++    :literal:
++
+ .. kernel-doc:: include/uapi/linux/firewire-cdev.h
+     :internal:
+ 
+ Firewire device probing and sysfs interfaces
+ ============================================
+ 
++.. include:: /ABI/stable/sysfs-bus-firewire
++    :literal:
++
+ .. kernel-doc:: drivers/firewire/core-device.c
+     :export:
+ 
 
 
 
