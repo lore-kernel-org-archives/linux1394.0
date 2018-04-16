@@ -1,51 +1,49 @@
-From: Matthew Wilcox <willy@infradead.org>
-Subject: [PATCH 0/2] Use sbitmap instead of percpu_ida
-Date: Tue, 15 May 2018 09:00:41 -0700
-Message-Id: <20180515160043.27044-1-willy@infradead.org>
-Content-Type: text/plain; charset="utf-8"
-Content-Transfer-Encoding: 8bit
+Subject: Re: [PATCH v2 0/5] FireWire: clean up kernel-doc, add Documentation
+ chapter
+References: <20180414012722.17420-1-rd.dunlab@gmail.com>
+From: Takashi Sakamoto <o-takashi@sakamocchi.jp>
+Message-ID: <52b34674-f1bd-311f-8bc4-9eb0ceb88c97@sakamocchi.jp>
+Date: Mon, 16 Apr 2018 11:10:26 +0900
+MIME-Version: 1.0
+In-Reply-To: <20180414012722.17420-1-rd.dunlab@gmail.com>
+Content-Language: en-US
+Content-Type: text/plain; charset=utf-8; format=flowed
+Content-Transfer-Encoding: 7bit
 List-Id: <linux1394-devel.lists.sourceforge.net>
-To: linux-kernel@vger.kernel.org, linux-scsi@vger.kernel.org, target-devel@vger.kernel.org, linux1394-devel@lists.sourceforge.net, linux-usb@vger.kernel.org, kvm@vger.kernel.org, virtualization@lists.linux-foundation.org, netdev@vger.kernel.org, Juergen Gross <jgross@suse.com>, qla2xxx-upstream@qlogic.com, Kent Overstreet <kent.overstreet@gmail.com>, Jens Axboe <axboe@kernel.dk>
-Cc: Matthew Wilcox <mawilcox@microsoft.com>
+To: Randy Dunlap <rd.dunlab@gmail.com>, linux1394-devel@lists.sourceforge.net
+Cc: Stefan Richter <stefanr@s5r6.in-berlin.de>, linux-doc@vger.kernel.org, Randy Dunlap <rdunlap@infradead.org>
 
-From: Matthew Wilcox <mawilcox@microsoft.com>
+Hi,
 
-This is a pretty rough-and-ready conversion of the target drivers
-from using percpu_ida to sbitmap.  It compiles; I don't have a target
-setup, so it's completely untested.  I haven't tried to do anything
-particularly clever here, so it's possible that, for example, the wait
-queue in iscsi_target_util could be more clever, like the block layer
-uses multiple wait queues to avoid pingpongs.  Or maybe we could figure
-out a way to not store the CPU that the ID was allocated on, or perhaps
-the options I specified to sbitmap_queue_init() are suboptimal.
+On Apr 14 2018 10:27, Randy Dunlap wrote:
+> This patch series cleans up kernel-doc warnings in several
+> FireWire source files and then adds a Documentation driver-api
+> chapter for FireWire.
+> 
+> [PATCH v3 1/5] FireWire: clean up firewire-cdev.h kernel-doc
+> [PATCH v3 2/5] FireWire: clean up core-iso.c kernel-doc
+> [PATCH v3 3/5] FireWire: clean up core-transaction.c kernel-doc
+> [PATCH v3 4/5] FireWire: add a Documentation driver-api chapter
+> [PATCH v3 5/5] FireWire: add driver-api Introduction section
+> 
+>   Documentation/driver-api/firewire.rst |   50 +++++++++++++++++++++++-
+>   Documentation/driver-api/index.rst    |    1
+>   drivers/firewire/core-iso.c           |    7 +++
+>   drivers/firewire/core-transaction.c   |   10 ++++
+>   include/uapi/linux/firewire-cdev.h    |   22 ++++++----
+>   5 files changed, 81 insertions(+), 9 deletions(-)
 
-Patch 2 isn't interesting; it just deletes the implementation.  Patch 1
-will be where all the action is.
+I reviewed all of the five patches.
 
-Matthew Wilcox (2):
-  Convert target drivers to use sbitmap
-  Remove percpu_ida
+Reviewed-by: Takashi Sakamoto <o-takashi@sakamocchi.jp>
 
- drivers/scsi/qla2xxx/qla_target.c        |  16 +-
- drivers/target/iscsi/iscsi_target_util.c |  34 +-
- drivers/target/sbp/sbp_target.c          |   8 +-
- drivers/target/target_core_transport.c   |   5 +-
- drivers/target/tcm_fc/tfc_cmd.c          |  11 +-
- drivers/usb/gadget/function/f_tcm.c      |   8 +-
- drivers/vhost/scsi.c                     |   9 +-
- drivers/xen/xen-scsiback.c               |   8 +-
- include/linux/percpu_ida.h               |  83 -----
- include/target/iscsi/iscsi_target_core.h |   1 +
- include/target/target_core_base.h        |   5 +-
- lib/Makefile                             |   2 +-
- lib/percpu_ida.c                         | 391 -----------------------
- 13 files changed, 74 insertions(+), 507 deletions(-)
- delete mode 100644 include/linux/percpu_ida.h
- delete mode 100644 lib/percpu_ida.c
+We're on development cycle for v4.18. Your patchset will be merged into
+mainline in next merge window by pull request from Stefan.
 
--- 
-2.17.0
 
+Thanks
+
+Takashi Sakamoto
 
 
 
