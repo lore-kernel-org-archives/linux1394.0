@@ -1,72 +1,44 @@
-From: Colin King <colin.king@canonical.com>
-Subject: [PATCH] [media] cx18: remove redundant zero check on retval
-Date: Mon, 11 Jun 2018 16:10:45 +0100
-Message-Id: <20180611151045.22535-1-colin.king@canonical.com>
+Date: Wed, 16 May 2018 20:47:21 +0800
+From: kbuild test robot <lkp@intel.com>
+Subject: Re: [PATCH 1/2] Convert target drivers to use sbitmap
+Message-ID: <201805162035.EWoS94Oq%fengguang.wu@intel.com>
+References: <20180515160043.27044-2-willy@infradead.org>
 MIME-Version: 1.0
-Content-Type: text/plain; charset="utf-8"
+In-Reply-To: <20180515160043.27044-2-willy@infradead.org>
+Content-Type: text/plain; charset=us-ascii
 Content-Transfer-Encoding: 8bit
+Content-Disposition: inline
 List-Id: <linux1394-devel.lists.sourceforge.net>
-To: Stefan Richter <stefanr@s5r6.in-berlin.de>, Mauro Carvalho Chehab <mchehab@kernel.org>, Andy Walls <awalls@md.metrocast.net>, Liam Girdwood <lgirdwood@gmail.com>, Mark Brown <broonie@kernel.org>, linux-media@vger.kernel.org, linux1394-devel@lists.sourceforge.net
-Cc: kernel-janitors@vger.kernel.org, linux-kernel@vger.kernel.org
+To: Matthew Wilcox <willy@infradead.org>
+Cc: kbuild-all@01.org, linux-kernel@vger.kernel.org, linux-scsi@vger.kernel.org, target-devel@vger.kernel.org, linux1394-devel@lists.sourceforge.net, linux-usb@vger.kernel.org, kvm@vger.kernel.org, virtualization@lists.linux-foundation.org, netdev@vger.kernel.org, Juergen Gross <jgross@suse.com>, qla2xxx-upstream@qlogic.com, Kent Overstreet <kent.overstreet@gmail.com>, Jens Axboe <axboe@kernel.dk>, Matthew Wilcox <mawilcox@microsoft.com>
 
-From: Colin Ian King <colin.king@canonical.com>
+Hi Matthew,
 
-The check for a zero retval is redundant as all paths that lead to
-this point have set retval to an error return value that is non-zero.
-Remove the redundant check.
+I love your patch! Perhaps something to improve:
 
-Detected by CoverityScan, CID#102589 ("Logically dead code")
+[auto build test WARNING on linus/master]
+[also build test WARNING on v4.17-rc5 next-20180516]
+[cannot apply to target/master]
+[if your patch is applied to the wrong git tree, please drop us a note to help improve the system]
 
-Signed-off-by: Colin Ian King <colin.king@canonical.com>
+url:    https://github.com/0day-ci/linux/commits/Matthew-Wilcox/Use-sbitmap-instead-of-percpu_ida/20180516-143658
+reproduce:
+        # apt-get install sparse
+        make ARCH=x86_64 allmodconfig
+        make C=1 CF=-D__CHECK_ENDIAN__
+
+
+sparse warnings: (new ones prefixed by >>)
+
+>> drivers/target/iscsi/iscsi_target_util.c:150:5: sparse: symbol 'iscsit_wait_for_tag' was not declared. Should it be static?
+   drivers/target/iscsi/iscsi_target_util.c:1174:31: sparse: expression using sizeof(void)
+   drivers/target/iscsi/iscsi_target_util.c:1174:31: sparse: expression using sizeof(void)
+
+Please review and possibly fold the followup patch.
+
 ---
- drivers/media/firewire/firedtv-fw.c  | 3 +++
- drivers/media/pci/cx18/cx18-driver.c | 2 --
- drivers/regulator/vctrl-regulator.c  | 2 +-
- 3 files changed, 4 insertions(+), 3 deletions(-)
-
-diff --git a/drivers/media/firewire/firedtv-fw.c b/drivers/media/firewire/firedtv-fw.c
-index 92f4112d2e37..eed55be21836 100644
---- a/drivers/media/firewire/firedtv-fw.c
-+++ b/drivers/media/firewire/firedtv-fw.c
-@@ -271,6 +271,9 @@ static int node_probe(struct fw_unit *unit, const struct ieee1394_device_id *id)
- 
- 	name_len = fw_csr_string(unit->directory, CSR_MODEL,
- 				 name, sizeof(name));
-+	if (name_len < 0)
-+		return name_len;
-+
- 	for (i = ARRAY_SIZE(model_names); --i; )
- 		if (strlen(model_names[i]) <= name_len &&
- 		    strncmp(name, model_names[i], name_len) == 0)
-diff --git a/drivers/media/pci/cx18/cx18-driver.c b/drivers/media/pci/cx18/cx18-driver.c
-index 8f314ca320c7..0c389a3fb4e5 100644
---- a/drivers/media/pci/cx18/cx18-driver.c
-+++ b/drivers/media/pci/cx18/cx18-driver.c
-@@ -1134,8 +1134,6 @@ static int cx18_probe(struct pci_dev *pci_dev,
- free_workqueues:
- 	destroy_workqueue(cx->in_work_queue);
- err:
--	if (retval == 0)
--		retval = -ENODEV;
- 	CX18_ERR("Error %d on initialization\n", retval);
- 
- 	v4l2_device_unregister(&cx->v4l2_dev);
-diff --git a/drivers/regulator/vctrl-regulator.c b/drivers/regulator/vctrl-regulator.c
-index 78de002037c7..044e5a5ca163 100644
---- a/drivers/regulator/vctrl-regulator.c
-+++ b/drivers/regulator/vctrl-regulator.c
-@@ -340,7 +340,7 @@ static int vctrl_init_vtable(struct platform_device *pdev)
- 		}
- 	}
- 
--	if (rdesc->n_voltages == 0) {
-+	if (rdesc->n_voltages <= 0) {
- 		dev_err(&pdev->dev, "invalid configuration\n");
- 		return -EINVAL;
- 	}
--- 
-2.17.0
-
+0-DAY kernel test infrastructure                Open Source Technology Center
+https://lists.01.org/pipermail/kbuild-all                   Intel Corporation
 
 
 
