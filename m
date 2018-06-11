@@ -1,117 +1,71 @@
-Subject: Re: [PATCH 1/2] Convert target drivers to use sbitmap
-From: Jens Axboe <axboe@kernel.dk>
-References: <20180515160043.27044-1-willy@infradead.org>
- <20180515160043.27044-2-willy@infradead.org>
- <3a56027b-47bc-dcb8-a465-3670031572f1@kernel.dk>
-Message-ID: <02326395-3241-c94b-ad70-3de27a6f5a8c@kernel.dk>
-Date: Mon, 11 Jun 2018 19:18:55 -0600
+From: Colin King <colin.king@canonical.com>
+Subject: [PATCH] [media] cx18: remove redundant zero check on retval
+Date: Mon, 11 Jun 2018 16:10:45 +0100
+Message-Id: <20180611151045.22535-1-colin.king@canonical.com>
 MIME-Version: 1.0
-In-Reply-To: <3a56027b-47bc-dcb8-a465-3670031572f1@kernel.dk>
-Content-Language: en-US
-Content-Type: text/plain; charset=utf-8
-Content-Transfer-Encoding: 7bit
+Content-Type: text/plain; charset="utf-8"
+Content-Transfer-Encoding: 8bit
 List-Id: <linux1394-devel.lists.sourceforge.net>
-To: Matthew Wilcox <willy@infradead.org>, linux-kernel@vger.kernel.org, linux-scsi@vger.kernel.org, target-devel@vger.kernel.org, linux1394-devel@lists.sourceforge.net, linux-usb@vger.kernel.org, kvm@vger.kernel.org, virtualization@lists.linux-foundation.org, netdev@vger.kernel.org, Juergen Gross <jgross@suse.com>, qla2xxx-upstream@qlogic.com, Kent Overstreet <kent.overstreet@gmail.com>
-Cc: Matthew Wilcox <mawilcox@microsoft.com>
+To: Stefan Richter <stefanr@s5r6.in-berlin.de>, Mauro Carvalho Chehab <mchehab@kernel.org>, Andy Walls <awalls@md.metrocast.net>, Liam Girdwood <lgirdwood@gmail.com>, Mark Brown <broonie@kernel.org>, linux-media@vger.kernel.org, linux1394-devel@lists.sourceforge.net
+Cc: kernel-janitors@vger.kernel.org, linux-kernel@vger.kernel.org
 
-On 5/15/18 10:11 AM, Jens Axboe wrote:
-> On 5/15/18 10:00 AM, Matthew Wilcox wrote:
->> From: Matthew Wilcox <mawilcox@microsoft.com>
->>
->> The sbitmap and the percpu_ida perform essentially the same task,
->> allocating tags for commands.  Since the sbitmap is more used than
->> the percpu_ida, convert the percpu_ida users to the sbitmap API.
-> 
-> It should also be the same performance as percpu_ida in light use, and
-> performs much better at > 50% utilization of the tag space. I think
-> that's better justification than "more used than".
-> 
->> diff --git a/drivers/target/iscsi/iscsi_target_util.c b/drivers/target/iscsi/iscsi_target_util.c
->> index 4435bf374d2d..28bcffae609f 100644
->> --- a/drivers/target/iscsi/iscsi_target_util.c
->> +++ b/drivers/target/iscsi/iscsi_target_util.c
->> @@ -17,7 +17,7 @@
->>   ******************************************************************************/
->>  
->>  #include <linux/list.h>
->> -#include <linux/percpu_ida.h>
->> +#include <linux/sched/signal.h>
->>  #include <net/ipv6.h>         /* ipv6_addr_equal() */
->>  #include <scsi/scsi_tcq.h>
->>  #include <scsi/iscsi_proto.h>
->> @@ -147,6 +147,28 @@ void iscsit_free_r2ts_from_list(struct iscsi_cmd *cmd)
->>  	spin_unlock_bh(&cmd->r2t_lock);
->>  }
->>  
->> +int iscsit_wait_for_tag(struct se_session *se_sess, int state, int *cpup)
->> +{
->> +	int tag = -1;
->> +	DEFINE_WAIT(wait);
->> +	struct sbq_wait_state *ws;
->> +
->> +	if (state == TASK_RUNNING)
->> +		return tag;
->> +
->> +	ws = &se_sess->sess_tag_pool.ws[0];
->> +	for (;;) {
->> +		prepare_to_wait_exclusive(&ws->wait, &wait, state);
->> +		if (signal_pending_state(state, current))
->> +			break;
->> +		schedule();
->> +		tag = sbitmap_queue_get(&se_sess->sess_tag_pool, cpup);
->> +	}
->> +
->> +	finish_wait(&ws->wait, &wait);
->> +	return tag;
->> +}
-> 
-> Seems like that should be:
-> 
-> 
-> 	ws = &se_sess->sess_tag_pool.ws[0];
-> 	for (;;) {
-> 		prepare_to_wait_exclusive(&ws->wait, &wait, state);
-> 		if (signal_pending_state(state, current))
-> 			break;
-> 		tag = sbitmap_queue_get(&se_sess->sess_tag_pool, cpup);
-> 		if (tag != -1)
-> 			break;
-> 		schedule();
-> 	}
-> 
-> 	finish_wait(&ws->wait, &wait);
-> 	return tag;
-> 
->>  /*
->>   * May be called from software interrupt (timer) context for allocating
->>   * iSCSI NopINs.
->> @@ -155,9 +177,11 @@ struct iscsi_cmd *iscsit_allocate_cmd(struct iscsi_conn *conn, int state)
->>  {
->>  	struct iscsi_cmd *cmd;
->>  	struct se_session *se_sess = conn->sess->se_sess;
->> -	int size, tag;
->> +	int size, tag, cpu;
->>  
->> -	tag = percpu_ida_alloc(&se_sess->sess_tag_pool, state);
->> +	tag = sbitmap_queue_get(&se_sess->sess_tag_pool, &cpu);
->> +	if (tag < 0)
->> +		tag = iscsit_wait_for_tag(se_sess, state, &cpu);
->>  	if (tag < 0)
->>  		return NULL;
-> 
-> Might make sense to just roll the whole thing into iscsi_get_tag(), that
-> would be cleaner.
-> 
-> sbitmap should provide a helper for that, but we can do that cleanup
-> later. That would encapsulate things like the per-cpu caching hint too,
-> for instance.
-> 
-> Rest looks fine to me.
+From: Colin Ian King <colin.king@canonical.com>
 
-Are you going to push this further? I really think we should.
+The check for a zero retval is redundant as all paths that lead to
+this point have set retval to an error return value that is non-zero.
+Remove the redundant check.
 
+Detected by CoverityScan, CID#102589 ("Logically dead code")
+
+Signed-off-by: Colin Ian King <colin.king@canonical.com>
+---
+ drivers/media/firewire/firedtv-fw.c  | 3 +++
+ drivers/media/pci/cx18/cx18-driver.c | 2 --
+ drivers/regulator/vctrl-regulator.c  | 2 +-
+ 3 files changed, 4 insertions(+), 3 deletions(-)
+
+diff --git a/drivers/media/firewire/firedtv-fw.c b/drivers/media/firewire/firedtv-fw.c
+index 92f4112d2e37..eed55be21836 100644
+--- a/drivers/media/firewire/firedtv-fw.c
++++ b/drivers/media/firewire/firedtv-fw.c
+@@ -271,6 +271,9 @@ static int node_probe(struct fw_unit *unit, const struct ieee1394_device_id *id)
+ 
+ 	name_len = fw_csr_string(unit->directory, CSR_MODEL,
+ 				 name, sizeof(name));
++	if (name_len < 0)
++		return name_len;
++
+ 	for (i = ARRAY_SIZE(model_names); --i; )
+ 		if (strlen(model_names[i]) <= name_len &&
+ 		    strncmp(name, model_names[i], name_len) == 0)
+diff --git a/drivers/media/pci/cx18/cx18-driver.c b/drivers/media/pci/cx18/cx18-driver.c
+index 8f314ca320c7..0c389a3fb4e5 100644
+--- a/drivers/media/pci/cx18/cx18-driver.c
++++ b/drivers/media/pci/cx18/cx18-driver.c
+@@ -1134,8 +1134,6 @@ static int cx18_probe(struct pci_dev *pci_dev,
+ free_workqueues:
+ 	destroy_workqueue(cx->in_work_queue);
+ err:
+-	if (retval == 0)
+-		retval = -ENODEV;
+ 	CX18_ERR("Error %d on initialization\n", retval);
+ 
+ 	v4l2_device_unregister(&cx->v4l2_dev);
+diff --git a/drivers/regulator/vctrl-regulator.c b/drivers/regulator/vctrl-regulator.c
+index 78de002037c7..044e5a5ca163 100644
+--- a/drivers/regulator/vctrl-regulator.c
++++ b/drivers/regulator/vctrl-regulator.c
+@@ -340,7 +340,7 @@ static int vctrl_init_vtable(struct platform_device *pdev)
+ 		}
+ 	}
+ 
+-	if (rdesc->n_voltages == 0) {
++	if (rdesc->n_voltages <= 0) {
+ 		dev_err(&pdev->dev, "invalid configuration\n");
+ 		return -EINVAL;
+ 	}
 -- 
-Jens Axboe
+2.17.0
 
 
 
