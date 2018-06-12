@@ -1,85 +1,24 @@
-Date: Tue, 12 Jun 2018 12:07:45 +0300
-From: Dan Carpenter <dan.carpenter@oracle.com>
-Subject: Re: [PATCH] [media] cx18: remove redundant zero check on retval
-Message-ID: <20180612090745.2k6jmljl73bwj6lm@mwanda>
-References: <20180611151045.22535-1-colin.king@canonical.com>
+Date: Mon, 11 Jun 2018 20:06:48 -0700
+From: Matthew Wilcox <willy@infradead.org>
+Subject: Re: [PATCH 1/2] Convert target drivers to use sbitmap
+Message-ID: <20180612030648.GA14222@bombadil.infradead.org>
+References: <20180515160043.27044-1-willy@infradead.org>
+ <20180515160043.27044-2-willy@infradead.org>
+ <3a56027b-47bc-dcb8-a465-3670031572f1@kernel.dk>
+ <02326395-3241-c94b-ad70-3de27a6f5a8c@kernel.dk>
 MIME-Version: 1.0
-In-Reply-To: <20180611151045.22535-1-colin.king@canonical.com>
+In-Reply-To: <02326395-3241-c94b-ad70-3de27a6f5a8c@kernel.dk>
 Content-Type: text/plain; charset=us-ascii
 Content-Transfer-Encoding: 8bit
 Content-Disposition: inline
 List-Id: <linux1394-devel.lists.sourceforge.net>
-To: Colin King <colin.king@canonical.com>
-Cc: Stefan Richter <stefanr@s5r6.in-berlin.de>, Mauro Carvalho Chehab <mchehab@kernel.org>, Andy Walls <awalls@md.metrocast.net>, Liam Girdwood <lgirdwood@gmail.com>, Mark Brown <broonie@kernel.org>, linux-media@vger.kernel.org, linux1394-devel@lists.sourceforge.net, kernel-janitors@vger.kernel.org, linux-kernel@vger.kernel.org
+To: Jens Axboe <axboe@kernel.dk>
+Cc: linux-kernel@vger.kernel.org, linux-scsi@vger.kernel.org, target-devel@vger.kernel.org, linux1394-devel@lists.sourceforge.net, linux-usb@vger.kernel.org, kvm@vger.kernel.org, virtualization@lists.linux-foundation.org, netdev@vger.kernel.org, Juergen Gross <jgross@suse.com>, qla2xxx-upstream@qlogic.com, Kent Overstreet <kent.overstreet@gmail.com>, Matthew Wilcox <mawilcox@microsoft.com>
 
-You accidentally committed several changes...
+On Mon, Jun 11, 2018 at 07:18:55PM -0600, Jens Axboe wrote:
+> Are you going to push this further? I really think we should.
 
-regards,
-dan carpenter
-
-On Mon, Jun 11, 2018 at 04:10:45PM +0100, Colin King wrote:
-> From: Colin Ian King <colin.king@canonical.com>
-> 
-> The check for a zero retval is redundant as all paths that lead to
-> this point have set retval to an error return value that is non-zero.
-> Remove the redundant check.
-> 
-> Detected by CoverityScan, CID#102589 ("Logically dead code")
-> 
-> Signed-off-by: Colin Ian King <colin.king@canonical.com>
-> ---
->  drivers/media/firewire/firedtv-fw.c  | 3 +++
->  drivers/media/pci/cx18/cx18-driver.c | 2 --
->  drivers/regulator/vctrl-regulator.c  | 2 +-
->  3 files changed, 4 insertions(+), 3 deletions(-)
-> 
-> diff --git a/drivers/media/firewire/firedtv-fw.c b/drivers/media/firewire/firedtv-fw.c
-> index 92f4112d2e37..eed55be21836 100644
-> --- a/drivers/media/firewire/firedtv-fw.c
-> +++ b/drivers/media/firewire/firedtv-fw.c
-> @@ -271,6 +271,9 @@ static int node_probe(struct fw_unit *unit, const struct ieee1394_device_id *id)
->  
->  	name_len = fw_csr_string(unit->directory, CSR_MODEL,
->  				 name, sizeof(name));
-> +	if (name_len < 0)
-> +		return name_len;
-> +
->  	for (i = ARRAY_SIZE(model_names); --i; )
->  		if (strlen(model_names[i]) <= name_len &&
->  		    strncmp(name, model_names[i], name_len) == 0)
-> diff --git a/drivers/media/pci/cx18/cx18-driver.c b/drivers/media/pci/cx18/cx18-driver.c
-> index 8f314ca320c7..0c389a3fb4e5 100644
-> --- a/drivers/media/pci/cx18/cx18-driver.c
-> +++ b/drivers/media/pci/cx18/cx18-driver.c
-> @@ -1134,8 +1134,6 @@ static int cx18_probe(struct pci_dev *pci_dev,
->  free_workqueues:
->  	destroy_workqueue(cx->in_work_queue);
->  err:
-> -	if (retval == 0)
-> -		retval = -ENODEV;
->  	CX18_ERR("Error %d on initialization\n", retval);
->  
->  	v4l2_device_unregister(&cx->v4l2_dev);
-> diff --git a/drivers/regulator/vctrl-regulator.c b/drivers/regulator/vctrl-regulator.c
-> index 78de002037c7..044e5a5ca163 100644
-> --- a/drivers/regulator/vctrl-regulator.c
-> +++ b/drivers/regulator/vctrl-regulator.c
-> @@ -340,7 +340,7 @@ static int vctrl_init_vtable(struct platform_device *pdev)
->  		}
->  	}
->  
-> -	if (rdesc->n_voltages == 0) {
-> +	if (rdesc->n_voltages <= 0) {
->  		dev_err(&pdev->dev, "invalid configuration\n");
->  		return -EINVAL;
->  	}
-> -- 
-> 2.17.0
-> 
-> --
-> To unsubscribe from this list: send the line "unsubscribe kernel-janitors" in
-> the body of a message to majordomo@vger.kernel.org
-> More majordomo info at  http://vger.kernel.org/majordomo-info.html
+Yes, I'll resubmit it tomorrow.  Sorry for dropping the ball on this one.
 
 
 
