@@ -1,53 +1,54 @@
-From: Arnd Bergmann <arnd@arndb.de>
-Subject: [PATCH] firewire: ohci: stop using get_seconds() for BUS_TIME
-Date: Mon, 18 Jun 2018 16:19:24 +0200
-Message-Id: <20180618141933.3404739-1-arnd@arndb.de>
-Content-Type: text/plain; charset="utf-8"
+Subject: Re: [PATCH v2 0/5] FireWire: clean up kernel-doc, add Documentation
+ chapter
+References: <20180414012722.17420-1-rd.dunlab@gmail.com>
+ <52b34674-f1bd-311f-8bc4-9eb0ceb88c97@sakamocchi.jp>
+From: Randy Dunlap <rdunlap@infradead.org>
+Message-ID: <ed4b0f15-a875-4273-696a-65006c5f0364@infradead.org>
+Date: Sat, 16 Jun 2018 16:55:35 -0700
+MIME-Version: 1.0
+In-Reply-To: <52b34674-f1bd-311f-8bc4-9eb0ceb88c97@sakamocchi.jp>
+Content-Language: en-US
+Content-Type: text/plain; charset=utf-8
 Content-Transfer-Encoding: 8bit
 List-Id: <linux1394-devel.lists.sourceforge.net>
-To: Stefan Richter <stefanr@s5r6.in-berlin.de>
-Cc: y2038@lists.linaro.org, Arnd Bergmann <arnd@arndb.de>, Hector Martin <marcan@marcan.st>, Mark Rutland <mark.rutland@arm.com>, Ingo Molnar <mingo@kernel.org>, "Paul E. McKenney" <paulmck@linux.vnet.ibm.com>, linux1394-devel@lists.sourceforge.net, linux-kernel@vger.kernel.org
+To: Takashi Sakamoto <o-takashi@sakamocchi.jp>, Randy Dunlap <rd.dunlab@gmail.com>, linux1394-devel@lists.sourceforge.net
+Cc: Stefan Richter <stefanr@s5r6.in-berlin.de>, linux-doc@vger.kernel.org
 
-The ohci driver uses the get_seconds() function to implement the 32-bit
-CSR_BUS_TIME register. This was added in 2010 commit a48777e03ad5
-("firewire: add CSR BUS_TIME support").
+On 04/15/2018 07:10 PM, Takashi Sakamoto wrote:
+> Hi,
+> 
+> On Apr 14 2018 10:27, Randy Dunlap wrote:
+>> This patch series cleans up kernel-doc warnings in several
+>> FireWire source files and then adds a Documentation driver-api
+>> chapter for FireWire.
+>>
+>> [PATCH v3 1/5] FireWire: clean up firewire-cdev.h kernel-doc
+>> [PATCH v3 2/5] FireWire: clean up core-iso.c kernel-doc
+>> [PATCH v3 3/5] FireWire: clean up core-transaction.c kernel-doc
+>> [PATCH v3 4/5] FireWire: add a Documentation driver-api chapter
+>> [PATCH v3 5/5] FireWire: add driver-api Introduction section
+>>
+>>   Documentation/driver-api/firewire.rst |   50 +++++++++++++++++++++++-
+>>   Documentation/driver-api/index.rst    |    1
+>>   drivers/firewire/core-iso.c           |    7 +++
+>>   drivers/firewire/core-transaction.c   |   10 ++++
+>>   include/uapi/linux/firewire-cdev.h    |   22 ++++++----
+>>   5 files changed, 81 insertions(+), 9 deletions(-)
+> 
+> I reviewed all of the five patches.
+> 
+> Reviewed-by: Takashi Sakamoto <o-takashi@sakamocchi.jp>
+> 
+> We're on development cycle for v4.18. Your patchset will be merged into
+> mainline in next merge window by pull request from Stefan.
 
-As get_seconds() returns a 32-bit value (on 32-bit architectures), it
-seems like a good fit for that register, but it is also deprecated because
-of the y2038/y2106 overflow problem, and should be replaced throughout
-the kernel with either ktime_get_real_seconds() or ktime_get_seconds().
+Stefan, are you around?
 
-I'm using the latter here, which uses monotonic time. This has the
-advantage of behaving better during concurrent settimeofday() updates
-or leap second adjustments and won't overflow a 32-bit integer, but
-the downside of using CLOCK_MONOTONIC instead of CLOCK_REALTIME is
-that the observed values are not related to external clocks.
+The merge window for v4.18 just closed today.
 
-If we instead need UTC but can live with clock jumps or overflows,
-then we should use ktime_get_real_seconds() instead, retaining the
-existing behavior.
-
-Signed-off-by: Arnd Bergmann <arnd@arndb.de>
----
- drivers/firewire/ohci.c | 2 +-
- 1 file changed, 1 insertion(+), 1 deletion(-)
-
-diff --git a/drivers/firewire/ohci.c b/drivers/firewire/ohci.c
-index 45c048751f3b..5125841ea338 100644
---- a/drivers/firewire/ohci.c
-+++ b/drivers/firewire/ohci.c
-@@ -1765,7 +1765,7 @@ static u32 update_bus_time(struct fw_ohci *ohci)
- 
- 	if (unlikely(!ohci->bus_time_running)) {
- 		reg_write(ohci, OHCI1394_IntMaskSet, OHCI1394_cycle64Seconds);
--		ohci->bus_time = (lower_32_bits(get_seconds()) & ~0x7f) |
-+		ohci->bus_time = (lower_32_bits(ktime_get_seconds()) & ~0x7f) |
- 		                 (cycle_time_seconds & 0x40);
- 		ohci->bus_time_running = true;
- 	}
+thanks,
 -- 
-2.9.0
-
+~Randy
 
 
 
