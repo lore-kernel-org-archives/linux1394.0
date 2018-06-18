@@ -1,50 +1,49 @@
 From: Arnd Bergmann <arnd@arndb.de>
-Subject: [PATCH] firewire: use 64-bit time_t based interfaces
-Date: Mon, 18 Jun 2018 17:33:26 +0200
-Message-Id: <20180618153334.1963539-1-arnd@arndb.de>
+Subject: [PATCH] firewire: ohci: stop using get_seconds() for BUS_TIME
+Date: Mon, 18 Jun 2018 16:19:24 +0200
+Message-Id: <20180618141933.3404739-1-arnd@arndb.de>
 Content-Type: text/plain; charset="utf-8"
 Content-Transfer-Encoding: 8bit
 List-Id: <linux1394-devel.lists.sourceforge.net>
 To: Stefan Richter <stefanr@s5r6.in-berlin.de>
-Cc: y2038@lists.linaro.org, Arnd Bergmann <arnd@arndb.de>, linux1394-devel@lists.sourceforge.net, linux-kernel@vger.kernel.org
+Cc: y2038@lists.linaro.org, Arnd Bergmann <arnd@arndb.de>, Hector Martin <marcan@marcan.st>, Mark Rutland <mark.rutland@arm.com>, Ingo Molnar <mingo@kernel.org>, "Paul E. McKenney" <paulmck@linux.vnet.ibm.com>, linux1394-devel@lists.sourceforge.net, linux-kernel@vger.kernel.org
 
-32-bit CLOCK_REALTIME timestamps overflow in year 2038, so all such interfaces
-are deprecated now. For the FW_CDEV_IOC_GET_CYCLE_TIMER2 ioctl, we already
-support 64-bit timestamps, but the implementation still uses timespec.
+The ohci driver uses the get_seconds() function to implement the 32-bit
+CSR_BUS_TIME register. This was added in 2010 commit a48777e03ad5
+("firewire: add CSR BUS_TIME support").
 
-This changes the code to use timespec64 instead with the appropriate
-accessor functions.
+As get_seconds() returns a 32-bit value (on 32-bit architectures), it
+seems like a good fit for that register, but it is also deprecated because
+of the y2038/y2106 overflow problem, and should be replaced throughout
+the kernel with either ktime_get_real_seconds() or ktime_get_seconds().
+
+I'm using the latter here, which uses monotonic time. This has the
+advantage of behaving better during concurrent settimeofday() updates
+or leap second adjustments and won't overflow a 32-bit integer, but
+the downside of using CLOCK_MONOTONIC instead of CLOCK_REALTIME is
+that the observed values are not related to external clocks.
+
+If we instead need UTC but can live with clock jumps or overflows,
+then we should use ktime_get_real_seconds() instead, retaining the
+existing behavior.
 
 Signed-off-by: Arnd Bergmann <arnd@arndb.de>
 ---
- drivers/firewire/core-cdev.c | 8 ++++----
- 1 file changed, 4 insertions(+), 4 deletions(-)
+ drivers/firewire/ohci.c | 2 +-
+ 1 file changed, 1 insertion(+), 1 deletion(-)
 
-diff --git a/drivers/firewire/core-cdev.c b/drivers/firewire/core-cdev.c
-index f0587273940e..d8e185582642 100644
---- a/drivers/firewire/core-cdev.c
-+++ b/drivers/firewire/core-cdev.c
-@@ -1205,7 +1205,7 @@ static int ioctl_get_cycle_timer2(struct client *client, union ioctl_arg *arg)
- {
- 	struct fw_cdev_get_cycle_timer2 *a = &arg->get_cycle_timer2;
- 	struct fw_card *card = client->device->card;
--	struct timespec ts = {0, 0};
-+	struct timespec64 ts = {0, 0};
- 	u32 cycle_time;
- 	int ret = 0;
+diff --git a/drivers/firewire/ohci.c b/drivers/firewire/ohci.c
+index 45c048751f3b..5125841ea338 100644
+--- a/drivers/firewire/ohci.c
++++ b/drivers/firewire/ohci.c
+@@ -1765,7 +1765,7 @@ static u32 update_bus_time(struct fw_ohci *ohci)
  
-@@ -1214,9 +1214,9 @@ static int ioctl_get_cycle_timer2(struct client *client, union ioctl_arg *arg)
- 	cycle_time = card->driver->read_csr(card, CSR_CYCLE_TIME);
- 
- 	switch (a->clk_id) {
--	case CLOCK_REALTIME:      getnstimeofday(&ts);	break;
--	case CLOCK_MONOTONIC:     ktime_get_ts(&ts);	break;
--	case CLOCK_MONOTONIC_RAW: getrawmonotonic(&ts);	break;
-+	case CLOCK_REALTIME:      ktime_get_real_ts64(&ts);	break;
-+	case CLOCK_MONOTONIC:     ktime_get_ts64(&ts);		break;
-+	case CLOCK_MONOTONIC_RAW: ktime_get_raw_ts64(&ts);	break;
- 	default:
- 		ret = -EINVAL;
+ 	if (unlikely(!ohci->bus_time_running)) {
+ 		reg_write(ohci, OHCI1394_IntMaskSet, OHCI1394_cycle64Seconds);
+-		ohci->bus_time = (lower_32_bits(get_seconds()) & ~0x7f) |
++		ohci->bus_time = (lower_32_bits(ktime_get_seconds()) & ~0x7f) |
+ 		                 (cycle_time_seconds & 0x40);
+ 		ohci->bus_time_running = true;
  	}
 -- 
 2.9.0
