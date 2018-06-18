@@ -1,32 +1,54 @@
-Subject: Re: [PATCH 0/3] Use sbitmap instead of percpu_ida
-From: "Martin K. Petersen" <martin.petersen@oracle.com>
-References: <20180612190545.10781-1-willy@infradead.org>
- <yq136xols59.fsf@oracle.com>
- <20180615023731.GA5706@bombadil.infradead.org>
-Date: Mon, 18 Jun 2018 22:26:13 -0400
-In-Reply-To: <20180615023731.GA5706@bombadil.infradead.org> (Matthew Wilcox's
- message of "Thu, 14 Jun 2018 19:37:31 -0700")
-Message-ID: <yq1bmc7ikai.fsf@oracle.com>
-MIME-Version: 1.0
+From: Arnd Bergmann <arnd@arndb.de>
+Subject: [PATCH] firewire: use 64-bit time_t based interfaces
+Date: Mon, 18 Jun 2018 17:33:26 +0200
+Message-Id: <20180618153334.1963539-1-arnd@arndb.de>
 Content-Type: text/plain; charset="utf-8"
 Content-Transfer-Encoding: 8bit
 List-Id: <linux1394-devel.lists.sourceforge.net>
-To: Matthew Wilcox <willy@infradead.org>
-Cc: "Martin K. Petersen" <martin.petersen@oracle.com>, linux-kernel@vger.kernel.org, linux-scsi@vger.kernel.org, target-devel@vger.kernel.org, linux1394-devel@lists.sourceforge.net, linux-usb@vger.kernel.org, kvm@vger.kernel.org, virtualization@lists.linux-foundation.org, netdev@vger.kernel.org, Juergen Gross <jgross@suse.com>, qla2xxx-upstream@qlogic.com, Kent Overstreet <kent.overstreet@gmail.com>, Jens Axboe <axboe@kernel.dk>
+To: Stefan Richter <stefanr@s5r6.in-berlin.de>
+Cc: y2038@lists.linaro.org, Arnd Bergmann <arnd@arndb.de>, linux1394-devel@lists.sourceforge.net, linux-kernel@vger.kernel.org
 
+32-bit CLOCK_REALTIME timestamps overflow in year 2038, so all such interfaces
+are deprecated now. For the FW_CDEV_IOC_GET_CYCLE_TIMER2 ioctl, we already
+support 64-bit timestamps, but the implementation still uses timespec.
 
-Matthew,
+This changes the code to use timespec64 instead with the appropriate
+accessor functions.
 
->> Since most of the changes are in scsi or target, should I take this
->> series through my tree?
->
-> I'd welcome that.  Nick seems to be inactive as target maintainer;
-> his tree on kernel.org hasn't seen any updates in five months.
+Signed-off-by: Arnd Bergmann <arnd@arndb.de>
+---
+ drivers/firewire/core-cdev.c | 8 ++++----
+ 1 file changed, 4 insertions(+), 4 deletions(-)
 
-Applied to 4.19/scsi-queue, thanks!
-
+diff --git a/drivers/firewire/core-cdev.c b/drivers/firewire/core-cdev.c
+index f0587273940e..d8e185582642 100644
+--- a/drivers/firewire/core-cdev.c
++++ b/drivers/firewire/core-cdev.c
+@@ -1205,7 +1205,7 @@ static int ioctl_get_cycle_timer2(struct client *client, union ioctl_arg *arg)
+ {
+ 	struct fw_cdev_get_cycle_timer2 *a = &arg->get_cycle_timer2;
+ 	struct fw_card *card = client->device->card;
+-	struct timespec ts = {0, 0};
++	struct timespec64 ts = {0, 0};
+ 	u32 cycle_time;
+ 	int ret = 0;
+ 
+@@ -1214,9 +1214,9 @@ static int ioctl_get_cycle_timer2(struct client *client, union ioctl_arg *arg)
+ 	cycle_time = card->driver->read_csr(card, CSR_CYCLE_TIME);
+ 
+ 	switch (a->clk_id) {
+-	case CLOCK_REALTIME:      getnstimeofday(&ts);	break;
+-	case CLOCK_MONOTONIC:     ktime_get_ts(&ts);	break;
+-	case CLOCK_MONOTONIC_RAW: getrawmonotonic(&ts);	break;
++	case CLOCK_REALTIME:      ktime_get_real_ts64(&ts);	break;
++	case CLOCK_MONOTONIC:     ktime_get_ts64(&ts);		break;
++	case CLOCK_MONOTONIC_RAW: ktime_get_raw_ts64(&ts);	break;
+ 	default:
+ 		ret = -EINVAL;
+ 	}
 -- 
-Martin K. Petersen	Oracle Linux Engineering
+2.9.0
+
 
 
 
