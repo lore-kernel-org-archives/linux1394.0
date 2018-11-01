@@ -1,53 +1,50 @@
-Date: Thu, 15 Nov 2018 21:17:38 +0530
-From: Souptick Joarder <jrdr.linux@gmail.com>
-Subject: [PATCH 3/9] drivers/firewire/core-iso.c: Convert to use
- vm_insert_range
-Message-ID: <20181115154738.GA27932@jordon-HP-15-Notebook-PC>
+From: YueHaibing <yuehaibing@huawei.com>
+Subject: [PATCH -next] firewire: net: remove set but not used variable 'guid'
+Date: Thu, 1 Nov 2018 10:33:38 +0800
+Message-ID: <20181101023338.6276-1-yuehaibing@huawei.com>
 MIME-Version: 1.0
-Content-Type: text/plain; charset=us-ascii
+Content-Type: text/plain; charset="UTF-8"
 Content-Transfer-Encoding: 8bit
-Content-Disposition: inline
 List-Id: <linux1394-devel.lists.sourceforge.net>
-To: akpm@linux-foundation.org, willy@infradead.org, mhocko@suse.com, stefanr@s5r6.in-berlin.de
-Cc: linux-kernel@vger.kernel.org, linux-mm@kvack.org, linux-arm-kernel@lists.infradead.org, linux1394-devel@lists.sourceforge.net
+To: stefanr@s5r6.in-berlin.de
+Cc: linux-kernel@vger.kernel.org, linux1394-devel@lists.sourceforge.net, YueHaibing <yuehaibing@huawei.com>
 
-Convert to use vm_insert_range to map range of kernel memory
-to user vma.
+Fixes gcc '-Wunused-but-set-variable' warning:
 
-Signed-off-by: Souptick Joarder <jrdr.linux@gmail.com>
-Reviewed-by: Matthew Wilcox <willy@infradead.org>
+drivers/firewire/net.c:488:9: warning:
+ variable ‘guid’ set but not used [-Wunused-but-set-variable]
+
+It not used anymore after commit 6752c8db8e0c ("firewire net, ipv4 arp:
+ Extend hardware address and remove driver-level packet inspection.")
+
+Signed-off-by: YueHaibing <yuehaibing@huawei.com>
 ---
- drivers/firewire/core-iso.c | 15 ++-------------
- 1 file changed, 2 insertions(+), 13 deletions(-)
+ drivers/firewire/net.c | 2 --
+ 1 file changed, 2 deletions(-)
 
-diff --git a/drivers/firewire/core-iso.c b/drivers/firewire/core-iso.c
-index 35e784c..7bf28bb 100644
---- a/drivers/firewire/core-iso.c
-+++ b/drivers/firewire/core-iso.c
-@@ -107,19 +107,8 @@ int fw_iso_buffer_init(struct fw_iso_buffer *buffer, struct fw_card *card,
- int fw_iso_buffer_map_vma(struct fw_iso_buffer *buffer,
- 			  struct vm_area_struct *vma)
+diff --git a/drivers/firewire/net.c b/drivers/firewire/net.c
+index 82ba110..5dcb991 100644
+--- a/drivers/firewire/net.c
++++ b/drivers/firewire/net.c
+@@ -485,7 +485,6 @@ static int fwnet_finish_incoming_packet(struct net_device *net,
  {
--	unsigned long uaddr;
--	int i, err;
--
--	uaddr = vma->vm_start;
--	for (i = 0; i < buffer->page_count; i++) {
--		err = vm_insert_page(vma, uaddr, buffer->pages[i]);
--		if (err)
--			return err;
--
--		uaddr += PAGE_SIZE;
--	}
--
--	return 0;
-+	return vm_insert_range(vma, vma->vm_start, buffer->pages,
-+				buffer->page_count);
- }
+ 	struct fwnet_device *dev;
+ 	int status;
+-	__be64 guid;
  
- void fw_iso_buffer_destroy(struct fw_iso_buffer *buffer,
+ 	switch (ether_type) {
+ 	case ETH_P_ARP:
+@@ -507,7 +506,6 @@ static int fwnet_finish_incoming_packet(struct net_device *net,
+ 	 * Parse the encapsulation header. This actually does the job of
+ 	 * converting to an ethernet-like pseudo frame header.
+ 	 */
+-	guid = cpu_to_be64(dev->card->guid);
+ 	if (dev_hard_header(skb, net, ether_type,
+ 			   is_broadcast ? net->broadcast : net->dev_addr,
+ 			   NULL, skb->len) >= 0) {
 -- 
-1.9.1
+2.7.0
+
 
 
 
