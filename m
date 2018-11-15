@@ -1,8 +1,8 @@
-Date: Sun, 2 Dec 2018 11:51:56 +0530
+Date: Thu, 15 Nov 2018 21:17:38 +0530
 From: Souptick Joarder <jrdr.linux@gmail.com>
-Subject: [PATCH v2 3/9] drivers/firewire/core-iso.c: Convert to use
+Subject: [PATCH 3/9] drivers/firewire/core-iso.c: Convert to use
  vm_insert_range
-Message-ID: <20181202062156.GA3131@jordon-HP-15-Notebook-PC>
+Message-ID: <20181115154738.GA27932@jordon-HP-15-Notebook-PC>
 MIME-Version: 1.0
 Content-Type: text/plain; charset=us-ascii
 Content-Transfer-Encoding: 8bit
