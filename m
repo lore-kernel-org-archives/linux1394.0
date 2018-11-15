@@ -1,8 +1,8 @@
 From: Souptick Joarder <jrdr.linux@gmail.com>
-Subject: [PATCH 1/9] mm: Introduce new vm_insert_range API
-Message-ID: <20181115154530.GA27872@jordon-HP-15-Notebook-PC>
+Subject: [PATCH 0/9] Use vm_insert_range
+Message-ID: <20181115154314.GA27850@jordon-HP-15-Notebook-PC>
 MIME-Version: 1.0
-Date: Thu, 15 Nov 2018 15:42:02 -0000
+Date: Thu, 15 Nov 2018 15:39:47 -0000
 Content-Type: text/plain; charset=us-ascii
 Content-Transfer-Encoding: 8bit
 Content-Disposition: inline
@@ -21,85 +21,33 @@ the drivers.
 vm_insert_range is the new API which will be used to map a
 range of kernel memory/pages to user vma.
 
-Signed-off-by: Souptick Joarder <jrdr.linux@gmail.com>
-Reviewed-by: Matthew Wilcox <willy@infradead.org>
----
- include/linux/mm_types.h |  3 +++
- mm/memory.c              | 28 ++++++++++++++++++++++++++++
- mm/nommu.c               |  7 +++++++
- 3 files changed, 38 insertions(+)
+All the applicable places are converted to use new vm_insert_range
+in this patch series.
 
-diff --git a/include/linux/mm_types.h b/include/linux/mm_types.h
-index 5ed8f62..15ae24f 100644
---- a/include/linux/mm_types.h
-+++ b/include/linux/mm_types.h
-@@ -523,6 +523,9 @@ extern void tlb_gather_mmu(struct mmu_gather *tlb, struct mm_struct *mm,
- extern void tlb_finish_mmu(struct mmu_gather *tlb,
- 				unsigned long start, unsigned long end);
- 
-+int vm_insert_range(struct vm_area_struct *vma, unsigned long addr,
-+			struct page **pages, unsigned long page_count);
-+
- static inline void init_tlb_flush_pending(struct mm_struct *mm)
- {
- 	atomic_set(&mm->tlb_flush_pending, 0);
-diff --git a/mm/memory.c b/mm/memory.c
-index 15c417e..da904ed 100644
---- a/mm/memory.c
-+++ b/mm/memory.c
-@@ -1478,6 +1478,34 @@ static int insert_page(struct vm_area_struct *vma, unsigned long addr,
- }
- 
- /**
-+ * vm_insert_range - insert range of kernel pages into user vma
-+ * @vma: user vma to map to
-+ * @addr: target user address of this page
-+ * @pages: pointer to array of source kernel pages
-+ * @page_count: no. of pages need to insert into user vma
-+ *
-+ * This allows drivers to insert range of kernel pages they've allocated
-+ * into a user vma. This is a generic function which drivers can use
-+ * rather than using their own way of mapping range of kernel pages into
-+ * user vma.
-+ */
-+int vm_insert_range(struct vm_area_struct *vma, unsigned long addr,
-+			struct page **pages, unsigned long page_count)
-+{
-+	unsigned long uaddr = addr;
-+	int ret = 0, i;
-+
-+	for (i = 0; i < page_count; i++) {
-+		ret = vm_insert_page(vma, uaddr, pages[i]);
-+		if (ret < 0)
-+			return ret;
-+		uaddr += PAGE_SIZE;
-+	}
-+
-+	return ret;
-+}
-+
-+/**
-  * vm_insert_page - insert single page into user vma
-  * @vma: user vma to map to
-  * @addr: target user address of this page
-diff --git a/mm/nommu.c b/mm/nommu.c
-index 749276b..d6ef5c7 100644
---- a/mm/nommu.c
-+++ b/mm/nommu.c
-@@ -473,6 +473,13 @@ int vm_insert_page(struct vm_area_struct *vma, unsigned long addr,
- }
- EXPORT_SYMBOL(vm_insert_page);
- 
-+int vm_insert_range(struct vm_area_struct *vma, unsigned long addr,
-+			struct page **pages, unsigned long page_count)
-+{
-+	return -EINVAL;
-+}
-+EXPORT_SYMBOL(vm_insert_range);
-+
- /*
-  *  sys_brk() for the most part doesn't need the global kernel
-  *  lock, except when an application is doing something nasty
+Souptick Joarder (9):
+  mm: Introduce new vm_insert_range API
+  arch/arm/mm/dma-mapping.c: Convert to use vm_insert_range
+  drivers/firewire/core-iso.c: Convert to use vm_insert_range
+  drm/rockchip/rockchip_drm_gem.c: Convert to use vm_insert_range
+  drm/xen/xen_drm_front_gem.c: Convert to use vm_insert_range
+  iommu/dma-iommu.c: Convert to use vm_insert_range
+  videobuf2/videobuf2-dma-sg.c: Convert to use vm_insert_range
+  xen/gntdev.c: Convert to use vm_insert_range
+  xen/privcmd-buf.c: Convert to use vm_insert_range
+
+ arch/arm/mm/dma-mapping.c                         | 21 ++++++-----------
+ drivers/firewire/core-iso.c                       | 15 ++----------
+ drivers/gpu/drm/rockchip/rockchip_drm_gem.c       | 20 ++--------------
+ drivers/gpu/drm/xen/xen_drm_front_gem.c           | 20 +++++-----------
+ drivers/iommu/dma-iommu.c                         | 12 ++--------
+ drivers/media/common/videobuf2/videobuf2-dma-sg.c | 23 ++++++-------------
+ drivers/xen/gntdev.c                              | 11 ++++-----
+ drivers/xen/privcmd-buf.c                         |  8 ++-----
+ include/linux/mm_types.h                          |  3 +++
+ mm/memory.c                                       | 28 +++++++++++++++++++++++
+ mm/nommu.c                                        |  7 ++++++
+ 11 files changed, 70 insertions(+), 98 deletions(-)
+
 -- 
 1.9.1
 
