@@ -1,80 +1,80 @@
-From: Slavomir Kaslev <kaslevs@vmware.com>
 Subject: Re: [PATCH 1/9] mm: Introduce new vm_insert_range API
-Message-ID: <CAE0o1NuTR1x2u9aJVo3-u9yPAESQqLRZNrjxDJSugTF6qo+pbA@mail.gmail.com>
 References: <20181115154530.GA27872@jordon-HP-15-Notebook-PC>
-In-Reply-To: <20181115154530.GA27872@jordon-HP-15-Notebook-PC>
-Content-Language: en-US
+ <9655a12e-bd3d-aca2-6155-38924028eb5d@infradead.org>
+ <CAFqt6zbLjtDab3Bz67trbnQRQdutvgA=YvAFhoW4bxsg657mGQ@mail.gmail.com>
+ <20181116064049.GA5320@bombadil.infradead.org>
+ <CAFqt6zbL1tu4VWtZ5Wz-BgbOS+M2GJziMj958_h_ri4Th3n9bQ@mail.gmail.com>
+From: Randy Dunlap <rdunlap@infradead.org>
+Message-ID: <b54491c4-c119-6e83-93ae-d0df7fc165a1@infradead.org>
 MIME-Version: 1.0
-Date: Fri, 16 Nov 2018 18:27:29 -0000
-Content-Type: text/plain; charset="utf-8"
-Content-ID: <04547435FB0B394F89B49A5107629C6E@namprd05.prod.outlook.com>
-Content-Transfer-Encoding: base64
+In-Reply-To: <CAFqt6zbL1tu4VWtZ5Wz-BgbOS+M2GJziMj958_h_ri4Th3n9bQ@mail.gmail.com>
+Content-Language: en-US
+Date: Fri, 16 Nov 2018 17:00:12 -0000
+Content-Type: text/plain; charset=utf-8
+Content-Transfer-Encoding: 7bit
 List-Id: <linux1394-devel.lists.sourceforge.net>
-To: "jrdr.linux@gmail.com" <jrdr.linux@gmail.com>
-Cc: "akpm@linux-foundation.org" <akpm@linux-foundation.org>, "willy@infradead.org" <willy@infradead.org>, "mhocko@suse.com" <mhocko@suse.com>, "kirill.shutemov@linux.intel.com" <kirill.shutemov@linux.intel.com>, "vbabka@suse.cz" <vbabka@suse.cz>, "riel@surriel.com" <riel@surriel.com>, "sfr@canb.auug.org.au" <sfr@canb.auug.org.au>, "rppt@linux.vnet.ibm.com" <rppt@linux.vnet.ibm.com>, "peterz@infradead.org" <peterz@infradead.org>, "linux@armlinux.org.uk" <linux@armlinux.org.uk>, "robin.murphy@arm.com" <robin.murphy@arm.com>, "iamjoonsoo.kim@lge.com" <iamjoonsoo.kim@lge.com>, "treding@nvidia.com" <treding@nvidia.com>, "keescook@chromium.org" <keescook@chromium.org>, "m.szyprowski@samsung.com" <m.szyprowski@samsung.com>, "stefanr@s5r6.in-berlin.de" <stefanr@s5r6.in-berlin.de>, "hjc@rock-chips.com" <hjc@rock-chips.com>, "heiko@sntech.de" <heiko@sntech.de>, "airlied@linux.ie" <airlied@linux.ie>, "oleksandr_andrushchenko@epam.com" <oleksandr_andrushchenko@epam.com>, "joro@8bytes.org" <joro@8bytes.org>, "pawel@osciak.com" <pawel@osciak.com>, "kyungmin.park@samsung.com" <kyungmin.park@samsung.com>, "mchehab@kernel.org" <mchehab@kernel.org>, "boris.ostrovsky@oracle.com" <boris.ostrovsky@oracle.com>, "jgross@suse.com" <jgross@suse.com>, "linux-kernel@vger.kernel.org" <linux-kernel@vger.kernel.org>, "linux-mm@kvack.org" <linux-mm@kvack.org>, "linux-arm-kernel@lists.infradead.org" <linux-arm-kernel@lists.infradead.org>, "linux1394-devel@lists.sourceforge.net" <linux1394-devel@lists.sourceforge.net>, "dri-devel@lists.freedesktop.org" <dri-devel@lists.freedesktop.org>, "linux-rockchip@lists.infradead.org" <linux-rockchip@lists.infradead.org>, "xen-devel@lists.xen" <xen-devel@lists.xen>, "iommu@lists.linux-foundation.org" <iommu@lists.linux-foundation.org>, "linux-media@vger.kernel.org" <linux-media@vger.kernel.org>
+To: Souptick Joarder <jrdr.linux@gmail.com>, Matthew Wilcox <willy@infradead.org>
+Cc: Andrew Morton <akpm@linux-foundation.org>, Michal Hocko <mhocko@suse.com>, "Kirill A. Shutemov" <kirill.shutemov@linux.intel.com>, vbabka@suse.cz, Rik van Riel <riel@surriel.com>, Stephen Rothwell <sfr@canb.auug.org.au>, rppt@linux.vnet.ibm.com, Peter Zijlstra <peterz@infradead.org>, Russell King - ARM Linux <linux@armlinux.org.uk>, robin.murphy@arm.com, iamjoonsoo.kim@lge.com, treding@nvidia.com, Kees Cook <keescook@chromium.org>, Marek Szyprowski <m.szyprowski@samsung.com>, stefanr@s5r6.in-berlin.de, hjc@rock-chips.com, Heiko Stuebner <heiko@sntech.de>, airlied@linux.ie, oleksandr_andrushchenko@epam.com, joro@8bytes.org, pawel@osciak.com, Kyungmin Park <kyungmin.park@samsung.com>, mchehab@kernel.org, Boris Ostrovsky <boris.ostrovsky@oracle.com>, Juergen Gross <jgross@suse.com>, linux-kernel@vger.kernel.org, Linux-MM <linux-mm@kvack.org>, linux-arm-kernel@lists.infradead.org, linux1394-devel@lists.sourceforge.net, dri-devel@lists.freedesktop.org, linux-rockchip@lists.infradead.org, xen-devel@lists.xen, iommu@lists.linux-foundation.org, linux-media@vger.kernel.org
 
-T24gVGh1LCBOb3YgMTUsIDIwMTggYXQgNTo0MiBQTSBTb3VwdGljayBKb2FyZGVyIDxqcmRyLmxp
-bnV4QGdtYWlsLmNvbT4gd3JvdGU6DQo+DQo+IFByZXZpb3VseSBkcml2ZXJzIGhhdmUgdGhlaXIg
-b3duIHdheSBvZiBtYXBwaW5nIHJhbmdlIG9mDQo+IGtlcm5lbCBwYWdlcy9tZW1vcnkgaW50byB1
-c2VyIHZtYSBhbmQgdGhpcyB3YXMgZG9uZSBieQ0KPiBpbnZva2luZyB2bV9pbnNlcnRfcGFnZSgp
-IHdpdGhpbiBhIGxvb3AuDQo+DQo+IEFzIHRoaXMgcGF0dGVybiBpcyBjb21tb24gYWNyb3NzIGRp
-ZmZlcmVudCBkcml2ZXJzLCBpdCBjYW4NCj4gYmUgZ2VuZXJhbGl6ZWQgYnkgY3JlYXRpbmcgYSBu
-ZXcgZnVuY3Rpb24gYW5kIHVzZSBpdCBhY3Jvc3MNCj4gdGhlIGRyaXZlcnMuDQo+DQo+IHZtX2lu
-c2VydF9yYW5nZSBpcyB0aGUgbmV3IEFQSSB3aGljaCB3aWxsIGJlIHVzZWQgdG8gbWFwIGENCj4g
-cmFuZ2Ugb2Yga2VybmVsIG1lbW9yeS9wYWdlcyB0byB1c2VyIHZtYS4NCj4NCj4gU2lnbmVkLW9m
-Zi1ieTogU291cHRpY2sgSm9hcmRlciA8anJkci5saW51eEBnbWFpbC5jb20+DQo+IFJldmlld2Vk
-LWJ5OiBNYXR0aGV3IFdpbGNveCA8d2lsbHlAaW5mcmFkZWFkLm9yZz4NCj4gLS0tDQo+ICBpbmNs
-dWRlL2xpbnV4L21tX3R5cGVzLmggfCAgMyArKysNCj4gIG1tL21lbW9yeS5jICAgICAgICAgICAg
-ICB8IDI4ICsrKysrKysrKysrKysrKysrKysrKysrKysrKysNCj4gIG1tL25vbW11LmMgICAgICAg
-ICAgICAgICB8ICA3ICsrKysrKysNCj4gIDMgZmlsZXMgY2hhbmdlZCwgMzggaW5zZXJ0aW9ucygr
-KQ0KPg0KPiBkaWZmIC0tZ2l0IGEvaW5jbHVkZS9saW51eC9tbV90eXBlcy5oIGIvaW5jbHVkZS9s
-aW51eC9tbV90eXBlcy5oDQo+IGluZGV4IDVlZDhmNjIuLjE1YWUyNGYgMTAwNjQ0DQo+IC0tLSBh
-L2luY2x1ZGUvbGludXgvbW1fdHlwZXMuaA0KPiArKysgYi9pbmNsdWRlL2xpbnV4L21tX3R5cGVz
-LmgNCj4gQEAgLTUyMyw2ICs1MjMsOSBAQCBleHRlcm4gdm9pZCB0bGJfZ2F0aGVyX21tdShzdHJ1
-Y3QgbW11X2dhdGhlciAqdGxiLCBzdHJ1Y3QgbW1fc3RydWN0ICptbSwNCj4gIGV4dGVybiB2b2lk
-IHRsYl9maW5pc2hfbW11KHN0cnVjdCBtbXVfZ2F0aGVyICp0bGIsDQo+ICAgICAgICAgICAgICAg
-ICAgICAgICAgICAgICAgICAgdW5zaWduZWQgbG9uZyBzdGFydCwgdW5zaWduZWQgbG9uZyBlbmQp
-Ow0KPg0KPiAraW50IHZtX2luc2VydF9yYW5nZShzdHJ1Y3Qgdm1fYXJlYV9zdHJ1Y3QgKnZtYSwg
-dW5zaWduZWQgbG9uZyBhZGRyLA0KPiArICAgICAgICAgICAgICAgICAgICAgICBzdHJ1Y3QgcGFn
-ZSAqKnBhZ2VzLCB1bnNpZ25lZCBsb25nIHBhZ2VfY291bnQpOw0KPiArDQo+ICBzdGF0aWMgaW5s
-aW5lIHZvaWQgaW5pdF90bGJfZmx1c2hfcGVuZGluZyhzdHJ1Y3QgbW1fc3RydWN0ICptbSkNCj4g
-IHsNCj4gICAgICAgICBhdG9taWNfc2V0KCZtbS0+dGxiX2ZsdXNoX3BlbmRpbmcsIDApOw0KPiBk
-aWZmIC0tZ2l0IGEvbW0vbWVtb3J5LmMgYi9tbS9tZW1vcnkuYw0KPiBpbmRleCAxNWM0MTdlLi5k
-YTkwNGVkIDEwMDY0NA0KPiAtLS0gYS9tbS9tZW1vcnkuYw0KPiArKysgYi9tbS9tZW1vcnkuYw0K
-PiBAQCAtMTQ3OCw2ICsxNDc4LDM0IEBAIHN0YXRpYyBpbnQgaW5zZXJ0X3BhZ2Uoc3RydWN0IHZt
-X2FyZWFfc3RydWN0ICp2bWEsIHVuc2lnbmVkIGxvbmcgYWRkciwNCj4gIH0NCj4NCj4gIC8qKg0K
-PiArICogdm1faW5zZXJ0X3JhbmdlIC0gaW5zZXJ0IHJhbmdlIG9mIGtlcm5lbCBwYWdlcyBpbnRv
-IHVzZXIgdm1hDQo+ICsgKiBAdm1hOiB1c2VyIHZtYSB0byBtYXAgdG8NCj4gKyAqIEBhZGRyOiB0
-YXJnZXQgdXNlciBhZGRyZXNzIG9mIHRoaXMgcGFnZQ0KPiArICogQHBhZ2VzOiBwb2ludGVyIHRv
-IGFycmF5IG9mIHNvdXJjZSBrZXJuZWwgcGFnZXMNCj4gKyAqIEBwYWdlX2NvdW50OiBuby4gb2Yg
-cGFnZXMgbmVlZCB0byBpbnNlcnQgaW50byB1c2VyIHZtYQ0KPiArICoNCj4gKyAqIFRoaXMgYWxs
-b3dzIGRyaXZlcnMgdG8gaW5zZXJ0IHJhbmdlIG9mIGtlcm5lbCBwYWdlcyB0aGV5J3ZlIGFsbG9j
-YXRlZA0KPiArICogaW50byBhIHVzZXIgdm1hLiBUaGlzIGlzIGEgZ2VuZXJpYyBmdW5jdGlvbiB3
-aGljaCBkcml2ZXJzIGNhbiB1c2UNCj4gKyAqIHJhdGhlciB0aGFuIHVzaW5nIHRoZWlyIG93biB3
-YXkgb2YgbWFwcGluZyByYW5nZSBvZiBrZXJuZWwgcGFnZXMgaW50bw0KPiArICogdXNlciB2bWEu
-DQo+ICsgKi8NCj4gK2ludCB2bV9pbnNlcnRfcmFuZ2Uoc3RydWN0IHZtX2FyZWFfc3RydWN0ICp2
-bWEsIHVuc2lnbmVkIGxvbmcgYWRkciwNCj4gKyAgICAgICAgICAgICAgICAgICAgICAgc3RydWN0
-IHBhZ2UgKipwYWdlcywgdW5zaWduZWQgbG9uZyBwYWdlX2NvdW50KQ0KPiArew0KPiArICAgICAg
-IHVuc2lnbmVkIGxvbmcgdWFkZHIgPSBhZGRyOw0KPiArICAgICAgIGludCByZXQgPSAwLCBpOw0K
-PiArDQo+ICsgICAgICAgZm9yIChpID0gMDsgaSA8IHBhZ2VfY291bnQ7IGkrKykgew0KPiArICAg
-ICAgICAgICAgICAgcmV0ID0gdm1faW5zZXJ0X3BhZ2Uodm1hLCB1YWRkciwgcGFnZXNbaV0pOw0K
-PiArICAgICAgICAgICAgICAgaWYgKHJldCA8IDApDQo+ICsgICAgICAgICAgICAgICAgICAgICAg
-IHJldHVybiByZXQ7DQo+ICsgICAgICAgICAgICAgICB1YWRkciArPSBQQUdFX1NJWkU7DQo+ICsg
-ICAgICAgfQ0KPiArDQo+ICsgICAgICAgcmV0dXJuIHJldDsNCj4gK30NCg0KKyBFWFBPUlRfU1lN
-Qk9MKHZtX2luc2VydF9yYW5nZSk7DQoNCj4gKw0KPiArLyoqDQo+ICAgKiB2bV9pbnNlcnRfcGFn
-ZSAtIGluc2VydCBzaW5nbGUgcGFnZSBpbnRvIHVzZXIgdm1hDQo+ICAgKiBAdm1hOiB1c2VyIHZt
-YSB0byBtYXAgdG8NCj4gICAqIEBhZGRyOiB0YXJnZXQgdXNlciBhZGRyZXNzIG9mIHRoaXMgcGFn
-ZQ0KPiBkaWZmIC0tZ2l0IGEvbW0vbm9tbXUuYyBiL21tL25vbW11LmMNCj4gaW5kZXggNzQ5Mjc2
-Yi4uZDZlZjVjNyAxMDA2NDQNCj4gLS0tIGEvbW0vbm9tbXUuYw0KPiArKysgYi9tbS9ub21tdS5j
-DQo+IEBAIC00NzMsNiArNDczLDEzIEBAIGludCB2bV9pbnNlcnRfcGFnZShzdHJ1Y3Qgdm1fYXJl
-YV9zdHJ1Y3QgKnZtYSwgdW5zaWduZWQgbG9uZyBhZGRyLA0KPiAgfQ0KPiAgRVhQT1JUX1NZTUJP
-TCh2bV9pbnNlcnRfcGFnZSk7DQo+DQo+ICtpbnQgdm1faW5zZXJ0X3JhbmdlKHN0cnVjdCB2bV9h
-cmVhX3N0cnVjdCAqdm1hLCB1bnNpZ25lZCBsb25nIGFkZHIsDQo+ICsgICAgICAgICAgICAgICAg
-ICAgICAgIHN0cnVjdCBwYWdlICoqcGFnZXMsIHVuc2lnbmVkIGxvbmcgcGFnZV9jb3VudCkNCj4g
-K3sNCj4gKyAgICAgICByZXR1cm4gLUVJTlZBTDsNCj4gK30NCj4gK0VYUE9SVF9TWU1CT0wodm1f
-aW5zZXJ0X3JhbmdlKTsNCj4gKw0KPiAgLyoNCj4gICAqICBzeXNfYnJrKCkgZm9yIHRoZSBtb3N0
-IHBhcnQgZG9lc24ndCBuZWVkIHRoZSBnbG9iYWwga2VybmVsDQo+ICAgKiAgbG9jaywgZXhjZXB0
-IHdoZW4gYW4gYXBwbGljYXRpb24gaXMgZG9pbmcgc29tZXRoaW5nIG5hc3R5DQo+IC0tDQo+IDEu
-OS4xDQo+DQo=
+On 11/16/18 12:15 AM, Souptick Joarder wrote:
+> On Fri, Nov 16, 2018 at 12:11 PM Matthew Wilcox <willy@infradead.org> wrote:
+>>
+>> On Fri, Nov 16, 2018 at 11:00:30AM +0530, Souptick Joarder wrote:
+>>> On Thu, Nov 15, 2018 at 11:44 PM Randy Dunlap <rdunlap@infradead.org> wrote:
+>>>> On 11/15/18 7:45 AM, Souptick Joarder wrote:
+>>>> What is the opposite of vm_insert_range() or even of vm_insert_page()?
+>>>> or is there no need for that?
+>>>
+>>> There is no opposite function of vm_insert_range() / vm_insert_page().
+>>> My understanding is, in case of any error, mmap handlers will return the
+>>> err to user process and user space will decide the next action. So next
+>>> time when mmap handler is getting invoked it will map from the beginning.
+>>> Correct me if I am wrong.
+>>
+>> The opposite function, I suppose, is unmap_region().
+>>
+>>>> s/no./number/
+>>>
+>>> I didn't get it ??
+>>
+>> This is a 'sed' expression.  's' is the 'substitute' command; the /
+>> is a separator, 'no.' is what you wrote, and 'number' is what Randy
+>> is recommending instead.
+> 
+> Ok. Will change it in v2.
+
+Thanks.
+
+>>>>> +     for (i = 0; i < page_count; i++) {
+>>>>> +             ret = vm_insert_page(vma, uaddr, pages[i]);
+>>>>> +             if (ret < 0)
+>>>>> +                     return ret;
+>>>>
+>>>> For a non-trivial value of page_count:
+>>>> Is it a problem if vm_insert_page() succeeds for several pages
+>>>> and then fails?
+>>>
+>>> No, it will be considered as total failure and mmap handler will return
+>>> the err to user space.
+>>
+>> I think what Randy means is "What happens to the inserted pages?" and
+>> the answer is that mmap_region() jumps to the 'unmap_and_free_vma'
+>> label, which is an accurate name.
+
+which says:
+
+	/* Undo any partial mapping done by a device driver. */
+	unmap_region(mm, vma, prev, vma->vm_start, vma->vm_end);
+
+and that is what I was missing.  Thanks.
+
+> Sorry for incorrect understanding of the question.
+
+No problem.
+
+
+-- 
+~Randy
+
 
 
