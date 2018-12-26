@@ -1,103 +1,130 @@
-From: Sasha Levin <sashal@kernel.org>
-Subject: [PATCH AUTOSEL 4.20 050/117] media: firewire: Fix app_info parameter
- type in avc_ca{, _app}_info
-Date: Tue,  8 Jan 2019 14:25:18 -0500
-Message-Id: <20190108192628.121270-50-sashal@kernel.org>
-In-Reply-To: <20190108192628.121270-1-sashal@kernel.org>
-References: <20190108192628.121270-1-sashal@kernel.org>
 MIME-Version: 1.0
-Content-Type: text/plain; charset="utf-8"
+References: <20181224131841.GA22017@jordon-HP-15-Notebook-PC>
+ <20181224152059.GA26090@n2100.armlinux.org.uk>
+In-Reply-To: <20181224152059.GA26090@n2100.armlinux.org.uk>
+From: Souptick Joarder <jrdr.linux@gmail.com>
+Date: Wed, 26 Dec 2018 19:11:57 +0530
+Message-ID: <CAFqt6za-vq4GihKbSJjF1_=_xnWvBbpCQDf8iuhF0e8XJY4JVA@mail.gmail.com>
+Subject: Re: [PATCH v5 0/9] Use vm_insert_range
+Content-Type: text/plain; charset="UTF-8"
 Content-Transfer-Encoding: 8bit
 List-Id: <linux1394-devel.lists.sourceforge.net>
-To: linux-kernel@vger.kernel.org, stable@vger.kernel.org
-Cc: Nathan Chancellor <natechancellor@gmail.com>, Mauro Carvalho Chehab <mchehab+samsung@kernel.org>, Sasha Levin <sashal@kernel.org>, linux-media@vger.kernel.org, linux1394-devel@lists.sourceforge.net
+To: Russell King - ARM Linux <linux@armlinux.org.uk>
+Cc: Andrew Morton <akpm@linux-foundation.org>, Matthew Wilcox <willy@infradead.org>, Michal Hocko <mhocko@suse.com>, "Kirill A. Shutemov" <kirill.shutemov@linux.intel.com>, vbabka@suse.cz, Rik van Riel <riel@surriel.com>, Stephen Rothwell <sfr@canb.auug.org.au>, rppt@linux.vnet.ibm.com, Peter Zijlstra <peterz@infradead.org>, robin.murphy@arm.com, iamjoonsoo.kim@lge.com, treding@nvidia.com, Kees Cook <keescook@chromium.org>, Marek Szyprowski <m.szyprowski@samsung.com>, stefanr@s5r6.in-berlin.de, hjc@rock-chips.com, Heiko Stuebner <heiko@sntech.de>, airlied@linux.ie, oleksandr_andrushchenko@epam.com, joro@8bytes.org, pawel@osciak.com, Kyungmin Park <kyungmin.park@samsung.com>, mchehab@kernel.org, Boris Ostrovsky <boris.ostrovsky@oracle.com>, Juergen Gross <jgross@suse.com>, linux-rockchip@lists.infradead.org, linux-kernel@vger.kernel.org, dri-devel@lists.freedesktop.org, xen-devel@lists.xen, Linux-MM <linux-mm@kvack.org>, iommu@lists.linux-foundation.org, linux1394-devel@lists.sourceforge.net, linux-arm-kernel@lists.infradead.org, linux-media@vger.kernel.org
 
-From: Nathan Chancellor <natechancellor@gmail.com>
+On Mon, Dec 24, 2018 at 8:51 PM Russell King - ARM Linux
+<linux@armlinux.org.uk> wrote:
+>
+> Having discussed with Matthew offlist, I think we've come to the
+> following conclusion - there's a number of drivers that buggily
+> ignore vm_pgoff.
+>
+> So, what I proposed is:
+>
+> static int __vm_insert_range(struct vm_struct *vma, struct page *pages,
+>                              size_t num, unsigned long offset)
+> {
+>         unsigned long count = vma_pages(vma);
+>         unsigned long uaddr = vma->vm_start;
+>         int ret;
+>
+>         /* Fail if the user requested offset is beyond the end of the object */
+>         if (offset > num)
+>                 return -ENXIO;
+>
+>         /* Fail if the user requested size exceeds available object size */
+>         if (count > num - offset)
+>                 return -ENXIO;
+>
+>         /* Never exceed the number of pages that the user requested */
+>         for (i = 0; i < count; i++) {
+>                 ret = vm_insert_page(vma, uaddr, pages[offset + i]);
+>                 if (ret < 0)
+>                         return ret;
+>                 uaddr += PAGE_SIZE;
+>         }
+>
+>         return 0;
+> }
+>
+> /*
+>  * Maps an object consisting of `num' `pages', catering for the user's
+>  * requested vm_pgoff
+>  */
+> int vm_insert_range(struct vm_struct *vma, struct page *pages, size_t num)
+> {
+>         return __vm_insert_range(vma, pages, num, vma->vm_pgoff);
+> }
+>
+> /*
+>  * Maps a set of pages, always starting at page[0]
+>  */
+> int vm_insert_range_buggy(struct vm_struct *vma, struct page *pages, size_t num)
+> {
+>         return __vm_insert_range(vma, pages, num, 0);
+> }
+>
+> With this, drivers such as iommu/dma-iommu.c can be converted thusly:
+>
+>  int iommu_dma_mmap(struct page **pages, size_t size, struct vm_area_struct *vma+)
+>  {
+> -       unsigned long uaddr = vma->vm_start;
+> -       unsigned int i, count = PAGE_ALIGN(size) >> PAGE_SHIFT;
+> -       int ret = -ENXIO;
+> -
+> -       for (i = vma->vm_pgoff; i < count && uaddr < vma->vm_end; i++) {
+> -               ret = vm_insert_page(vma, uaddr, pages[i]);
+> -               if (ret)
+> -                       break;
+> -               uaddr += PAGE_SIZE;
+> -       }
+> -       return ret;
+> +       return vm_insert_range(vma, pages, PAGE_ALIGN(size) >> PAGE_SHIFT);
+> }
+>
+> and drivers such as firewire/core-iso.c:
+>
+>  int fw_iso_buffer_map_vma(struct fw_iso_buffer *buffer,
+>                           struct vm_area_struct *vma)
+>  {
+> -       unsigned long uaddr;
+> -       int i, err;
+> -
+> -       uaddr = vma->vm_start;
+> -       for (i = 0; i < buffer->page_count; i++) {
+> -               err = vm_insert_page(vma, uaddr, buffer->pages[i]);
+> -               if (err)
+> -                       return err;
+> -
+> -               uaddr += PAGE_SIZE;
+> -       }
+> -
+> -       return 0;
+> +       return vm_insert_range_buggy(vma, buffer->pages, buffer->page_count);
+> }
+>
+> and this gives us something to grep for to find these buggy drivers.
+>
+> Now, this may not look exactly equivalent, but if you look at
+> fw_device_op_mmap(), buffer->page_count is basically vma_pages(vma)
+> at this point, which means this should be equivalent.
+>
+> We _could_ then at a later date "fix" these drivers to behave according
+> to the normal vm_pgoff offsetting simply by removing the _buggy suffix
+> on the function name... and if that causes regressions, it gives us an
+> easy way to revert (as long as vm_insert_range_buggy() remains
+> available.)
+>
+> In the case of firewire/core-iso.c, it currently ignores the mmap offset
+> entirely, so making the above suggested change would be tantamount to
+> causing it to return -ENXIO for any non-zero mmap offset.
+>
+> IMHO, this approach is way simpler, and easier to get it correct at
+> each call site, rather than the current approach which seems to be
+> error-prone.
 
-[ Upstream commit b2e9a4eda11fd2cb1e6714e9ad3f455c402568ff ]
-
-Clang warns:
-
-drivers/media/firewire/firedtv-avc.c:999:45: warning: implicit
-conversion from 'int' to 'char' changes value from 159 to -97
-[-Wconstant-conversion]
-        app_info[0] = (EN50221_TAG_APP_INFO >> 16) & 0xff;
-                    ~ ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~^~~~~~
-drivers/media/firewire/firedtv-avc.c:1000:45: warning: implicit
-conversion from 'int' to 'char' changes value from 128 to -128
-[-Wconstant-conversion]
-        app_info[1] = (EN50221_TAG_APP_INFO >>  8) & 0xff;
-                    ~ ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~^~~~~~
-drivers/media/firewire/firedtv-avc.c:1040:44: warning: implicit
-conversion from 'int' to 'char' changes value from 159 to -97
-[-Wconstant-conversion]
-        app_info[0] = (EN50221_TAG_CA_INFO >> 16) & 0xff;
-                    ~ ~~~~~~~~~~~~~~~~~~~~~~~~~~~~^~~~~~
-drivers/media/firewire/firedtv-avc.c:1041:44: warning: implicit
-conversion from 'int' to 'char' changes value from 128 to -128
-[-Wconstant-conversion]
-        app_info[1] = (EN50221_TAG_CA_INFO >>  8) & 0xff;
-                    ~ ~~~~~~~~~~~~~~~~~~~~~~~~~~~~^~~~~~
-4 warnings generated.
-
-Change app_info's type to unsigned char to match the type of the
-member msg in struct ca_msg, which is the only thing passed into the
-app_info parameter in this function.
-
-Link: https://github.com/ClangBuiltLinux/linux/issues/105
-
-Signed-off-by: Nathan Chancellor <natechancellor@gmail.com>
-Signed-off-by: Mauro Carvalho Chehab <mchehab+samsung@kernel.org>
-Signed-off-by: Sasha Levin <sashal@kernel.org>
----
- drivers/media/firewire/firedtv-avc.c | 6 ++++--
- drivers/media/firewire/firedtv.h     | 6 ++++--
- 2 files changed, 8 insertions(+), 4 deletions(-)
-
-diff --git a/drivers/media/firewire/firedtv-avc.c b/drivers/media/firewire/firedtv-avc.c
-index 1c933b2cf760..3ef5df1648d7 100644
---- a/drivers/media/firewire/firedtv-avc.c
-+++ b/drivers/media/firewire/firedtv-avc.c
-@@ -968,7 +968,8 @@ static int get_ca_object_length(struct avc_response_frame *r)
- 	return r->operand[7];
- }
- 
--int avc_ca_app_info(struct firedtv *fdtv, char *app_info, unsigned int *len)
-+int avc_ca_app_info(struct firedtv *fdtv, unsigned char *app_info,
-+		    unsigned int *len)
- {
- 	struct avc_command_frame *c = (void *)fdtv->avc_data;
- 	struct avc_response_frame *r = (void *)fdtv->avc_data;
-@@ -1009,7 +1010,8 @@ int avc_ca_app_info(struct firedtv *fdtv, char *app_info, unsigned int *len)
- 	return ret;
- }
- 
--int avc_ca_info(struct firedtv *fdtv, char *app_info, unsigned int *len)
-+int avc_ca_info(struct firedtv *fdtv, unsigned char *app_info,
-+		unsigned int *len)
- {
- 	struct avc_command_frame *c = (void *)fdtv->avc_data;
- 	struct avc_response_frame *r = (void *)fdtv->avc_data;
-diff --git a/drivers/media/firewire/firedtv.h b/drivers/media/firewire/firedtv.h
-index 876cdec8329b..009905a19947 100644
---- a/drivers/media/firewire/firedtv.h
-+++ b/drivers/media/firewire/firedtv.h
-@@ -124,8 +124,10 @@ int avc_lnb_control(struct firedtv *fdtv, char voltage, char burst,
- 		    struct dvb_diseqc_master_cmd *diseqcmd);
- void avc_remote_ctrl_work(struct work_struct *work);
- int avc_register_remote_control(struct firedtv *fdtv);
--int avc_ca_app_info(struct firedtv *fdtv, char *app_info, unsigned int *len);
--int avc_ca_info(struct firedtv *fdtv, char *app_info, unsigned int *len);
-+int avc_ca_app_info(struct firedtv *fdtv, unsigned char *app_info,
-+		    unsigned int *len);
-+int avc_ca_info(struct firedtv *fdtv, unsigned char *app_info,
-+		unsigned int *len);
- int avc_ca_reset(struct firedtv *fdtv);
- int avc_ca_pmt(struct firedtv *fdtv, char *app_info, int length);
- int avc_ca_get_time_date(struct firedtv *fdtv, int *interval);
--- 
-2.19.1
-
+Thanks Russell.
+I will drop this patch series and rework on it as suggested.
 
 
 
