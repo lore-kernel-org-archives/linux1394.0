@@ -1,10 +1,10 @@
 From: Sasha Levin <sashal@kernel.org>
-Subject: [PATCH AUTOSEL 3.18 06/19] media: firewire: Fix app_info parameter
+Subject: [PATCH AUTOSEL 4.4 11/28] media: firewire: Fix app_info parameter
  type in avc_ca{, _app}_info
-Date: Tue,  8 Jan 2019 14:35:18 -0500
-Message-Id: <20190108193534.124555-6-sashal@kernel.org>
-In-Reply-To: <20190108193534.124555-1-sashal@kernel.org>
-References: <20190108193534.124555-1-sashal@kernel.org>
+Date: Tue,  8 Jan 2019 14:34:28 -0500
+Message-Id: <20190108193445.124251-11-sashal@kernel.org>
+In-Reply-To: <20190108193445.124251-1-sashal@kernel.org>
+References: <20190108193445.124251-1-sashal@kernel.org>
 MIME-Version: 1.0
 Content-Type: text/plain; charset="utf-8"
 Content-Transfer-Encoding: 8bit
@@ -79,7 +79,7 @@ index 251a556112a9..280b5ffea592 100644
  	struct avc_command_frame *c = (void *)fdtv->avc_data;
  	struct avc_response_frame *r = (void *)fdtv->avc_data;
 diff --git a/drivers/media/firewire/firedtv.h b/drivers/media/firewire/firedtv.h
-index c2ba085e0d20..54853159482e 100644
+index 345d1eda8c05..5b18a08c6285 100644
 --- a/drivers/media/firewire/firedtv.h
 +++ b/drivers/media/firewire/firedtv.h
 @@ -124,8 +124,10 @@ int avc_lnb_control(struct firedtv *fdtv, char voltage, char burst,
