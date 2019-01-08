@@ -1,10 +1,10 @@
 From: Sasha Levin <sashal@kernel.org>
-Subject: [PATCH AUTOSEL 4.14 21/53] media: firewire: Fix app_info parameter
+Subject: [PATCH AUTOSEL 4.19 40/97] media: firewire: Fix app_info parameter
  type in avc_ca{, _app}_info
-Date: Tue,  8 Jan 2019 14:31:49 -0500
-Message-Id: <20190108193222.123316-21-sashal@kernel.org>
-In-Reply-To: <20190108193222.123316-1-sashal@kernel.org>
-References: <20190108193222.123316-1-sashal@kernel.org>
+Date: Tue,  8 Jan 2019 14:28:49 -0500
+Message-Id: <20190108192949.122407-40-sashal@kernel.org>
+In-Reply-To: <20190108192949.122407-1-sashal@kernel.org>
+References: <20190108192949.122407-1-sashal@kernel.org>
 MIME-Version: 1.0
 Content-Type: text/plain; charset="utf-8"
 Content-Transfer-Encoding: 8bit
@@ -55,7 +55,7 @@ Signed-off-by: Sasha Levin <sashal@kernel.org>
  2 files changed, 8 insertions(+), 4 deletions(-)
 
 diff --git a/drivers/media/firewire/firedtv-avc.c b/drivers/media/firewire/firedtv-avc.c
-index 5bde6c209cd7..b243e4a52f10 100644
+index 1c933b2cf760..3ef5df1648d7 100644
 --- a/drivers/media/firewire/firedtv-avc.c
 +++ b/drivers/media/firewire/firedtv-avc.c
 @@ -968,7 +968,8 @@ static int get_ca_object_length(struct avc_response_frame *r)
@@ -79,7 +79,7 @@ index 5bde6c209cd7..b243e4a52f10 100644
  	struct avc_command_frame *c = (void *)fdtv->avc_data;
  	struct avc_response_frame *r = (void *)fdtv->avc_data;
 diff --git a/drivers/media/firewire/firedtv.h b/drivers/media/firewire/firedtv.h
-index 345d1eda8c05..5b18a08c6285 100644
+index 876cdec8329b..009905a19947 100644
 --- a/drivers/media/firewire/firedtv.h
 +++ b/drivers/media/firewire/firedtv.h
 @@ -124,8 +124,10 @@ int avc_lnb_control(struct firedtv *fdtv, char voltage, char burst,
