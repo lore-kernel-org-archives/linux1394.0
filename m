@@ -1,10 +1,10 @@
 From: Sasha Levin <sashal@kernel.org>
-Subject: [PATCH AUTOSEL 4.9 16/36] media: firewire: Fix app_info parameter
+Subject: [PATCH AUTOSEL 4.14 21/53] media: firewire: Fix app_info parameter
  type in avc_ca{, _app}_info
-Date: Tue,  8 Jan 2019 14:33:28 -0500
-Message-Id: <20190108193348.123880-16-sashal@kernel.org>
-In-Reply-To: <20190108193348.123880-1-sashal@kernel.org>
-References: <20190108193348.123880-1-sashal@kernel.org>
+Date: Tue,  8 Jan 2019 14:31:49 -0500
+Message-Id: <20190108193222.123316-21-sashal@kernel.org>
+In-Reply-To: <20190108193222.123316-1-sashal@kernel.org>
+References: <20190108193222.123316-1-sashal@kernel.org>
 MIME-Version: 1.0
 Content-Type: text/plain; charset="utf-8"
 Content-Transfer-Encoding: 8bit
@@ -55,7 +55,7 @@ Signed-off-by: Sasha Levin <sashal@kernel.org>
  2 files changed, 8 insertions(+), 4 deletions(-)
 
 diff --git a/drivers/media/firewire/firedtv-avc.c b/drivers/media/firewire/firedtv-avc.c
-index 251a556112a9..280b5ffea592 100644
+index 5bde6c209cd7..b243e4a52f10 100644
 --- a/drivers/media/firewire/firedtv-avc.c
 +++ b/drivers/media/firewire/firedtv-avc.c
 @@ -968,7 +968,8 @@ static int get_ca_object_length(struct avc_response_frame *r)
