@@ -1,10 +1,10 @@
 From: Sasha Levin <sashal@kernel.org>
-Subject: [PATCH AUTOSEL 4.4 11/28] media: firewire: Fix app_info parameter
+Subject: [PATCH AUTOSEL 4.9 16/36] media: firewire: Fix app_info parameter
  type in avc_ca{, _app}_info
-Date: Tue,  8 Jan 2019 14:34:28 -0500
-Message-Id: <20190108193445.124251-11-sashal@kernel.org>
-In-Reply-To: <20190108193445.124251-1-sashal@kernel.org>
-References: <20190108193445.124251-1-sashal@kernel.org>
+Date: Tue,  8 Jan 2019 14:33:28 -0500
+Message-Id: <20190108193348.123880-16-sashal@kernel.org>
+In-Reply-To: <20190108193348.123880-1-sashal@kernel.org>
+References: <20190108193348.123880-1-sashal@kernel.org>
 MIME-Version: 1.0
 Content-Type: text/plain; charset="utf-8"
 Content-Transfer-Encoding: 8bit
