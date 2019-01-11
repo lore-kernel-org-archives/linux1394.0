@@ -1,64 +1,56 @@
-Date: Fri, 11 Jan 2019 20:35:41 +0530
+Date: Fri, 11 Jan 2019 20:38:34 +0530
 From: Souptick Joarder <jrdr.linux@gmail.com>
-Subject: [PATCH 0/9] Use vm_insert_range and vm_insert_range_buggy
-Message-ID: <20190111150541.GA2670@jordon-HP-15-Notebook-PC>
+Subject: [PATCH 3/9] drivers/firewire/core-iso.c: Convert to use
+ vm_insert_range_buggy
+Message-ID: <20190111150834.GA2744@jordon-HP-15-Notebook-PC>
 MIME-Version: 1.0
 Content-Type: text/plain; charset=us-ascii
 Content-Transfer-Encoding: 8bit
 Content-Disposition: inline
 List-Id: <linux1394-devel.lists.sourceforge.net>
-To: akpm@linux-foundation.org, willy@infradead.org, mhocko@suse.com, kirill.shutemov@linux.intel.com, vbabka@suse.cz, riel@surriel.com, sfr@canb.auug.org.au, rppt@linux.vnet.ibm.com, peterz@infradead.org, linux@armlinux.org.uk, robin.murphy@arm.com, iamjoonsoo.kim@lge.com, treding@nvidia.com, keescook@chromium.org, m.szyprowski@samsung.com, stefanr@s5r6.in-berlin.de, hjc@rock-chips.com, heiko@sntech.de, airlied@linux.ie, oleksandr_andrushchenko@epam.com, joro@8bytes.org, pawel@osciak.com, kyungmin.park@samsung.com, mchehab@kernel.org, boris.ostrovsky@oracle.com, jgross@suse.com
-Cc: linux-kernel@vger.kernel.org, linux-mm@kvack.org, linux-arm-kernel@lists.infradead.org, linux1394-devel@lists.sourceforge.net, dri-devel@lists.freedesktop.org, linux-rockchip@lists.infradead.org, xen-devel@lists.xen, iommu@lists.linux-foundation.org, linux-media@vger.kernel.org
+To: akpm@linux-foundation.org, willy@infradead.org, mhocko@suse.com, stefanr@s5r6.in-berlin.de, linux@armlinux.org.uk, robin.murphy@arm.com
+Cc: linux-kernel@vger.kernel.org, linux-mm@kvack.org, linux-arm-kernel@lists.infradead.org, linux1394-devel@lists.sourceforge.net
 
-Previouly drivers have their own way of mapping range of
-kernel pages/memory into user vma and this was done by
-invoking vm_insert_page() within a loop.
+Convert to use vm_insert_range_buggy to map range of kernel memory
+to user vma.
 
-As this pattern is common across different drivers, it can
-be generalized by creating new functions and use it across
-the drivers.
+This driver has ignored vm_pgoff and mapped the entire pages. We
+could later "fix" these drivers to behave according to the normal
+vm_pgoff offsetting simply by removing the _buggy suffix on the
+function name and if that causes regressions, it gives us an easy
+way to revert.
 
-vm_insert_range() is the API which could be used to mapped
-kernel memory/pages in drivers which has considered vm_pgoff
+Signed-off-by: Souptick Joarder <jrdr.linux@gmail.com>
+---
+ drivers/firewire/core-iso.c | 15 ++-------------
+ 1 file changed, 2 insertions(+), 13 deletions(-)
 
-vm_insert_range_buggy() is the API which could be used to map
-range of kernel memory/pages in drivers which has not considered
-vm_pgoff. vm_pgoff is passed default as 0 for those drivers.
-
-We _could_ then at a later "fix" these drivers which are using
-vm_insert_range_buggy() to behave according to the normal vm_pgoff
-offsetting simply by removing the _buggy suffix on the function
-name and if that causes regressions, it gives us an easy way to revert.
-
-There is an existing bug in [7/9], where user passed length is not
-verified against object_count. For any value of length > object_count
-it will end up overrun page array which could lead to a potential bug.
-This is fixed as part of these conversion.
-
-Souptick Joarder (9):
-  mm: Introduce new vm_insert_range and vm_insert_range_buggy API
-  arch/arm/mm/dma-mapping.c: Convert to use vm_insert_range
-  drivers/firewire/core-iso.c: Convert to use vm_insert_range_buggy
-  drm/rockchip/rockchip_drm_gem.c: Convert to use vm_insert_range
-  drm/xen/xen_drm_front_gem.c: Convert to use vm_insert_range
-  iommu/dma-iommu.c: Convert to use vm_insert_range
-  videobuf2/videobuf2-dma-sg.c: Convert to use vm_insert_range_buggy
-  xen/gntdev.c: Convert to use vm_insert_range
-  xen/privcmd-buf.c: Convert to use vm_insert_range_buggy
-
- arch/arm/mm/dma-mapping.c                         | 22 ++----
- drivers/firewire/core-iso.c                       | 15 +----
- drivers/gpu/drm/rockchip/rockchip_drm_gem.c       | 17 +----
- drivers/gpu/drm/xen/xen_drm_front_gem.c           | 18 ++---
- drivers/iommu/dma-iommu.c                         | 12 +---
- drivers/media/common/videobuf2/videobuf2-dma-sg.c | 22 ++----
- drivers/xen/gntdev.c                              | 16 ++---
- drivers/xen/privcmd-buf.c                         |  8 +--
- include/linux/mm.h                                |  4 ++
- mm/memory.c                                       | 81 +++++++++++++++++++++++
- mm/nommu.c                                        | 14 ++++
- 11 files changed, 129 insertions(+), 100 deletions(-)
-
+diff --git a/drivers/firewire/core-iso.c b/drivers/firewire/core-iso.c
+index 35e784c..99a6582 100644
+--- a/drivers/firewire/core-iso.c
++++ b/drivers/firewire/core-iso.c
+@@ -107,19 +107,8 @@ int fw_iso_buffer_init(struct fw_iso_buffer *buffer, struct fw_card *card,
+ int fw_iso_buffer_map_vma(struct fw_iso_buffer *buffer,
+ 			  struct vm_area_struct *vma)
+ {
+-	unsigned long uaddr;
+-	int i, err;
+-
+-	uaddr = vma->vm_start;
+-	for (i = 0; i < buffer->page_count; i++) {
+-		err = vm_insert_page(vma, uaddr, buffer->pages[i]);
+-		if (err)
+-			return err;
+-
+-		uaddr += PAGE_SIZE;
+-	}
+-
+-	return 0;
++	return vm_insert_range_buggy(vma, buffer->pages,
++					buffer->page_count);
+ }
+ 
+ void fw_iso_buffer_destroy(struct fw_iso_buffer *buffer,
 -- 
 1.9.1
 
