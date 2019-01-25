@@ -1,51 +1,65 @@
-From: YueHaibing <yuehaibing@huawei.com>
-Subject: [PATCH -next] firewire: net: remove set but not used variable 'guid'
-Date: Tue, 29 Jan 2019 10:54:05 +0800
-Message-ID: <20190129025405.17896-1-yuehaibing@huawei.com>
 MIME-Version: 1.0
-Content-Type: text/plain; charset="utf-8"
+References: <20190111150834.GA2744@jordon-HP-15-Notebook-PC>
+In-Reply-To: <20190111150834.GA2744@jordon-HP-15-Notebook-PC>
+From: Souptick Joarder <jrdr.linux@gmail.com>
+Date: Fri, 25 Jan 2019 11:55:03 +0530
+Message-ID: <CAFqt6zYLDrC7CtLawWUAQPyB_M+5H8BikDR6LOm+v0qaq1GvZw@mail.gmail.com>
+Subject: Re: [PATCH 3/9] drivers/firewire/core-iso.c: Convert to use
+ vm_insert_range_buggy
+Content-Type: text/plain; charset="UTF-8"
 Content-Transfer-Encoding: 8bit
 List-Id: <linux1394-devel.lists.sourceforge.net>
-To: stefanr@s5r6.in-berlin.de, davem@davemloft.net
-Cc: linux-kernel@vger.kernel.org, linux1394-devel@lists.sourceforge.net, YueHaibing <yuehaibing@huawei.com>
+To: Andrew Morton <akpm@linux-foundation.org>, Matthew Wilcox <willy@infradead.org>, Michal Hocko <mhocko@suse.com>, stefanr@s5r6.in-berlin.de, Russell King - ARM Linux <linux@armlinux.org.uk>, robin.murphy@arm.com
+Cc: linux-kernel@vger.kernel.org, Linux-MM <linux-mm@kvack.org>, linux-arm-kernel@lists.infradead.org, linux1394-devel@lists.sourceforge.net
 
-Fixes gcc '-Wunused-but-set-variable' warning:
+On Fri, Jan 11, 2019 at 8:34 PM Souptick Joarder <jrdr.linux@gmail.com> wrote:
+>
+> Convert to use vm_insert_range_buggy to map range of kernel memory
+> to user vma.
+>
+> This driver has ignored vm_pgoff and mapped the entire pages. We
+> could later "fix" these drivers to behave according to the normal
+> vm_pgoff offsetting simply by removing the _buggy suffix on the
+> function name and if that causes regressions, it gives us an easy
+> way to revert.
+>
+> Signed-off-by: Souptick Joarder <jrdr.linux@gmail.com>
 
-drivers/firewire/net.c:488:9:
- warning: variable 'guid' set but not used [-Wunused-but-set-variable]
+Any comment on this patch ?
 
-It not used since commit 6752c8db8e0c ("firewire net, ipv4 arp:
-Extend hardware address and remove driver-level packet inspection.")
-
-Signed-off-by: YueHaibing <yuehaibing@huawei.com>
----
- drivers/firewire/net.c | 2 --
- 1 file changed, 2 deletions(-)
-
-diff --git a/drivers/firewire/net.c b/drivers/firewire/net.c
-index 82ba110..5dcb991 100644
---- a/drivers/firewire/net.c
-+++ b/drivers/firewire/net.c
-@@ -485,7 +485,6 @@ static int fwnet_finish_incoming_packet(struct net_device *net,
- {
- 	struct fwnet_device *dev;
- 	int status;
--	__be64 guid;
- 
- 	switch (ether_type) {
- 	case ETH_P_ARP:
-@@ -507,7 +506,6 @@ static int fwnet_finish_incoming_packet(struct net_device *net,
- 	 * Parse the encapsulation header. This actually does the job of
- 	 * converting to an ethernet-like pseudo frame header.
- 	 */
--	guid = cpu_to_be64(dev->card->guid);
- 	if (dev_hard_header(skb, net, ether_type,
- 			   is_broadcast ? net->broadcast : net->dev_addr,
- 			   NULL, skb->len) >= 0) {
--- 
-2.7.0
-
-
+> ---
+>  drivers/firewire/core-iso.c | 15 ++-------------
+>  1 file changed, 2 insertions(+), 13 deletions(-)
+>
+> diff --git a/drivers/firewire/core-iso.c b/drivers/firewire/core-iso.c
+> index 35e784c..99a6582 100644
+> --- a/drivers/firewire/core-iso.c
+> +++ b/drivers/firewire/core-iso.c
+> @@ -107,19 +107,8 @@ int fw_iso_buffer_init(struct fw_iso_buffer *buffer, struct fw_card *card,
+>  int fw_iso_buffer_map_vma(struct fw_iso_buffer *buffer,
+>                           struct vm_area_struct *vma)
+>  {
+> -       unsigned long uaddr;
+> -       int i, err;
+> -
+> -       uaddr = vma->vm_start;
+> -       for (i = 0; i < buffer->page_count; i++) {
+> -               err = vm_insert_page(vma, uaddr, buffer->pages[i]);
+> -               if (err)
+> -                       return err;
+> -
+> -               uaddr += PAGE_SIZE;
+> -       }
+> -
+> -       return 0;
+> +       return vm_insert_range_buggy(vma, buffer->pages,
+> +                                       buffer->page_count);
+>  }
+>
+>  void fw_iso_buffer_destroy(struct fw_iso_buffer *buffer,
+> --
+> 1.9.1
+>
 
 
 
