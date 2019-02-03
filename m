@@ -1,119 +1,67 @@
-Date: Tue, 5 Feb 2019 22:14:00 +0900
-From: Takashi Sakamoto <o-takashi@sakamocchi.jp>
-Subject: Content of buffer for receive_multichannel ctx in userspace
-Message-ID: <20190205131400.GA25766@workstation>
 MIME-Version: 1.0
-Content-Type: text/plain; charset=us-ascii
+References: <20190131030940.GA2305@jordon-HP-15-Notebook-PC>
+In-Reply-To: <20190131030940.GA2305@jordon-HP-15-Notebook-PC>
+From: Souptick Joarder <jrdr.linux@gmail.com>
+Date: Sun, 3 Feb 2019 17:40:51 +0530
+Message-ID: <CAFqt6zaN-AJuhVf8_=z3KDCjcuu+zTN_GorxDzcpAUqcM04m2w@mail.gmail.com>
+Subject: Re: [PATCHv2 3/9] drivers/firewire/core-iso.c: Convert to use
+ vm_insert_range_buggy
+Content-Type: text/plain; charset="UTF-8"
 Content-Transfer-Encoding: 8bit
-Content-Disposition: inline
 List-Id: <linux1394-devel.lists.sourceforge.net>
-To: stefanr@s5r6.in-berlin.de, clemens@ladisch.de
-Cc: linux1394-devel@lists.sourceforge.net
+To: Andrew Morton <akpm@linux-foundation.org>, Matthew Wilcox <willy@infradead.org>, Michal Hocko <mhocko@suse.com>, stefanr@s5r6.in-berlin.de, Russell King - ARM Linux <linux@armlinux.org.uk>, robin.murphy@arm.com
+Cc: linux-kernel@vger.kernel.org, Linux-MM <linux-mm@kvack.org>, linux-arm-kernel@lists.infradead.org, linux1394-devel@lists.sourceforge.net
 
-Hi Stefan and Clemens,
+Hi Stefanr,
 
-Recently I work for libhinawa to sniff isochronous packet in userspace.
-For FW_CDEV_ISO_CONTEXT_RECEIVE I achieve it, however for
-FW_CDEV_ISO_CONTEXT_RECEIVE_MULTICHANNEL, libhinawa gets wrong result
-to parse mapped buffer for packet.
+On Thu, Jan 31, 2019 at 8:35 AM Souptick Joarder <jrdr.linux@gmail.com> wrote:
+>
+> Convert to use vm_insert_range_buggy to map range of kernel memory
+> to user vma.
+>
+> This driver has ignored vm_pgoff and mapped the entire pages. We
+> could later "fix" these drivers to behave according to the normal
+> vm_pgoff offsetting simply by removing the _buggy suffix on the
+> function name and if that causes regressions, it gives us an easy
+> way to revert.
+>
+> Signed-off-by: Souptick Joarder <jrdr.linux@gmail.com>
 
-I suspect that it is wrong to parse content of buffer for
-FW_CDEV_ISO_CONTEXT_RECEIVE_MULTICHANNEL ctx, however I cannot find good
-exaple to parse it. I'd like you to give advice.
+Can you please help to review this patch ?
 
-The code is in my remote branch named 'topic/iso-ctx'[1]. This library is
-designed to work with gobject introspection and in this time I wrote
-simple Python 3 script to test[2].
-
-As a result, in a case of FW_CDEV_ISO_CONTEXT_RECEIVE:
-
-sec cycle ch len cip1     cip2
-  0  1611  0  80 020300b1 9001ffff
-  0  1612  0  68 020300b7 9001f19e
-  0  1613  0  80 020300bc 90010709
-  0  1614  0  68 020300c2 9001ffff
-  0  1615  0  80 020300c7 90012073
-  0  1616  0  68 020300cd 900135dd
-
-During the same packet streaming, in a case of
-FW_CDEV_ISO_CONTEXT_RECEIVE_MULTICHANNEL:
-
-sec cycle ch len cip1     cip2
-  0     0 32 12938 cf7f0000 50618a32
-  0     0 33 12938 cf7f0000 c0618a32
-  0     0 33 12938 cf7f0000 30628a32
-  0     0 34 12938 cf7f0000 a0628a32
-
-I use two 1394 OHCI controller on the same physical machine wired by a
-cable, but one is used by vfio-pci for virtual machine via PCI-passthrough
-(monitored by KVM/QEMU). In the virtual machine, the above program runs.
-
-+------------------------+
-| +--------------------+ |
-| |libhinawa(sniff 0ch)| |
-| |     /dev/fw2       | |
-| |   firewire-ohci    | |
-| +--Virtual Machine --+ |
-|         |              |
-|      vfio-pci --- 1394 OHCI ====+
-|                                 | wired by cable
-| firewire-ohci --- 1394 OHCI ==+=+
-|      |                 |  |
-|   snd-oxfw (tx to 0ch) | TASCAM FireOne (handle 0ch)
-+------------------------+
-     physical machine
-
-Another is used by firewire-ohci module in host machine. In this
-machine, ALSA OXFW driver handles TASCAM FireOne on the IEEE 1394 bus.
-The driver transfers packets with IEC 61883-1/6 payload for isochronous
-channel 0. Sampling transmission frequency is 44100 and 3 quadlets per
-data block.
-
-1394 OHCI for virtual machine:
-
-01:00.0 PCI bridge [0604]: Texas Instruments XIO2213A/B/XIO2221 PCI Express to PCI Bridge [Cheetah Express] [104c:823e] (rev 01) (prog-if 00 [Normal decode])
-        Flags: bus master, fast devsel, latency 0
-        Memory at fce00000 (32-bit, non-prefetchable) [size=4K]
-        Bus: primary=01, secondary=02, subordinate=02, sec-latency=32
-        Memory behind bridge: fcd00000-fcdfffff
-        Capabilities: <access denied>
-
-02:00.0 FireWire (IEEE 1394) [0c00]: Texas Instruments XIO2213A/B/XIO2221 IEEE-1394b OHCI Controller [Cheetah Express] [104c:823f] (rev 01) (prog-if 10 [OHCI])
-        Subsystem: Device [3412:7856]
-        Flags: bus master, 66MHz, medium devsel, latency 64, IRQ 96
-        Memory at fcd04000 (32-bit, non-prefetchable) [size=2K]
-        Memory at fcd00000 (32-bit, non-prefetchable) [size=16K]
-        Capabilities: <access denied>
-        Kernel driver in use: vfio-pci
-        Kernel modules: firewire_ohci
-
-
-1394 OHCI for host machine:
-
-0a:00.0 PCI bridge [0604]: Texas Instruments XIO2213A/B/XIO2221 PCI Express to PCI Bridge [Cheetah Express] [104c:823e] (rev 01) (prog-if 00 [Normal decode])
-        Flags: bus master, fast devsel, latency 0
-        Memory at fc400000 (32-bit, non-prefetchable) [size=4K]
-        Bus: primary=0a, secondary=0b, subordinate=0b, sec-latency=32
-        Memory behind bridge: fc300000-fc3fffff
-        Capabilities: <access denied>
-
-0b:00.0 FireWire (IEEE 1394) [0c00]: Texas Instruments XIO2213A/B/XIO2221 IEEE-1394b OHCI Controller [Cheetah Express] [104c:823f] (rev 01) (prog-if 10 [OHCI])
-        Subsystem: Texas Instruments XIO2213A/B/XIO2221 IEEE-1394b OHCI Controller [Cheetah Express] [104c:823f]
-        Flags: bus master, 66MHz, medium devsel, latency 64, IRQ 36
-        Memory at fc304000 (32-bit, non-prefetchable) [size=2K]
-        Memory at fc300000 (32-bit, non-prefetchable) [size=16K]
-        Capabilities: <access denied>
-        Kernel driver in use: firewire_ohci
-        Kernel modules: firewire_ohci
-
-
-[1] https://github.com/takaswie/libhinawa/tree/topic/iso-ctx
-[2] https://gist.github.com/takaswie/1fd336cdc5c4c1d82fd07b19b9a2c354
-
-
-Thanks
-
-Takashi Sakamoto
+> ---
+>  drivers/firewire/core-iso.c | 15 ++-------------
+>  1 file changed, 2 insertions(+), 13 deletions(-)
+>
+> diff --git a/drivers/firewire/core-iso.c b/drivers/firewire/core-iso.c
+> index 35e784c..99a6582 100644
+> --- a/drivers/firewire/core-iso.c
+> +++ b/drivers/firewire/core-iso.c
+> @@ -107,19 +107,8 @@ int fw_iso_buffer_init(struct fw_iso_buffer *buffer, struct fw_card *card,
+>  int fw_iso_buffer_map_vma(struct fw_iso_buffer *buffer,
+>                           struct vm_area_struct *vma)
+>  {
+> -       unsigned long uaddr;
+> -       int i, err;
+> -
+> -       uaddr = vma->vm_start;
+> -       for (i = 0; i < buffer->page_count; i++) {
+> -               err = vm_insert_page(vma, uaddr, buffer->pages[i]);
+> -               if (err)
+> -                       return err;
+> -
+> -               uaddr += PAGE_SIZE;
+> -       }
+> -
+> -       return 0;
+> +       return vm_insert_range_buggy(vma, buffer->pages,
+> +                                       buffer->page_count);
+>  }
+>
+>  void fw_iso_buffer_destroy(struct fw_iso_buffer *buffer,
+> --
+> 1.9.1
+>
 
 
 
