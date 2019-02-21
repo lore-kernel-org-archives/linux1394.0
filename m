@@ -1,114 +1,101 @@
-Date: Fri, 22 Feb 2019 18:03:51 +0900
-From: Takashi Sakamoto <o-takashi@sakamocchi.jp>
-Subject: Re: Content of buffer for receive_multichannel ctx in userspace
-Message-ID: <20190222090351.GA23280@workstation>
-References: <20190205131400.GA25766@workstation>
- <cff73d28-956b-a5ca-10f2-4b97a7d40735@ladisch.de>
- <alpine.DEB.2.21.1902111017450.3243@laptop>
- <3aff700b-0097-184b-dd0a-434d9504a13f@ladisch.de>
 MIME-Version: 1.0
-In-Reply-To: <3aff700b-0097-184b-dd0a-434d9504a13f@ladisch.de>
-Content-Type: text/plain; charset=us-ascii
+References: <20190215024104.GA26331@jordon-HP-15-Notebook-PC>
+In-Reply-To: <20190215024104.GA26331@jordon-HP-15-Notebook-PC>
+From: Souptick Joarder <jrdr.linux@gmail.com>
+Date: Thu, 21 Feb 2019 08:11:02 +0530
+Message-ID: <CAFqt6zbchvoD-MdEF2T52eOPQ2x4gZ4G-72oZkW5f_RiT1nXpA@mail.gmail.com>
+Subject: Re: [PATCH v4 0/9] mm: Use vm_map_pages() and vm_map_pages_zero() API
+Content-Type: text/plain; charset="UTF-8"
 Content-Transfer-Encoding: 8bit
-Content-Disposition: inline
 List-Id: <linux1394-devel.lists.sourceforge.net>
-To: Clemens Ladisch <clemens@ladisch.de>
-Cc: stefanr@s5r6.in-berlin.de, linux1394-devel@lists.sourceforge.net
+To: Andrew Morton <akpm@linux-foundation.org>, Matthew Wilcox <willy@infradead.org>, Michal Hocko <mhocko@suse.com>, "Kirill A. Shutemov" <kirill.shutemov@linux.intel.com>, Vlastimil Babka <vbabka@suse.cz>, Rik van Riel <riel@surriel.com>, Stephen Rothwell <sfr@canb.auug.org.au>, rppt@linux.vnet.ibm.com, Peter Zijlstra <peterz@infradead.org>, Russell King - ARM Linux <linux@armlinux.org.uk>, robin.murphy@arm.com, iamjoonsoo.kim@lge.com, treding@nvidia.com, Kees Cook <keescook@chromium.org>, Marek Szyprowski <m.szyprowski@samsung.com>, stefanr@s5r6.in-berlin.de, hjc@rock-chips.com, Heiko Stuebner <heiko@sntech.de>, airlied@linux.ie, oleksandr_andrushchenko@epam.com, joro@8bytes.org, pawel@osciak.com, Kyungmin Park <kyungmin.park@samsung.com>, mchehab@kernel.org, Boris Ostrovsky <boris.ostrovsky@oracle.com>, Juergen Gross <jgross@suse.com>
+Cc: linux-kernel@vger.kernel.org, Linux-MM <linux-mm@kvack.org>, linux-arm-kernel@lists.infradead.org, linux1394-devel@lists.sourceforge.net, dri-devel@lists.freedesktop.org, linux-rockchip@lists.infradead.org, xen-devel@lists.xen, iommu@lists.linux-foundation.org, linux-media@vger.kernel.org
 
-Hi Clemens,
+On Fri, Feb 15, 2019 at 8:06 AM Souptick Joarder <jrdr.linux@gmail.com> wrote:
+>
+> Previouly drivers have their own way of mapping range of
+> kernel pages/memory into user vma and this was done by
+> invoking vm_insert_page() within a loop.
+>
+> As this pattern is common across different drivers, it can
+> be generalized by creating new functions and use it across
+> the drivers.
+>
+> vm_map_pages() is the API which could be used to map
+> kernel memory/pages in drivers which has considered vm_pgoff.
+>
+> vm_map_pages_zero() is the API which could be used to map
+> range of kernel memory/pages in drivers which has not considered
+> vm_pgoff. vm_pgoff is passed default as 0 for those drivers.
+>
+> We _could_ then at a later "fix" these drivers which are using
+> vm_map_pages_zero() to behave according to the normal vm_pgoff
+> offsetting simply by removing the _zero suffix on the function
+> name and if that causes regressions, it gives us an easy way to revert.
+>
+> Tested on Rockchip hardware and display is working fine, including talking
+> to Lima via prime.
+>
+> v1 -> v2:
+>         Few Reviewed-by.
+>
+>         Updated the change log in [8/9]
+>
+>         In [7/9], vm_pgoff is treated in V4L2 API as a 'cookie'
+>         to select a buffer, not as a in-buffer offset by design
+>         and it always want to mmap a whole buffer from its beginning.
+>         Added additional changes after discussing with Marek and
+>         vm_map_pages() could be used instead of vm_map_pages_zero().
+>
+> v2 -> v3:
+>         Corrected the documentation as per review comment.
+>
+>         As suggested in v2, renaming the interfaces to -
+>         *vm_insert_range() -> vm_map_pages()* and
+>         *vm_insert_range_buggy() -> vm_map_pages_zero()*.
+>         As the interface is renamed, modified the code accordingly,
+>         updated the change logs and modified the subject lines to use the
+>         new interfaces. There is no other change apart from renaming and
+>         using the new interface.
+>
+>         Patch[1/9] & [4/9], Tested on Rockchip hardware.
+>
+> v3 -> v4:
+>         Fixed build warnings on patch [8/9] reported by kbuild test robot.
+>
+> Souptick Joarder (9):
+>   mm: Introduce new vm_map_pages() and vm_map_pages_zero() API
+>   arm: mm: dma-mapping: Convert to use vm_map_pages()
+>   drivers/firewire/core-iso.c: Convert to use vm_map_pages_zero()
+>   drm/rockchip/rockchip_drm_gem.c: Convert to use vm_map_pages()
+>   drm/xen/xen_drm_front_gem.c: Convert to use vm_map_pages()
+>   iommu/dma-iommu.c: Convert to use vm_map_pages()
+>   videobuf2/videobuf2-dma-sg.c: Convert to use vm_map_pages()
+>   xen/gntdev.c: Convert to use vm_map_pages()
+>   xen/privcmd-buf.c: Convert to use vm_map_pages_zero()
 
-On Mon, Feb 11, 2019 at 08:47:40AM +0100, Clemens Ladisch wrote:
-> > I have some difficulty to handle any packet cross boundary of the end
-> > of buffer chunk...
-> 
-> I think you need a separate buffer for a single packet.  In the
-> completion handler, copy data into that buffer, until you reach the end
-> of either the packet or the chunk.  Repeat until you have reached the
-> end of the chunk.
+If no further comment, is it fine to take these patches to -mm
+tree for regression ?
 
-Thanks for the advice. I added more work implementation for
-Packet-per-buffer and Multichannel mode of IR context in this remote
-repository.
-https://github.com/takaswie/libhinawa/tree/topic/iso-ctx
-
-In 'samples' directory, you can see working Python 3 samples for
-HinawaFwIsoRxSingle and HinawaFwIsoRxMultiple classes. The former is for
-Packet-per-buffer mode, and the latter is for Multichannel mode.
-
-However, the script for multichannel mode doesn't work expectedly. In
-my plan, packets in chunks are processed by way below:
-
-A chance for I/O:
-
-      chunks
-   +----------+
- 0 | <-pkt0-- | -> queueing
-   +----------+
- 1 | pkt1> | <| -> queueing
-   +----------+
- 2 | > | <pkt2| (left as is)
-   +----------+ <-completed
- 3 |          |
-   +----------+
- 4 |          |
-   +----------+
- 5 |          |
-   +----------+
- 6 |          |
-   +----------+
-
-Next chance for I/O:
-
-      chunks
-   +----------+
- 0 |          |
-   +----------+
- 1 |          |
-   +----------+
- 2 | > | <pkt2| -> queueing
-   +----------+
- 3 | ---> | <-| -> queueing
-   +----------+
- 4 | pkt3-> |<| -> queueing
-   +----------+
- 5 | --pkt4-- | -> queueing
-   +----------+
- 6 | > | <pkt5| (left as is)
-   +----------+ <-completed
-
-However, as long as I tried, I see change of content in chunk 2 between the
-two I/O chances.
-
-In UAPI of firewire-cdev, I can see:
-
-"A packet near the end of a buffer chunk will typically spill over into the
-next queued buffer chunk.  It is the responsibility of the client to check
-for this condition, assemble a broken-up packet from its parts, and not to
-re-queue any buffer chunks in which as yet unread packet parts reside."
-
-Although I understand it OK to left unprocessed chunk for next chance of I/O,
-it actually looks against the above.
-
-I should copy the content of last chunk for each I/O operation, or
-suspect any program mistake?
-
-Furthermore, the timing of release for I/O polling block depends on the size
-of mapped page frame. In the worst case, the application can receive one
-I/O chance only. I can see this situation in committed sample script...
-
-On Mon, Feb 11, 2019 at 08:47:40AM +0100, Clemens Ladisch wrote:
-> Takashi Sakamoto wrote:
-> > By the way, do you know any userspace application as examples of
-> > multichannel (buffer-fill) mode?
-> 
-> I am not aware of any; it looks you are the first.
-
-Mmm, it's a tough work...
-
-
-Thanks
-
-Takashi Sakamoto
+>
+>  arch/arm/mm/dma-mapping.c                          | 22 ++----
+>  drivers/firewire/core-iso.c                        | 15 +---
+>  drivers/gpu/drm/rockchip/rockchip_drm_gem.c        | 17 +----
+>  drivers/gpu/drm/xen/xen_drm_front_gem.c            | 18 ++---
+>  drivers/iommu/dma-iommu.c                          | 12 +---
+>  drivers/media/common/videobuf2/videobuf2-core.c    |  7 ++
+>  .../media/common/videobuf2/videobuf2-dma-contig.c  |  6 --
+>  drivers/media/common/videobuf2/videobuf2-dma-sg.c  | 22 ++----
+>  drivers/xen/gntdev.c                               | 11 ++-
+>  drivers/xen/privcmd-buf.c                          |  8 +--
+>  include/linux/mm.h                                 |  4 ++
+>  mm/memory.c                                        | 81 ++++++++++++++++++++++
+>  mm/nommu.c                                         | 14 ++++
+>  13 files changed, 134 insertions(+), 103 deletions(-)
+>
+> --
+> 1.9.1
+>
 
 
 
