@@ -1,111 +1,187 @@
-Date: Tue, 16 Apr 2019 00:30:57 +0900
-From: Takashi Sakamoto <o-takashi@sakamocchi.jp>
-Subject: IEEE 1394 isoc library, libhinoko v0.1.0 release
-Message-ID: <20190415153053.GA32090@workstation>
+Date: Tue, 19 Mar 2019 07:53:54 +0530
+From: Souptick Joarder <jrdr.linux@gmail.com>
+Subject: [RESEND PATCH v4 1/9] mm: Introduce new vm_map_pages() and
+ vm_map_pages_zero() API
+Message-ID: <751cb8a0f4c3e67e95c58a3b072937617f338eea.1552921225.git.jrdr.linux@gmail.com>
+References: <cover.1552921225.git.jrdr.linux@gmail.com>
 MIME-Version: 1.0
-Content-Type: text/plain; charset=utf-8
+In-Reply-To: <cover.1552921225.git.jrdr.linux@gmail.com>
+Content-Type: text/plain; charset=us-ascii
 Content-Transfer-Encoding: 8bit
 Content-Disposition: inline
 List-Id: <linux1394-devel.lists.sourceforge.net>
-To: alsa-devel@alsa-project.org, ffado-devel@lists.sourceforge.net, linux1394-devel@lists.sourceforge.net
+To: akpm@linux-foundation.org, willy@infradead.org, mhocko@suse.com, kirill.shutemov@linux.intel.com, vbabka@suse.cz, riel@surriel.com, sfr@canb.auug.org.au, rppt@linux.vnet.ibm.com, peterz@infradead.org, linux@armlinux.org.uk, robin.murphy@arm.com, iamjoonsoo.kim@lge.com, treding@nvidia.com, keescook@chromium.org, m.szyprowski@samsung.com, stefanr@s5r6.in-berlin.de, hjc@rock-chips.com, heiko@sntech.de, airlied@linux.ie, oleksandr_andrushchenko@epam.com, joro@8bytes.org, pawel@osciak.com, kyungmin.park@samsung.com, mchehab@kernel.org, boris.ostrovsky@oracle.com, jgross@suse.com
+Cc: linux-kernel@vger.kernel.org, linux-mm@kvack.org, linux-arm-kernel@lists.infradead.org, linux1394-devel@lists.sourceforge.net, dri-devel@lists.freedesktop.org, linux-rockchip@lists.infradead.org, xen-devel@lists.xen, iommu@lists.linux-foundation.org, linux-media@vger.kernel.org
 
-Hi all,
+Previouly drivers have their own way of mapping range of
+kernel pages/memory into user vma and this was done by
+invoking vm_insert_page() within a loop.
 
-As ALSA firewire stack includes more drivers to expand support for audio and
-music units on IEEE 1394 bus, I realized that some devices generate periodical
-short noises in its output sound, and some users reports the issue. I wrote my
-previous report[1] for Dice ASIC, however today I realize the other type of
-device has the similar issue. Furthermore, even if using the same ASIC, one has
-the issue but another has none.
+As this pattern is common across different drivers, it can
+be generalized by creating new functions and use it across
+the drivers.
 
-For further investigation, the sequence of packet for long period is required
-to analyze inclination of the content; e.g. several tens minutes. However, it
-requires tons of memory for the content of captured packets. As long as I know,
-there's no protocol analyzer with so much memories.
+vm_map_pages() is the API which could be used to mapped
+kernel memory/pages in drivers which has considered vm_pgoff
 
-Unlike asynchronous communication on IEEE 1394 bus, any isochronous
-communication on the bus can be captured by IR context of 1394 OHCI[2].
-This enables to use Linux system for packet capture with large memory/storage.
+vm_map_pages_zero() is the API which could be used to map
+range of kernel memory/pages in drivers which has not considered
+vm_pgoff. vm_pgoff is passed default as 0 for those drivers.
 
-In the diagram below, two physical machines are connected by two 1394 OHCI
-controller, and target device is connected to one of the controller.
+We _could_ then at a later "fix" these drivers which are using
+vm_map_pages_zero() to behave according to the normal vm_pgoff
+offsetting simply by removing the _zero suffix on the function
+name and if that causes regressions, it gives us an easy way to revert.
 
-   Windows (or macOS)
-        machine
-  +-----------------+
-  |   proprietary   |
-  |   unit driver   |
-  |        |        |
-  |   proprietary   |
-  |   ohci driver   |
-  |        |        |
-  |    1394 OHCI    |
-  +----  + - + -----+
-         |   |
-         |   +---- target device   
-         |
-  +----  + ---------+
-  |    1394 OHCI    |
-  |        |        |
-  |  firewire-ohci  |
-  |  firewire-core  |
-  |     /dev/fw*    |
-  |        |        |
-  |    libhinoko    |
-  |        |        |
-  |   applications  |
-  |(Python 3 script)|
-  +-----------------+
-     Linux machine
+Tested on Rockchip hardware and display is working, including talking
+to Lima via prime.
 
-In this case, the two controllers and the device are on the same bus. When an
-unit driver in one side (Windows OS) communicates to the device by isochronous
-packet, the packets from both of the unit driver and the device can be captured
-in another side (with Linux OS).
+Signed-off-by: Souptick Joarder <jrdr.linux@gmail.com>
+Suggested-by: Russell King <linux@armlinux.org.uk>
+Suggested-by: Matthew Wilcox <willy@infradead.org>
+Reviewed-by: Mike Rapoport <rppt@linux.ibm.com>
+Tested-by: Heiko Stuebner <heiko@sntech.de>
+---
+ include/linux/mm.h |  4 +++
+ mm/memory.c        | 81 ++++++++++++++++++++++++++++++++++++++++++++++++++++++
+ mm/nommu.c         | 14 ++++++++++
+ 3 files changed, 99 insertions(+)
 
+diff --git a/include/linux/mm.h b/include/linux/mm.h
+index 80bb640..e0aaa73 100644
+--- a/include/linux/mm.h
++++ b/include/linux/mm.h
+@@ -2565,6 +2565,10 @@ unsigned long change_prot_numa(struct vm_area_struct *vma,
+ int remap_pfn_range(struct vm_area_struct *, unsigned long addr,
+ 			unsigned long pfn, unsigned long size, pgprot_t);
+ int vm_insert_page(struct vm_area_struct *, unsigned long addr, struct page *);
++int vm_map_pages(struct vm_area_struct *vma, struct page **pages,
++				unsigned long num);
++int vm_map_pages_zero(struct vm_area_struct *vma, struct page **pages,
++				unsigned long num);
+ vm_fault_t vmf_insert_pfn(struct vm_area_struct *vma, unsigned long addr,
+ 			unsigned long pfn);
+ vm_fault_t vmf_insert_pfn_prot(struct vm_area_struct *vma, unsigned long addr,
+diff --git a/mm/memory.c b/mm/memory.c
+index e11ca9d..cad3e27 100644
+--- a/mm/memory.c
++++ b/mm/memory.c
+@@ -1520,6 +1520,87 @@ int vm_insert_page(struct vm_area_struct *vma, unsigned long addr,
+ }
+ EXPORT_SYMBOL(vm_insert_page);
+ 
++/*
++ * __vm_map_pages - maps range of kernel pages into user vma
++ * @vma: user vma to map to
++ * @pages: pointer to array of source kernel pages
++ * @num: number of pages in page array
++ * @offset: user's requested vm_pgoff
++ *
++ * This allows drivers to map range of kernel pages into a user vma.
++ *
++ * Return: 0 on success and error code otherwise.
++ */
++static int __vm_map_pages(struct vm_area_struct *vma, struct page **pages,
++				unsigned long num, unsigned long offset)
++{
++	unsigned long count = vma_pages(vma);
++	unsigned long uaddr = vma->vm_start;
++	int ret, i;
++
++	/* Fail if the user requested offset is beyond the end of the object */
++	if (offset > num)
++		return -ENXIO;
++
++	/* Fail if the user requested size exceeds available object size */
++	if (count > num - offset)
++		return -ENXIO;
++
++	for (i = 0; i < count; i++) {
++		ret = vm_insert_page(vma, uaddr, pages[offset + i]);
++		if (ret < 0)
++			return ret;
++		uaddr += PAGE_SIZE;
++	}
++
++	return 0;
++}
++
++/**
++ * vm_map_pages - maps range of kernel pages starts with non zero offset
++ * @vma: user vma to map to
++ * @pages: pointer to array of source kernel pages
++ * @num: number of pages in page array
++ *
++ * Maps an object consisting of @num pages, catering for the user's
++ * requested vm_pgoff
++ *
++ * If we fail to insert any page into the vma, the function will return
++ * immediately leaving any previously inserted pages present.  Callers
++ * from the mmap handler may immediately return the error as their caller
++ * will destroy the vma, removing any successfully inserted pages. Other
++ * callers should make their own arrangements for calling unmap_region().
++ *
++ * Context: Process context. Called by mmap handlers.
++ * Return: 0 on success and error code otherwise.
++ */
++int vm_map_pages(struct vm_area_struct *vma, struct page **pages,
++				unsigned long num)
++{
++	return __vm_map_pages(vma, pages, num, vma->vm_pgoff);
++}
++EXPORT_SYMBOL(vm_map_pages);
++
++/**
++ * vm_map_pages_zero - map range of kernel pages starts with zero offset
++ * @vma: user vma to map to
++ * @pages: pointer to array of source kernel pages
++ * @num: number of pages in page array
++ *
++ * Similar to vm_map_pages(), except that it explicitly sets the offset
++ * to 0. This function is intended for the drivers that did not consider
++ * vm_pgoff.
++ *
++ * Context: Process context. Called by mmap handlers.
++ * Return: 0 on success and error code otherwise.
++ */
++int vm_map_pages_zero(struct vm_area_struct *vma, struct page **pages,
++				unsigned long num)
++{
++	return __vm_map_pages(vma, pages, num, 0);
++}
++EXPORT_SYMBOL(vm_map_pages_zero);
++
+ static vm_fault_t insert_pfn(struct vm_area_struct *vma, unsigned long addr,
+ 			pfn_t pfn, pgprot_t prot, bool mkwrite)
+ {
+diff --git a/mm/nommu.c b/mm/nommu.c
+index 749276b..b492fd1 100644
+--- a/mm/nommu.c
++++ b/mm/nommu.c
+@@ -473,6 +473,20 @@ int vm_insert_page(struct vm_area_struct *vma, unsigned long addr,
+ }
+ EXPORT_SYMBOL(vm_insert_page);
+ 
++int vm_map_pages(struct vm_area_struct *vma, struct page **pages,
++			unsigned long num)
++{
++	return -EINVAL;
++}
++EXPORT_SYMBOL(vm_map_pages);
++
++int vm_map_pages_zero(struct vm_area_struct *vma, struct page **pages,
++				unsigned long num)
++{
++	return -EINVAL;
++}
++EXPORT_SYMBOL(vm_map_pages_zero);
++
+ /*
+  *  sys_brk() for the most part doesn't need the global kernel
+  *  lock, except when an application is doing something nasty
+-- 
+1.9.1
 
-Today I released libhinoko[3] to assist this kind of work. This I/O library
-produces a series of API to operate 1394 OHCI controller via UAPI of Linux
-FireWire subsystem for any isochronous context; i.e. IR and IT. Especially, IR
-context with buffer-fill mode is useful for the kind of work. For the
-implementation, I got great help from Clemens[4].
-
-Like a sister project (libhinawa[5]), the library supports GObject
-Introspection[6] as well for dynamic language bindings. As a result,
-interpreter language is available to write libhinoko application (e.g.
-Python 3). This is good for prototyping of program adapted to vendor-dependent
-and model-dependent inclinations. You can see some Python 3 examples in
-`samples` directory (PyGObject[7] is required to run).
-
-If you're interests in libhinoko and its application, please refer to
-introduction section of documentation[8]. Please ensure that public APIs of the
-library are not stable yet.
-
-I need more time for the investigation, but wish to propose better
-implementation against the issue and to write a paper in this year.
-
-
-[1] [alsa-devel] Dice packet sequence quirk and ALSA firewire stack in Linux 4.6
-https://mailman.alsa-project.org/pipermail/alsa-devel/2016-May/107715.html
-[2] 1394 Open Host Controller Interface Specification
-https://ieee1394.wiki.kernel.org/index.php/Specifications#1394_Open_Host_Controller_Interface_Specification
-[3] Release version 0.1.0 release · takaswie/libhinoko
-https://github.com/takaswie/libhinoko/releases/tag/v0.1.0
-[4] Overview — GObject Introspection
-https://gi.readthedocs.io/en/latest/
-[5] IEEE 1394 for Linux / Content of buffer for receive_multichannel ctx in userspace
-https://sourceforge.net/p/linux1394/mailman/message/36579137/
-[6] takaswie/libhinawa
-https://github.com/takaswie/libhinawa
-[7] Overview — PyGObject
-https://pygobject.readthedocs.io/en/latest/
-[8] Hinoko Reference Manual: Hinoko Reference Manual
-https://takaswie.github.io/libhinoko-docs/
-
-
-Regards
-
-Takashi Sakamoto
 
 
 
