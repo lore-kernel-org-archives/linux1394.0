@@ -1,88 +1,106 @@
-Date: Mon, 20 May 2019 21:27:27 +0900
+Date: Tue, 16 Apr 2019 00:30:57 +0900
 From: Takashi Sakamoto <o-takashi@sakamocchi.jp>
-Subject: udev: Access permission of fw character device in which fw node
- includes unit handled by ALSA
-Message-ID: <20190520122724.GA14864@workstation>
+Subject: IEEE 1394 isoc library, libhinoko v0.1.0 release
+Message-ID: <20190415153053.GA32090@workstation>
 MIME-Version: 1.0
-Content-Type: text/plain; charset=us-ascii
+Content-Type: text/plain; charset=utf-8
 Content-Transfer-Encoding: 8bit
 Content-Disposition: inline
 List-Id: <linux1394-devel.lists.sourceforge.net>
-To: systemd-devel@lists.freedesktop.org
-Cc: alsa-devel@alsa-project.org, ffado-devel@lists.sourceforge.net, linux1394-devel@lists.sourceforge.net, clemens@ladisch.de
+To: alsa-devel@alsa-project.org, ffado-devel@lists.sourceforge.net, linux1394-devel@lists.sourceforge.net
 
 Hi all,
 
-I'm an ALSA developer, mainly committing to drivers for audio and
-music units on IEEE 1394 bus (yes, it's legacy FireWire). I have a
-concern about access permission for fw character device.
+As ALSA firewire stack includes more drivers to expand support for audio and
+music units on IEEE 1394 bus, I realized that some devices generate periodical
+short noises in its output sound, and some users reports the issue. I wrote my
+previous report[1] for Dice ASIC, however today I realize the other type of
+device has the similar issue. Furthermore, even if using the same ASIC, one has
+the issue but another has none.
 
-In the last few years 9 drivers have been added to support 120 models
-around[1]. The drivers allow ALSA applications to transfer audio data
-frames and MIDI messages, but they expect userspace application to
-use fw character device for operations of the other functionalities
-such as physical volume controls.
+For further investigation, the sequence of packet for long period is required
+to analyze inclination of the content; e.g. several tens minutes. However, it
+requires tons of memory for the content of captured packets. As long as I know,
+there's no protocol analyzer with so much memories.
 
-At present, for some models, udevd configures fw character device for
-good access permission to userspace applications. On the other hand,
-for the other models, udevd doesn't. In my opinion, for one half of
-supported models, fw character device is configured with root:root/0500.
+Unlike asynchronous communication on IEEE 1394 bus, any isochronous
+communication on the bus can be captured by IR context of 1394 OHCI[2].
+This enables to use Linux system for packet capture with large memory/storage.
 
-I'd like to change this inconvenience, changing group ownership of the
-special file to 'audio', and add ACL +uaccess when logging in.
+In the diagram below, two physical machines are connected by two 1394 OHCI
+controller, and target device is connected to one of the controller.
 
-For your information, I prepare a repository including image of
-configuration ROM from supported devices[2]. At present, 80 images are
-added.  You can parse the image by crpp in linux-firewire-utils
-repository[3].
+   Windows (or macOS)
+        machine
+  +-----------------+
+  |   proprietary   |
+  |   unit driver   |
+  |        |        |
+  |   proprietary   |
+  |   ohci driver   |
+  |        |        |
+  |    1394 OHCI    |
+  +----  + - + -----+
+         |   |
+         |   +---- target device   
+         |
+  +----  + ---------+
+  |    1394 OHCI    |
+  |        |        |
+  |  firewire-ohci  |
+  |  firewire-core  |
+  |     /dev/fw*    |
+  |        |        |
+  |    libhinoko    |
+  |        |        |
+  |   applications  |
+  |(Python 3 script)|
+  +-----------------+
+     Linux machine
 
-At present I assume three options:
+In this case, the two controllers and the device are on the same bus. When an
+unit driver in one side (Windows OS) communicates to the device by isochronous
+packet, the packets from both of the unit driver and the device can be captured
+in another side (with Linux OS).
 
-1. Add entries into udev rules for each of device
 
-This is an enhancement of existent rules[4][5] and simple solution.
-But developers always take care of adding new entries when users suggests,
-perhaps.
+Today I released libhinoko[3] to assist this kind of work. This I/O library
+produces a series of API to operate 1394 OHCI controller via UAPI of Linux
+FireWire subsystem for any isochronous context; i.e. IR and IT. Especially, IR
+context with buffer-fill mode is useful for the kind of work. For the
+implementation, I got great help from Clemens[4].
 
-2. Reconfigure fw character device when ALSA firewire driver is attached
-   to unit
+Like a sister project (libhinawa[5]), the library supports GObject
+Introspection[6] as well for dynamic language bindings. As a result,
+interpreter language is available to write libhinoko application (e.g.
+Python 3). This is good for prototyping of program adapted to vendor-dependent
+and model-dependent inclinations. You can see some Python 3 examples in
+`samples` directory (PyGObject[7] is required to run).
 
-IEEE 1394 specification refers to IEEE 1212 to represent device and its
-functionalities. Each device is represented as 'node' and its
-functionalities are represented as 'unit'. The information about 'node'
-and 'unit' is in configuration ROM.
+If you're interests in libhinoko and its application, please refer to
+introduction section of documentation[8]. Please ensure that public APIs of the
+library are not stable yet.
 
-Linux firewire subsystem reads content of the ROM, parses
-it and adds fw character device to system for 'node', then binds in-kernel
-driver to 'unit'. Kevents for the node and unit are generated separately.
+I need more time for the investigation, but wish to propose better
+implementation against the issue and to write a paper in this year.
 
-If udevd handles unit kevent to seek binding driver then configures fw
-character device, developers don't need to maintain rule list. Although
-one node is allowed to have several units, nut the most of supported
-models have only one unit, except for Applie iSight[6].
 
-3. Fulfill hwdb to have supplemental information
-
-I'm not good at hwdb, but according to its name, hwdb is good to store
-device dependent information. If adding some hints to database and
-using the information, this issue might be solved.
-
-I'm happy to receive your comments to improve this situation.
-
-As a mockup of such control application, I wrote libhinawa[7] and
-hinawa-utils[8]. They're my (rough) private work and out of ALSA project,
-but for future I wish to propose better implementation to ALSA project
-as a control server program.
-
-[1] https://git.kernel.org/pub/scm/linux/kernel/git/torvalds/linux.git/tree/sound/firewire/Kconfig
-[2] https://github.com/takaswie/am-config-roms/
-[3] https://github.com/cladisch/linux-firewire-utils
-[4] https://github.com/systemd/systemd/blob/master/rules/50-udev-default.rules.in
-[5] https://github.com/systemd/systemd/blob/master/src/login/70-uaccess.rules.m4
-    This rule refers to a rule optionally added by FFADO project.
-[6] This device has four units; IIDC, Audio, vendor-dependent and IRIS.
-[7] https://github.com/takaswie/libhinawa/
-[8] https://github.com/takaswie/hinawa-utils/
+[1] [alsa-devel] Dice packet sequence quirk and ALSA firewire stack in Linux 4.6
+https://mailman.alsa-project.org/pipermail/alsa-devel/2016-May/107715.html
+[2] 1394 Open Host Controller Interface Specification
+https://ieee1394.wiki.kernel.org/index.php/Specifications#1394_Open_Host_Controller_Interface_Specification
+[3] Release version 0.1.0 release · takaswie/libhinoko
+https://github.com/takaswie/libhinoko/releases/tag/v0.1.0
+[4] Overview — GObject Introspection
+https://gi.readthedocs.io/en/latest/
+[5] IEEE 1394 for Linux / Content of buffer for receive_multichannel ctx in userspace
+https://sourceforge.net/p/linux1394/mailman/message/36579137/
+[6] takaswie/libhinawa
+https://github.com/takaswie/libhinawa
+[7] Overview — PyGObject
+https://pygobject.readthedocs.io/en/latest/
+[8] Hinoko Reference Manual: Hinoko Reference Manual
+https://takaswie.github.io/libhinoko-docs/
 
 
 Regards
