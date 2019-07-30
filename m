@@ -1,19 +1,19 @@
-From: Cornelia Huck <cohuck@redhat.com>
+Message-Id: <20190730.144329.2267958732987589628.davem@davemloft.net>
 Subject: Re: [PATCH v5 12/29] compat_ioctl: move drivers to compat_ptr_ioctl
-Message-ID: <20190731103751.3cc53132.cohuck@redhat.com>
+From: David Miller <davem@davemloft.net>
 In-Reply-To: <20190730195227.742215-1-arnd@arndb.de>
 References: <20190730192552.4014288-1-arnd@arndb.de>
  <20190730195227.742215-1-arnd@arndb.de>
-MIME-Version: 1.0
-Date: Wed, 31 Jul 2019 08:38:09 -0000
-Content-Type: text/plain; charset=US-ASCII
+Mime-Version: 1.0
+Date: Tue, 30 Jul 2019 21:43:41 -0000
+Content-Type: Text/Plain; charset=us-ascii
 Content-Transfer-Encoding: 7bit
 List-Id: <linux1394-devel.lists.sourceforge.net>
-To: Arnd Bergmann <arnd@arndb.de>
-Cc: Alexander Viro <viro@zeniv.linux.org.uk>, devel@driverdev.osuosl.org, linux-input@vger.kernel.org, kvm@vger.kernel.org, "Michael S . Tsirkin" <mst@redhat.com>, Greg Kroah-Hartman <gregkh@linuxfoundation.org>, linux-usb@vger.kernel.org, netdev@vger.kernel.org, linux-kernel@vger.kernel.org, Jarkko Sakkinen <jarkko.sakkinen@linux.intel.com>, virtualization@lists.linux-foundation.org, Jason Gunthorpe <jgg@mellanox.com>, linux-mtd@lists.infradead.org, Stefan Hajnoczi <stefanha@redhat.com>, Jiri Kosina <jkosina@suse.cz>, linux-fsdevel@vger.kernel.org, ceph-devel@vger.kernel.org, linux-integrity@vger.kernel.org, linux1394-devel@lists.sourceforge.net, linux-stm32@st-md-mailman.stormreply.com, linux-arm-kernel@lists.infradead.org
+To: arnd@arndb.de
+Cc: viro@zeniv.linux.org.uk, linux-fsdevel@vger.kernel.org, linux-kernel@vger.kernel.org, gregkh@linuxfoundation.org, mst@redhat.com, jarkko.sakkinen@linux.intel.com, jgg@mellanox.com, jkosina@suse.cz, stefanha@redhat.com, linux-integrity@vger.kernel.org, linux1394-devel@lists.sourceforge.net, linux-usb@vger.kernel.org, linux-input@vger.kernel.org, linux-stm32@st-md-mailman.stormreply.com, linux-arm-kernel@lists.infradead.org, linux-mtd@lists.infradead.org, netdev@vger.kernel.org, devel@driverdev.osuosl.org, kvm@vger.kernel.org, virtualization@lists.linux-foundation.org, ceph-devel@vger.kernel.org
 
-On Tue, 30 Jul 2019 21:50:28 +0200
-Arnd Bergmann <arnd@arndb.de> wrote:
+From: Arnd Bergmann <arnd@arndb.de>
+Date: Tue, 30 Jul 2019 21:50:28 +0200
 
 > Each of these drivers has a copy of the same trivial helper function to
 > convert the pointer argument and then call the native ioctl handler.
@@ -27,13 +27,10 @@ Arnd Bergmann <arnd@arndb.de> wrote:
 > Reviewed-by: Jiri Kosina <jkosina@suse.cz>
 > Reviewed-by: Stefan Hajnoczi <stefanha@redhat.com>
 > Signed-off-by: Arnd Bergmann <arnd@arndb.de>
-> ---
 
->  drivers/vfio/vfio.c               | 39 +++----------------------------
+I assume this has to go via your series, thus:
 
-vfio changes:
-
-Reviewed-by: Cornelia Huck <cohuck@redhat.com>
+Acked-by: David S. Miller <davem@davemloft.net>
 
 
 
