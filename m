@@ -1,67 +1,51 @@
-Date: Tue, 5 Nov 2019 14:49:39 +0100
+Date: Tue, 5 Nov 2019 13:31:06 +0100
 From: Stefan Richter <stefanr@s5r6.in-berlin.de>
-Subject: [PATCH] firewire: core: code cleanup after vm_map_pages_zero
- introduction
-Message-ID: <20191105144939.3b38ce48@kant>
+Subject: Re: [PATCH] firewire: ohci: Fix misc. spelling/whitespace issues
+Message-ID: <20191105133106.19e25b0d@kant>
+In-Reply-To: <20191026082029.10358-1-cyrozap@gmail.com>
+References: <20191026082029.10358-1-cyrozap@gmail.com>
 MIME-Version: 1.0
 Content-Type: text/plain; charset=US-ASCII
 Content-Transfer-Encoding: 7bit
 List-Id: <linux1394-devel.lists.sourceforge.net>
-To: linux1394-devel@lists.sourceforge.net
-Cc: linux-kernel@vger.kernel.org
+To: Forest Crossman <cyrozap@gmail.com>
+Cc: linux1394-devel@lists.sourceforge.net, Takashi Sakamoto <o-takashi@sakamocchi.jp>
 
-Commit 22660db89262 turned fw_iso_buffer_map_vma into a one-liner.
-There is no need to keep this in the core-iso.c collection of buffer
-management functions; put it inline into the sole user, the character
-device file driver.
+On Oct 26 Forest Crossman wrote:
+> These are just some inconsequential spelling and whitespace issues I
+> found while studying the driver.
+> 
+> Signed-off-by: Forest Crossman <cyrozap@gmail.com>
+> ---
+>  drivers/firewire/ohci.c | 4 ++--
+>  1 file changed, 2 insertions(+), 2 deletions(-)
+> 
+> diff --git a/drivers/firewire/ohci.c b/drivers/firewire/ohci.c
+> index 522f3addb5bd..50d49dc09d69 100644
+> --- a/drivers/firewire/ohci.c
+> +++ b/drivers/firewire/ohci.c
+> @@ -448,7 +448,7 @@ static const char *evts[] = {
+>  	[0x0c] = "-reserved-",		[0x0d] = "-reserved-",
+>  	[0x0e] = "evt_unknown",		[0x0f] = "evt_flushed",
+>  	[0x10] = "-reserved-",		[0x11] = "ack_complete",
+> -	[0x12] = "ack_pending ",	[0x13] = "-reserved-",
+> +	[0x12] = "ack_pending",		[0x13] = "-reserved-",
 
-Signed-off-by: Stefan Richter <stefanr@s5r6.in-berlin.de>
----
- drivers/firewire/core-cdev.c |    3 ++-
- drivers/firewire/core-iso.c  |    7 -------
- drivers/firewire/core.h      |    2 --
- 3 files changed, 2 insertions(+), 10 deletions(-)
+I think this space aligns it with ack_complete lines.
+I'll check later this week.
 
---- a/drivers/firewire/core-cdev.c
-+++ b/drivers/firewire/core-cdev.c
-@@ -1694,7 +1694,8 @@ static int fw_device_op_mmap(struct file
- 	if (ret < 0)
- 		goto fail;
- 
--	ret = fw_iso_buffer_map_vma(&client->buffer, vma);
-+	ret = vm_map_pages_zero(vma, client->buffer.pages,
-+				client->buffer.page_count);
- 	if (ret < 0)
- 		goto fail;
- 
---- a/drivers/firewire/core-iso.c
-+++ b/drivers/firewire/core-iso.c
-@@ -91,13 +91,6 @@ int fw_iso_buffer_init(struct fw_iso_buf
- }
- EXPORT_SYMBOL(fw_iso_buffer_init);
- 
--int fw_iso_buffer_map_vma(struct fw_iso_buffer *buffer,
--			  struct vm_area_struct *vma)
--{
--	return vm_map_pages_zero(vma, buffer->pages,
--					buffer->page_count);
--}
--
- void fw_iso_buffer_destroy(struct fw_iso_buffer *buffer,
- 			   struct fw_card *card)
- {
---- a/drivers/firewire/core.h
-+++ b/drivers/firewire/core.h
-@@ -158,8 +158,6 @@ void fw_node_event(struct fw_card *card,
- int fw_iso_buffer_alloc(struct fw_iso_buffer *buffer, int page_count);
- int fw_iso_buffer_map_dma(struct fw_iso_buffer *buffer, struct fw_card *card,
- 			  enum dma_data_direction direction);
--int fw_iso_buffer_map_vma(struct fw_iso_buffer *buffer,
--			  struct vm_area_struct *vma);
- 
- 
- /* -topology */
-
+>  	[0x14] = "ack_busy_X",		[0x15] = "ack_busy_A",
+>  	[0x16] = "ack_busy_B",		[0x17] = "-reserved-",
+>  	[0x18] = "-reserved-",		[0x19] = "-reserved-",
+> @@ -1281,7 +1281,7 @@ struct driver_data {
+>  };
+>  
+>  /*
+> - * This function apppends a packet to the DMA queue for transmission.
+> + * This function appends a packet to the DMA queue for transmission.
+>   * Must always be called with the ochi->lock held to ensure proper
+>   * generation handling and locking around packet queue manipulation.
+>   */
 
 -- 
 Stefan Richter
