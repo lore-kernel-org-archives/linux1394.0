@@ -1,59 +1,54 @@
-From: Arnd Bergmann <arnd@arndb.de>
-Subject: [PATCH 16/16] firewire: ohci: stop using get_seconds() for BUS_TIME
-Date: Fri,  8 Nov 2019 22:32:54 +0100
-Message-Id: <20191108213257.3097633-17-arnd@arndb.de>
-In-Reply-To: <20191108213257.3097633-1-arnd@arndb.de>
-References: <20191108213257.3097633-1-arnd@arndb.de>
+Subject: Re: [PATCH] firewire: ohci: Fix driver for systems with a page size
+ >=64k
+References: <20191026082029.10358-2-cyrozap@gmail.com>
+From: Clemens Ladisch <clemens@ladisch.de>
+Message-ID: <1e3a52c3-db6e-7b67-115f-82f08d16f329@ladisch.de>
+Date: Thu, 7 Nov 2019 10:02:49 +0100
 MIME-Version: 1.0
-Content-Type: text/plain; charset="utf-8"
-Content-Transfer-Encoding: 8bit
+In-Reply-To: <20191026082029.10358-2-cyrozap@gmail.com>
+Content-Language: en-US
+Content-Type: text/plain; charset=us-ascii
+Content-Transfer-Encoding: 7bit
 List-Id: <linux1394-devel.lists.sourceforge.net>
-To: y2038@lists.linaro.org, Stefan Richter <stefanr@s5r6.in-berlin.de>
-Cc: linux-kernel@vger.kernel.org, Arnd Bergmann <arnd@arndb.de>, Clemens Ladisch <clemens@ladisch.de>, Thomas Gleixner <tglx@linutronix.de>, Will Deacon <will@kernel.org>, Greg Kroah-Hartman <gregkh@linuxfoundation.org>, Richard Fontana <rfontana@redhat.com>, linux1394-devel@lists.sourceforge.net
+To: Forest Crossman <cyrozap@gmail.com>
+Cc: linux1394-devel@lists.sourceforge.net, stefanr@s5r6.in-berlin.de
 
-The ohci driver uses the get_seconds() function to implement the 32-bit
-CSR_BUS_TIME register. This was added in 2010 commit a48777e03ad5
-("firewire: add CSR BUS_TIME support").
+Forest Crossman wrote:
+> -#define MAX_ASYNC_PAYLOAD	4096
+> +#define MAX_ASYNC_PAYLOAD	REQ_COUNT_SIZE
 
-As get_seconds() returns a 32-bit value (on 32-bit architectures), it
-seems like a good fit for that register, but it is also deprecated because
-of the y2038/y2106 overflow problem, and should be replaced throughout
-the kernel with either ktime_get_real_seconds() or ktime_get_seconds().
+This describes a restriction of the FireWire protocol; 4096 is correct.
 
-I'm using the latter here, which uses monotonic time. This has the
-advantage of behaving better during concurrent settimeofday() updates
-or leap second adjustments and won't overflow a 32-bit integer, but
-the downside of using CLOCK_MONOTONIC instead of CLOCK_REALTIME is
-that the observed values are not related to external clocks.
+> +#define REQ_COUNT_MAX 0xfffc
+> +#define REQ_COUNT_SIZE (PAGE_SIZE >= REQ_COUNT_MAX ? REQ_COUNT_MAX : PAGE_SIZE)
+> +
+>  #define AR_BUFFER_SIZE	(32*1024)
+> -#define AR_BUFFERS_MIN	DIV_ROUND_UP(AR_BUFFER_SIZE, PAGE_SIZE)
+> +#define AR_BUFFERS_MIN	DIV_ROUND_UP(AR_BUFFER_SIZE, REQ_COUNT_SIZE)
+>
+>  #define MAX_AR_PACKET_SIZE	(16 + MAX_ASYNC_PAYLOAD + 4)
+> -#define AR_WRAPAROUND_PAGES	DIV_ROUND_UP(MAX_AR_PACKET_SIZE, PAGE_SIZE)
+> +#define AR_WRAPAROUND_PAGES	DIV_ROUND_UP(MAX_AR_PACKET_SIZE, REQ_COUNT_SIZE)
 
-If we instead need UTC but can live with clock jumps or overflows,
-then we should use ktime_get_real_seconds() instead, retaining the
-existing behavior.
+The driver creates one DMA descriptor for each AR buffer page, and uses
+the VM hardware to map the first page(s) again after the end.  This
+ensures that the data of each packet is contiguous in the (virtual) ring
+buffer memory.
 
-Reviewed-by: Clemens Ladisch <clemens@ladisch.de>
-Cc: Stefan Richter <stefanr@s5r6.in-berlin.de>
-Link: https://lore.kernel.org/lkml/20180711124923.1205200-1-arnd@arndb.de/
-Signed-off-by: Arnd Bergmann <arnd@arndb.de>
----
- drivers/firewire/ohci.c | 2 +-
- 1 file changed, 1 insertion(+), 1 deletion(-)
+Using DMA buffers smaller than a page will break this mechanism and
+lead to data corruption.  (I do not know why your tests did not find
+this; probably the AR packets were too small.)
 
-diff --git a/drivers/firewire/ohci.c b/drivers/firewire/ohci.c
-index 522f3addb5bd..33269316f111 100644
---- a/drivers/firewire/ohci.c
-+++ b/drivers/firewire/ohci.c
-@@ -1752,7 +1752,7 @@ static u32 update_bus_time(struct fw_ohci *ohci)
- 
- 	if (unlikely(!ohci->bus_time_running)) {
- 		reg_write(ohci, OHCI1394_IntMaskSet, OHCI1394_cycle64Seconds);
--		ohci->bus_time = (lower_32_bits(get_seconds()) & ~0x7f) |
-+		ohci->bus_time = (lower_32_bits(ktime_get_seconds()) & ~0x7f) |
- 		                 (cycle_time_seconds & 0x40);
- 		ohci->bus_time_running = true;
- 	}
--- 
-2.20.0
+Unless you want to rewrite the AR code, the only way to handle this
+correctly is to create multiple DMA descriptors for each page.
 
+And the iso DMA code also might use page-sized buffers.
+
+I'll see if I can find time to write a patch ...
+
+
+Regards,
+Clemens
 
 
 
