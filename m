@@ -1,48 +1,27 @@
-From: Chen Zhou <chenzhou10@huawei.com>
-Subject: [PATCH] firewire: net: remove set but not used variables 'guid'
-Date: Fri, 13 Dec 2019 15:15:10 +0800
-Message-ID: <20191213071510.177751-1-chenzhou10@huawei.com>
-MIME-Version: 1.0
+Subject: Re: [git pull] FireWire (IEEE 1394) update post v5.4
+From: pr-tracker-bot@kernel.org
+In-Reply-To: <20191201195308.363d0b83@kant>
+References: <20191201195308.363d0b83@kant>
+Message-Id: <157532521634.12303.9114949553263526469.pr-tracker-bot@kernel.org>
+Date: Mon, 02 Dec 2019 22:20:16 +0000
 Content-Type: text/plain; charset="utf-8"
 Content-Transfer-Encoding: 8bit
 List-Id: <linux1394-devel.lists.sourceforge.net>
-To: stefanr@s5r6.in-berlin.de
-Cc: linux1394-devel@lists.sourceforge.net, linux-kernel@vger.kernel.org, chenzhou10@huawei.com
+To: Stefan Richter <stefanr@s5r6.in-berlin.de>
+Cc: Linus Torvalds <torvalds@linux-foundation.org>, linux-kernel@vger.kernel.org, linux1394-devel@lists.sourceforge.net
 
-Fixes gcc '-Wunused-but-set-variable' warning:
+The pull request you sent on Sun, 1 Dec 2019 19:53:08 +0100:
 
-drivers/firewire/net.c: In function fwnet_finish_incoming_packet:
-drivers/firewire/net.c:488:9: warning: variable guid set but not used [-Wunused-but-set-variable]
+> git://git.kernel.org/pub/scm/linux/kernel/git/ieee1394/linux1394.git firewire-update
 
-Reported-by: Hulk Robot <hulkci@huawei.com>
-Signed-off-by: Chen Zhou <chenzhou10@huawei.com>
----
- drivers/firewire/net.c | 2 --
- 1 file changed, 2 deletions(-)
+has been merged into torvalds/linux.git:
+https://git.kernel.org/torvalds/c/9b326948c23908692d7dfe56ed149840d3829eaa
 
-diff --git a/drivers/firewire/net.c b/drivers/firewire/net.c
-index 715e491..2878564 100644
---- a/drivers/firewire/net.c
-+++ b/drivers/firewire/net.c
-@@ -490,7 +490,6 @@ static int fwnet_finish_incoming_packet(struct net_device *net,
- {
- 	struct fwnet_device *dev;
- 	int status;
--	__be64 guid;
- 
- 	switch (ether_type) {
- 	case ETH_P_ARP:
-@@ -512,7 +511,6 @@ static int fwnet_finish_incoming_packet(struct net_device *net,
- 	 * Parse the encapsulation header. This actually does the job of
- 	 * converting to an ethernet-like pseudo frame header.
- 	 */
--	guid = cpu_to_be64(dev->card->guid);
- 	if (dev_hard_header(skb, net, ether_type,
- 			   is_broadcast ? net->broadcast : net->dev_addr,
- 			   NULL, skb->len) >= 0) {
+Thank you!
+
 -- 
-2.7.4
-
+Deet-doot-dot, I am a bot.
+https://korg.wiki.kernel.org/userdoc/prtracker
 
 
 
