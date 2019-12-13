@@ -1,21 +1,19 @@
 From: yu kuai <yukuai3@huawei.com>
 Subject: [PATCH] firewire: net: remove set but not used variable 'guid'
-Date: Thu, 26 Dec 2019 20:18:15 +0800
-Message-ID: <20191226121815.11495-1-yukuai3@huawei.com>
+Date: Fri, 13 Dec 2019 20:09:19 +0800
+Message-ID: <20191213120919.8080-1-yukuai3@huawei.com>
 MIME-Version: 1.0
 Content-Type: text/plain; charset="UTF-8"
 Content-Transfer-Encoding: 8bit
 List-Id: <linux1394-devel.lists.sourceforge.net>
 To: stefanr@s5r6.in-berlin.de
-Cc: linux1394-devel@lists.sourceforge.net, linux-kernel@vger.kernel.org, yukuai3@huawei.com, yi.zhang@huawei.com, zhengbin13@huawei.com
+Cc: yukuai3@huawei.com, zhengbin13@huawei.com, yi.zhang@huawei.com, linux1394-devel@lists.sourceforge.net, linux-kernel@vger.kernel.org
 
 Fixes gcc '-Wunused-but-set-variable' warning:
 
 drivers/firewire/net.c: In function ‘fwnet_finish_incoming_packet’:
 drivers/firewire/net.c:493:9: warning: variable ‘guid’ set but not
-used
-
-It is never used, and so can be removed.
+used [-Wunused-but-set-variable]
 
 Signed-off-by: yu kuai <yukuai3@huawei.com>
 ---
