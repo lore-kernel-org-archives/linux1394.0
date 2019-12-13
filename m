@@ -1,27 +1,27 @@
-From: yu kuai <yukuai3@huawei.com>
-Subject: [PATCH] firewire: net: remove set but not used variable 'guid'
-Date: Fri, 13 Dec 2019 20:09:19 +0800
-Message-ID: <20191213120919.8080-1-yukuai3@huawei.com>
+From: Chen Zhou <chenzhou10@huawei.com>
+Subject: [PATCH] firewire: net: remove set but not used variables 'guid'
+Date: Fri, 13 Dec 2019 15:15:10 +0800
+Message-ID: <20191213071510.177751-1-chenzhou10@huawei.com>
 MIME-Version: 1.0
-Content-Type: text/plain; charset="UTF-8"
+Content-Type: text/plain; charset="utf-8"
 Content-Transfer-Encoding: 8bit
 List-Id: <linux1394-devel.lists.sourceforge.net>
 To: stefanr@s5r6.in-berlin.de
-Cc: yukuai3@huawei.com, zhengbin13@huawei.com, yi.zhang@huawei.com, linux1394-devel@lists.sourceforge.net, linux-kernel@vger.kernel.org
+Cc: linux1394-devel@lists.sourceforge.net, linux-kernel@vger.kernel.org, chenzhou10@huawei.com
 
 Fixes gcc '-Wunused-but-set-variable' warning:
 
-drivers/firewire/net.c: In function ‘fwnet_finish_incoming_packet’:
-drivers/firewire/net.c:493:9: warning: variable ‘guid’ set but not
-used [-Wunused-but-set-variable]
+drivers/firewire/net.c: In function fwnet_finish_incoming_packet:
+drivers/firewire/net.c:488:9: warning: variable guid set but not used [-Wunused-but-set-variable]
 
-Signed-off-by: yu kuai <yukuai3@huawei.com>
+Reported-by: Hulk Robot <hulkci@huawei.com>
+Signed-off-by: Chen Zhou <chenzhou10@huawei.com>
 ---
  drivers/firewire/net.c | 2 --
  1 file changed, 2 deletions(-)
 
 diff --git a/drivers/firewire/net.c b/drivers/firewire/net.c
-index 715e491dfbc3..28785642a5c5 100644
+index 715e491..2878564 100644
 --- a/drivers/firewire/net.c
 +++ b/drivers/firewire/net.c
 @@ -490,7 +490,6 @@ static int fwnet_finish_incoming_packet(struct net_device *net,
@@ -41,7 +41,7 @@ index 715e491dfbc3..28785642a5c5 100644
  			   is_broadcast ? net->broadcast : net->dev_addr,
  			   NULL, skb->len) >= 0) {
 -- 
-2.17.2
+2.7.4
 
 
 
