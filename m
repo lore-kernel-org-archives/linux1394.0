@@ -1,62 +1,49 @@
-From: madhuparnabhowmik04@gmail.com
-Subject: [PATCH] drivers: firewire: core-transaction: Pass lockdep condition
- to address_handler_list iterator
-Date: Sat,  4 Jan 2020 20:12:15 +0530
-Message-Id: <20200104144215.27590-1-madhuparnabhowmik04@gmail.com>
-Content-Type: text/plain; charset="utf-8"
+From: yu kuai <yukuai3@huawei.com>
+Subject: [PATCH] firewire: net: remove set but not used variable 'guid'
+Date: Thu, 26 Dec 2019 20:18:15 +0800
+Message-ID: <20191226121815.11495-1-yukuai3@huawei.com>
+MIME-Version: 1.0
+Content-Type: text/plain; charset="UTF-8"
 Content-Transfer-Encoding: 8bit
 List-Id: <linux1394-devel.lists.sourceforge.net>
-To: stefanr@s5r6.in-berlin.de, paulmck@kernel.org, joel@joelfernandes.org
-Cc: linux1394-devel@lists.sourceforge.net, linux-kernel@vger.kernel.org, rcu@vger.kernel.org, linux-kernel-mentees@lists.linuxfoundation.org, frextrite@gmail.com, Madhuparna Bhowmik <madhuparnabhowmik04@gmail.com>
+To: stefanr@s5r6.in-berlin.de
+Cc: linux1394-devel@lists.sourceforge.net, linux-kernel@vger.kernel.org, yukuai3@huawei.com, yi.zhang@huawei.com, zhengbin13@huawei.com
 
-From: Madhuparna Bhowmik <madhuparnabhowmik04@gmail.com>
+Fixes gcc '-Wunused-but-set-variable' warning:
 
-The address_handler_list is traversed with list_for_each_entry_rcu
-with address_handler_list_lock held.
-list_for_each_entry_rcu has built-in RCU and lock checking.
-Use it for address_handler_list traversal.
+drivers/firewire/net.c: In function ‘fwnet_finish_incoming_packet’:
+drivers/firewire/net.c:493:9: warning: variable ‘guid’ set but not
+used
 
-Signed-off-by: Madhuparna Bhowmik <madhuparnabhowmik04@gmail.com>
+It is never used, and so can be removed.
+
+Signed-off-by: yu kuai <yukuai3@huawei.com>
 ---
- drivers/firewire/core-transaction.c | 9 ++++++---
- 1 file changed, 6 insertions(+), 3 deletions(-)
+ drivers/firewire/net.c | 2 --
+ 1 file changed, 2 deletions(-)
 
-diff --git a/drivers/firewire/core-transaction.c b/drivers/firewire/core-transaction.c
-index 404a035f104d..a15e70027932 100644
---- a/drivers/firewire/core-transaction.c
-+++ b/drivers/firewire/core-transaction.c
-@@ -61,6 +61,11 @@
- #define PHY_CONFIG_ROOT_ID(node_id)	((((node_id) & 0x3f) << 24) | (1 << 23))
- #define PHY_IDENTIFIER(id)		((id) << 30)
- 
-+static DEFINE_SPINLOCK(address_handler_list_lock);
-+static LIST_HEAD(address_handler_list);
-+
-+#define address_handler_list_lock_held() lock_is_held(&(address_handler_list_lock).dep_map)
-+
- /* returns 0 if the split timeout handler is already running */
- static int try_cancel_split_timeout(struct fw_transaction *t)
+diff --git a/drivers/firewire/net.c b/drivers/firewire/net.c
+index 715e491dfbc3..28785642a5c5 100644
+--- a/drivers/firewire/net.c
++++ b/drivers/firewire/net.c
+@@ -490,7 +490,6 @@ static int fwnet_finish_incoming_packet(struct net_device *net,
  {
-@@ -485,7 +490,7 @@ static struct fw_address_handler *lookup_overlapping_address_handler(
- {
- 	struct fw_address_handler *handler;
+ 	struct fwnet_device *dev;
+ 	int status;
+-	__be64 guid;
  
--	list_for_each_entry_rcu(handler, list, link) {
-+	list_for_each_entry_rcu(handler, list, link, address_handler_list_lock_held()) {
- 		if (handler->offset < offset + length &&
- 		    offset < handler->offset + handler->length)
- 			return handler;
-@@ -514,8 +519,6 @@ static struct fw_address_handler *lookup_enclosing_address_handler(
- 	return NULL;
- }
- 
--static DEFINE_SPINLOCK(address_handler_list_lock);
--static LIST_HEAD(address_handler_list);
- 
- const struct fw_address_region fw_high_memory_region =
- 	{ .start = FW_MAX_PHYSICAL_RANGE, .end = 0xffffe0000000ULL, };
+ 	switch (ether_type) {
+ 	case ETH_P_ARP:
+@@ -512,7 +511,6 @@ static int fwnet_finish_incoming_packet(struct net_device *net,
+ 	 * Parse the encapsulation header. This actually does the job of
+ 	 * converting to an ethernet-like pseudo frame header.
+ 	 */
+-	guid = cpu_to_be64(dev->card->guid);
+ 	if (dev_hard_header(skb, net, ether_type,
+ 			   is_broadcast ? net->broadcast : net->dev_addr,
+ 			   NULL, skb->len) >= 0) {
 -- 
-2.17.1
+2.17.2
 
 
 
