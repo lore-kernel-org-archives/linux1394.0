@@ -1,8 +1,8 @@
-Date: Tue, 11 Feb 2020 17:09:14 -0600
+Date: Tue, 11 Feb 2020 17:08:10 -0600
 From: "Gustavo A. R. Silva" <gustavo@embeddedor.com>
-Subject: [PATCH] firewire: nosy: Replace zero-length array with
+Subject: [PATCH] firewire: ohci: Replace zero-length array with
  flexible-array member
-Message-ID: <20200211230914.GA13082@embeddedor>
+Message-ID: <20200211230810.GA12211@embeddedor>
 MIME-Version: 1.0
 Content-Type: text/plain; charset=us-ascii
 Content-Transfer-Encoding: 8bit
@@ -34,22 +34,22 @@ This issue was found with the help of Coccinelle.
 
 Signed-off-by: Gustavo A. R. Silva <gustavo@embeddedor.com>
 ---
- drivers/firewire/nosy.c | 2 +-
+ drivers/firewire/ohci.c | 2 +-
  1 file changed, 1 insertion(+), 1 deletion(-)
 
-diff --git a/drivers/firewire/nosy.c b/drivers/firewire/nosy.c
-index a128dd1126ae..4db4ccaacfbb 100644
---- a/drivers/firewire/nosy.c
-+++ b/drivers/firewire/nosy.c
-@@ -65,7 +65,7 @@ struct pcl {
- 
- struct packet {
- 	unsigned int length;
--	char data[0];
-+	char data[];
+diff --git a/drivers/firewire/ohci.c b/drivers/firewire/ohci.c
+index 45c048751f3b..afc022b4246f 100644
+--- a/drivers/firewire/ohci.c
++++ b/drivers/firewire/ohci.c
+@@ -124,7 +124,7 @@ struct descriptor_buffer {
+ 	dma_addr_t buffer_bus;
+ 	size_t buffer_size;
+ 	size_t used;
+-	struct descriptor buffer[0];
++	struct descriptor buffer[];
  };
  
- struct packet_buffer {
+ struct context {
 -- 
 2.25.0
 
