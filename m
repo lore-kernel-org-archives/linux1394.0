@@ -1,8 +1,8 @@
-Date: Tue, 11 Feb 2020 17:08:10 -0600
+Date: Tue, 11 Feb 2020 17:06:52 -0600
 From: "Gustavo A. R. Silva" <gustavo@embeddedor.com>
-Subject: [PATCH] firewire: ohci: Replace zero-length array with
+Subject: [PATCH] firewire: cdev: Replace zero-length array with
  flexible-array member
-Message-ID: <20200211230810.GA12211@embeddedor>
+Message-ID: <20200211230652.GA11360@embeddedor>
 MIME-Version: 1.0
 Content-Type: text/plain; charset=us-ascii
 Content-Transfer-Encoding: 8bit
@@ -34,22 +34,22 @@ This issue was found with the help of Coccinelle.
 
 Signed-off-by: Gustavo A. R. Silva <gustavo@embeddedor.com>
 ---
- drivers/firewire/ohci.c | 2 +-
+ drivers/firewire/core-cdev.c | 2 +-
  1 file changed, 1 insertion(+), 1 deletion(-)
 
-diff --git a/drivers/firewire/ohci.c b/drivers/firewire/ohci.c
-index 45c048751f3b..afc022b4246f 100644
---- a/drivers/firewire/ohci.c
-+++ b/drivers/firewire/ohci.c
-@@ -124,7 +124,7 @@ struct descriptor_buffer {
- 	dma_addr_t buffer_bus;
- 	size_t buffer_size;
- 	size_t used;
--	struct descriptor buffer[0];
-+	struct descriptor buffer[];
+diff --git a/drivers/firewire/core-cdev.c b/drivers/firewire/core-cdev.c
+index 16a7045736a9..3626e06dedba 100644
+--- a/drivers/firewire/core-cdev.c
++++ b/drivers/firewire/core-cdev.c
+@@ -130,7 +130,7 @@ struct inbound_transaction_resource {
+ struct descriptor_resource {
+ 	struct client_resource resource;
+ 	struct fw_descriptor descriptor;
+-	u32 data[0];
++	u32 data[];
  };
  
- struct context {
+ struct iso_resource {
 -- 
 2.25.0
 
