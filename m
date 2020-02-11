@@ -1,58 +1,51 @@
-Date: Tue, 11 Feb 2020 17:06:52 -0600
-From: "Gustavo A. R. Silva" <gustavo@embeddedor.com>
-Subject: [PATCH] firewire: cdev: Replace zero-length array with
- flexible-array member
-Message-ID: <20200211230652.GA11360@embeddedor>
 MIME-Version: 1.0
-Content-Type: text/plain; charset=us-ascii
+References: <CADLDEKvqqr4bgAvAE3SC-qvYc2MSwuALKZvAyR4b8XHvQxDSjA@mail.gmail.com>
+ <9374be19-91a1-8423-c402-c168c650f0e8@ladisch.de>
+In-Reply-To: <9374be19-91a1-8423-c402-c168c650f0e8@ladisch.de>
+From: Juerg Haefliger <juergh@gmail.com>
+Date: Tue, 11 Feb 2020 10:38:13 +0100
+Message-ID: <CADLDEKsRrONF0JEoXd6enndJxWL12o8gL9B482kMUst-4zmjCg@mail.gmail.com>
+Subject: Re: VIA VT6307 problems
+Content-Type: text/plain; charset="UTF-8"
 Content-Transfer-Encoding: 8bit
-Content-Disposition: inline
 List-Id: <linux1394-devel.lists.sourceforge.net>
-To: Stefan Richter <stefanr@s5r6.in-berlin.de>
-Cc: linux1394-devel@lists.sourceforge.net, linux-kernel@vger.kernel.org, "Gustavo A. R. Silva" <gustavo@embeddedor.com>
+To: Clemens Ladisch <clemens@ladisch.de>
+Cc: linux1394-devel@lists.sourceforge.net
 
-The current codebase makes use of the zero-length array language
-extension to the C90 standard, but the preferred mechanism to declare
-variable-length types such as these ones is a flexible array member[1][2],
-introduced in C99:
+> > I've just purchased a firewire card based on the VIA VT6307L chip and
+> > as soon as I plug in and turn on a DV camera I get repeated kernel
+> > messages
+> >
+> > Feb  8 10:11:17  kernel: [  199.341690] firewire_core 0000:01:00.0: phy config: new root=ffc1, gap_count=5
+> > Feb  8 10:11:18  kernel: [  199.343353] firewire_core 0000:01:00.0: phy config: new root=ffc1, gap_count=5
+> > Feb  8 10:11:18  kernel: [  199.346380] firewire_core 0000:01:00.0: phy config: new root=ffc1, gap_count=5
+> > Feb  8 10:11:18  kernel: [  199.435397] irq_handler: 28 callbacks suppressed
+> > Feb  8 10:11:18  kernel: [  199.435402] firewire_ohci 0000:01:00.0: isochronous cycle too long
+> > Feb  8 10:11:18  kernel: [  199.866219] firewire_core 0000:01:00.0: giving up on node ffc0: reading config rom failed: bus reset
+> > Feb  8 10:11:18  kernel: [  199.930241] firewire_core 0000:01:00.0: rediscovered device fw0
+> > Feb  8 10:11:18  kernel: [  199.930250] firewire_core 0000:01:00.0: giving up on node ffc0: reading config rom failed: bus reset
+> > Feb  8 10:11:18  kernel: [  199.930252] firewire_core 0000:01:00.0: giving up on node ffc1: reading config rom failed: bus reset
+> > Feb  8 10:11:18  kernel: [  199.930254] firewire_core 0000:01:00.0: phy config: new root=ffc1, gap_count=5
+>
+> Looks like a problem with the cable or a connector.  Can you check with a different
+> cable or device?
 
-struct foo {
-        int stuff;
-        struct boo array[];
-};
+I've already tried a different cable and all 3 available ports on the
+card. I then plugged it into a Windows machine and all of a sudden I
+get sporadic NMIs (memory parity errors) without even connecting a
+device. Looks like that card is bad.
 
-By making use of the mechanism above, we will get a compiler warning
-in case the flexible array does not occur last in the structure, which
-will help us prevent some kind of undefined behavior bugs from being
-inadvertenly introduced[3] to the codebase from now on.
+Thanks
+...Juerg
 
-This issue was found with the help of Coccinelle.
 
-[1] https://gcc.gnu.org/onlinedocs/gcc/Zero-Length.html
-[2] https://github.com/KSPP/linux/issues/21
-[3] commit 76497732932f ("cxgb3/l2t: Fix undefined behaviour")
-
-Signed-off-by: Gustavo A. R. Silva <gustavo@embeddedor.com>
----
- drivers/firewire/core-cdev.c | 2 +-
- 1 file changed, 1 insertion(+), 1 deletion(-)
-
-diff --git a/drivers/firewire/core-cdev.c b/drivers/firewire/core-cdev.c
-index 16a7045736a9..3626e06dedba 100644
---- a/drivers/firewire/core-cdev.c
-+++ b/drivers/firewire/core-cdev.c
-@@ -130,7 +130,7 @@ struct inbound_transaction_resource {
- struct descriptor_resource {
- 	struct client_resource resource;
- 	struct fw_descriptor descriptor;
--	u32 data[0];
-+	u32 data[];
- };
- 
- struct iso_resource {
--- 
-2.25.0
-
+> Regards,
+> Clemens
+>
+>
+> _______________________________________________
+> mailing list linux1394-devel@lists.sourceforge.net
+> https://lists.sourceforge.net/lists/listinfo/linux1394-devel
 
 
 
