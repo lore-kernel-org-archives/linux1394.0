@@ -1,65 +1,56 @@
-Date: Thu, 19 Mar 2020 16:18:48 -0500
-From: "Gustavo A. R. Silva" <gustavo@embeddedor.com>
-Subject: [PATCH][next] firewire: core-transaction: Replace zero-length array
- with flexible-array member
-Message-ID: <20200319211848.GA3252@embeddedor.com>
+Date: Tue, 17 Mar 2020 18:27:55 +0100
+From: Stefan Richter <stefanr@s5r6.in-berlin.de>
+Subject: Re: [PATCH 06/17] firewire: firewire-cdev.hL get rid of a docs warning
+Message-ID: <20200317182755.1c4dd7e7@kant>
+In-Reply-To: <1e2af9e7b75c2d968033b5054969c2095b317b16.1584456635.git.mchehab+huawei@kernel.org>
+References: <cover.1584456635.git.mchehab+huawei@kernel.org>
+ <1e2af9e7b75c2d968033b5054969c2095b317b16.1584456635.git.mchehab+huawei@kernel.org>
 MIME-Version: 1.0
-Content-Type: text/plain; charset=us-ascii
-Content-Transfer-Encoding: 8bit
-Content-Disposition: inline
+Content-Type: text/plain; charset=US-ASCII
+Content-Transfer-Encoding: 7bit
 List-Id: <linux1394-devel.lists.sourceforge.net>
-To: Stefan Richter <stefanr@s5r6.in-berlin.de>
-Cc: linux1394-devel@lists.sourceforge.net, linux-kernel@vger.kernel.org, "Gustavo A. R. Silva" <gustavo@embeddedor.com>
+To: Mauro Carvalho Chehab <mchehab+huawei@kernel.org>
+Cc: Linux Doc Mailing List <linux-doc@vger.kernel.org>, linux-kernel@vger.kernel.org, Jonathan Corbet <corbet@lwn.net>, linux1394-devel@lists.sourceforge.net
 
-The current codebase makes use of the zero-length array language
-extension to the C90 standard, but the preferred mechanism to declare
-variable-length types such as these ones is a flexible array member[1][2],
-introduced in C99:
+On Mar 17 Mauro Carvalho Chehab wrote:
+> This warning:
+> 
+> 	./include/uapi/linux/firewire-cdev.h:312: WARNING: Inline literal start-string without end-string.
+> 
+> is because %FOO doesn't work if there's a parenthesis at the
+> string (as a parenthesis may indicate a function). So, mark
+> the literal block using the alternate ``FOO`` syntax.
+> 
+> Signed-off-by: Mauro Carvalho Chehab <mchehab+huawei@kernel.org>
 
-struct foo {
-        int stuff;
-        struct boo array[];
-};
+I figure this is meant to go through the Documentation tree, hence
 
-By making use of the mechanism above, we will get a compiler warning
-in case the flexible array does not occur last in the structure, which
-will help us prevent some kind of undefined behavior bugs from being
-inadvertently introduced[3] to the codebase from now on.
+Acked-by: Stefan Richter <stefanr@s5r6.in-berlin.de>
 
-Also, notice that, dynamic memory allocations won't be affected by
-this change:
+But if I am to apply it, give me a note.
 
-"Flexible array members have incomplete type, and so the sizeof operator
-may not be applied. As a quirk of the original implementation of
-zero-length arrays, sizeof evaluates to zero."[1]
+> ---
+>  include/uapi/linux/firewire-cdev.h | 2 +-
+>  1 file changed, 1 insertion(+), 1 deletion(-)
+> 
+> diff --git a/include/uapi/linux/firewire-cdev.h b/include/uapi/linux/firewire-cdev.h
+> index 1acd2b179aef..7e5b5c10a49c 100644
+> --- a/include/uapi/linux/firewire-cdev.h
+> +++ b/include/uapi/linux/firewire-cdev.h
+> @@ -308,7 +308,7 @@ struct fw_cdev_event_iso_interrupt_mc {
+>  /**
+>   * struct fw_cdev_event_iso_resource - Iso resources were allocated or freed
+>   * @closure:	See &fw_cdev_event_common;
+> - *		set by %FW_CDEV_IOC_(DE)ALLOCATE_ISO_RESOURCE(_ONCE) ioctl
+> + *		set by``FW_CDEV_IOC_(DE)ALLOCATE_ISO_RESOURCE(_ONCE)`` ioctl
+>   * @type:	%FW_CDEV_EVENT_ISO_RESOURCE_ALLOCATED or
+>   *		%FW_CDEV_EVENT_ISO_RESOURCE_DEALLOCATED
+>   * @handle:	Reference by which an allocated resource can be deallocated
 
-This issue was found with the help of Coccinelle.
-
-[1] https://gcc.gnu.org/onlinedocs/gcc/Zero-Length.html
-[2] https://github.com/KSPP/linux/issues/21
-[3] commit 76497732932f ("cxgb3/l2t: Fix undefined behaviour")
-
-Signed-off-by: Gustavo A. R. Silva <gustavo@embeddedor.com>
----
- drivers/firewire/core-transaction.c | 2 +-
- 1 file changed, 1 insertion(+), 1 deletion(-)
-
-diff --git a/drivers/firewire/core-transaction.c b/drivers/firewire/core-transaction.c
-index 404a035f104d..439d918bbaaf 100644
---- a/drivers/firewire/core-transaction.c
-+++ b/drivers/firewire/core-transaction.c
-@@ -620,7 +620,7 @@ struct fw_request {
- 	u32 request_header[4];
- 	int ack;
- 	u32 length;
--	u32 data[0];
-+	u32 data[];
- };
- 
- static void free_response_callback(struct fw_packet *packet,
 -- 
-2.23.0
-
+Stefan Richter
+-======--=-- --== =---=
+http://arcgraph.de/sr/
 
 
 
