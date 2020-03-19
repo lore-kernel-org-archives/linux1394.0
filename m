@@ -1,8 +1,8 @@
-Date: Thu, 19 Mar 2020 16:19:56 -0500
+Date: Thu, 19 Mar 2020 16:18:48 -0500
 From: "Gustavo A. R. Silva" <gustavo@embeddedor.com>
-Subject: [PATCH][next] firewire: core.h: Replace zero-length array with
- flexible-array member
-Message-ID: <20200319211956.GA3448@embeddedor.com>
+Subject: [PATCH][next] firewire: core-transaction: Replace zero-length array
+ with flexible-array member
+Message-ID: <20200319211848.GA3252@embeddedor.com>
 MIME-Version: 1.0
 Content-Type: text/plain; charset=us-ascii
 Content-Transfer-Encoding: 8bit
@@ -41,22 +41,22 @@ This issue was found with the help of Coccinelle.
 
 Signed-off-by: Gustavo A. R. Silva <gustavo@embeddedor.com>
 ---
- drivers/firewire/core.h | 2 +-
+ drivers/firewire/core-transaction.c | 2 +-
  1 file changed, 1 insertion(+), 1 deletion(-)
 
-diff --git a/drivers/firewire/core.h b/drivers/firewire/core.h
-index 4b0e4ee655a1..71d5f16f311c 100644
---- a/drivers/firewire/core.h
-+++ b/drivers/firewire/core.h
-@@ -191,7 +191,7 @@ struct fw_node {
- 	/* Upper layer specific data. */
- 	void *data;
- 
--	struct fw_node *ports[0];
-+	struct fw_node *ports[];
+diff --git a/drivers/firewire/core-transaction.c b/drivers/firewire/core-transaction.c
+index 404a035f104d..439d918bbaaf 100644
+--- a/drivers/firewire/core-transaction.c
++++ b/drivers/firewire/core-transaction.c
+@@ -620,7 +620,7 @@ struct fw_request {
+ 	u32 request_header[4];
+ 	int ack;
+ 	u32 length;
+-	u32 data[0];
++	u32 data[];
  };
  
- static inline struct fw_node *fw_node_get(struct fw_node *node)
+ static void free_response_callback(struct fw_packet *packet,
 -- 
 2.23.0
 
