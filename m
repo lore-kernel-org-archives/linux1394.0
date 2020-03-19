@@ -1,62 +1,64 @@
-From: Mauro Carvalho Chehab <mchehab+huawei@kernel.org>
-Subject: [PATCH v2 17/20] media: Kconfig: mode firewire comment to
- firewire/Kconfig
-Date: Tue, 24 Mar 2020 14:43:10 +0100
-Message-Id: <3ffedfd6d10ff653ebcb5c8c6f72e27e627e446e.1585057134.git.mchehab+huawei@kernel.org>
-In-Reply-To: <cover.1585057134.git.mchehab+huawei@kernel.org>
-References: <cover.1585057134.git.mchehab+huawei@kernel.org>
+Date: Thu, 19 Mar 2020 16:19:56 -0500
+From: "Gustavo A. R. Silva" <gustavo@embeddedor.com>
+Subject: [PATCH][next] firewire: core.h: Replace zero-length array with
+ flexible-array member
+Message-ID: <20200319211956.GA3448@embeddedor.com>
 MIME-Version: 1.0
-Sender: Mauro Carvalho Chehab <mchehab@kernel.org>
-Content-Type: text/plain; charset="utf-8"
+Content-Type: text/plain; charset=us-ascii
 Content-Transfer-Encoding: 8bit
+Content-Disposition: inline
 List-Id: <linux1394-devel.lists.sourceforge.net>
-To: Linux Doc Mailing List <linux-doc@vger.kernel.org>
-Cc: Mauro Carvalho Chehab <mchehab+huawei@kernel.org>, linux-kernel@vger.kernel.org, Jonathan Corbet <corbet@lwn.net>, Ezequiel Garcia <ezequiel@collabora.com>, Stefan Richter <stefanr@s5r6.in-berlin.de>, linux1394-devel@lists.sourceforge.net
+To: Stefan Richter <stefanr@s5r6.in-berlin.de>
+Cc: linux1394-devel@lists.sourceforge.net, linux-kernel@vger.kernel.org, "Gustavo A. R. Silva" <gustavo@embeddedor.com>
 
-This comment should only be visible if the DVB_FIREDTV
-config will show.
+The current codebase makes use of the zero-length array language
+extension to the C90 standard, but the preferred mechanism to declare
+variable-length types such as these ones is a flexible array member[1][2],
+introduced in C99:
 
-Signed-off-by: Mauro Carvalho Chehab <mchehab+huawei@kernel.org>
+struct foo {
+        int stuff;
+        struct boo array[];
+};
+
+By making use of the mechanism above, we will get a compiler warning
+in case the flexible array does not occur last in the structure, which
+will help us prevent some kind of undefined behavior bugs from being
+inadvertently introduced[3] to the codebase from now on.
+
+Also, notice that, dynamic memory allocations won't be affected by
+this change:
+
+"Flexible array members have incomplete type, and so the sizeof operator
+may not be applied. As a quirk of the original implementation of
+zero-length arrays, sizeof evaluates to zero."[1]
+
+This issue was found with the help of Coccinelle.
+
+[1] https://gcc.gnu.org/onlinedocs/gcc/Zero-Length.html
+[2] https://github.com/KSPP/linux/issues/21
+[3] commit 76497732932f ("cxgb3/l2t: Fix undefined behaviour")
+
+Signed-off-by: Gustavo A. R. Silva <gustavo@embeddedor.com>
 ---
- drivers/media/Kconfig          | 2 --
- drivers/media/firewire/Kconfig | 5 ++++-
- 2 files changed, 4 insertions(+), 3 deletions(-)
+ drivers/firewire/core.h | 2 +-
+ 1 file changed, 1 insertion(+), 1 deletion(-)
 
-diff --git a/drivers/media/Kconfig b/drivers/media/Kconfig
-index 7d4088cfe3ef..026a1151273c 100644
---- a/drivers/media/Kconfig
-+++ b/drivers/media/Kconfig
-@@ -186,8 +186,6 @@ source "drivers/media/mmc/Kconfig"
+diff --git a/drivers/firewire/core.h b/drivers/firewire/core.h
+index 4b0e4ee655a1..71d5f16f311c 100644
+--- a/drivers/firewire/core.h
++++ b/drivers/firewire/core.h
+@@ -191,7 +191,7 @@ struct fw_node {
+ 	/* Upper layer specific data. */
+ 	void *data;
  
- endif # MEDIA_EMBEDDED_SUPPORT
+-	struct fw_node *ports[0];
++	struct fw_node *ports[];
+ };
  
--comment "FireWire (IEEE 1394) Adapters"
--	depends on DVB_CORE && FIREWIRE
- source "drivers/media/firewire/Kconfig"
- 
- comment "Media ancillary drivers (tuners, sensors, i2c, spi, frontends)"
-diff --git a/drivers/media/firewire/Kconfig b/drivers/media/firewire/Kconfig
-index e7837da5905b..0c1f326f581f 100644
---- a/drivers/media/firewire/Kconfig
-+++ b/drivers/media/firewire/Kconfig
-@@ -1,7 +1,9 @@
- # SPDX-License-Identifier: GPL-2.0-only
-+if DVB_CORE && FIREWIRE
-+comment "FireWire (IEEE 1394) Adapters"
-+
- config DVB_FIREDTV
- 	tristate "FireDTV and FloppyDTV"
--	depends on DVB_CORE && FIREWIRE
- 	help
- 	  Support for DVB receivers from Digital Everywhere
- 	  which are connected via IEEE 1394 (FireWire).
-@@ -18,3 +20,4 @@ config DVB_FIREDTV_INPUT
- 	def_bool INPUT = y || (INPUT = m && DVB_FIREDTV = m)
- 
- endif # DVB_FIREDTV
-+endif # DVB_CORE && FIREWIRE
+ static inline struct fw_node *fw_node_get(struct fw_node *node)
 -- 
-2.24.1
+2.23.0
 
 
 
