@@ -1,219 +1,62 @@
 From: Mauro Carvalho Chehab <mchehab+huawei@kernel.org>
-Subject: [PATCH v2 00/20] Reorganize media Kconfig
-Date: Tue, 24 Mar 2020 14:42:53 +0100
-Message-Id: <cover.1585057134.git.mchehab+huawei@kernel.org>
+Subject: [PATCH v2 17/20] media: Kconfig: mode firewire comment to
+ firewire/Kconfig
+Date: Tue, 24 Mar 2020 14:43:10 +0100
+Message-Id: <3ffedfd6d10ff653ebcb5c8c6f72e27e627e446e.1585057134.git.mchehab+huawei@kernel.org>
+In-Reply-To: <cover.1585057134.git.mchehab+huawei@kernel.org>
+References: <cover.1585057134.git.mchehab+huawei@kernel.org>
 MIME-Version: 1.0
 Sender: Mauro Carvalho Chehab <mchehab@kernel.org>
 Content-Type: text/plain; charset="utf-8"
 Content-Transfer-Encoding: 8bit
 List-Id: <linux1394-devel.lists.sourceforge.net>
 To: Linux Doc Mailing List <linux-doc@vger.kernel.org>
-Cc: Mauro Carvalho Chehab <mchehab+huawei@kernel.org>, linux-kernel@vger.kernel.org, Jonathan Corbet <corbet@lwn.net>, Ezequiel Garcia <ezequiel@collabora.com>, Hans Verkuil <hverkuil-cisco@xs4all.nl>, Sakari Ailus <sakari.ailus@linux.intel.com>, Shuah Khan <skhan@linuxfoundation.org>, Laurent Pinchart <laurent.pinchart@ideasonboard.com>, Stefan Richter <stefanr@s5r6.in-berlin.de>, linux1394-devel@lists.sourceforge.net, Helen Koike <helen.koike@collabora.com>
+Cc: Mauro Carvalho Chehab <mchehab+huawei@kernel.org>, linux-kernel@vger.kernel.org, Jonathan Corbet <corbet@lwn.net>, Ezequiel Garcia <ezequiel@collabora.com>, Stefan Richter <stefanr@s5r6.in-berlin.de>, linux1394-devel@lists.sourceforge.net
 
-This patch series do lots of reorg at the media Kconfig options.
-It also move test drivers from platform dir to a new one.
+This comment should only be visible if the DVB_FIREDTV
+config will show.
 
-After this change, the main config is organized on menus, allowing to
-select:
+Signed-off-by: Mauro Carvalho Chehab <mchehab+huawei@kernel.org>
+---
+ drivers/media/Kconfig          | 2 --
+ drivers/media/firewire/Kconfig | 5 ++++-
+ 2 files changed, 4 insertions(+), 3 deletions(-)
 
-	- type of devices selection - the filtering options
-	- Media core options - with API and other core stuff
-	- Media core extra options
-	- Media drivers
-	- Media ancillary drivers
-
-The "type of devices" menu has the filtering options for:
-
-	- Cameras and video grabbers
-	- Analog TV
-	- Digital TV
-	- AM/FM radio receivers/transmitters
-	- SDR
-	- CEC
-	- Embeded devices (SoC)
-	- Test drivers
-
-This way, one interested only on embedded devices can unselect
-everything but "Embedded devices (SoC)" option.
-
-Distros for PC/Laptops can enable everything but 
-"Embedded devices (SoC)" and "Test drivers".
-
-Users can select just what they want, without bothering with
-hundreds of options that he won't have any clue about their
-meanings.
-
-Mauro Carvalho Chehab (20):
-  media: dvb-usb: auto-select CYPRESS_FIRMWARE
-  media: Kconfig: not all V4L2 platform drivers are for camera
-  media: pci: move VIDEO_PCI_SKELETON to a different Kconfig
-  media: reorganize the drivers menu options
-  media: Kconfig: update the MEDIA_SUPPORT help message
-  media: Kconfig: use a sub-menu to select supported devices
-  media: Kconfig: add an option to filter in/out the embedded drivers
-  media: split test drivers from platform directory
-  media: Kconfig: make filtering devices optional
-  media: Kconfig: move CEC-specific options to cec/Kconfig
-  media: Kconfig: move comment to siano include
-  media: Kconfig: move DVB-specific options to dvb-core/Kconfig
-  media: Kconfig: move V4L2 subdev API to v4l2-core/Kconfig
-  media: Kconfig: move drivers-specific TTPCI_EEPROM Kconfig var
-  media: Kconfig: move media controller core select to main Kconfig
-  media: Kconfig: better organize menu items
-  media: Kconfig: mode firewire comment to firewire/Kconfig
-  media: Kconfig: place all options under a sub-menu
-  media: Kconfig: move the position of sub-driver autoselection
-  media: Kconfig: on !EMBEDDED && !EXPERT, enable driver filtering
-
- drivers/media/Kconfig                         | 216 ++++++++++--------
- drivers/media/cec/Kconfig                     |  10 +
- drivers/media/common/Kconfig                  |   2 +-
- drivers/media/dvb-core/Kconfig                |  26 +++
- drivers/media/firewire/Kconfig                |   5 +-
- drivers/media/mc/Kconfig                      |   9 -
- drivers/media/mmc/Kconfig                     |   1 -
- drivers/media/mmc/siano/Kconfig               |   2 +
- drivers/media/pci/Kconfig                     |  10 +
- drivers/media/platform/Kconfig                |  24 --
- drivers/media/platform/Makefile               |   5 -
- drivers/media/test_drivers/Kconfig            |  28 +++
- drivers/media/test_drivers/Makefile           |   9 +
- .../vicodec/Kconfig                           |   0
- .../vicodec/Makefile                          |   0
- .../vicodec/codec-fwht.c                      |   0
- .../vicodec/codec-fwht.h                      |   0
- .../vicodec/codec-v4l2-fwht.c                 |   0
- .../vicodec/codec-v4l2-fwht.h                 |   0
- .../vicodec/vicodec-core.c                    |   0
- .../media/{platform => test_drivers}/vim2m.c  |   0
- .../{platform => test_drivers}/vimc/Kconfig   |   0
- .../{platform => test_drivers}/vimc/Makefile  |   0
- .../vimc/vimc-capture.c                       |   0
- .../vimc/vimc-common.c                        |   0
- .../vimc/vimc-common.h                        |   0
- .../vimc/vimc-core.c                          |   0
- .../vimc/vimc-debayer.c                       |   0
- .../vimc/vimc-scaler.c                        |   0
- .../vimc/vimc-sensor.c                        |   0
- .../vimc/vimc-streamer.c                      |   0
- .../vimc/vimc-streamer.h                      |   0
- .../{platform => test_drivers}/vivid/Kconfig  |   0
- .../{platform => test_drivers}/vivid/Makefile |   0
- .../vivid/vivid-cec.c                         |   0
- .../vivid/vivid-cec.h                         |   0
- .../vivid/vivid-core.c                        |   0
- .../vivid/vivid-core.h                        |   0
- .../vivid/vivid-ctrls.c                       |   0
- .../vivid/vivid-ctrls.h                       |   0
- .../vivid/vivid-kthread-cap.c                 |   0
- .../vivid/vivid-kthread-cap.h                 |   0
- .../vivid/vivid-kthread-out.c                 |   0
- .../vivid/vivid-kthread-out.h                 |   0
- .../vivid/vivid-kthread-touch.c               |   0
- .../vivid/vivid-kthread-touch.h               |   0
- .../vivid/vivid-meta-cap.c                    |   0
- .../vivid/vivid-meta-cap.h                    |   0
- .../vivid/vivid-meta-out.c                    |   0
- .../vivid/vivid-meta-out.h                    |   0
- .../vivid/vivid-osd.c                         |   0
- .../vivid/vivid-osd.h                         |   0
- .../vivid/vivid-radio-common.c                |   0
- .../vivid/vivid-radio-common.h                |   0
- .../vivid/vivid-radio-rx.c                    |   0
- .../vivid/vivid-radio-rx.h                    |   0
- .../vivid/vivid-radio-tx.c                    |   0
- .../vivid/vivid-radio-tx.h                    |   0
- .../vivid/vivid-rds-gen.c                     |   0
- .../vivid/vivid-rds-gen.h                     |   0
- .../vivid/vivid-sdr-cap.c                     |   0
- .../vivid/vivid-sdr-cap.h                     |   0
- .../vivid/vivid-touch-cap.c                   |   0
- .../vivid/vivid-touch-cap.h                   |   0
- .../vivid/vivid-vbi-cap.c                     |   0
- .../vivid/vivid-vbi-cap.h                     |   0
- .../vivid/vivid-vbi-gen.c                     |   0
- .../vivid/vivid-vbi-gen.h                     |   0
- .../vivid/vivid-vbi-out.c                     |   0
- .../vivid/vivid-vbi-out.h                     |   0
- .../vivid/vivid-vid-cap.c                     |   0
- .../vivid/vivid-vid-cap.h                     |   0
- .../vivid/vivid-vid-common.c                  |   0
- .../vivid/vivid-vid-common.h                  |   0
- .../vivid/vivid-vid-out.c                     |   0
- .../vivid/vivid-vid-out.h                     |   0
- drivers/media/usb/Kconfig                     |   6 +
- drivers/media/usb/dvb-usb/Kconfig             |   1 +
- drivers/media/v4l2-core/Kconfig               |  19 +-
- 79 files changed, 222 insertions(+), 151 deletions(-)
- create mode 100644 drivers/media/test_drivers/Kconfig
- create mode 100644 drivers/media/test_drivers/Makefile
- rename drivers/media/{platform => test_drivers}/vicodec/Kconfig (100%)
- rename drivers/media/{platform => test_drivers}/vicodec/Makefile (100%)
- rename drivers/media/{platform => test_drivers}/vicodec/codec-fwht.c (100%)
- rename drivers/media/{platform => test_drivers}/vicodec/codec-fwht.h (100%)
- rename drivers/media/{platform => test_drivers}/vicodec/codec-v4l2-fwht.c (100%)
- rename drivers/media/{platform => test_drivers}/vicodec/codec-v4l2-fwht.h (100%)
- rename drivers/media/{platform => test_drivers}/vicodec/vicodec-core.c (100%)
- rename drivers/media/{platform => test_drivers}/vim2m.c (100%)
- rename drivers/media/{platform => test_drivers}/vimc/Kconfig (100%)
- rename drivers/media/{platform => test_drivers}/vimc/Makefile (100%)
- rename drivers/media/{platform => test_drivers}/vimc/vimc-capture.c (100%)
- rename drivers/media/{platform => test_drivers}/vimc/vimc-common.c (100%)
- rename drivers/media/{platform => test_drivers}/vimc/vimc-common.h (100%)
- rename drivers/media/{platform => test_drivers}/vimc/vimc-core.c (100%)
- rename drivers/media/{platform => test_drivers}/vimc/vimc-debayer.c (100%)
- rename drivers/media/{platform => test_drivers}/vimc/vimc-scaler.c (100%)
- rename drivers/media/{platform => test_drivers}/vimc/vimc-sensor.c (100%)
- rename drivers/media/{platform => test_drivers}/vimc/vimc-streamer.c (100%)
- rename drivers/media/{platform => test_drivers}/vimc/vimc-streamer.h (100%)
- rename drivers/media/{platform => test_drivers}/vivid/Kconfig (100%)
- rename drivers/media/{platform => test_drivers}/vivid/Makefile (100%)
- rename drivers/media/{platform => test_drivers}/vivid/vivid-cec.c (100%)
- rename drivers/media/{platform => test_drivers}/vivid/vivid-cec.h (100%)
- rename drivers/media/{platform => test_drivers}/vivid/vivid-core.c (100%)
- rename drivers/media/{platform => test_drivers}/vivid/vivid-core.h (100%)
- rename drivers/media/{platform => test_drivers}/vivid/vivid-ctrls.c (100%)
- rename drivers/media/{platform => test_drivers}/vivid/vivid-ctrls.h (100%)
- rename drivers/media/{platform => test_drivers}/vivid/vivid-kthread-cap.c (100%)
- rename drivers/media/{platform => test_drivers}/vivid/vivid-kthread-cap.h (100%)
- rename drivers/media/{platform => test_drivers}/vivid/vivid-kthread-out.c (100%)
- rename drivers/media/{platform => test_drivers}/vivid/vivid-kthread-out.h (100%)
- rename drivers/media/{platform => test_drivers}/vivid/vivid-kthread-touch.c (100%)
- rename drivers/media/{platform => test_drivers}/vivid/vivid-kthread-touch.h (100%)
- rename drivers/media/{platform => test_drivers}/vivid/vivid-meta-cap.c (100%)
- rename drivers/media/{platform => test_drivers}/vivid/vivid-meta-cap.h (100%)
- rename drivers/media/{platform => test_drivers}/vivid/vivid-meta-out.c (100%)
- rename drivers/media/{platform => test_drivers}/vivid/vivid-meta-out.h (100%)
- rename drivers/media/{platform => test_drivers}/vivid/vivid-osd.c (100%)
- rename drivers/media/{platform => test_drivers}/vivid/vivid-osd.h (100%)
- rename drivers/media/{platform => test_drivers}/vivid/vivid-radio-common.c (100%)
- rename drivers/media/{platform => test_drivers}/vivid/vivid-radio-common.h (100%)
- rename drivers/media/{platform => test_drivers}/vivid/vivid-radio-rx.c (100%)
- rename drivers/media/{platform => test_drivers}/vivid/vivid-radio-rx.h (100%)
- rename drivers/media/{platform => test_drivers}/vivid/vivid-radio-tx.c (100%)
- rename drivers/media/{platform => test_drivers}/vivid/vivid-radio-tx.h (100%)
- rename drivers/media/{platform => test_drivers}/vivid/vivid-rds-gen.c (100%)
- rename drivers/media/{platform => test_drivers}/vivid/vivid-rds-gen.h (100%)
- rename drivers/media/{platform => test_drivers}/vivid/vivid-sdr-cap.c (100%)
- rename drivers/media/{platform => test_drivers}/vivid/vivid-sdr-cap.h (100%)
- rename drivers/media/{platform => test_drivers}/vivid/vivid-touch-cap.c (100%)
- rename drivers/media/{platform => test_drivers}/vivid/vivid-touch-cap.h (100%)
- rename drivers/media/{platform => test_drivers}/vivid/vivid-vbi-cap.c (100%)
- rename drivers/media/{platform => test_drivers}/vivid/vivid-vbi-cap.h (100%)
- rename drivers/media/{platform => test_drivers}/vivid/vivid-vbi-gen.c (100%)
- rename drivers/media/{platform => test_drivers}/vivid/vivid-vbi-gen.h (100%)
- rename drivers/media/{platform => test_drivers}/vivid/vivid-vbi-out.c (100%)
- rename drivers/media/{platform => test_drivers}/vivid/vivid-vbi-out.h (100%)
- rename drivers/media/{platform => test_drivers}/vivid/vivid-vid-cap.c (100%)
- rename drivers/media/{platform => test_drivers}/vivid/vivid-vid-cap.h (100%)
- rename drivers/media/{platform => test_drivers}/vivid/vivid-vid-common.c (100%)
- rename drivers/media/{platform => test_drivers}/vivid/vivid-vid-common.h (100%)
- rename drivers/media/{platform => test_drivers}/vivid/vivid-vid-out.c (100%)
- rename drivers/media/{platform => test_drivers}/vivid/vivid-vid-out.h (100%)
-
+diff --git a/drivers/media/Kconfig b/drivers/media/Kconfig
+index 7d4088cfe3ef..026a1151273c 100644
+--- a/drivers/media/Kconfig
++++ b/drivers/media/Kconfig
+@@ -186,8 +186,6 @@ source "drivers/media/mmc/Kconfig"
+ 
+ endif # MEDIA_EMBEDDED_SUPPORT
+ 
+-comment "FireWire (IEEE 1394) Adapters"
+-	depends on DVB_CORE && FIREWIRE
+ source "drivers/media/firewire/Kconfig"
+ 
+ comment "Media ancillary drivers (tuners, sensors, i2c, spi, frontends)"
+diff --git a/drivers/media/firewire/Kconfig b/drivers/media/firewire/Kconfig
+index e7837da5905b..0c1f326f581f 100644
+--- a/drivers/media/firewire/Kconfig
++++ b/drivers/media/firewire/Kconfig
+@@ -1,7 +1,9 @@
+ # SPDX-License-Identifier: GPL-2.0-only
++if DVB_CORE && FIREWIRE
++comment "FireWire (IEEE 1394) Adapters"
++
+ config DVB_FIREDTV
+ 	tristate "FireDTV and FloppyDTV"
+-	depends on DVB_CORE && FIREWIRE
+ 	help
+ 	  Support for DVB receivers from Digital Everywhere
+ 	  which are connected via IEEE 1394 (FireWire).
+@@ -18,3 +20,4 @@ config DVB_FIREDTV_INPUT
+ 	def_bool INPUT = y || (INPUT = m && DVB_FIREDTV = m)
+ 
+ endif # DVB_FIREDTV
++endif # DVB_CORE && FIREWIRE
 -- 
 2.24.1
-
 
 
 
