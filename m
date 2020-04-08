@@ -1,9 +1,9 @@
 From: Mauro Carvalho Chehab <mchehab+huawei@kernel.org>
-Subject: [PATCH v2 30/33] firewire: firewire-cdev.hL get rid of a docs warning
-Date: Tue, 14 Apr 2020 18:48:56 +0200
-Message-Id: <9b2501a41eba27ccdd4603cac2353c0efba7a90a.1586881715.git.mchehab+huawei@kernel.org>
-In-Reply-To: <cover.1586881715.git.mchehab+huawei@kernel.org>
-References: <cover.1586881715.git.mchehab+huawei@kernel.org>
+Subject: [PATCH 10/35] firewire: firewire-cdev.hL get rid of a docs warning
+Date: Wed,  8 Apr 2020 17:46:02 +0200
+Message-Id: <9953f9ef2982babd4c6128af4566a8bb3e416fba.1586359676.git.mchehab+huawei@kernel.org>
+In-Reply-To: <cover.1586359676.git.mchehab+huawei@kernel.org>
+References: <cover.1586359676.git.mchehab+huawei@kernel.org>
 MIME-Version: 1.0
 Sender: Mauro Carvalho Chehab <mchehab@kernel.org>
 Content-Type: text/plain; charset="utf-8"
