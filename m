@@ -1,124 +1,120 @@
-Date: Thu, 7 May 2020 13:52:51 -0500
-From: "Gustavo A. R. Silva" <gustavoars@kernel.org>
-Subject: [PATCH] firewire: ohci: Replace zero-length array with flexible-array
-Message-ID: <20200507185251.GA14293@embeddedor>
+Subject: Re: [PATCH v2 00/20] Reorganize media Kconfig
+References: <cover.1585057134.git.mchehab+huawei@kernel.org>
+From: David Hildenbrand <david@redhat.com>
+Message-ID: <3411212c-b55d-f712-73ce-921d600bc290@redhat.com>
+Date: Thu, 16 Apr 2020 11:51:47 +0200
 MIME-Version: 1.0
-Content-Type: text/plain; charset=us-ascii
-Content-Transfer-Encoding: 8bit
-Content-Disposition: inline
+In-Reply-To: <cover.1585057134.git.mchehab+huawei@kernel.org>
+Content-Language: en-US
+Content-Type: text/plain; charset=utf-8
+Content-Transfer-Encoding: 7bit
 List-Id: <linux1394-devel.lists.sourceforge.net>
-To: Stefan Richter <stefanr@s5r6.in-berlin.de>
-Cc: linux1394-devel@lists.sourceforge.net, linux-kernel@vger.kernel.org
+To: Mauro Carvalho Chehab <mchehab+huawei@kernel.org>, Linux Doc Mailing List <linux-doc@vger.kernel.org>
+Cc: linux-kernel@vger.kernel.org, Jonathan Corbet <corbet@lwn.net>, Ezequiel Garcia <ezequiel@collabora.com>, Hans Verkuil <hverkuil-cisco@xs4all.nl>, Sakari Ailus <sakari.ailus@linux.intel.com>, Shuah Khan <skhan@linuxfoundation.org>, Laurent Pinchart <laurent.pinchart@ideasonboard.com>, Stefan Richter <stefanr@s5r6.in-berlin.de>, linux1394-devel@lists.sourceforge.net, Helen Koike <helen.koike@collabora.com>
 
-The current codebase makes use of the zero-length array language
-extension to the C90 standard, but the preferred mechanism to declare
-variable-length types such as these ones is a flexible array member[1][2],
-introduced in C99:
+On 24.03.20 14:42, Mauro Carvalho Chehab wrote:
+> This patch series do lots of reorg at the media Kconfig options.
+> It also move test drivers from platform dir to a new one.
+> 
+> After this change, the main config is organized on menus, allowing to
+> select:
+> 
+> 	- type of devices selection - the filtering options
+> 	- Media core options - with API and other core stuff
+> 	- Media core extra options
+> 	- Media drivers
+> 	- Media ancillary drivers
+> 
+> The "type of devices" menu has the filtering options for:
+> 
+> 	- Cameras and video grabbers
+> 	- Analog TV
+> 	- Digital TV
+> 	- AM/FM radio receivers/transmitters
+> 	- SDR
+> 	- CEC
+> 	- Embeded devices (SoC)
+> 	- Test drivers
+> 
+> This way, one interested only on embedded devices can unselect
+> everything but "Embedded devices (SoC)" option.
+> 
+> Distros for PC/Laptops can enable everything but 
+> "Embedded devices (SoC)" and "Test drivers".
+> 
+> Users can select just what they want, without bothering with
+> hundreds of options that he won't have any clue about their
+> meanings.
+> 
+> Mauro Carvalho Chehab (20):
+>   media: dvb-usb: auto-select CYPRESS_FIRMWARE
+>   media: Kconfig: not all V4L2 platform drivers are for camera
+>   media: pci: move VIDEO_PCI_SKELETON to a different Kconfig
+>   media: reorganize the drivers menu options
+>   media: Kconfig: update the MEDIA_SUPPORT help message
+>   media: Kconfig: use a sub-menu to select supported devices
+>   media: Kconfig: add an option to filter in/out the embedded drivers
+>   media: split test drivers from platform directory
+>   media: Kconfig: make filtering devices optional
+>   media: Kconfig: move CEC-specific options to cec/Kconfig
+>   media: Kconfig: move comment to siano include
+>   media: Kconfig: move DVB-specific options to dvb-core/Kconfig
+>   media: Kconfig: move V4L2 subdev API to v4l2-core/Kconfig
+>   media: Kconfig: move drivers-specific TTPCI_EEPROM Kconfig var
+>   media: Kconfig: move media controller core select to main Kconfig
+>   media: Kconfig: better organize menu items
+>   media: Kconfig: mode firewire comment to firewire/Kconfig
+>   media: Kconfig: place all options under a sub-menu
+>   media: Kconfig: move the position of sub-driver autoselection
+>   media: Kconfig: on !EMBEDDED && !EXPERT, enable driver filtering
+> 
 
-struct foo {
-        int stuff;
-        struct boo array[];
-};
+There is a patch in linux-next (which I cannot find on lkml), which
+breaks the build on s390x:
 
-By making use of the mechanism above, we will get a compiler warning
-in case the flexible array does not occur last in the structure, which
-will help us prevent some kind of undefined behavior bugs from being
-inadvertently introduced[3] to the codebase from now on.
+4be5e8648b0c287aefc6ac3f3a0b12c696054f43 is the first bad commit
+commit 4be5e8648b0c287aefc6ac3f3a0b12c696054f43
+Author: Mauro Carvalho Chehab <mchehab+huawei@kernel.org>
+Date:   Wed Apr 15 11:03:40 2020 +0200
 
-Also, notice that, dynamic memory allocations won't be affected by
-this change:
+    media: move CEC platform drivers to a separate directory
 
-"Flexible array members have incomplete type, and so the sizeof operator
-may not be applied. As a quirk of the original implementation of
-zero-length arrays, sizeof evaluates to zero."[1]
+    As CEC support doesn't depend on MEDIA_SUPPORT, let's
+    place the platform drivers outside the media menu.
 
-sizeof(flexible-array-member) triggers a warning because flexible array
-members have incomplete type[1]. There are some instances of code in
-which the sizeof operator is being incorrectly/erroneously applied to
-zero-length arrays and the result is zero. Such instances may be hiding
-some bugs. So, this work (flexible-array member conversions) will also
-help to get completely rid of those sorts of issues.
+    As a side effect, instead of depends on PCI, seco driver
+    can select it (and DMI).
 
-This issue was found with the help of Coccinelle.
+    Acked-by: Hans Verkuil <hverkuil-cisco@xs4all.nl>
+    Signed-off-by: Mauro Carvalho Chehab <mchehab+huawei@kernel.org>
 
-[1] https://gcc.gnu.org/onlinedocs/gcc/Zero-Length.html
-[2] https://github.com/KSPP/linux/issues/21
-[3] commit 76497732932f ("cxgb3/l2t: Fix undefined behaviour")
 
-Signed-off-by: Gustavo A. R. Silva <gustavoars@kernel.org>
----
- drivers/firewire/core-cdev.c        |    2 +-
- drivers/firewire/core-transaction.c |    2 +-
- drivers/firewire/core.h             |    2 +-
- drivers/firewire/nosy.c             |    2 +-
- drivers/firewire/ohci.c             |    2 +-
- 5 files changed, 5 insertions(+), 5 deletions(-)
+[linux1@rhkvm01 linux]$ make -j4
+scripts/kconfig/conf  --syncconfig Kconfig
+drivers/pci/Kconfig:16:error: recursive dependency detected!
+drivers/pci/Kconfig:16: symbol PCI is selected by VIDEO_SECO_CEC
+drivers/media/cec/platform/Kconfig:100: symbol VIDEO_SECO_CEC depends on
+MEDIA_CEC_SUPPORT
+drivers/media/cec/Kconfig:27:   symbol MEDIA_CEC_SUPPORT default is
+visible depending on MEDIA_SUPPORT_FILTER
+drivers/media/Kconfig:25:       symbol MEDIA_SUPPORT_FILTER depends on
+MEDIA_SUPPORT
+drivers/media/Kconfig:12:       symbol MEDIA_SUPPORT depends on HAS_IOMEM
+arch/s390/Kconfig:721:  symbol HAS_IOMEM default value contains PCI
+For a resolution refer to Documentation/kbuild/kconfig-language.rst
+subsection "Kconfig recursive dependency limitations"
 
-diff --git a/drivers/firewire/core-cdev.c b/drivers/firewire/core-cdev.c
-index 6e291d8f3a27..e6fc20dff687 100644
---- a/drivers/firewire/core-cdev.c
-+++ b/drivers/firewire/core-cdev.c
-@@ -117,7 +117,7 @@ struct inbound_transaction_resource {
- struct descriptor_resource {
- 	struct client_resource resource;
- 	struct fw_descriptor descriptor;
--	u32 data[0];
-+	u32 data[];
- };
- 
- struct iso_resource {
-diff --git a/drivers/firewire/core-transaction.c b/drivers/firewire/core-transaction.c
-index 404a035f104d..439d918bbaaf 100644
---- a/drivers/firewire/core-transaction.c
-+++ b/drivers/firewire/core-transaction.c
-@@ -620,7 +620,7 @@ struct fw_request {
- 	u32 request_header[4];
- 	int ack;
- 	u32 length;
--	u32 data[0];
-+	u32 data[];
- };
- 
- static void free_response_callback(struct fw_packet *packet,
-diff --git a/drivers/firewire/core.h b/drivers/firewire/core.h
-index 4b0e4ee655a1..71d5f16f311c 100644
---- a/drivers/firewire/core.h
-+++ b/drivers/firewire/core.h
-@@ -191,7 +191,7 @@ struct fw_node {
- 	/* Upper layer specific data. */
- 	void *data;
- 
--	struct fw_node *ports[0];
-+	struct fw_node *ports[];
- };
- 
- static inline struct fw_node *fw_node_get(struct fw_node *node)
-diff --git a/drivers/firewire/nosy.c b/drivers/firewire/nosy.c
-index 6ca2f5ab6c57..5fd6a60b6741 100644
---- a/drivers/firewire/nosy.c
-+++ b/drivers/firewire/nosy.c
-@@ -52,7 +52,7 @@ struct pcl {
- 
- struct packet {
- 	unsigned int length;
--	char data[0];
-+	char data[];
- };
- 
- struct packet_buffer {
-diff --git a/drivers/firewire/ohci.c b/drivers/firewire/ohci.c
-index 33269316f111..54fdc39cd0bc 100644
---- a/drivers/firewire/ohci.c
-+++ b/drivers/firewire/ohci.c
-@@ -111,7 +111,7 @@ struct descriptor_buffer {
- 	dma_addr_t buffer_bus;
- 	size_t buffer_size;
- 	size_t used;
--	struct descriptor buffer[0];
-+	struct descriptor buffer[];
- };
- 
- struct context {
+make[3]: *** [syncconfig] Error 1
+make[2]: *** [syncconfig] Error 2
+make[1]: *** [include/config/auto.conf.cmd] Error 2
+make: *** [sub-make] Error 2
+
+
+
+-- 
+Thanks,
+
+David / dhildenb
 
 
 
