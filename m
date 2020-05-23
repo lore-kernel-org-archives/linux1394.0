@@ -1,7 +1,7 @@
-From: greg@kroah.com
-Date: Sat, 23 May 2020 08:10:18 +0200
+Date: Sat, 23 May 2020 08:10:33 +0200
+From: Greg KH <gregkh@linuxfoundation.org>
 Subject: Re: [PATCH v2] firewire: Remove function callback casts
-Message-ID: <20200523061018.GA3131938@kroah.com>
+Message-ID: <20200523061033.GB3131938@kroah.com>
 References: <20200519173425.4724-1-oscar.carter@gmx.com>
  <20200520061624.GA25690@workstation> <20200522174308.GB3059@ubuntu>
 MIME-Version: 1.0
