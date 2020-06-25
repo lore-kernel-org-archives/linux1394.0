@@ -1,255 +1,75 @@
-Date: Sat, 4 Jul 2020 18:08:14 +0200
-From: Oscar Carter <oscar.carter@gmx.com>
-Subject: Re: [PATCH v3] firewire: Remove function callback casts
-Message-ID: <20200704160814.GA3527@ubuntu>
-References: <20200530090839.7895-1-oscar.carter@gmx.com>
+From: Christophe JAILLET <christophe.jaillet@wanadoo.fr>
+Subject: [PATCH V2] firewire: nosy: Fix the amount of memory deallocated by
+ some 'pci_free_consistent' calls
+Date: Thu, 25 Jun 2020 21:15:54 +0200
+Message-Id: <20200625191554.941614-1-christophe.jaillet@wanadoo.fr>
+In-Reply-To: <20200624192325.940280-1-christophe.jaillet@wanadoo.fr>
+References: <20200624192325.940280-1-christophe.jaillet@wanadoo.fr>
 MIME-Version: 1.0
-In-Reply-To: <20200530090839.7895-1-oscar.carter@gmx.com>
-Content-Type: text/plain; charset="us-ascii"
-Content-Disposition: inline
-Content-Transfer-Encoding: quoted-printable
+Content-Type: text/plain; charset="utf-8"
+Content-Transfer-Encoding: 8bit
 List-Id: <linux1394-devel.lists.sourceforge.net>
-To: Kees Cook <keescook@chromium.org>, Stefan Richter <stefanr@s5r6.in-berlin.de>, Takashi Sakamoto <o-takashi@sakamocchi.jp>
-Cc: kernel-hardening@lists.openwall.com, linux1394-devel@lists.sourceforge.net, linux-kernel@vger.kernel.org, Oscar Carter <oscar.carter@gmx.com>
+To: stefanr@s5r6.in-berlin.de, krh@bitplanet.net, hch@infradead.org
+Cc: linux1394-devel@lists.sourceforge.net, linux-kernel@vger.kernel.org, kernel-janitors@vger.kernel.org, Christophe JAILLET <christophe.jaillet@wanadoo.fr>
 
-Hi,
+'lynx->pci_device' is allocated with a size of RCV_BUFFER_SIZE. This is to
+say (16 * 1024).
 
-Anyone=20has=20had=20time=20to=20review=20this=20patch?=20Any=20comments=20=
-on=20this?
+Pass the same size when it is freed.
 
-On=20Sat,=20May=2030,=202020=20at=2011:08:39AM=20+0200,=20Oscar=20Carter=20=
-wrote:
->=20In=201394=20OHCI=20specification,=20Isochronous=20Receive=20DMA=20conte=
-xt=20has=20several
->=20modes.=20One=20of=20mode=20is=20'BufferFill'=20and=20Linux=20FireWire=
-=20stack=20uses=20it=20to
->=20receive=20isochronous=20packets=20for=20multiple=20isochronous=20channe=
-l=20as
->=20FW_ISO_CONTEXT_RECEIVE_MULTICHANNEL.
->
->=20The=20mode=20is=20not=20used=20by=20in-kernel=20driver,=20while=20it's=
-=20available=20for
->=20userspace.=20The=20character=20device=20driver=20in=20firewire-core=20i=
-ncludes
->=20cast=20of=20function=20callback=20for=20the=20mode=20since=20the=20type=
-=20of=20callback
->=20function=20is=20different=20from=20the=20other=20modes.=20The=20case=20=
-is=20inconvenient
->=20to=20effort=20of=20Control=20Flow=20Integrity=20builds=20due=20to
->=20-Wcast-function-type=20warning.
->
->=20This=20commit=20removes=20the=20cast.=20A=20static=20helper=20function=
-=20is=20newly=20added
->=20to=20initialize=20isochronous=20context=20for=20the=20mode.=20The=20hel=
-per=20function
->=20arranges=20isochronous=20context=20to=20assign=20specific=20callback=20=
-function
->=20after=20call=20of=20existent=20kernel=20API.=20It's=20noticeable=20that=
-=20the=20number=20of
->=20isochronous=20channel,=20speed,=20and=20the=20size=20of=20header=20are=
-=20not=20required=20for
->=20the=20mode.=20The=20helper=20function=20is=20used=20for=20the=20mode=20=
-by=20character=20device
->=20driver=20instead=20of=20direct=20call=20of=20existent=20kernel=20API.
->
->=20The=20same=20goal=20can=20be=20achieved=20(in=20the=20ioctl_create_iso_=
-context=20function)
->=20without=20this=20helper=20function=20as=20follows:
->=20-=20Call=20the=20fw_iso_context_create=20function=20passing=20NULL=20to=
-=20the=20callback
->=20=20=20parameter.
->=20-=20Then=20setting=20the=20context->callback.sc=20or=20context->callbac=
-k.mc
->=20=20=20variables=20based=20on=20the=20a->type=20value.
->
->=20However=20using=20the=20helper=20function=20created=20in=20this=20patch=
-=20makes=20code=20more
->=20clear=20and=20declarative.=20This=20way=20avoid=20the=20call=20to=20a=
-=20function=20with=20one
->=20purpose=20to=20achieved=20another=20one.
->
->=20Co-developed-by:=20Takashi=20Sakamoto=20<o-takashi@sakamocchi.jp>
->=20Signed-off-by:=20Takashi=20Sakamoto=20<o-takashi@sakamocchi.jp>
->=20Co-developed-by:=20Stefan=20Richter=20<stefanr@s5r6.in-berlin.de>
->=20Signed-off-by:=20Stefan=20Richter=20<stefanr@s5r6.in-berlin.de>
->=20Signed-off-by:=20Oscar=20Carter=20<oscar.carter@gmx.com>
->=20---
->=20Hi,
->
->=20this=20is=20another=20proposal=20to=20achieved=20the=20goal=20of=20remo=
-ve=20function=20callback
->=20cast=20start=20by=20me=20with=20the=20first=20[1]=20and=20second=20[2]=
-=20versions,=20and=20followed
->=20by=20the=20work=20of=20Takashi=20Sakamoto=20with=20his=20first=20[3]=20=
-and=20second=20[4]=20versions,
->=20and=20the=20code=20of=20Stefan=20Richter=20[5].
->
->=20The=20purpose=20of=20this=20third=20version=20is=20to=20put=20together=
-=20all=20the=20work=20done
->=20until=20now=20following=20the=20comments=20of=20all=20reviewed=20patche=
-s.
->
->=20I've=20added=20the=20"Co-developed-by"=20and=20"Signed-off-by"=20tags=
-=20to=20give=20credit=20to
->=20Takashi=20Sakamoto=20and=20Stefan=20Richter=20if=20there=20are=20no=20o=
-bjections.
->
->=20Changelog=20v1->v2
->=20-Set=20explicity=20to=20NULL=20the=20"ctx->callback.sc"=20variable=20an=
-d=20return=20an=20error
->=20=20code=20in=20"fw_iso_context_create"=20function=20if=20both=20callbac=
-k=20parameters=20are
->=20=20NULL=20as=20Lev=20R.=20Oshvang=20suggested.
->=20-Modify=20the=20commit=20changelog=20accordingly.
->
->=20Changelog=20v2->v3
->=20-Put=20togeher=20all=20the=20work=20done=20in=20different=20patches=20b=
-y=20different=20authors.
->=20-Modify=20the=20previous=20work=20following=20the=20comments=20in=20the=
-=20reviewed=20patches.
->
->=20[1]=20https://lore.kernel.org/lkml/20200516173934.31527-1-oscar.carter@=
-gmx.com/
->=20[2]=20https://lore.kernel.org/lkml/20200519173425.4724-1-oscar.carter@g=
-mx.com/
->=20[3]=20https://lore.kernel.org/lkml/20200520064726.31838-1-o-takashi@sak=
-amocchi.jp/
->=20[4]=20https://lore.kernel.org/lkml/20200524132048.243223-1-o-takashi@sa=
-kamocchi.jp/
->=20[5]=20https://lore.kernel.org/lkml/20200525015532.0055f9df@kant/
->
->=20=20drivers/firewire/core-cdev.c=20|=2032=20++++++++++++++++++++++++++--=
-----
->=20=20include/linux/firewire.h=20=20=20=20=20|=2011=20+++++++----
->=20=202=20files=20changed,=2033=20insertions(+),=2010=20deletions(-)
->
->=20diff=20--git=20a/drivers/firewire/core-cdev.c=20b/drivers/firewire/core=
--cdev.c
->=20index=206e291d8f3a27..f7212331f245=20100644
->=20---=20a/drivers/firewire/core-cdev.c
->=20+++=20b/drivers/firewire/core-cdev.c
->=20@@=20-10,6=20+10,7=20@@
->=20=20#include=20<linux/delay.h>
->=20=20#include=20<linux/device.h>
->=20=20#include=20<linux/dma-mapping.h>
->=20+#include=20<linux/err.h>
->=20=20#include=20<linux/errno.h>
->=20=20#include=20<linux/firewire.h>
->=20=20#include=20<linux/firewire-cdev.h>
->=20@@=20-953,11=20+954,25=20@@=20static=20enum=20dma_data_direction=20iso_=
-dma_direction(struct=20fw_iso_context=20*context)
->=20=20=09=09=09return=20DMA_FROM_DEVICE;
->=20=20}
->
->=20+static=20struct=20fw_iso_context=20*fw_iso_mc_context_create(struct=20=
-fw_card=20*card,
->=20+=09=09=09=09=09=09fw_iso_mc_callback_t=20callback,
->=20+=09=09=09=09=09=09void=20*callback_data)
->=20+{
->=20+=09struct=20fw_iso_context=20*ctx;
->=20+
->=20+=09ctx=20=3D=20fw_iso_context_create(card,=20FW_ISO_CONTEXT_RECEIVE_MU=
-LTICHANNEL,
->=20+=09=09=09=09=20=20=20=200,=200,=200,=20NULL,=20callback_data);
->=20+=09if=20(!IS_ERR(ctx))
->=20+=09=09ctx->callback.mc=20=3D=20callback;
->=20+
->=20+=09return=20ctx;
->=20+}
->=20+
->=20=20static=20int=20ioctl_create_iso_context(struct=20client=20*client,=
-=20union=20ioctl_arg=20*arg)
->=20=20{
->=20=20=09struct=20fw_cdev_create_iso_context=20*a=20=3D=20&arg->create_iso=
-_context;
->=20=20=09struct=20fw_iso_context=20*context;
->=20-=09fw_iso_callback_t=20cb;
->=20+=09union=20fw_iso_callback=20cb;
->=20=20=09int=20ret;
->
->=20=20=09BUILD_BUG_ON(FW_CDEV_ISO_CONTEXT_TRANSMIT=20!=3D=20FW_ISO_CONTEXT=
-_TRANSMIT=20||
->=20@@=20-970,7=20+985,7=20@@=20static=20int=20ioctl_create_iso_context(str=
-uct=20client=20*client,=20union=20ioctl_arg=20*arg)
->=20=20=09=09if=20(a->speed=20>=20SCODE_3200=20||=20a->channel=20>=2063)
->=20=20=09=09=09return=20-EINVAL;
->
->=20-=09=09cb=20=3D=20iso_callback;
->=20+=09=09cb.sc=20=3D=20iso_callback;
->=20=20=09=09break;
->
->=20=20=09case=20FW_ISO_CONTEXT_RECEIVE:
->=20@@=20-978,19=20+993,24=20@@=20static=20int=20ioctl_create_iso_context(s=
-truct=20client=20*client,=20union=20ioctl_arg=20*arg)
->=20=20=09=09=20=20=20=20a->channel=20>=2063)
->=20=20=09=09=09return=20-EINVAL;
->
->=20-=09=09cb=20=3D=20iso_callback;
->=20+=09=09cb.sc=20=3D=20iso_callback;
->=20=20=09=09break;
->
->=20=20=09case=20FW_ISO_CONTEXT_RECEIVE_MULTICHANNEL:
->=20-=09=09cb=20=3D=20(fw_iso_callback_t)iso_mc_callback;
->=20+=09=09cb.mc=20=3D=20iso_mc_callback;
->=20=20=09=09break;
->
->=20=20=09default:
->=20=20=09=09return=20-EINVAL;
->=20=20=09}
->
->=20-=09context=20=3D=20fw_iso_context_create(client->device->card,=20a->ty=
-pe,
->=20-=09=09=09a->channel,=20a->speed,=20a->header_size,=20cb,=20client);
->=20+=09if=20(a->type=20=3D=3D=20FW_ISO_CONTEXT_RECEIVE_MULTICHANNEL)
->=20+=09=09context=20=3D=20fw_iso_mc_context_create(client->device->card,=
-=20cb.mc,
->=20+=09=09=09=09=09=09=20=20=20client);
->=20+=09else
->=20+=09=09context=20=3D=20fw_iso_context_create(client->device->card,=20a-=
->type,
->=20+=09=09=09=09=09=09a->channel,=20a->speed,
->=20+=09=09=09=09=09=09a->header_size,=20cb.sc,=20client);
->=20=20=09if=20(IS_ERR(context))
->=20=20=09=09return=20PTR_ERR(context);
->=20=20=09if=20(client->version=20<=20FW_CDEV_VERSION_AUTO_FLUSH_ISO_OVERFL=
-OW)
->=20diff=20--git=20a/include/linux/firewire.h=20b/include/linux/firewire.h
->=20index=20aec8f30ab200..07967a450eaa=20100644
->=20---=20a/include/linux/firewire.h
->=20+++=20b/include/linux/firewire.h
->=20@@=20-436,6=20+436,12=20@@=20typedef=20void=20(*fw_iso_callback_t)(stru=
-ct=20fw_iso_context=20*context,
->=20=20=09=09=09=09=20=20void=20*header,=20void=20*data);
->=20=20typedef=20void=20(*fw_iso_mc_callback_t)(struct=20fw_iso_context=20*=
-context,
->=20=20=09=09=09=09=20=20=20=20=20dma_addr_t=20completed,=20void=20*data);
->=20+
->=20+union=20fw_iso_callback=20{
->=20+=09fw_iso_callback_t=20sc;
->=20+=09fw_iso_mc_callback_t=20mc;
->=20+};
->=20+
->=20=20struct=20fw_iso_context=20{
->=20=20=09struct=20fw_card=20*card;
->=20=20=09int=20type;
->=20@@=20-443,10=20+449,7=20@@=20struct=20fw_iso_context=20{
->=20=20=09int=20speed;
->=20=20=09bool=20drop_overflow_headers;
->=20=20=09size_t=20header_size;
->=20-=09union=20{
->=20-=09=09fw_iso_callback_t=20sc;
->=20-=09=09fw_iso_mc_callback_t=20mc;
->=20-=09}=20callback;
->=20+=09union=20fw_iso_callback=20callback;
->=20=20=09void=20*callback_data;
->=20=20};
->
->=20--
->=202.20.1
->
+Fixes: 286468210d83 ("firewire: new driver: nosy - IEEE 1394 traffic sniffer")
+Signed-off-by: Christophe JAILLET <christophe.jaillet@wanadoo.fr>
+---
+v2: move the #define RCV_BUFFER_SIZE at the top of the file so that it is
+    defined when used in 'remove_card()'
+    Spotted by kernel test robot <lkp@intel.com>
+---
+ drivers/firewire/nosy.c | 8 ++++----
+ 1 file changed, 4 insertions(+), 4 deletions(-)
 
-Regards,
-Oscar=20Carter
+diff --git a/drivers/firewire/nosy.c b/drivers/firewire/nosy.c
+index 5fd6a60b6741..2fe34a2ce7cc 100644
+--- a/drivers/firewire/nosy.c
++++ b/drivers/firewire/nosy.c
+@@ -36,6 +36,8 @@
+ 
+ static char driver_name[] = KBUILD_MODNAME;
+ 
++#define RCV_BUFFER_SIZE (16 * 1024)
++
+ /* this is the physical layout of a PCL, its size is 128 bytes */
+ struct pcl {
+ 	__le32 next;
+@@ -510,7 +512,7 @@ remove_card(struct pci_dev *dev)
+ 			    lynx->rcv_start_pcl, lynx->rcv_start_pcl_bus);
+ 	pci_free_consistent(lynx->pci_device, sizeof(struct pcl),
+ 			    lynx->rcv_pcl, lynx->rcv_pcl_bus);
+-	pci_free_consistent(lynx->pci_device, PAGE_SIZE,
++	pci_free_consistent(lynx->pci_device, RCV_BUFFER_SIZE,
+ 			    lynx->rcv_buffer, lynx->rcv_buffer_bus);
+ 
+ 	iounmap(lynx->registers);
+@@ -518,8 +520,6 @@ remove_card(struct pci_dev *dev)
+ 	lynx_put(lynx);
+ }
+ 
+-#define RCV_BUFFER_SIZE (16 * 1024)
+-
+ static int
+ add_card(struct pci_dev *dev, const struct pci_device_id *unused)
+ {
+@@ -668,7 +668,7 @@ add_card(struct pci_dev *dev, const struct pci_device_id *unused)
+ 		pci_free_consistent(lynx->pci_device, sizeof(struct pcl),
+ 				lynx->rcv_pcl, lynx->rcv_pcl_bus);
+ 	if (lynx->rcv_buffer)
+-		pci_free_consistent(lynx->pci_device, PAGE_SIZE,
++		pci_free_consistent(lynx->pci_device, RCV_BUFFER_SIZE,
+ 				lynx->rcv_buffer, lynx->rcv_buffer_bus);
+ 	iounmap(lynx->registers);
+ 
+-- 
+2.25.1
+
 
 
 
