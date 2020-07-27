@@ -1,80 +1,50 @@
-From: Qianli Zhao <zhaoqianligood@gmail.com>
-Subject: [PATCH] firewire: firewire-cdev.h: Avoid the use of one-element array
-Date: Thu, 30 Jul 2020 11:27:00 +0800
-Message-Id: <1596079620-20023-1-git-send-email-zhaoqianligood@gmail.com>
+From: Peilin Ye <yepeilin.cs@gmail.com>
+Subject: [Linux-kernel-mentees] [PATCH v2] firewire: Prevent kernel-infoleak
+ in ioctl_get_info()
+Date: Mon, 27 Jul 2020 11:45:21 -0400
+Message-Id: <20200727154521.315774-1-yepeilin.cs@gmail.com>
+In-Reply-To: <20200727151537.315023-1-yepeilin.cs@gmail.com>
+References: <20200727151537.315023-1-yepeilin.cs@gmail.com>
 MIME-Version: 1.0
-Content-Type: text/plain; charset=UTF-8
+Content-Type: text/plain; charset="utf-8"
 Content-Transfer-Encoding: 8bit
 List-Id: <linux1394-devel.lists.sourceforge.net>
-To: stefanr@s5r6.in-berlin.de, linux1394-devel@lists.sourceforge.net
-Cc: linux-kernel@vger.kernel.org, gustavo@embeddedor.com, zhaoqianli@xiaomi.com
+To: Stefan Richter <stefanr@s5r6.in-berlin.de>
+Cc: Peilin Ye <yepeilin.cs@gmail.com>, Dan Carpenter <dan.carpenter@oracle.com>, Arnd Bergmann <arnd@arndb.de>, Greg Kroah-Hartman <gregkh@linuxfoundation.org>, linux-kernel-mentees@lists.linuxfoundation.org, linux1394-devel@lists.sourceforge.net, linux-kernel@vger.kernel.org
 
-From: Qianli Zhao <zhaoqianli@xiaomi.com>
+ioctl_get_info() is copying uninitialized stack memory to userspace due to
+the compiler not initializing holes in statically allocated structures.
+Fix it by initializing `event` using memset() in fill_bus_reset_event().
 
-There is a regular need in the kernel to provide a way to declare having a
-dynamically sized set of trailing elements in a structure. Kernel code should
-always use “flexible array members”[1] for these cases. The older style of
-one-element or zero-length arrays should no longer be used[2].
-
-[1] https://en.wikipedia.org/wiki/Flexible_array_member
-[2] https://github.com/KSPP/linux/issues/21
-
-Signed-off-by: Qianli Zhao <zhaoqianli@xiaomi.com>
+Cc: stable@vger.kernel.org
+Fixes: 344bbc4de14e ("firewire: Generalize get_config_rom to get_info.")
+Suggested-by: Dan Carpenter <dan.carpenter@oracle.com>
+Suggested-by: Arnd Bergmann <arnd@arndb.de>
+Acked-by: Arnd Bergmann <arnd@arndb.de>
+Signed-off-by: Peilin Ye <yepeilin.cs@gmail.com>
 ---
- include/uapi/linux/firewire-cdev.h | 10 +++++-----
- 1 file changed, 5 insertions(+), 5 deletions(-)
+Change in v2:
+    - Add an appropriate `Fixes` tag. (Suggested by Arnd Bergmann
+      <arnd@arndb.de>)
 
-diff --git a/include/uapi/linux/firewire-cdev.h b/include/uapi/linux/firewire-cdev.h
-index 7e5b5c1..487de87f 100644
---- a/include/uapi/linux/firewire-cdev.h
-+++ b/include/uapi/linux/firewire-cdev.h
-@@ -118,7 +118,7 @@ struct fw_cdev_event_response {
- 	__u32 type;
- 	__u32 rcode;
- 	__u32 length;
--	__u32 data[0];
-+	__u32 data[];
- };
+ drivers/firewire/core-cdev.c | 2 ++
+ 1 file changed, 2 insertions(+)
+
+diff --git a/drivers/firewire/core-cdev.c b/drivers/firewire/core-cdev.c
+index fb6c651214f3..2341d762df5b 100644
+--- a/drivers/firewire/core-cdev.c
++++ b/drivers/firewire/core-cdev.c
+@@ -340,6 +340,8 @@ static void fill_bus_reset_event(struct fw_cdev_event_bus_reset *event,
+ {
+ 	struct fw_card *card = client->device->card;
  
- /**
-@@ -142,7 +142,7 @@ struct fw_cdev_event_request {
- 	__u64 offset;
- 	__u32 handle;
- 	__u32 length;
--	__u32 data[0];
-+	__u32 data[];
- };
++	memset(event, 0, sizeof(*event));
++
+ 	spin_lock_irq(&card->lock);
  
- /**
-@@ -205,7 +205,7 @@ struct fw_cdev_event_request2 {
- 	__u32 generation;
- 	__u32 handle;
- 	__u32 length;
--	__u32 data[0];
-+	__u32 data[];
- };
- 
- /**
-@@ -344,7 +344,7 @@ struct fw_cdev_event_iso_resource {
-  * @data:	Incoming data
-  *
-  * If @type is %FW_CDEV_EVENT_PHY_PACKET_SENT, @length is 0 and @data empty,
-- * except in case of a ping packet:  Then, @length is 4, and @data[0] is the
-+ * except in case of a ping packet:  Then, @length is 4, and @data[] is the
-  * ping time in 49.152MHz clocks if @rcode is %RCODE_COMPLETE.
-  *
-  * If @type is %FW_CDEV_EVENT_PHY_PACKET_RECEIVED, @length is 8 and @data
-@@ -355,7 +355,7 @@ struct fw_cdev_event_phy_packet {
- 	__u32 type;
- 	__u32 rcode;
- 	__u32 length;
--	__u32 data[0];
-+	__u32 data[];
- };
- 
- /**
+ 	event->closure	     = client->bus_reset_closure;
 -- 
-2.7.4
+2.25.1
 
 
 
