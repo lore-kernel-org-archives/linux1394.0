@@ -1,62 +1,109 @@
-Date: Sun, 20 Sep 2020 11:01:37 +0200
-From: Pavel Machek <pavel@ucw.cz>
-Subject: [PATCH] media: firewire: fix memory leak
-Message-ID: <20200920090137.GA4628@amd>
+References: <1596079620-20023-1-git-send-email-zhaoqianligood@gmail.com>
+From: "Gustavo A. R. Silva" <gustavo@embeddedor.com>
+Subject: Re: [PATCH] firewire: firewire-cdev.h: Avoid the use of one-element
+ array
+Message-ID: <d7d33292-99a3-cddf-629b-a71acd1a7bee@embeddedor.com>
+Date: Thu, 30 Jul 2020 07:52:03 -0500
 MIME-Version: 1.0
-Content-Type: multipart/signed; micalg=pgp-sha1;
- protocol="application/pgp-signature"; boundary="BXVAT5kNtrzKuDFl"
-Content-Disposition: inline
+In-Reply-To: <1596079620-20023-1-git-send-email-zhaoqianligood@gmail.com>
+Content-Language: en-US
+Content-Type: text/plain; charset=utf-8
+Content-Transfer-Encoding: 8bit
 List-Id: <linux1394-devel.lists.sourceforge.net>
-To: stefanr@s5r6.in-berlin.de, mchehab@kernel.org, linux-media@vger.kernel.org, linux1394-devel@lists.sourceforge.net, linux-kernel@vger.kernel.org
-
---BXVAT5kNtrzKuDFl
-Content-Type: text/plain; charset="us-ascii"
-Content-Transfer-Encoding: quoted-printable
-Content-Disposition: inline
+To: Qianli Zhao <zhaoqianligood@gmail.com>, stefanr@s5r6.in-berlin.de, linux1394-devel@lists.sourceforge.net
+Cc: linux-kernel@vger.kernel.org, zhaoqianli@xiaomi.com
 
 
-Fix memory leak in node_probe.
-=20=20=20=20
-Signed-off-by: Pavel Machek (CIP) <pavel@denx.de>
+NACK!
 
-diff --git a/drivers/media/firewire/firedtv-fw.c b/drivers/media/firewire/f=
-iredtv-fw.c
-index 3f1ca40b9b98..8a8585261bb8 100644
---- a/drivers/media/firewire/firedtv-fw.c
-+++ b/drivers/media/firewire/firedtv-fw.c
-@@ -272,8 +272,10 @@ static int node_probe(struct fw_unit *unit, const stru=
-ct ieee1394_device_id *id)
-=20
- 	name_len =3D fw_csr_string(unit->directory, CSR_MODEL,
- 				 name, sizeof(name));
--	if (name_len < 0)
--		return name_len;
-+	if (name_len < 0) {
-+		err =3D name_len;
-+		goto fail_free;
-+	}
- 	for (i =3D ARRAY_SIZE(model_names); --i; )
- 		if (strlen(model_names[i]) <=3D name_len &&
- 		    strncmp(name, model_names[i], name_len) =3D=3D 0)
+Please, stop doing this. You clearly don't know what you're doing.
+You're just blindly copying/pasting all this. The subject line
+has nothing to do with what the patch does and we don't want
+any of these transformations in UAPI for now.
 
---=20
-(english) http://www.livejournal.com/~pavelmachek
-(cesky, pictures) http://atrey.karlin.mff.cuni.cz/~pavel/picture/horses/blo=
-g.html
+As I already said here:
+https://lore.kernel.org/lkml/90b2c9f3-cc2b-b2e6-51ef-998d2f79123a@embeddedor.com/
 
---BXVAT5kNtrzKuDFl
-Content-Type: application/pgp-signature; name="signature.asc"
-Content-Description: Digital signature
+start with drivers/staging/ and get hang of the kernel development
+process, first. This is a great source, I encourage you to read it
+thoroughly:
+https://kernelnewbies.org/Outreachyfirstpatch
 
------BEGIN PGP SIGNATURE-----
-Version: GnuPG v1
+If you want to land your first kernel patch, blindly copying/pasting
+stuff without actually paying attention to what you're doing, is
+certainly not the best strategy and you won't start with the right
+foot in terms of your reputation. Stop this and do things right from
+the beginning.
 
-iEYEARECAAYFAl9nGnEACgkQMOfwapXb+vIPDgCbBqZ8DUqfyQuw9h63tNsVmkPG
-qZgAnRHF3jWltsW7jYZBydIhezO2zUp0
-=lkZZ
------END PGP SIGNATURE-----
+--
+Gustavo
 
---BXVAT5kNtrzKuDFl--
+On 7/29/20 22:27, Qianli Zhao wrote:
+> From: Qianli Zhao <zhaoqianli@xiaomi.com>
+> 
+> There is a regular need in the kernel to provide a way to declare having a
+> dynamically sized set of trailing elements in a structure. Kernel code should
+> always use “flexible array members”[1] for these cases. The older style of
+> one-element or zero-length arrays should no longer be used[2].
+> 
+> [1] https://en.wikipedia.org/wiki/Flexible_array_member
+> [2] https://github.com/KSPP/linux/issues/21
+> 
+> Signed-off-by: Qianli Zhao <zhaoqianli@xiaomi.com>
+> ---
+>  include/uapi/linux/firewire-cdev.h | 10 +++++-----
+>  1 file changed, 5 insertions(+), 5 deletions(-)
+> 
+> diff --git a/include/uapi/linux/firewire-cdev.h b/include/uapi/linux/firewire-cdev.h
+> index 7e5b5c1..487de87f 100644
+> --- a/include/uapi/linux/firewire-cdev.h
+> +++ b/include/uapi/linux/firewire-cdev.h
+> @@ -118,7 +118,7 @@ struct fw_cdev_event_response {
+>  	__u32 type;
+>  	__u32 rcode;
+>  	__u32 length;
+> -	__u32 data[0];
+> +	__u32 data[];
+>  };
+>  
+>  /**
+> @@ -142,7 +142,7 @@ struct fw_cdev_event_request {
+>  	__u64 offset;
+>  	__u32 handle;
+>  	__u32 length;
+> -	__u32 data[0];
+> +	__u32 data[];
+>  };
+>  
+>  /**
+> @@ -205,7 +205,7 @@ struct fw_cdev_event_request2 {
+>  	__u32 generation;
+>  	__u32 handle;
+>  	__u32 length;
+> -	__u32 data[0];
+> +	__u32 data[];
+>  };
+>  
+>  /**
+> @@ -344,7 +344,7 @@ struct fw_cdev_event_iso_resource {
+>   * @data:	Incoming data
+>   *
+>   * If @type is %FW_CDEV_EVENT_PHY_PACKET_SENT, @length is 0 and @data empty,
+> - * except in case of a ping packet:  Then, @length is 4, and @data[0] is the
+> + * except in case of a ping packet:  Then, @length is 4, and @data[] is the
+>   * ping time in 49.152MHz clocks if @rcode is %RCODE_COMPLETE.
+>   *
+>   * If @type is %FW_CDEV_EVENT_PHY_PACKET_RECEIVED, @length is 8 and @data
+> @@ -355,7 +355,7 @@ struct fw_cdev_event_phy_packet {
+>  	__u32 type;
+>  	__u32 rcode;
+>  	__u32 length;
+> -	__u32 data[0];
+> +	__u32 data[];
+>  };
+>  
+>  /**
+> 
 
 
 
