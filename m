@@ -1,50 +1,62 @@
-From: Sasha Levin <sashal@kernel.org>
-Subject: [PATCH AUTOSEL 5.9 007/111] media: firewire: fix memory leak
-Date: Sun, 18 Oct 2020 15:16:23 -0400
-Message-Id: <20201018191807.4052726-7-sashal@kernel.org>
-In-Reply-To: <20201018191807.4052726-1-sashal@kernel.org>
-References: <20201018191807.4052726-1-sashal@kernel.org>
-MIME-Version: 1.0
-Content-Type: text/plain; charset="utf-8"
-Content-Transfer-Encoding: 8bit
-List-Id: <linux1394-devel.lists.sourceforge.net>
-To: linux-kernel@vger.kernel.org, stable@vger.kernel.org
-Cc: Pavel Machek <pavel@ucw.cz>, Pavel Machek <pavel@denx.de>, Hans Verkuil <hverkuil-cisco@xs4all.nl>, Mauro Carvalho Chehab <mchehab+huawei@kernel.org>, Sasha Levin <sashal@kernel.org>, linux-media@vger.kernel.org, linux1394-devel@lists.sourceforge.net
-
+Date: Sun, 20 Sep 2020 11:01:37 +0200
 From: Pavel Machek <pavel@ucw.cz>
+Subject: [PATCH] media: firewire: fix memory leak
+Message-ID: <20200920090137.GA4628@amd>
+MIME-Version: 1.0
+Content-Type: multipart/signed; micalg=pgp-sha1;
+ protocol="application/pgp-signature"; boundary="BXVAT5kNtrzKuDFl"
+Content-Disposition: inline
+List-Id: <linux1394-devel.lists.sourceforge.net>
+To: stefanr@s5r6.in-berlin.de, mchehab@kernel.org, linux-media@vger.kernel.org, linux1394-devel@lists.sourceforge.net, linux-kernel@vger.kernel.org
 
-[ Upstream commit b28e32798c78a346788d412f1958f36bb760ec03 ]
+--BXVAT5kNtrzKuDFl
+Content-Type: text/plain; charset="us-ascii"
+Content-Transfer-Encoding: quoted-printable
+Content-Disposition: inline
+
 
 Fix memory leak in node_probe.
-
+=20=20=20=20
 Signed-off-by: Pavel Machek (CIP) <pavel@denx.de>
-Signed-off-by: Hans Verkuil <hverkuil-cisco@xs4all.nl>
-Signed-off-by: Mauro Carvalho Chehab <mchehab+huawei@kernel.org>
-Signed-off-by: Sasha Levin <sashal@kernel.org>
----
- drivers/media/firewire/firedtv-fw.c | 6 ++++--
- 1 file changed, 4 insertions(+), 2 deletions(-)
 
-diff --git a/drivers/media/firewire/firedtv-fw.c b/drivers/media/firewire/firedtv-fw.c
-index 3f1ca40b9b987..8a8585261bb80 100644
+diff --git a/drivers/media/firewire/firedtv-fw.c b/drivers/media/firewire/f=
+iredtv-fw.c
+index 3f1ca40b9b98..8a8585261bb8 100644
 --- a/drivers/media/firewire/firedtv-fw.c
 +++ b/drivers/media/firewire/firedtv-fw.c
-@@ -272,8 +272,10 @@ static int node_probe(struct fw_unit *unit, const struct ieee1394_device_id *id)
- 
- 	name_len = fw_csr_string(unit->directory, CSR_MODEL,
+@@ -272,8 +272,10 @@ static int node_probe(struct fw_unit *unit, const stru=
+ct ieee1394_device_id *id)
+=20
+ 	name_len =3D fw_csr_string(unit->directory, CSR_MODEL,
  				 name, sizeof(name));
 -	if (name_len < 0)
 -		return name_len;
 +	if (name_len < 0) {
-+		err = name_len;
++		err =3D name_len;
 +		goto fail_free;
 +	}
- 	for (i = ARRAY_SIZE(model_names); --i; )
- 		if (strlen(model_names[i]) <= name_len &&
- 		    strncmp(name, model_names[i], name_len) == 0)
--- 
-2.25.1
+ 	for (i =3D ARRAY_SIZE(model_names); --i; )
+ 		if (strlen(model_names[i]) <=3D name_len &&
+ 		    strncmp(name, model_names[i], name_len) =3D=3D 0)
 
+--=20
+(english) http://www.livejournal.com/~pavelmachek
+(cesky, pictures) http://atrey.karlin.mff.cuni.cz/~pavel/picture/horses/blo=
+g.html
+
+--BXVAT5kNtrzKuDFl
+Content-Type: application/pgp-signature; name="signature.asc"
+Content-Description: Digital signature
+
+-----BEGIN PGP SIGNATURE-----
+Version: GnuPG v1
+
+iEYEARECAAYFAl9nGnEACgkQMOfwapXb+vIPDgCbBqZ8DUqfyQuw9h63tNsVmkPG
+qZgAnRHF3jWltsW7jYZBydIhezO2zUp0
+=lkZZ
+-----END PGP SIGNATURE-----
+
+--BXVAT5kNtrzKuDFl--
 
 
 
