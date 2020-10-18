@@ -1,108 +1,47 @@
-From: Arnd Bergmann <arnd@kernel.org>
-Subject: [PATCH] firewire: fix function type cast warning
-Date: Mon, 26 Oct 2020 22:51:27 +0100
-Message-Id: <20201026215138.3893732-1-arnd@kernel.org>
+From: Sasha Levin <sashal@kernel.org>
+Subject: [PATCH AUTOSEL 4.4 01/33] media: firewire: fix memory leak
+Date: Sun, 18 Oct 2020 15:26:56 -0400
+Message-Id: <20201018192728.4056577-1-sashal@kernel.org>
 MIME-Version: 1.0
-Content-Type: text/plain; charset=UTF-8
+Content-Type: text/plain; charset="utf-8"
 Content-Transfer-Encoding: 8bit
 List-Id: <linux1394-devel.lists.sourceforge.net>
-To: Stefan Richter <stefanr@s5r6.in-berlin.de>
-Cc: Arnd Bergmann <arnd@arndb.de>, "Gustavo A. R. Silva" <gustavoars@kernel.org>, linux1394-devel@lists.sourceforge.net, linux-kernel@vger.kernel.org
+To: linux-kernel@vger.kernel.org, stable@vger.kernel.org
+Cc: Pavel Machek <pavel@ucw.cz>, Pavel Machek <pavel@denx.de>, Hans Verkuil <hverkuil-cisco@xs4all.nl>, Mauro Carvalho Chehab <mchehab+huawei@kernel.org>, Sasha Levin <sashal@kernel.org>, linux-media@vger.kernel.org, linux1394-devel@lists.sourceforge.net
 
-From: Arnd Bergmann <arnd@arndb.de>
+From: Pavel Machek <pavel@ucw.cz>
 
-gcc -Wextra complains about a suspicious cast:
+[ Upstream commit b28e32798c78a346788d412f1958f36bb760ec03 ]
 
-rivers/firewire/core-cdev.c:985:8: warning: cast between incompatible function types from ‘void (*)(struct fw_iso_context *, dma_addr_t,  void *)’ {aka ‘void (*)(struct fw_iso_context *, long long unsigned int,  void *)’} to ‘void (*)(struct fw_iso_context *, u32,  size_t,  void *, void *)’ {aka ‘void (*)(struct fw_iso_context *, unsigned int,  long unsigned int,  void *, void *)’} [-Wcast-function-type]
+Fix memory leak in node_probe.
 
-The behavior is correct in the end, but this is more clearly
-expressed using a transparent union.
-
-Fixes: 872e330e3880 ("firewire: add isochronous multichannel reception")
-Signed-off-by: Arnd Bergmann <arnd@arndb.de>
+Signed-off-by: Pavel Machek (CIP) <pavel@denx.de>
+Signed-off-by: Hans Verkuil <hverkuil-cisco@xs4all.nl>
+Signed-off-by: Mauro Carvalho Chehab <mchehab+huawei@kernel.org>
+Signed-off-by: Sasha Levin <sashal@kernel.org>
 ---
- drivers/firewire/core-cdev.c |  6 +++---
- drivers/firewire/core-iso.c  |  2 +-
- include/linux/firewire.h     | 17 ++++++++---------
- 3 files changed, 12 insertions(+), 13 deletions(-)
+ drivers/media/firewire/firedtv-fw.c | 6 ++++--
+ 1 file changed, 4 insertions(+), 2 deletions(-)
 
-diff --git a/drivers/firewire/core-cdev.c b/drivers/firewire/core-cdev.c
-index fb6c651214f3..8d85d52b02ca 100644
---- a/drivers/firewire/core-cdev.c
-+++ b/drivers/firewire/core-cdev.c
-@@ -970,7 +970,7 @@ static int ioctl_create_iso_context(struct client *client, union ioctl_arg *arg)
- 		if (a->speed > SCODE_3200 || a->channel > 63)
- 			return -EINVAL;
+diff --git a/drivers/media/firewire/firedtv-fw.c b/drivers/media/firewire/firedtv-fw.c
+index 5d634706a7eaa..382f290c3f4d5 100644
+--- a/drivers/media/firewire/firedtv-fw.c
++++ b/drivers/media/firewire/firedtv-fw.c
+@@ -271,8 +271,10 @@ static int node_probe(struct fw_unit *unit, const struct ieee1394_device_id *id)
  
--		cb = iso_callback;
-+		cb.sc = iso_callback;
- 		break;
- 
- 	case FW_ISO_CONTEXT_RECEIVE:
-@@ -978,11 +978,11 @@ static int ioctl_create_iso_context(struct client *client, union ioctl_arg *arg)
- 		    a->channel > 63)
- 			return -EINVAL;
- 
--		cb = iso_callback;
-+		cb.sc = iso_callback;
- 		break;
- 
- 	case FW_ISO_CONTEXT_RECEIVE_MULTICHANNEL:
--		cb = (fw_iso_callback_t)iso_mc_callback;
-+		cb.mc = iso_mc_callback;
- 		break;
- 
- 	default:
-diff --git a/drivers/firewire/core-iso.c b/drivers/firewire/core-iso.c
-index af70e74f9a7e..ddada648775a 100644
---- a/drivers/firewire/core-iso.c
-+++ b/drivers/firewire/core-iso.c
-@@ -145,7 +145,7 @@ struct fw_iso_context *fw_iso_context_create(struct fw_card *card,
- 	ctx->channel = channel;
- 	ctx->speed = speed;
- 	ctx->header_size = header_size;
--	ctx->callback.sc = callback;
-+	ctx->callback = callback;
- 	ctx->callback_data = callback_data;
- 
- 	return ctx;
-diff --git a/include/linux/firewire.h b/include/linux/firewire.h
-index aec8f30ab200..59b5e02a6d42 100644
---- a/include/linux/firewire.h
-+++ b/include/linux/firewire.h
-@@ -431,11 +431,13 @@ void fw_iso_buffer_destroy(struct fw_iso_buffer *buffer, struct fw_card *card);
- size_t fw_iso_buffer_lookup(struct fw_iso_buffer *buffer, dma_addr_t completed);
- 
- struct fw_iso_context;
--typedef void (*fw_iso_callback_t)(struct fw_iso_context *context,
--				  u32 cycle, size_t header_length,
--				  void *header, void *data);
--typedef void (*fw_iso_mc_callback_t)(struct fw_iso_context *context,
--				     dma_addr_t completed, void *data);
-+typedef union {
-+	void (*sc)(struct fw_iso_context *context, u32 cycle,
-+		   size_t header_length, void *header, void *data);
-+	void (*mc)(struct fw_iso_context *context, dma_addr_t completed,
-+		   void *data);
-+} __attribute__ ((__transparent_union__)) fw_iso_callback_t;
-+
- struct fw_iso_context {
- 	struct fw_card *card;
- 	int type;
-@@ -443,10 +445,7 @@ struct fw_iso_context {
- 	int speed;
- 	bool drop_overflow_headers;
- 	size_t header_size;
--	union {
--		fw_iso_callback_t sc;
--		fw_iso_mc_callback_t mc;
--	} callback;
-+	fw_iso_callback_t callback;
- 	void *callback_data;
- };
- 
+ 	name_len = fw_csr_string(unit->directory, CSR_MODEL,
+ 				 name, sizeof(name));
+-	if (name_len < 0)
+-		return name_len;
++	if (name_len < 0) {
++		err = name_len;
++		goto fail_free;
++	}
+ 	for (i = ARRAY_SIZE(model_names); --i; )
+ 		if (strlen(model_names[i]) <= name_len &&
+ 		    strncmp(name, model_names[i], name_len) == 0)
 -- 
-2.27.0
+2.25.1
 
 
 
