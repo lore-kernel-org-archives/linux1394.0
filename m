@@ -1,9 +1,9 @@
 From: Sasha Levin <sashal@kernel.org>
-Subject: [PATCH AUTOSEL 4.14 02/52] media: firewire: fix memory leak
-Date: Sun, 18 Oct 2020 15:24:39 -0400
-Message-Id: <20201018192530.4055730-2-sashal@kernel.org>
-In-Reply-To: <20201018192530.4055730-1-sashal@kernel.org>
-References: <20201018192530.4055730-1-sashal@kernel.org>
+Subject: [PATCH AUTOSEL 4.19 03/56] media: firewire: fix memory leak
+Date: Sun, 18 Oct 2020 15:23:24 -0400
+Message-Id: <20201018192417.4055228-3-sashal@kernel.org>
+In-Reply-To: <20201018192417.4055228-1-sashal@kernel.org>
+References: <20201018192417.4055228-1-sashal@kernel.org>
 MIME-Version: 1.0
 Content-Type: text/plain; charset="utf-8"
 Content-Transfer-Encoding: 8bit
@@ -26,7 +26,7 @@ Signed-off-by: Sasha Levin <sashal@kernel.org>
  1 file changed, 4 insertions(+), 2 deletions(-)
 
 diff --git a/drivers/media/firewire/firedtv-fw.c b/drivers/media/firewire/firedtv-fw.c
-index 5d634706a7eaa..382f290c3f4d5 100644
+index eaf94b817dbc0..2ac9d24d3f0cd 100644
 --- a/drivers/media/firewire/firedtv-fw.c
 +++ b/drivers/media/firewire/firedtv-fw.c
 @@ -271,8 +271,10 @@ static int node_probe(struct fw_unit *unit, const struct ieee1394_device_id *id)
