@@ -1,9 +1,9 @@
 From: Sasha Levin <sashal@kernel.org>
-Subject: [PATCH AUTOSEL 5.4 06/80] media: firewire: fix memory leak
-Date: Sun, 18 Oct 2020 15:21:17 -0400
-Message-Id: <20201018192231.4054535-6-sashal@kernel.org>
-In-Reply-To: <20201018192231.4054535-1-sashal@kernel.org>
-References: <20201018192231.4054535-1-sashal@kernel.org>
+Subject: [PATCH AUTOSEL 5.8 007/101] media: firewire: fix memory leak
+Date: Sun, 18 Oct 2020 15:18:52 -0400
+Message-Id: <20201018192026.4053674-7-sashal@kernel.org>
+In-Reply-To: <20201018192026.4053674-1-sashal@kernel.org>
+References: <20201018192026.4053674-1-sashal@kernel.org>
 MIME-Version: 1.0
 Content-Type: text/plain; charset="utf-8"
 Content-Transfer-Encoding: 8bit
