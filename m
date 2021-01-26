@@ -1,57 +1,82 @@
-Date: Thu, 28 Jan 2021 07:28:35 +0100
-From: "Ahmed S. Darwish" <a.darwish@linutronix.de>
-Subject: Re: firewire-ohci fails to initialize Texas Instruments
- XIO2213A/B/XIO2221 based controller on realtime kernels [5.4.91-rt50,
- 5.10.8-rt24]
-Message-ID: <YBJZk9/77+E0TRk4@lx-t490>
-References: <YAwPoaUZ1gTD5y+k@hmbx>
+From: Randy Dunlap <rdunlap@infradead.org>
+Subject: [PATCH RESEND v2] include/linux: remove repeated words
+Date: Tue, 26 Jan 2021 15:24:44 -0800
+Message-Id: <20210126232444.22861-1-rdunlap@infradead.org>
 MIME-Version: 1.0
-In-Reply-To: <YAwPoaUZ1gTD5y+k@hmbx>
-Content-Type: text/plain; charset=us-ascii
+Content-Type: text/plain; charset="utf-8"
 Content-Transfer-Encoding: 8bit
-Content-Disposition: inline
 List-Id: <linux1394-devel.lists.sourceforge.net>
-To: David Runge <dave@sleepmap.de>
-Cc: linux-rt-users@vger.kernel.org, linux1394-devel@lists.sourceforge.net
+To: linux-kernel@vger.kernel.org
+Cc: Randy Dunlap <rdunlap@infradead.org>, Andrew Morton <akpm@linux-foundation.org>, Stefan Richter <stefanr@s5r6.in-berlin.de>, linux1394-devel@lists.sourceforge.net, Dmitry Torokhov <dmitry.torokhov@gmail.com>, linux-input@vger.kernel.org, Kirti Wankhede <kwankhede@nvidia.com>, kvm@vger.kernel.org, Oleg Nesterov <oleg@redhat.com>
 
-On Sat, Jan 23, 2021 at 12:59:29PM +0100, David Runge wrote:
-...
->
-> Unfortunately firewire-ohci is unable to initialize my firewire
-> controller [1] (a PCIe card [2]) both on 5.4.91-rt50 and on 5.10.8-rt24: No
-> device nodes (i.e. /dev/fw0) are created and therefore no connected devices can
-> be initialized either.
->
-...
-> At this point in time I'm uncertain whether this is a general problem
-> with the kernel module on the realtime kernels or a problem with the
-> kernel module on the realtime kernels with my PCIe controller specifically.
-> That it works using the ExpressCard34 based controller on my laptop makes it
-> extra odd (but I guess the underlying driver is handling this
-> differently due to the PCI bridge?).
->
+Drop the doubled word "for" in a comment. {firewire-cdev.h}
+Drop the doubled word "in" in a comment. {input.h}
+Drop the doubled word "a" in a comment. {mdev.h}
+Drop the doubled word "the" in a comment. {ptrace.h}
 
-Can you please send the full kernel log, with boot parameter
-"firewire_ohci.debug=-1", for mainline v5.4.91 vs. v5.4.91-rt50?
+Signed-off-by: Randy Dunlap <rdunlap@infradead.org>
+Cc: Andrew Morton <akpm@linux-foundation.org>
+Cc: Stefan Richter <stefanr@s5r6.in-berlin.de>
+Cc: linux1394-devel@lists.sourceforge.net
+Cc: Dmitry Torokhov <dmitry.torokhov@gmail.com>
+Cc: linux-input@vger.kernel.org
+Cc: Kirti Wankhede <kwankhede@nvidia.com>
+Cc: kvm@vger.kernel.org
+Cc: Oleg Nesterov <oleg@redhat.com>
+---
+v2: combine 4 patches into one patch and resend.
+Andrew, please merge.
 
-Please also make sure to use the exact same defconfig for both, except
-with CONFIG_PREEMPT_RT=y for the -rt kenrel of course.
+ include/linux/mdev.h               |    2 +-
+ include/linux/ptrace.h             |    2 +-
+ include/uapi/linux/firewire-cdev.h |    2 +-
+ include/uapi/linux/input.h         |    2 +-
+ 4 files changed, 4 insertions(+), 4 deletions(-)
 
-This will help in comparing apples to apples, as you were posting the
-results of different base kernels (vs. the -rt versions), and different
-defconfigs (vs. -rt) within such kernels.
-
-Good luck,
-
-P.S. Since this maybe is a timing issue, and ohci bus reset handling
-occurs at SCHED_OTHER workqueu context, were you by any chance running
-unreasonably-intensive realtime workloads by the time the driver was
-loaded?
-
-Thanks,
-
---
-Ahmed S. Darwish
+--- linux-next-20210125.orig/include/uapi/linux/firewire-cdev.h
++++ linux-next-20210125/include/uapi/linux/firewire-cdev.h
+@@ -844,7 +844,7 @@ struct fw_cdev_queue_iso {
+  * struct fw_cdev_start_iso - Start an isochronous transmission or reception
+  * @cycle:	Cycle in which to start I/O.  If @cycle is greater than or
+  *		equal to 0, the I/O will start on that cycle.
+- * @sync:	Determines the value to wait for for receive packets that have
++ * @sync:	Determines the value to wait for receive packets that have
+  *		the %FW_CDEV_ISO_SYNC bit set
+  * @tags:	Tag filter bit mask.  Only valid for isochronous reception.
+  *		Determines the tag values for which packets will be accepted.
+--- linux-next-20210125.orig/include/uapi/linux/input.h
++++ linux-next-20210125/include/uapi/linux/input.h
+@@ -84,7 +84,7 @@ struct input_id {
+  * in units per radian.
+  * When INPUT_PROP_ACCELEROMETER is set the resolution changes.
+  * The main axes (ABS_X, ABS_Y, ABS_Z) are then reported in
+- * in units per g (units/g) and in units per degree per second
++ * units per g (units/g) and in units per degree per second
+  * (units/deg/s) for rotational axes (ABS_RX, ABS_RY, ABS_RZ).
+  */
+ struct input_absinfo {
+--- linux-next-20210125.orig/include/linux/mdev.h
++++ linux-next-20210125/include/linux/mdev.h
+@@ -42,7 +42,7 @@ struct device *mdev_get_iommu_device(str
+  *			@mdev: mdev_device structure on of mediated device
+  *			      that is being created
+  *			Returns integer: success (0) or error (< 0)
+- * @remove:		Called to free resources in parent device's driver for a
++ * @remove:		Called to free resources in parent device's driver for
+  *			a mediated device. It is mandatory to provide 'remove'
+  *			ops.
+  *			@mdev: mdev_device device structure which is being
+--- linux-next-20210125.orig/include/linux/ptrace.h
++++ linux-next-20210125/include/linux/ptrace.h
+@@ -171,7 +171,7 @@ static inline void ptrace_event(int even
+  *
+  * Check whether @event is enabled and, if so, report @event and @pid
+  * to the ptrace parent.  @pid is reported as the pid_t seen from the
+- * the ptrace parent's pid namespace.
++ * ptrace parent's pid namespace.
+  *
+  * Called without locks.
+  */
 
 
 
