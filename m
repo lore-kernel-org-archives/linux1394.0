@@ -1,38 +1,43 @@
-From: Yang Li <yang.lee@linux.alibaba.com>
-Subject: [PATCH] scsi: target: remove unneeded semicolon
-Date: Wed,  3 Feb 2021 09:49:52 +0800
-Message-Id: <1612316992-71443-1-git-send-email-yang.lee@linux.alibaba.com>
+Date: Mon, 1 Feb 2021 09:34:41 +0100
+From: Sebastian Andrzej Siewior <bigeasy@linutronix.de>
+Subject: Re: firewire-ohci fails to initialize Texas Instruments
+ XIO2213A/B/XIO2221 based controller on realtime kernels [5.4.91-rt50,
+ 5.10.8-rt24]
+Message-ID: <20210201083441.ocucdvdrv37goz2s@linutronix.de>
+MIME-Version: 1.0
+In-Reply-To: <YBVG/PG7syFIUBno@hmbx>
 Content-Type: text/plain; charset="utf-8"
-Content-Transfer-Encoding: 8bit
+Content-Transfer-Encoding: quoted-printable
+Content-Disposition: inline
 List-Id: <linux1394-devel.lists.sourceforge.net>
-To: bootc@bootc.net
-Cc: martin.petersen@oracle.com, linux-scsi@vger.kernel.org, target-devel@vger.kernel.org, linux1394-devel@lists.sourceforge.net, linux-kernel@vger.kernel.org, Yang Li <yang.lee@linux.alibaba.com>
+To: David Runge <dave@sleepmap.de>
+Cc: "Ahmed S. Darwish" <a.darwish@linutronix.de>, linux-rt-users@vger.kernel.org, linux1394-devel@lists.sourceforge.net, Stefan Richter <stefanr@s5r6.in-berlin.de>
 
-Eliminate the following coccicheck warning:
-./drivers/target/sbp/sbp_target.c:1009:2-3: Unneeded semicolon
++ firewire maintainer
 
-Reported-by: Abaci Robot <abaci@linux.alibaba.com>
-Signed-off-by: Yang Li <yang.lee@linux.alibaba.com>
----
- drivers/target/sbp/sbp_target.c | 2 +-
- 1 file changed, 1 insertion(+), 1 deletion(-)
+On 2021-01-30 12:46:04 [+0100], David Runge wrote:
+> On 2021-01-29 18:04:14 (+0100), Sebastian Andrzej Siewior wrote:
+> > I don't see anything wrong. There is small difference in timing and
+> > then the RT version does not do a thing while !RT keeps reseting=E2=80=
+=A6
+> > Could you try non-RT with the
+> > 	threadirqs
+> >=20
+> > option?
+>=20
+> Yes, (sorry for not including that earlier D:) that fails the same way
+> as the realtime kernel:
+> https://pkgbuild.com/~dvzrv/bugs/2021/01/linux-5.4.91-kernel_threadirqs.l=
+og
 
-diff --git a/drivers/target/sbp/sbp_target.c b/drivers/target/sbp/sbp_target.c
-index e4a9b9f..2a6165f 100644
---- a/drivers/target/sbp/sbp_target.c
-+++ b/drivers/target/sbp/sbp_target.c
-@@ -1006,7 +1006,7 @@ static void tgt_agent_fetch_work(struct work_struct *work)
- 			agent->state = AGENT_STATE_SUSPENDED;
- 
- 		spin_unlock_bh(&agent->lock);
--	};
-+	}
- }
- 
- static struct sbp_target_agent *sbp_target_agent_register(
--- 
-1.8.3.1
+Could be specific to the chip or the ohci driver. Either way, the problem
+are the threaded interrupts.
 
+> Best,
+>=20
+> David
+
+Sebastian
 
 
 
