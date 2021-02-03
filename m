@@ -1,50 +1,44 @@
-From: Jiapeng Chong <jiapeng.chong@linux.alibaba.com>
-Subject: [PATCH] firewire: convert sysfs sprintf/snprintf family to sysfs_emit
-Date: Thu,  4 Feb 2021 14:50:32 +0800
-Message-Id: <1612421432-39124-1-git-send-email-jiapeng.chong@linux.alibaba.com>
-Content-Type: text/plain; charset="utf-8"
-Content-Transfer-Encoding: 8bit
+From: Chaitanya Kulkarni <Chaitanya.Kulkarni@wdc.com>
+Subject: Re: [PATCH] scsi: target: remove unneeded semicolon
+Date: Wed, 3 Feb 2021 01:59:06 +0000
+Message-ID: <BYAPR04MB4965F66355867B5B001C820186B49@BYAPR04MB4965.namprd04.prod.outlook.com>
+References: <1612316992-71443-1-git-send-email-yang.lee@linux.alibaba.com>
+Content-Language: en-US
+MIME-Version: 1.0
+Content-Type: text/plain; charset="us-ascii"
+Content-Transfer-Encoding: quoted-printable
 List-Id: <linux1394-devel.lists.sourceforge.net>
-To: stefanr@s5r6.in-berlin.de
-Cc: linux1394-devel@lists.sourceforge.net, linux-kernel@vger.kernel.org, Jiapeng Chong <jiapeng.chong@linux.alibaba.com>
+To: Yang Li <yang.lee@linux.alibaba.com>, "bootc@bootc.net" <bootc@bootc.net>
+Cc: "martin.petersen@oracle.com" <martin.petersen@oracle.com>, "linux-scsi@vger.kernel.org" <linux-scsi@vger.kernel.org>, "target-devel@vger.kernel.org" <target-devel@vger.kernel.org>, "linux1394-devel@lists.sourceforge.net" <linux1394-devel@lists.sourceforge.net>, "linux-kernel@vger.kernel.org" <linux-kernel@vger.kernel.org>
 
-Fix the following coccicheck warning:
+On 2/2/21 17:52, Yang Li wrote:
+> Eliminate the following coccicheck warning:
+> ./drivers/target/sbp/sbp_target.c:1009:2-3: Unneeded semicolon
+>
+> Reported-by: Abaci Robot <abaci@linux.alibaba.com>
+> Signed-off-by: Yang Li <yang.lee@linux.alibaba.com>
+> ---
+>  drivers/target/sbp/sbp_target.c | 2 +-
+>  1 file changed, 1 insertion(+), 1 deletion(-)
+>
+> diff --git a/drivers/target/sbp/sbp_target.c b/drivers/target/sbp/sbp_tar=
+get.c
+> index e4a9b9f..2a6165f 100644
+> --- a/drivers/target/sbp/sbp_target.c
+> +++ b/drivers/target/sbp/sbp_target.c
+> @@ -1006,7 +1006,7 @@ static void tgt_agent_fetch_work(struct work_struct=
+ *work)
+>  			agent->state =3D AGENT_STATE_SUSPENDED;
+>=20=20
+>  		spin_unlock_bh(&agent->lock);
+> -	};
+> +	}
+>  }
+>=20=20
+>  static struct sbp_target_agent *sbp_target_agent_register(
+Looks good.
 
-./drivers/firewire/core-device.c:375:8-16: WARNING: use scnprintf or
-sprintf.
-
-Reported-by: Abaci Robot<abaci@linux.alibaba.com>
-Signed-off-by: Jiapeng Chong <jiapeng.chong@linux.alibaba.com>
----
- drivers/firewire/core-device.c | 6 ++----
- 1 file changed, 2 insertions(+), 4 deletions(-)
-
-diff --git a/drivers/firewire/core-device.c b/drivers/firewire/core-device.c
-index 80db43a..795f69e 100644
---- a/drivers/firewire/core-device.c
-+++ b/drivers/firewire/core-device.c
-@@ -372,8 +372,7 @@ static ssize_t rom_index_show(struct device *dev,
- 	struct fw_device *device = fw_device(dev->parent);
- 	struct fw_unit *unit = fw_unit(dev);
- 
--	return snprintf(buf, PAGE_SIZE, "%d\n",
--			(int)(unit->directory - device->config_rom));
-+	return sysfs_emit(buf, "%d\n", (int)(unit->directory - device->config_rom));
- }
- 
- static struct device_attribute fw_unit_attributes[] = {
-@@ -403,8 +402,7 @@ static ssize_t guid_show(struct device *dev,
- 	int ret;
- 
- 	down_read(&fw_device_rwsem);
--	ret = snprintf(buf, PAGE_SIZE, "0x%08x%08x\n",
--		       device->config_rom[3], device->config_rom[4]);
-+	ret = sysfs_emit(buf, "0x%08x%08x\n", device->config_rom[3], device->config_rom[4]);
- 	up_read(&fw_device_rwsem);
- 
- 	return ret;
--- 
-1.8.3.1
+Reviewed-by: Chaitanya Kulkarni <chaitanya.kulkarni@wdc.com>
 
 
 
