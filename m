@@ -1,38 +1,50 @@
-Message-ID: <d4c12ffbfca8a66ddaa3224296e964ecf9aa0705.camel@perches.com>
-Subject: Re: [PATCH] firewire: convert sysfs sprintf/snprintf family to
- sysfs_emit
-From: Joe Perches <joe@perches.com>
-Date: Wed, 03 Feb 2021 23:05:22 -0800
-In-Reply-To: <1612421432-39124-1-git-send-email-jiapeng.chong@linux.alibaba.com>
-References: <1612421432-39124-1-git-send-email-jiapeng.chong@linux.alibaba.com>
-MIME-Version: 1.0
-Content-Type: text/plain; charset="ISO-8859-1"
+From: Jiapeng Chong <jiapeng.chong@linux.alibaba.com>
+Subject: [PATCH] firewire: convert sysfs sprintf/snprintf family to sysfs_emit
+Date: Thu,  4 Feb 2021 14:50:32 +0800
+Message-Id: <1612421432-39124-1-git-send-email-jiapeng.chong@linux.alibaba.com>
+Content-Type: text/plain; charset="utf-8"
 Content-Transfer-Encoding: 8bit
 List-Id: <linux1394-devel.lists.sourceforge.net>
-To: Jiapeng Chong <jiapeng.chong@linux.alibaba.com>, stefanr@s5r6.in-berlin.de
-Cc: linux1394-devel@lists.sourceforge.net, linux-kernel@vger.kernel.org
+To: stefanr@s5r6.in-berlin.de
+Cc: linux1394-devel@lists.sourceforge.net, linux-kernel@vger.kernel.org, Jiapeng Chong <jiapeng.chong@linux.alibaba.com>
 
-On Thu, 2021-02-04 at 14:50 +0800, Jiapeng Chong wrote:
-> Fix the following coccicheck warning:
-> 
-> ./drivers/firewire/core-device.c:375:8-16: WARNING: use scnprintf or
-> sprintf.
-[]
-> diff --git a/drivers/firewire/core-device.c b/drivers/firewire/core-device.c
-[]
-> @@ -372,8 +372,7 @@ static ssize_t rom_index_show(struct device *dev,
->  	struct fw_device *device = fw_device(dev->parent);
->  	struct fw_unit *unit = fw_unit(dev);
->  
-> 
-> -	return snprintf(buf, PAGE_SIZE, "%d\n",
-> -			(int)(unit->directory - device->config_rom));
-> +	return sysfs_emit(buf, "%d\n", (int)(unit->directory - device->config_rom));
+Fix the following coccicheck warning:
 
-Perhaps this should use the ptrdiff_t qualifier '%td' instead:
+./drivers/firewire/core-device.c:375:8-16: WARNING: use scnprintf or
+sprintf.
 
-	return sysfs_emit(buf, "%td\n", unit->directory - device->config_rom);
+Reported-by: Abaci Robot<abaci@linux.alibaba.com>
+Signed-off-by: Jiapeng Chong <jiapeng.chong@linux.alibaba.com>
+---
+ drivers/firewire/core-device.c | 6 ++----
+ 1 file changed, 2 insertions(+), 4 deletions(-)
 
+diff --git a/drivers/firewire/core-device.c b/drivers/firewire/core-device.c
+index 80db43a..795f69e 100644
+--- a/drivers/firewire/core-device.c
++++ b/drivers/firewire/core-device.c
+@@ -372,8 +372,7 @@ static ssize_t rom_index_show(struct device *dev,
+ 	struct fw_device *device = fw_device(dev->parent);
+ 	struct fw_unit *unit = fw_unit(dev);
+ 
+-	return snprintf(buf, PAGE_SIZE, "%d\n",
+-			(int)(unit->directory - device->config_rom));
++	return sysfs_emit(buf, "%d\n", (int)(unit->directory - device->config_rom));
+ }
+ 
+ static struct device_attribute fw_unit_attributes[] = {
+@@ -403,8 +402,7 @@ static ssize_t guid_show(struct device *dev,
+ 	int ret;
+ 
+ 	down_read(&fw_device_rwsem);
+-	ret = snprintf(buf, PAGE_SIZE, "0x%08x%08x\n",
+-		       device->config_rom[3], device->config_rom[4]);
++	ret = sysfs_emit(buf, "0x%08x%08x\n", device->config_rom[3], device->config_rom[4]);
+ 	up_read(&fw_device_rwsem);
+ 
+ 	return ret;
+-- 
+1.8.3.1
 
 
 
