@@ -1,49 +1,55 @@
-Date: Fri, 5 Feb 2021 12:26:38 +0100
-From: Sebastian Andrzej Siewior <bigeasy@linutronix.de>
-Subject: Re: firewire-ohci fails to initialize Texas Instruments
- XIO2213A/B/XIO2221 based controller on realtime kernels [5.4.91-rt50,
- 5.10.8-rt24]
-Message-ID: <20210205112638.xuduvuefy3auycht@linutronix.de>
-References: <YBVG/PG7syFIUBno@hmbx>
- <20210201083441.ocucdvdrv37goz2s@linutronix.de>
-MIME-Version: 1.0
-In-Reply-To: <20210201083441.ocucdvdrv37goz2s@linutronix.de>
+From: Jiapeng Chong <jiapeng.chong@linux.alibaba.com>
+Subject: [PATCH v2] firewire: convert sysfs sprintf/snprintf family to
+ sysfs_emit
+Date: Thu,  4 Feb 2021 15:40:20 +0800
+Message-Id: <1612424420-96871-1-git-send-email-jiapeng.chong@linux.alibaba.com>
 Content-Type: text/plain; charset="utf-8"
-Content-Transfer-Encoding: quoted-printable
-Content-Disposition: inline
+Content-Transfer-Encoding: 8bit
 List-Id: <linux1394-devel.lists.sourceforge.net>
-To: David Runge <dave@sleepmap.de>
-Cc: "Ahmed S. Darwish" <a.darwish@linutronix.de>, linux-rt-users@vger.kernel.org, linux1394-devel@lists.sourceforge.net, Stefan Richter <stefanr@s5r6.in-berlin.de>
+To: stefanr@s5r6.in-berlin.de
+Cc: linux1394-devel@lists.sourceforge.net, linux-kernel@vger.kernel.org, Jiapeng Chong <jiapeng.chong@linux.alibaba.com>
 
-On 2021-02-01 09:34:41 [+0100], To David Runge wrote:
-> + firewire maintainer
->=20
-> On 2021-01-30 12:46:04 [+0100], David Runge wrote:
-> > On 2021-01-29 18:04:14 (+0100), Sebastian Andrzej Siewior wrote:
-> > > I don't see anything wrong. There is small difference in timing and
-> > > then the RT version does not do a thing while !RT keeps reseting=E2=
-=80=A6
-> > > Could you try non-RT with the
-> > > 	threadirqs
-> > >=20
-> > > option?
-> >=20
-> > Yes, (sorry for not including that earlier D:) that fails the same way
-> > as the realtime kernel:
-> > https://pkgbuild.com/~dvzrv/bugs/2021/01/linux-5.4.91-kernel_threadirqs=
-.log
->=20
-> Could be specific to the chip or the ohci driver. Either way, the problem
-> are the threaded interrupts.
+Fix the following coccicheck warning:
 
-David, could you please try a v5.10 kernel with threadirqs? I've been
-just told that it works there on a ppc64 box.
+./drivers/firewire/core-device.c:375:8-16: WARNING: use scnprintf or
+sprintf.
 
-> > Best,
-> >=20
-> > David
+Reported-by: Abaci Robot<abaci@linux.alibaba.com>
+Signed-off-by: Jiapeng Chong <jiapeng.chong@linux.alibaba.com>
+---
+Changes in v2:
+  - Modified print format.
 
-Sebastian
+ drivers/firewire/core-device.c | 6 ++----
+ 1 file changed, 2 insertions(+), 4 deletions(-)
+
+diff --git a/drivers/firewire/core-device.c b/drivers/firewire/core-device.c
+index 80db43a..25508a8 100644
+--- a/drivers/firewire/core-device.c
++++ b/drivers/firewire/core-device.c
+@@ -372,8 +372,7 @@ static ssize_t rom_index_show(struct device *dev,
+ 	struct fw_device *device = fw_device(dev->parent);
+ 	struct fw_unit *unit = fw_unit(dev);
+ 
+-	return snprintf(buf, PAGE_SIZE, "%d\n",
+-			(int)(unit->directory - device->config_rom));
++	return sysfs_emit(buf, "%td\n", unit->directory - device->config_rom);
+ }
+ 
+ static struct device_attribute fw_unit_attributes[] = {
+@@ -403,8 +402,7 @@ static ssize_t guid_show(struct device *dev,
+ 	int ret;
+ 
+ 	down_read(&fw_device_rwsem);
+-	ret = snprintf(buf, PAGE_SIZE, "0x%08x%08x\n",
+-		       device->config_rom[3], device->config_rom[4]);
++	ret = sysfs_emit(buf, "0x%08x%08x\n", device->config_rom[3], device->config_rom[4]);
+ 	up_read(&fw_device_rwsem);
+ 
+ 	return ret;
+-- 
+1.8.3.1
+
 
 
 
