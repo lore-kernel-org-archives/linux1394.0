@@ -1,41 +1,34 @@
-Date: Tue, 2 Mar 2021 14:18:13 +0300
-From: Dan Carpenter <dan.carpenter@oracle.com>
-Subject: [PATCH] firewire: prevent integer overflow on 32bit systems
-Message-ID: <YD4e9XOD8JPlJzxW@mwanda>
+Date: Thu, 18 Feb 2021 10:27:51 +0100
+From: Sebastian Andrzej Siewior <bigeasy@linutronix.de>
+Subject: Re: firewire-ohci fails to initialize Texas Instruments
+ XIO2213A/B/XIO2221 based controller on realtime kernels [5.4.91-rt50,
+ 5.10.8-rt24]
+Message-ID: <20210218092751.ahn262llcpp2loz7@linutronix.de>
+References: <YBVG/PG7syFIUBno@hmbx>
+ <20210201083441.ocucdvdrv37goz2s@linutronix.de>
+ <20210205112638.xuduvuefy3auycht@linutronix.de>
+ <YB3TLNN39/XhUyUY@hmbx> <YB+5tdIpbTfnDnIi@hmbx>
+ <20210208091940.csuyf7l73n4ofpmz@linutronix.de>
+ <YCl28sXo7LEyCK8y@hmbx>
+ <20210218083849.iitcrhdgv2oajfhv@linutronix.de>
 MIME-Version: 1.0
-Content-Type: text/plain; charset=us-ascii
+In-Reply-To: <20210218083849.iitcrhdgv2oajfhv@linutronix.de>
+Content-Type: text/plain; charset=utf-8
 Content-Transfer-Encoding: 8bit
 Content-Disposition: inline
 List-Id: <linux1394-devel.lists.sourceforge.net>
-To: Stefan Richter <stefanr@s5r6.in-berlin.de>
-Cc: linux1394-devel@lists.sourceforge.net, linux-kernel@vger.kernel.org, kernel-janitors@vger.kernel.org
+To: David Runge <dave@sleepmap.de>
+Cc: "Ahmed S. Darwish" <a.darwish@linutronix.de>, linux-rt-users@vger.kernel.org, linux1394-devel@lists.sourceforge.net, Stefan Richter <stefanr@s5r6.in-berlin.de>
 
-In TCODE_STREAM_DATA mode, on 32bit systems, the "sizeof(*e) +
-request->length" operation can overflow leading to memory corruption.
+On 2021-02-18 09:38:49 [+0100], To David Runge wrote:
+> On 2021-02-14 20:16:02 [+0100], David Runge wrote:
+> > The current config can be found on the AUR [1].
+> 
+> So this did make a difference. 
 
-Fixes: 18e9b10fcdc0 ("firewire: cdev: add closure to async stream ioctl")
-Signed-off-by: Dan Carpenter <dan.carpenter@oracle.com>
----
- drivers/firewire/core-cdev.c | 3 +++
- 1 file changed, 3 insertions(+)
+made _no_ difference. Sorry for the confusion.
 
-diff --git a/drivers/firewire/core-cdev.c b/drivers/firewire/core-cdev.c
-index fb6c651214f3..314de0384035 100644
---- a/drivers/firewire/core-cdev.c
-+++ b/drivers/firewire/core-cdev.c
-@@ -587,6 +587,9 @@ static int init_request(struct client *client,
- 	    request->length < 4)
- 		return -EINVAL;
- 
-+	if (request->length > ULONG_MAX - sizeof(*e))
-+		return -EINVAL;
-+
- 	e = kmalloc(sizeof(*e) + request->length, GFP_KERNEL);
- 	if (e == NULL)
- 		return -ENOMEM;
--- 
-2.30.1
-
+Sebastian
 
 
 
