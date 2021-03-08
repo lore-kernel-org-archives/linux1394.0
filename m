@@ -1,52 +1,38 @@
-From: Jiapeng Chong <jiapeng.chong@linux.alibaba.com>
-Subject: [PATCH] firewire: Use bitwise instead of arithmetic operator for flags
-Date: Tue,  9 Mar 2021 15:11:39 +0800
-Message-Id: <1615273899-88446-1-git-send-email-jiapeng.chong@linux.alibaba.com>
-Content-Type: text/plain; charset="utf-8"
+Date: Mon, 8 Mar 2021 15:12:10 +0100
+From: Sebastian Andrzej Siewior <bigeasy@linutronix.de>
+Subject: Re: firewire-ohci fails to initialize Texas Instruments
+ XIO2213A/B/XIO2221 based controller on realtime kernels [5.4.91-rt50,
+ 5.10.8-rt24]
+Message-ID: <20210308141210.yoa37dsc26p4jsim@linutronix.de>
+References: <YBVG/PG7syFIUBno@hmbx>
+ <20210201083441.ocucdvdrv37goz2s@linutronix.de>
+ <20210205112638.xuduvuefy3auycht@linutronix.de>
+ <YB3TLNN39/XhUyUY@hmbx> <YB+5tdIpbTfnDnIi@hmbx>
+ <20210208091940.csuyf7l73n4ofpmz@linutronix.de>
+ <YCl28sXo7LEyCK8y@hmbx>
+ <20210218083849.iitcrhdgv2oajfhv@linutronix.de>
+ <20210218092751.ahn262llcpp2loz7@linutronix.de>
+MIME-Version: 1.0
+In-Reply-To: <20210218092751.ahn262llcpp2loz7@linutronix.de>
+Content-Type: text/plain; charset=utf-8
 Content-Transfer-Encoding: 8bit
+Content-Disposition: inline
 List-Id: <linux1394-devel.lists.sourceforge.net>
-To: stefanr@s5r6.in-berlin.de
-Cc: linux1394-devel@lists.sourceforge.net, linux-kernel@vger.kernel.org, Jiapeng Chong <jiapeng.chong@linux.alibaba.com>
+To: David Runge <dave@sleepmap.de>
+Cc: "Ahmed S. Darwish" <a.darwish@linutronix.de>, linux-rt-users@vger.kernel.org, linux1394-devel@lists.sourceforge.net, Stefan Richter <stefanr@s5r6.in-berlin.de>
 
-Fix the following coccicheck warnings:
+On 2021-02-18 10:27:51 [+0100], To David Runge wrote:
+> On 2021-02-18 09:38:49 [+0100], To David Runge wrote:
+> > On 2021-02-14 20:16:02 [+0100], David Runge wrote:
+> > > The current config can be found on the AUR [1].
+> > 
+> > So this did make a difference. 
+> 
+> made _no_ difference. Sorry for the confusion.
 
-./drivers/firewire/core-device.c:973:22-23: WARNING: sum of probable
-bitmasks, consider |.
+David, did you had a chance to test the patch?
 
-./drivers/firewire/core-device.c:954:22-23: WARNING: sum of probable
-bitmasks, consider |.
-
-Reported-by: Abaci Robot <abaci@linux.alibaba.com>
-Signed-off-by: Jiapeng Chong <jiapeng.chong@linux.alibaba.com>
----
- drivers/firewire/core-device.c | 4 ++--
- 1 file changed, 2 insertions(+), 2 deletions(-)
-
-diff --git a/drivers/firewire/core-device.c b/drivers/firewire/core-device.c
-index 6821698..e04832d 100644
---- a/drivers/firewire/core-device.c
-+++ b/drivers/firewire/core-device.c
-@@ -951,7 +951,7 @@ static void set_broadcast_channel(struct fw_device *device, int generation)
- 	if (device->bc_implemented == BC_UNKNOWN) {
- 		rcode = fw_run_transaction(card, TCODE_READ_QUADLET_REQUEST,
- 				device->node_id, generation, device->max_speed,
--				CSR_REGISTER_BASE + CSR_BROADCAST_CHANNEL,
-+				CSR_REGISTER_BASE | CSR_BROADCAST_CHANNEL,
- 				&data, 4);
- 		switch (rcode) {
- 		case RCODE_COMPLETE:
-@@ -970,7 +970,7 @@ static void set_broadcast_channel(struct fw_device *device, int generation)
- 				   BROADCAST_CHANNEL_VALID);
- 		fw_run_transaction(card, TCODE_WRITE_QUADLET_REQUEST,
- 				device->node_id, generation, device->max_speed,
--				CSR_REGISTER_BASE + CSR_BROADCAST_CHANNEL,
-+				CSR_REGISTER_BASE | CSR_BROADCAST_CHANNEL,
- 				&data, 4);
- 	}
- }
--- 
-1.8.3.1
-
+Sebastian
 
 
 
