@@ -1,43 +1,52 @@
-From: Jiapeng Chong <jiapeng.chong@linux.alibaba.com>
-Subject: [PATCH] scsi: target: sbp_target: Remove redundant assignment to
- pg_size
-Date: Thu, 13 May 2021 18:49:37 +0800
-Message-Id: <1620902977-57076-1-git-send-email-jiapeng.chong@linux.alibaba.com>
+From: Souptick Joarder <jrdr.linux@gmail.com>
+Subject: [PATCH] firewire: net: Removed unused variable dev
+Date: Sat, 24 Apr 2021 02:00:51 +0530
+Message-Id: <1619209851-4739-1-git-send-email-jrdr.linux@gmail.com>
 Content-Type: text/plain; charset="utf-8"
 Content-Transfer-Encoding: 8bit
 List-Id: <linux1394-devel.lists.sourceforge.net>
-To: bootc@bootc.net
-Cc: martin.petersen@oracle.com, linux-scsi@vger.kernel.org, target-devel@vger.kernel.org, linux1394-devel@lists.sourceforge.net, linux-kernel@vger.kernel.org, Jiapeng Chong <jiapeng.chong@linux.alibaba.com>
+To: stefanr@s5r6.in-berlin.de
+Cc: linux1394-devel@lists.sourceforge.net, linux-kernel@vger.kernel.org, Souptick Joarder <jrdr.linux@gmail.com>
 
-Variable pg_size is set to '0x100 << pg_size', but this value is
-never read as it is not used later on, hence it is a redundant
-assignment and can be removed.
+kernel test robot throws below warning ->
+All warnings (new ones prefixed by >>):
 
-Clean up the following clang-analyzer warning:
+   drivers/firewire/net.c: In function 'fwnet_finish_incoming_packet':
+>> drivers/firewire/net.c:491:23: warning: variable 'dev' set but not
+>> used [-Wunused-but-set-variable]
+     491 |  struct fwnet_device *dev;
+         |                       ^~~
 
-drivers/target/sbp/sbp_target.c:1264:3: warning: Value stored to
-'pg_size' is never read [clang-analyzer-deadcode.DeadStores].
+Removed unused variable *dev.
 
-Reported-by: Abaci Robot <abaci@linux.alibaba.com>
-Signed-off-by: Jiapeng Chong <jiapeng.chong@linux.alibaba.com>
+Reported-by: kernel test robot <lkp@intel.com>
+Signed-off-by: Souptick Joarder <jrdr.linux@gmail.com>
 ---
- drivers/target/sbp/sbp_target.c | 1 -
- 1 file changed, 1 deletion(-)
+ drivers/firewire/net.c | 2 --
+ 1 file changed, 2 deletions(-)
 
-diff --git a/drivers/target/sbp/sbp_target.c b/drivers/target/sbp/sbp_target.c
-index ce84f93..4d3ceee 100644
---- a/drivers/target/sbp/sbp_target.c
-+++ b/drivers/target/sbp/sbp_target.c
-@@ -1261,7 +1261,6 @@ static int sbp_rw_data(struct sbp_target_request *req)
- 	pg_size = CMDBLK_ORB_PG_SIZE(be32_to_cpu(req->orb.misc));
- 	if (pg_size) {
- 		pr_err("sbp_run_transaction: page size ignored\n");
--		pg_size = 0x100 << pg_size;
+diff --git a/drivers/firewire/net.c b/drivers/firewire/net.c
+index 2878564..4c3fd2e 100644
+--- a/drivers/firewire/net.c
++++ b/drivers/firewire/net.c
+@@ -488,7 +488,6 @@ static int fwnet_finish_incoming_packet(struct net_device *net,
+ 					struct sk_buff *skb, u16 source_node_id,
+ 					bool is_broadcast, u16 ether_type)
+ {
+-	struct fwnet_device *dev;
+ 	int status;
+ 
+ 	switch (ether_type) {
+@@ -502,7 +501,6 @@ static int fwnet_finish_incoming_packet(struct net_device *net,
+ 		goto err;
  	}
  
- 	spin_lock_bh(&sess->lock);
+-	dev = netdev_priv(net);
+ 	/* Write metadata, and then pass to the receive level */
+ 	skb->dev = net;
+ 	skb->ip_summed = CHECKSUM_NONE;
 -- 
-1.8.3.1
+1.9.1
 
 
 
