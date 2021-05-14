@@ -1,13 +1,13 @@
 From: Pu Lehui <pulehui@huawei.com>
 Subject: [PATCH -next] firewire: net: remove unused variable 'guid'
-Date: Fri, 14 May 2021 15:06:21 +0800
-Message-ID: <20210514070621.73356-1-pulehui@huawei.com>
+Date: Fri, 14 May 2021 14:44:38 +0800
+Message-ID: <20210514064438.66456-1-pulehui@huawei.com>
 MIME-Version: 1.0
 Content-Type: text/plain; charset="UTF-8"
 Content-Transfer-Encoding: 8bit
 List-Id: <linux1394-devel.lists.sourceforge.net>
 To: stefanr@s5r6.in-berlin.de
-Cc: linux1394-devel@lists.sourceforge.net, linux-kernel@vger.kernel.org, pulehui@huawei.com
+Cc: linux1394-devel@lists.sourceforge.net, linux-kernel@vger.kernel.or, pulehui@huawei.com
 
 GCC reports the following warning with W=1:
 
