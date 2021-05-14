@@ -1,62 +1,58 @@
-From: Pu Lehui <pulehui@huawei.com>
-Subject: [PATCH -next] firewire: net: remove unused variable 'guid'
-Date: Fri, 14 May 2021 14:44:38 +0800
-Message-ID: <20210514064438.66456-1-pulehui@huawei.com>
+Date: Fri, 14 May 2021 12:32:21 +1000
+From: Stephen Rothwell <sfr@canb.auug.org.au>
+Subject: linux-next: removed trees
+Message-ID: <20210514123221.7c21393f@canb.auug.org.au>
 MIME-Version: 1.0
-Content-Type: text/plain; charset="UTF-8"
-Content-Transfer-Encoding: 8bit
+Content-Type: multipart/signed; boundary="Sig_//ZBZsTOrBVa24j=4YJf1Ka2";
+ protocol="application/pgp-signature"; micalg=pgp-sha256
 List-Id: <linux1394-devel.lists.sourceforge.net>
-To: stefanr@s5r6.in-berlin.de
-Cc: linux1394-devel@lists.sourceforge.net, linux-kernel@vger.kernel.or, pulehui@huawei.com
+To: Linux Next Mailing List <linux-next@vger.kernel.org>
+Cc: Linux Kernel Mailing List <linux-kernel@vger.kernel.org>, Bartlomiej Zolnierkiewicz <b.zolnierkie@samsung.com>, Scott Wood <oss@buserror.net>, Christoph Hellwig <hch@lst.de>, Stefan Richter <stefanr@s5r6.in-berlin.de>, 1394 <linux1394-devel@lists.sourceforge.net>, Theodore Ts'o <tytso@mit.edu>, Andreas =?UTF-8?B?RsOkcmJlcg==?= <afaerber@suse.de>, Zhang Rui <rui.zhang@intel.com>, Eduardo Valentin <edubezval@gmail.com>, Arnd Bergmann <arnd@arndb.de>, "Jason A. Donenfeld" <Jason@zx2c4.com>
 
-GCC reports the following warning with W=1:
+--Sig_//ZBZsTOrBVa24j=4YJf1Ka2
+Content-Type: text/plain; charset="US-ASCII"
+Content-Transfer-Encoding: quoted-printable
 
-drivers/firewire/net.c:493:9: warning:
- variable ‘guid’ set but not used [-Wunused-but-set-variable]
-  493 |  __be64 guid;
-      |         ^~~~
+Hi all,
 
-This variable is not used in function , this commit
-remove it to fix the warning.
+The following tree have been removed form linux-next because they have
+not been updated in more than a year.  If you want a tree reinstated,
+just let me know.
 
-Signed-off-by: Pu Lehui <pulehui@huawei.com>
----
- drivers/firewire/net.c | 4 ----
- 1 file changed, 4 deletions(-)
+fbdev
+fsl
+generic-ioremap
+ieee1394
+  this contains the single commit
+	67f8e65e4fc1 firewire: net: remove set but not used variable 'guid'
+random
+realtek
+thermal-rzhang
+thermal-soc
+y2038
+zx2c4
 
-diff --git a/drivers/firewire/net.c b/drivers/firewire/net.c
-index 715e491dfbc3..4c3fd2eed1da 100644
---- a/drivers/firewire/net.c
-+++ b/drivers/firewire/net.c
-@@ -488,9 +488,7 @@ static int fwnet_finish_incoming_packet(struct net_device *net,
- 					struct sk_buff *skb, u16 source_node_id,
- 					bool is_broadcast, u16 ether_type)
- {
--	struct fwnet_device *dev;
- 	int status;
--	__be64 guid;
- 
- 	switch (ether_type) {
- 	case ETH_P_ARP:
-@@ -503,7 +501,6 @@ static int fwnet_finish_incoming_packet(struct net_device *net,
- 		goto err;
- 	}
- 
--	dev = netdev_priv(net);
- 	/* Write metadata, and then pass to the receive level */
- 	skb->dev = net;
- 	skb->ip_summed = CHECKSUM_NONE;
-@@ -512,7 +509,6 @@ static int fwnet_finish_incoming_packet(struct net_device *net,
- 	 * Parse the encapsulation header. This actually does the job of
- 	 * converting to an ethernet-like pseudo frame header.
- 	 */
--	guid = cpu_to_be64(dev->card->guid);
- 	if (dev_hard_header(skb, net, ether_type,
- 			   is_broadcast ? net->broadcast : net->dev_addr,
- 			   NULL, skb->len) >= 0) {
--- 
-2.17.1
+--=20
+Cheers,
+Stephen Rothwell
 
+--Sig_//ZBZsTOrBVa24j=4YJf1Ka2
+Content-Type: application/pgp-signature
+Content-Description: OpenPGP digital signature
+
+-----BEGIN PGP SIGNATURE-----
+
+iQEzBAEBCAAdFiEENIC96giZ81tWdLgKAVBC80lX0GwFAmCd4TUACgkQAVBC80lX
+0GwJsQf/TLLwsZGHoWiRtnRa6CuE4kbsToeqV8skczSRsZ5OJVlirrKahGw8liUX
+YXrr1mdCFlfTwBIcVB+EXfQy+AKOToJzX6u987Sdrm0OylVW65eWIEiEkWDCnrk5
+f2z1HyNQwfwGrXz5Eamq5+B78Kmxgmx5OyNfjf6JaWCGGJU7MdP8AhCt01FK4yGK
+GoLhVbZkswLcI26FE0It1RoKpbm/iao9iXc24hwgw0UMh8GlMJPwQ6OT6tblSBTT
+828gUu/h4EgbSabMBPLZRoIiSd2pDy0Nzn9QVMyDT68jsaWxSV1jSjoviOj2vOe1
+zZ3JQZdWo6uVXVSleJzWWykGR3qaYg==
+=xOi6
+-----END PGP SIGNATURE-----
+
+--Sig_//ZBZsTOrBVa24j=4YJf1Ka2--
 
 
 
