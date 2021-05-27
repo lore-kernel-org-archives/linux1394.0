@@ -1,96 +1,59 @@
-From: Yang Yanchao <yangyanchao6@huawei.com>
-Subject: [PATCH] media firewire firedtv-avc fix a buffer overflow in
- avc_ca_pmt() 
-Date: Mon, 7 Jun 2021 15:38:17 +0800
-Message-ID: <20210607073817.1246-1-yangyanchao6@huawei.com>
+From: Zhihao Cheng <chengzhihao1@huawei.com>
+Subject: [PATCH] firewire: net: Remove unused variable 'dev' and 'guid'
+Date: Thu, 27 May 2021 19:31:40 +0800
+Message-ID: <20210527113140.304008-1-chengzhihao1@huawei.com>
 MIME-Version: 1.0
-Content-Type: text/plain; charset="utf-8"
-Content-Transfer-Encoding: quoted-printable
+Content-Type: text/plain; charset="UTF-8"
+Content-Transfer-Encoding: 8bit
 List-Id: <linux1394-devel.lists.sourceforge.net>
-To: dan.carpenter@oracle.com
-Cc: linux-distros@vs.openwall.org, linux-media@vger.kernel.org, linux1394-devel@lists.sourceforge.net, mchehab@kernel.org, security@kernel.org
+To: stefanr@s5r6.in-berlin.de, yoshfuji@linux-ipv6.org, davem@davemloft.net
+Cc: linux1394-devel@lists.sourceforge.net, linux-kernel@vger.kernel.org, chengzhihao1@huawei.com, yukuai3@huawei.com
 
-For CVE-2021-3542:=0D
-=0D
-1=EF=BF=BD=EF=BF=BD=EF=BF=BDread_pos will be added four times in the patch,=
- =0D
-so use "read_pos + 4 < length" and write_pos as well=0D
-=0D
-2. The last four bits of c->operand are used for CRC, =0D
-so "sizeof (C - > operand) - 4" is used=0D
-=0D
-3. "read_pos+=3D2" is added after the end of read_pos, so add value (read_p=
-os >=3D length)=0D
-=0D
-4. In order to avoid memcpy crossing the boundary, es_ info_ length > lengt=
-h - read_ pos=0D
-=0D
-5. When the date_length is a specific input of a construction,it will cause=
- memcpy=0D
- to exceed the boundary, "(MSG - > MSG [3] & 0x7F) + date_ length) > (sizeo=
-f(msg->msg) - 4)"=0D
-=0D
-Signed-off-by: yangyanchao <yangyanchao6@huawei.com>=0D
----=0D
- drivers/media/firewire/firedtv-avc.c | 14 +++++++++++---=0D
- drivers/media/firewire/firedtv-ci.c  |  2 ++=0D
- 2 files changed, 13 insertions(+), 3 deletions(-)=0D
-diff --git a/drivers/media/firewire/firedtv-avc.c b/drivers/media/firewire/=
-firedtv-avc.c=0D
-index 3ef5df164..8c31cf90c 100644=0D
---- a/drivers/media/firewire/firedtv-avc.c=0D
-+++ b/drivers/media/firewire/firedtv-avc.c=0D
-@@ -1169,7 +1169,11 @@ int avc_ca_pmt(struct firedtv *fdtv, char *msg, int =
-length)=0D
- 		read_pos +=3D program_info_length;=0D
- 		write_pos +=3D program_info_length;=0D
- 	}=0D
--	while (read_pos < length) {=0D
-+	while (read_pos + 4 < length) {=0D
-+		if (write_pos + 4 >=3D sizeof(c->operand) - 4) {=0D
-+			ret =3D -EINVAL;=0D
-+			goto out;=0D
-+		}=0D
- 		c->operand[write_pos++] =3D msg[read_pos++];=0D
- 		c->operand[write_pos++] =3D msg[read_pos++];=0D
- 		c->operand[write_pos++] =3D msg[read_pos++];=0D
-@@ -1181,13 +1185,17 @@ int avc_ca_pmt(struct firedtv *fdtv, char *msg, int=
- length)=0D
- 		c->operand[write_pos++] =3D es_info_length >> 8;=0D
- 		c->operand[write_pos++] =3D es_info_length & 0xff;=0D
- 		if (es_info_length > 0) {=0D
-+			if (read_pos >=3D length) {=0D
-+				ret =3D -EINVAL;=0D
-+				goto out;=0D
-+			}=0D
- 			pmt_cmd_id =3D msg[read_pos++];=0D
- 			if (pmt_cmd_id !=3D 1 && pmt_cmd_id !=3D 4)=0D
- 				dev_err(fdtv->device, "invalid pmt_cmd_id %d at stream level\n",=0D
- 					pmt_cmd_id);=0D
- =0D
--			if (es_info_length > sizeof(c->operand) - 4 -=0D
--					     write_pos) {=0D
-+			if (es_info_length > sizeof(c->operand) - 4 - write_pos ||=0D
-+			    es_info_length > length - read_pos) {=0D
- 				ret =3D -EINVAL;=0D
- 				goto out;=0D
- 			}=0D
-diff --git a/drivers/media/firewire/firedtv-ci.c b/drivers/media/firewire/f=
-iredtv-ci.c=0D
-index 8dc5a7495..0e7ffa156 100644=0D
---- a/drivers/media/firewire/firedtv-ci.c=0D
-+++ b/drivers/media/firewire/firedtv-ci.c=0D
-@@ -135,6 +135,8 @@ static int fdtv_ca_pmt(struct firedtv *fdtv, void *arg)=
-=0D
- 		data_length =3D 0;=0D
- 		for (i =3D 0; i < (msg->msg[3] & 0x7f); i++)=0D
- 			data_length =3D (data_length << 8) + msg->msg[data_pos++];=0D
-+		if (((msg->msg[3] & 0x7f) + date_length) > (sizeof(msg->msg) - 4))=0D
-+			return -EINVAL;=0D
- 	} else {=0D
- 		data_length =3D msg->msg[3];=0D
- 	}=0D
--- =0D
-2.23.0
+Fix the following gcc warning:
+
+drivers/firewire/net.c:491:23: warning: variable ‘dev’ set but not used
+[-Wunused-but-set-variable]
+
+Fixes: 6752c8db8e0cf ("firewire net, ipv4 arp: Extend hardware ...")
+Reported-by: Hulk Robot <hulkci@huawei.com>
+Signed-off-by: Zhihao Cheng <chengzhihao1@huawei.com>
+---
+ drivers/firewire/net.c | 4 ----
+ 1 file changed, 4 deletions(-)
+
+diff --git a/drivers/firewire/net.c b/drivers/firewire/net.c
+index 715e491dfbc3..4c3fd2eed1da 100644
+--- a/drivers/firewire/net.c
++++ b/drivers/firewire/net.c
+@@ -488,9 +488,7 @@ static int fwnet_finish_incoming_packet(struct net_device *net,
+ 					struct sk_buff *skb, u16 source_node_id,
+ 					bool is_broadcast, u16 ether_type)
+ {
+-	struct fwnet_device *dev;
+ 	int status;
+-	__be64 guid;
+ 
+ 	switch (ether_type) {
+ 	case ETH_P_ARP:
+@@ -503,7 +501,6 @@ static int fwnet_finish_incoming_packet(struct net_device *net,
+ 		goto err;
+ 	}
+ 
+-	dev = netdev_priv(net);
+ 	/* Write metadata, and then pass to the receive level */
+ 	skb->dev = net;
+ 	skb->ip_summed = CHECKSUM_NONE;
+@@ -512,7 +509,6 @@ static int fwnet_finish_incoming_packet(struct net_device *net,
+ 	 * Parse the encapsulation header. This actually does the job of
+ 	 * converting to an ethernet-like pseudo frame header.
+ 	 */
+-	guid = cpu_to_be64(dev->card->guid);
+ 	if (dev_hard_header(skb, net, ether_type,
+ 			   is_broadcast ? net->broadcast : net->dev_addr,
+ 			   NULL, skb->len) >= 0) {
+-- 
+2.25.4
+
+
 
 
