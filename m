@@ -1,226 +1,102 @@
-From: Christophe JAILLET <christophe.jaillet@wanadoo.fr>
-Subject: [PATCH] firewire: nosy: switch from 'pci_' to 'dma_' API
-Date: Sun, 13 Jun 2021 15:27:43 +0200
-Message-Id: <e1d7fa558f31abf294659a9d4edcc1e4fc065fab.1623590706.git.christophe.jaillet@wanadoo.fr>
+Date: Mon, 7 Jun 2021 18:23:48 +0300
+From: Dan Carpenter <dan.carpenter@oracle.com>
+Subject: [PATCH v2] media: firewire: firedtv-avc: fix a buffer overflow in
+ avc_ca_pmt()
+Message-ID: <20210607152348.GX1955@kadam>
 MIME-Version: 1.0
-Content-Type: text/plain; charset="utf-8"
+In-Reply-To: <YHaulytonFcW+lyZ@mwanda>
+Content-Type: text/plain; charset=us-ascii
 Content-Transfer-Encoding: 8bit
+Content-Disposition: inline
 List-Id: <linux1394-devel.lists.sourceforge.net>
-To: stefanr@s5r6.in-berlin.de, greg@kroah.com
-Cc: linux1394-devel@lists.sourceforge.net, linux-kernel@vger.kernel.org, kernel-janitors@vger.kernel.org, Christophe JAILLET <christophe.jaillet@wanadoo.fr>
+To: Stefan Richter <stefanr@s5r6.in-berlin.de>, Luo Likang <luolikang@nsfocus.com>
+Cc: Mauro Carvalho Chehab <mchehab@kernel.org>, linux-media@vger.kernel.org, linux1394-devel@lists.sourceforge.net, Yang Yanchao <yangyanchao6@huawei.com>
 
-The wrappers in include/linux/pci-dma-compat.h should go away.
+The bounds checking in avc_ca_pmt() is not strict enough.  It should
+be checking "read_pos + 4" because it's reading 5 bytes.  If the
+"es_info_length" is non-zero then it reads a 6th byte so there needs to
+be an additional check for that.
 
-The patch has been generated with the coccinelle script below and has been
-hand modified to replace GFP_ with a correct flag.
-It has been compile tested.
+I also added checks for the "write_pos".  I don't think these are
+required because "read_pos" and "write_pos" are tied together so
+checking one ought to be enough.  But they make the code easier to
+understand for me.  The check on write_pos is:
 
-When memory is allocated in 'add_card()', GFP_KERNEL can be used because
-this flag is already used a few lines above and no lock is taken in the
-between.
+	if (write_pos + 4 >= sizeof(c->operand) - 4) {
 
-While at it, also remove some useless casting.
+The first "+ 4" is because we're writing 5 bytes and the last " - 4"
+is to leave space for the CRC.
 
-@@ @@
--    PCI_DMA_BIDIRECTIONAL
-+    DMA_BIDIRECTIONAL
+The other problem is that "length" can be invalid.  It comes from
+"data_length" in fdtv_ca_pmt().
 
-@@ @@
--    PCI_DMA_TODEVICE
-+    DMA_TO_DEVICE
-
-@@ @@
--    PCI_DMA_FROMDEVICE
-+    DMA_FROM_DEVICE
-
-@@ @@
--    PCI_DMA_NONE
-+    DMA_NONE
-
-@@
-expression e1, e2, e3;
-@@
--    pci_alloc_consistent(e1, e2, e3)
-+    dma_alloc_coherent(&e1->dev, e2, e3, GFP_)
-
-@@
-expression e1, e2, e3;
-@@
--    pci_zalloc_consistent(e1, e2, e3)
-+    dma_alloc_coherent(&e1->dev, e2, e3, GFP_)
-
-@@
-expression e1, e2, e3, e4;
-@@
--    pci_free_consistent(e1, e2, e3, e4)
-+    dma_free_coherent(&e1->dev, e2, e3, e4)
-
-@@
-expression e1, e2, e3, e4;
-@@
--    pci_map_single(e1, e2, e3, e4)
-+    dma_map_single(&e1->dev, e2, e3, e4)
-
-@@
-expression e1, e2, e3, e4;
-@@
--    pci_unmap_single(e1, e2, e3, e4)
-+    dma_unmap_single(&e1->dev, e2, e3, e4)
-
-@@
-expression e1, e2, e3, e4, e5;
-@@
--    pci_map_page(e1, e2, e3, e4, e5)
-+    dma_map_page(&e1->dev, e2, e3, e4, e5)
-
-@@
-expression e1, e2, e3, e4;
-@@
--    pci_unmap_page(e1, e2, e3, e4)
-+    dma_unmap_page(&e1->dev, e2, e3, e4)
-
-@@
-expression e1, e2, e3, e4;
-@@
--    pci_map_sg(e1, e2, e3, e4)
-+    dma_map_sg(&e1->dev, e2, e3, e4)
-
-@@
-expression e1, e2, e3, e4;
-@@
--    pci_unmap_sg(e1, e2, e3, e4)
-+    dma_unmap_sg(&e1->dev, e2, e3, e4)
-
-@@
-expression e1, e2, e3, e4;
-@@
--    pci_dma_sync_single_for_cpu(e1, e2, e3, e4)
-+    dma_sync_single_for_cpu(&e1->dev, e2, e3, e4)
-
-@@
-expression e1, e2, e3, e4;
-@@
--    pci_dma_sync_single_for_device(e1, e2, e3, e4)
-+    dma_sync_single_for_device(&e1->dev, e2, e3, e4)
-
-@@
-expression e1, e2, e3, e4;
-@@
--    pci_dma_sync_sg_for_cpu(e1, e2, e3, e4)
-+    dma_sync_sg_for_cpu(&e1->dev, e2, e3, e4)
-
-@@
-expression e1, e2, e3, e4;
-@@
--    pci_dma_sync_sg_for_device(e1, e2, e3, e4)
-+    dma_sync_sg_for_device(&e1->dev, e2, e3, e4)
-
-@@
-expression e1, e2;
-@@
--    pci_dma_mapping_error(e1, e2)
-+    dma_mapping_error(&e1->dev, e2)
-
-@@
-expression e1, e2;
-@@
--    pci_set_dma_mask(e1, e2)
-+    dma_set_mask(&e1->dev, e2)
-
-@@
-expression e1, e2;
-@@
--    pci_set_consistent_dma_mask(e1, e2)
-+    dma_set_coherent_mask(&e1->dev, e2)
-
-Signed-off-by: Christophe JAILLET <christophe.jaillet@wanadoo.fr>
+Cc: stable@vger.kernel.org
+Reported-by: Luo Likang <luolikang@nsfocus.com>
+Signed-off-by: Dan Carpenter <dan.carpenter@oracle.com>
 ---
-If needed, see post from Christoph Hellwig on the kernel-janitors ML:
-   https://marc.info/?l=kernel-janitors&m=158745678307186&w=4
----
- drivers/firewire/nosy.c | 43 +++++++++++++++++++++++------------------
- 1 file changed, 24 insertions(+), 19 deletions(-)
+v2: Change the limit in fdtv_ca_pmt() from "sizeof(msg->msg) - 4" to
+"sizeof(msg->msg) - data_pos".
 
-diff --git a/drivers/firewire/nosy.c b/drivers/firewire/nosy.c
-index 88ed971e32c0..b0d671db178a 100644
---- a/drivers/firewire/nosy.c
-+++ b/drivers/firewire/nosy.c
-@@ -511,12 +511,12 @@ remove_card(struct pci_dev *dev)
- 		wake_up_interruptible(&client->buffer.wait);
- 	spin_unlock_irq(&lynx->client_list_lock);
- 
--	pci_free_consistent(lynx->pci_device, sizeof(struct pcl),
--			    lynx->rcv_start_pcl, lynx->rcv_start_pcl_bus);
--	pci_free_consistent(lynx->pci_device, sizeof(struct pcl),
--			    lynx->rcv_pcl, lynx->rcv_pcl_bus);
--	pci_free_consistent(lynx->pci_device, PAGE_SIZE,
--			    lynx->rcv_buffer, lynx->rcv_buffer_bus);
-+	dma_free_coherent(&lynx->pci_device->dev, sizeof(struct pcl),
-+			  lynx->rcv_start_pcl, lynx->rcv_start_pcl_bus);
-+	dma_free_coherent(&lynx->pci_device->dev, sizeof(struct pcl),
-+			  lynx->rcv_pcl, lynx->rcv_pcl_bus);
-+	dma_free_coherent(&lynx->pci_device->dev, PAGE_SIZE, lynx->rcv_buffer,
-+			  lynx->rcv_buffer_bus);
- 
- 	iounmap(lynx->registers);
- 	pci_disable_device(dev);
-@@ -532,7 +532,7 @@ add_card(struct pci_dev *dev, const struct pci_device_id *unused)
- 	u32 p, end;
- 	int ret, i;
- 
--	if (pci_set_dma_mask(dev, DMA_BIT_MASK(32))) {
-+	if (dma_set_mask(&dev->dev, DMA_BIT_MASK(32))) {
- 		dev_err(&dev->dev,
- 		    "DMA address limits not supported for PCILynx hardware\n");
- 		return -ENXIO;
-@@ -564,12 +564,16 @@ add_card(struct pci_dev *dev, const struct pci_device_id *unused)
- 		goto fail_deallocate_lynx;
+Oh, another thing is the data_length calculation in fdtv_ca_pmt() seems
+very suspicous.  Reading more than 4 bytes in the loop will lead to
+shift wrapping.
+
+ drivers/media/firewire/firedtv-avc.c | 14 +++++++++++---
+ drivers/media/firewire/firedtv-ci.c  |  2 ++
+ 2 files changed, 13 insertions(+), 3 deletions(-)
+
+diff --git a/drivers/media/firewire/firedtv-avc.c b/drivers/media/firewire/firedtv-avc.c
+index 2bf9467b917d..71991f8638e6 100644
+--- a/drivers/media/firewire/firedtv-avc.c
++++ b/drivers/media/firewire/firedtv-avc.c
+@@ -1165,7 +1165,11 @@ int avc_ca_pmt(struct firedtv *fdtv, char *msg, int length)
+ 		read_pos += program_info_length;
+ 		write_pos += program_info_length;
  	}
+-	while (read_pos < length) {
++	while (read_pos + 4 < length) {
++		if (write_pos + 4 >= sizeof(c->operand) - 4) {
++			ret = -EINVAL;
++			goto out;
++		}
+ 		c->operand[write_pos++] = msg[read_pos++];
+ 		c->operand[write_pos++] = msg[read_pos++];
+ 		c->operand[write_pos++] = msg[read_pos++];
+@@ -1177,13 +1181,17 @@ int avc_ca_pmt(struct firedtv *fdtv, char *msg, int length)
+ 		c->operand[write_pos++] = es_info_length >> 8;
+ 		c->operand[write_pos++] = es_info_length & 0xff;
+ 		if (es_info_length > 0) {
++			if (read_pos >= length) {
++				ret = -EINVAL;
++				goto out;
++			}
+ 			pmt_cmd_id = msg[read_pos++];
+ 			if (pmt_cmd_id != 1 && pmt_cmd_id != 4)
+ 				dev_err(fdtv->device, "invalid pmt_cmd_id %d at stream level\n",
+ 					pmt_cmd_id);
  
--	lynx->rcv_start_pcl = pci_alloc_consistent(lynx->pci_device,
--				sizeof(struct pcl), &lynx->rcv_start_pcl_bus);
--	lynx->rcv_pcl = pci_alloc_consistent(lynx->pci_device,
--				sizeof(struct pcl), &lynx->rcv_pcl_bus);
--	lynx->rcv_buffer = pci_alloc_consistent(lynx->pci_device,
--				RCV_BUFFER_SIZE, &lynx->rcv_buffer_bus);
-+	lynx->rcv_start_pcl = dma_alloc_coherent(&lynx->pci_device->dev,
-+						 sizeof(struct pcl),
-+						 &lynx->rcv_start_pcl_bus,
-+						 GFP_KERNEL);
-+	lynx->rcv_pcl = dma_alloc_coherent(&lynx->pci_device->dev,
-+					   sizeof(struct pcl),
-+					   &lynx->rcv_pcl_bus, GFP_KERNEL);
-+	lynx->rcv_buffer = dma_alloc_coherent(&lynx->pci_device->dev,
-+					      RCV_BUFFER_SIZE,
-+					      &lynx->rcv_buffer_bus, GFP_KERNEL);
- 	if (lynx->rcv_start_pcl == NULL ||
- 	    lynx->rcv_pcl == NULL ||
- 	    lynx->rcv_buffer == NULL) {
-@@ -667,14 +671,15 @@ add_card(struct pci_dev *dev, const struct pci_device_id *unused)
+-			if (es_info_length > sizeof(c->operand) - 4 -
+-					     write_pos) {
++			if (es_info_length > sizeof(c->operand) - 4 - write_pos ||
++			    es_info_length > length - read_pos) {
+ 				ret = -EINVAL;
+ 				goto out;
+ 			}
+diff --git a/drivers/media/firewire/firedtv-ci.c b/drivers/media/firewire/firedtv-ci.c
+index 9363d005e2b6..2d6992ac5dd6 100644
+--- a/drivers/media/firewire/firedtv-ci.c
++++ b/drivers/media/firewire/firedtv-ci.c
+@@ -134,6 +134,8 @@ static int fdtv_ca_pmt(struct firedtv *fdtv, void *arg)
+ 	} else {
+ 		data_length = msg->msg[3];
+ 	}
++	if (data_length > sizeof(msg->msg) - data_pos)
++		return -EINVAL;
  
- fail_deallocate_buffers:
- 	if (lynx->rcv_start_pcl)
--		pci_free_consistent(lynx->pci_device, sizeof(struct pcl),
--				lynx->rcv_start_pcl, lynx->rcv_start_pcl_bus);
-+		dma_free_coherent(&lynx->pci_device->dev, sizeof(struct pcl),
-+				  lynx->rcv_start_pcl,
-+				  lynx->rcv_start_pcl_bus);
- 	if (lynx->rcv_pcl)
--		pci_free_consistent(lynx->pci_device, sizeof(struct pcl),
--				lynx->rcv_pcl, lynx->rcv_pcl_bus);
-+		dma_free_coherent(&lynx->pci_device->dev, sizeof(struct pcl),
-+				  lynx->rcv_pcl, lynx->rcv_pcl_bus);
- 	if (lynx->rcv_buffer)
--		pci_free_consistent(lynx->pci_device, PAGE_SIZE,
--				lynx->rcv_buffer, lynx->rcv_buffer_bus);
-+		dma_free_coherent(&lynx->pci_device->dev, PAGE_SIZE,
-+				  lynx->rcv_buffer, lynx->rcv_buffer_bus);
- 	iounmap(lynx->registers);
- 
- fail_deallocate_lynx:
+ 	return avc_ca_pmt(fdtv, &msg->msg[data_pos], data_length);
+ }
 -- 
 2.30.2
-
 
 
 
