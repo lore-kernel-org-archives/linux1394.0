@@ -1,237 +1,226 @@
-From: "Yoder, Lukas P" <lukas.yoder@gatech.edu>
-Subject: FireWire OHCI Driver Issue
-Date: Wed, 23 Jun 2021 00:14:00 +0000
-Message-ID: <MN2PR07MB724736CDFE0D13C83CFEC7A797099@MN2PR07MB7247.namprd07.prod.outlook.com>
-Content-Language: en-US
-Content-Type: multipart/alternative;
- boundary="_000_MN2PR07MB724736CDFE0D13C83CFEC7A797099MN2PR07MB7247namp_"
+From: Christophe JAILLET <christophe.jaillet@wanadoo.fr>
+Subject: [PATCH] firewire: nosy: switch from 'pci_' to 'dma_' API
+Date: Sun, 13 Jun 2021 15:27:43 +0200
+Message-Id: <e1d7fa558f31abf294659a9d4edcc1e4fc065fab.1623590706.git.christophe.jaillet@wanadoo.fr>
 MIME-Version: 1.0
+Content-Type: text/plain; charset="utf-8"
+Content-Transfer-Encoding: 8bit
 List-Id: <linux1394-devel.lists.sourceforge.net>
-To: "linux1394-devel@lists.sourceforge.net" <linux1394-devel@lists.sourceforge.net>
+To: stefanr@s5r6.in-berlin.de, greg@kroah.com
+Cc: linux1394-devel@lists.sourceforge.net, linux-kernel@vger.kernel.org, kernel-janitors@vger.kernel.org, Christophe JAILLET <christophe.jaillet@wanadoo.fr>
 
---_000_MN2PR07MB724736CDFE0D13C83CFEC7A797099MN2PR07MB7247namp_
-Content-Type: text/plain; charset="iso-8859-1"
-Content-Transfer-Encoding: quoted-printable
+The wrappers in include/linux/pci-dma-compat.h should go away.
 
-Hello,
+The patch has been generated with the coccinelle script below and has been
+hand modified to replace GFP_ with a correct flag.
+It has been compile tested.
 
-I'm using the vanilla Linux kernel version 5.10.27, and I'm encountering an=
- issue with the firewire-ohci driver when interfacing with my OHCI-complian=
-t Texas Instruments TSB12LV26 IEEE-1394 Controller (over PCI).
+When memory is allocated in 'add_card()', GFP_KERNEL can be used because
+this flag is already used a few lines above and no lock is taken in the
+between.
 
-Devices show up under "/dev/fw0" and "/dev/fw1". In the kernel's sysfs unde=
-r "/sys/bus/firewire/devices/", I see "fw0", "fw1", and "fw1.0".
+While at it, also remove some useless casting.
 
-If I build the OHCI driver into my kernel, I get nonsensical values in "/sy=
-s/bus/firewire/devices/fw0/config_rom". If I instead build it as a module a=
-nd manually run "modprobe firewire-ohci" after boot, when I read "/sys/bus/=
-firewire/devices/fw0/config_rom", I get the name of the Juju stack spelled =
-backwards alongside garbled text: https://pastebin.com/hm7Y6SBr
+@@ @@
+-    PCI_DMA_BIDIRECTIONAL
++    DMA_BIDIRECTIONAL
 
-Regardless of whether I build the OHCI driver into my kernel or as a module=
-, if I try to get information about the "fw1" device at "/sys/bus/firewire/=
-devices/fw1/config_rom", I get the device name spelled strangely as well: h=
-ttps://pastebin.com/raw/dsHuWrzM
+@@ @@
+-    PCI_DMA_TODEVICE
++    DMA_TO_DEVICE
 
-I believe fw1's "config_rom" should read "QImaging Retiga Digital Camera (v=
-100)".
+@@ @@
+-    PCI_DMA_FROMDEVICE
++    DMA_FROM_DEVICE
 
-This does not appear to be a problem with my card because it doesn't know a=
-nything about the Linux "Juju" stack.
+@@ @@
+-    PCI_DMA_NONE
++    DMA_NONE
 
-Here is my kernel config: https://pastebin.com/raw/dw9w3KtN
+@@
+expression e1, e2, e3;
+@@
+-    pci_alloc_consistent(e1, e2, e3)
++    dma_alloc_coherent(&e1->dev, e2, e3, GFP_)
 
-Here is the relevant portion of my `lspci` output: https://pastebin.com/raw=
-/9QFugen9
+@@
+expression e1, e2, e3;
+@@
+-    pci_zalloc_consistent(e1, e2, e3)
++    dma_alloc_coherent(&e1->dev, e2, e3, GFP_)
 
-Here is output of `tree /sys/bus/firewire/devices/`: https://pastebin.com/r=
-aw/TMaW1S0T
+@@
+expression e1, e2, e3, e4;
+@@
+-    pci_free_consistent(e1, e2, e3, e4)
++    dma_free_coherent(&e1->dev, e2, e3, e4)
 
-Here is output of `grep -R . *` in "/sys/bus/firewire/devices/": https://pa=
-stebin.com/raw/6ZGW7fD1
+@@
+expression e1, e2, e3, e4;
+@@
+-    pci_map_single(e1, e2, e3, e4)
++    dma_map_single(&e1->dev, e2, e3, e4)
 
-It's very strange that the strings in the config_rom's are backwards and ou=
-t of order. Could this be an issue of endianness?
+@@
+expression e1, e2, e3, e4;
+@@
+-    pci_unmap_single(e1, e2, e3, e4)
++    dma_unmap_single(&e1->dev, e2, e3, e4)
 
-(I need to use this exact computer to replicate some existing research, so =
-I can't switch to another firewire device, alas. It works on Windows, but u=
-sing Windows is off the table as well.) If any of you can suggest a patch w=
-ithin the next week that allows me to use my firewire devices, I'll buy you=
- dinner.
+@@
+expression e1, e2, e3, e4, e5;
+@@
+-    pci_map_page(e1, e2, e3, e4, e5)
++    dma_map_page(&e1->dev, e2, e3, e4, e5)
 
-Best Regards,
+@@
+expression e1, e2, e3, e4;
+@@
+-    pci_unmap_page(e1, e2, e3, e4)
++    dma_unmap_page(&e1->dev, e2, e3, e4)
 
-Lukas Yoder
+@@
+expression e1, e2, e3, e4;
+@@
+-    pci_map_sg(e1, e2, e3, e4)
++    dma_map_sg(&e1->dev, e2, e3, e4)
 
+@@
+expression e1, e2, e3, e4;
+@@
+-    pci_unmap_sg(e1, e2, e3, e4)
++    dma_unmap_sg(&e1->dev, e2, e3, e4)
 
+@@
+expression e1, e2, e3, e4;
+@@
+-    pci_dma_sync_single_for_cpu(e1, e2, e3, e4)
++    dma_sync_single_for_cpu(&e1->dev, e2, e3, e4)
 
+@@
+expression e1, e2, e3, e4;
+@@
+-    pci_dma_sync_single_for_device(e1, e2, e3, e4)
++    dma_sync_single_for_device(&e1->dev, e2, e3, e4)
 
---_000_MN2PR07MB724736CDFE0D13C83CFEC7A797099MN2PR07MB7247namp_
-Content-Transfer-Encoding: quoted-printable
-MIME-Version: 1.0
-Content-Type: text/plain; charset="iso-8859-1"
+@@
+expression e1, e2, e3, e4;
+@@
+-    pci_dma_sync_sg_for_cpu(e1, e2, e3, e4)
++    dma_sync_sg_for_cpu(&e1->dev, e2, e3, e4)
 
-<html>
-<head>
-<meta http-equiv=3D"Content-Type" content=3D"text/html; charset=3Diso-8859-=
-1">
-<style type=3D"text/css" style=3D"display:none;"> P {margin-top:0;margin-bo=
-ttom:0;} </style>
-</head>
-<body dir=3D"ltr">
-<div style=3D"font-family: Calibri, Arial, Helvetica, sans-serif; font-size=
-: 12pt; color: rgb(0, 0, 0); background-color: rgb(255, 255, 255);">
-Hello,</div>
-<div style=3D"font-family: Calibri, Arial, Helvetica, sans-serif; font-size=
-: 12pt; color: rgb(0, 0, 0); background-color: rgb(255, 255, 255);">
-<br>
-</div>
-<div style=3D"font-family: Calibri, Arial, Helvetica, sans-serif; font-size=
-: 12pt; color: rgb(0, 0, 0); background-color: rgb(255, 255, 255);">
-I'm using the vanilla Linux kernel version 5.10.27, and I'm encountering an=
- issue with the firewire-ohci driver when interfacing with my OHCI-complian=
-t Texas Instruments TSB12LV26 IEEE-1394 Controller (over PCI).</div>
-<div style=3D"font-family: Calibri, Arial, Helvetica, sans-serif; font-size=
-: 12pt; color: rgb(0, 0, 0); background-color: rgb(255, 255, 255);">
-<br>
-</div>
-<div style=3D"font-family: Calibri, Arial, Helvetica, sans-serif; font-size=
-: 12pt; color: rgb(0, 0, 0); background-color: rgb(255, 255, 255);">
-Devices show up under &quot;/dev/fw0&quot; and &quot;/dev/fw1&quot;. In the=
- kernel's sysfs under &quot;/sys/bus/firewire/devices/&quot;, I see &quot;f=
-w0&quot;, &quot;fw1&quot;, and &quot;fw1.0&quot;.</div>
-<div style=3D"font-family: Calibri, Arial, Helvetica, sans-serif; font-size=
-: 12pt; color: rgb(0, 0, 0); background-color: rgb(255, 255, 255);">
-<br>
-</div>
-<div style=3D"font-family: Calibri, Arial, Helvetica, sans-serif; font-size=
-: 12pt; color: rgb(0, 0, 0); background-color: rgb(255, 255, 255);">
-If I build the OHCI driver into my kernel, I get nonsensical values in &quo=
-t;/sys/bus/firewire/devices/fw0/config_rom&quot;. If I instead build it as =
-a module and manually run &quot;modprobe firewire-ohci&quot; after boot, wh=
-en I read &quot;/sys/bus/firewire/devices/fw0/config_rom&quot;,
- I get the name of the Juju stack spelled backwards alongside garbled text:=
- <a href=3D"https://pastebin.com/hm7Y6SBr" id=3D"LPlnk">
-https://pastebin.com/hm7Y6SBr</a><br>
-</div>
-<div style=3D"font-family: Calibri, Arial, Helvetica, sans-serif; font-size=
-: 12pt; color: rgb(0, 0, 0); background-color: rgb(255, 255, 255);">
-<br>
-</div>
-<div style=3D"font-family: Calibri, Arial, Helvetica, sans-serif; font-size=
-: 12pt; color: rgb(0, 0, 0); background-color: rgb(255, 255, 255);">
-Regardless of whether I build the OHCI driver into my kernel or as a module=
-, if I try to get information about the &quot;fw1&quot; device at &quot;/sy=
-s/bus/firewire/devices/fw1/config_rom&quot;, I get the device name spelled =
-strangely as well:
-<a href=3D"https://pastebin.com/raw/dsHuWrzM" id=3D"LPlnk385994">https://pa=
-stebin.com/raw/dsHuWrzM</a><br>
-</div>
-<div style=3D"font-family: Calibri, Arial, Helvetica, sans-serif; font-size=
-: 12pt; color: rgb(0, 0, 0); background-color: rgb(255, 255, 255);">
-<br>
-</div>
-<div style=3D"font-family: Calibri, Arial, Helvetica, sans-serif; font-size=
-: 12pt; color: rgb(0, 0, 0); background-color: rgb(255, 255, 255);">
-I believe fw1's &quot;config_rom&quot; should read &quot;QImaging Retiga Di=
-gital Camera (v100)&quot;.</div>
-<div style=3D"font-family: Calibri, Arial, Helvetica, sans-serif; font-size=
-: 12pt; color: rgb(0, 0, 0); background-color: rgb(255, 255, 255);">
-<br>
-</div>
-<div style=3D"font-family: Calibri, Arial, Helvetica, sans-serif; font-size=
-: 12pt; color: rgb(0, 0, 0); background-color: rgb(255, 255, 255);">
-This does not appear to be a problem with my card because it doesn't know a=
-nything about the Linux &quot;Juju&quot; stack.</div>
-<div style=3D"font-family: Calibri, Arial, Helvetica, sans-serif; font-size=
-: 12pt; color: rgb(0, 0, 0); background-color: rgb(255, 255, 255);">
-<br>
-</div>
-<div style=3D"font-family: Calibri, Arial, Helvetica, sans-serif; font-size=
-: 12pt; color: rgb(0, 0, 0); background-color: rgb(255, 255, 255);">
-Here is my kernel config: <a href=3D"https://pastebin.com/raw/dw9w3KtN" id=
-=3D"LPlnk755205">
-https://pastebin.com/raw/dw9w3KtN</a><br>
-</div>
-<div style=3D"font-family: Calibri, Arial, Helvetica, sans-serif; font-size=
-: 12pt; color: rgb(0, 0, 0); background-color: rgb(255, 255, 255);">
-<br>
-</div>
-<div style=3D"font-family: Calibri, Arial, Helvetica, sans-serif; font-size=
-: 12pt; color: rgb(0, 0, 0); background-color: rgb(255, 255, 255);">
-Here is the relevant portion of my `lspci` output: <a href=3D"https://paste=
-bin.com/raw/9QFugen9" id=3D"LPlnk593635">
-https://pastebin.com/raw/9QFugen9</a><br>
-</div>
-<div style=3D"font-family: Calibri, Arial, Helvetica, sans-serif; font-size=
-: 12pt; color: rgb(0, 0, 0); background-color: rgb(255, 255, 255);">
-<br>
-</div>
-<div style=3D"font-family: Calibri, Arial, Helvetica, sans-serif; font-size=
-: 12pt; color: rgb(0, 0, 0); background-color: rgb(255, 255, 255);">
-Here is output of `tree /sys/bus/firewire/devices/`: <a href=3D"https://pas=
-tebin.com/raw/TMaW1S0T" id=3D"LPlnk401109">
-https://pastebin.com/raw/TMaW1S0T</a></div>
-<div style=3D"font-family: Calibri, Arial, Helvetica, sans-serif; font-size=
-: 12pt; color: rgb(0, 0, 0); background-color: rgb(255, 255, 255);">
-<br>
-</div>
-<div style=3D"font-family: Calibri, Arial, Helvetica, sans-serif; font-size=
-: 12pt; color: rgb(0, 0, 0); background-color: rgb(255, 255, 255);">
-Here is output of `grep -R . *` in &quot;/sys/bus/firewire/devices/&quot;: =
-<a href=3D"https://pastebin.com/raw/6ZGW7fD1" id=3D"LPlnk714496">
-https://pastebin.com/raw/6ZGW7fD1</a><br>
-</div>
-<div style=3D"font-family: Calibri, Arial, Helvetica, sans-serif; font-size=
-: 12pt; color: rgb(0, 0, 0); background-color: rgb(255, 255, 255);">
-<br>
-</div>
-<div style=3D"font-family: Calibri, Arial, Helvetica, sans-serif; font-size=
-: 12pt; color: rgb(0, 0, 0); background-color: rgb(255, 255, 255);">
-It's very strange that the strings in the config_rom's are backwards and ou=
-t of order. Could this be an issue of endianness?<br>
-</div>
-<div style=3D"font-family: Calibri, Arial, Helvetica, sans-serif; font-size=
-: 12pt; color: rgb(0, 0, 0); background-color: rgb(255, 255, 255);">
-<br>
-</div>
-<div style=3D"font-family: Calibri, Arial, Helvetica, sans-serif; font-size=
-: 12pt; color: rgb(0, 0, 0); background-color: rgb(255, 255, 255);">
-(I need to use this exact computer to replicate some existing research, so =
-I can't switch to another firewire device, alas. It works on Windows, but u=
-sing Windows is off the table as well.) If any of you can suggest a patch w=
-ithin the next week that allows
- me to use my firewire devices, I'll buy you dinner.</div>
-<div style=3D"font-family: Calibri, Arial, Helvetica, sans-serif; font-size=
-: 12pt; color: rgb(0, 0, 0); background-color: rgb(255, 255, 255);">
-<br>
-</div>
-<div style=3D"font-family: Calibri, Arial, Helvetica, sans-serif; font-size=
-: 12pt; color: rgb(0, 0, 0); background-color: rgb(255, 255, 255);">
-Best Regards,</div>
-<div style=3D"font-family: Calibri, Arial, Helvetica, sans-serif; font-size=
-: 12pt; color: rgb(0, 0, 0); background-color: rgb(255, 255, 255);">
-<br>
-</div>
-<div style=3D"font-family: Calibri, Arial, Helvetica, sans-serif; font-size=
-: 12pt; color: rgb(0, 0, 0); background-color: rgb(255, 255, 255);">
-Lukas Yoder<br>
-</div>
-<div style=3D"font-family: Calibri, Arial, Helvetica, sans-serif; font-size=
-: 12pt; color: rgb(0, 0, 0); background-color: rgb(255, 255, 255);">
-<br>
-</div>
-<div style=3D"font-family: Calibri, Arial, Helvetica, sans-serif; font-size=
-: 12pt; color: rgb(0, 0, 0); background-color: rgb(255, 255, 255);">
-<br>
-</div>
-<div class=3D"_Entity _EType_OWALinkPreview _EId_OWALinkPreview _EReadonly_=
-1"></div>
-<br>
-</body>
-</html>
+@@
+expression e1, e2, e3, e4;
+@@
+-    pci_dma_sync_sg_for_device(e1, e2, e3, e4)
++    dma_sync_sg_for_device(&e1->dev, e2, e3, e4)
 
---_000_MN2PR07MB724736CDFE0D13C83CFEC7A797099MN2PR07MB7247namp_--
+@@
+expression e1, e2;
+@@
+-    pci_dma_mapping_error(e1, e2)
++    dma_mapping_error(&e1->dev, e2)
+
+@@
+expression e1, e2;
+@@
+-    pci_set_dma_mask(e1, e2)
++    dma_set_mask(&e1->dev, e2)
+
+@@
+expression e1, e2;
+@@
+-    pci_set_consistent_dma_mask(e1, e2)
++    dma_set_coherent_mask(&e1->dev, e2)
+
+Signed-off-by: Christophe JAILLET <christophe.jaillet@wanadoo.fr>
+---
+If needed, see post from Christoph Hellwig on the kernel-janitors ML:
+   https://marc.info/?l=kernel-janitors&m=158745678307186&w=4
+---
+ drivers/firewire/nosy.c | 43 +++++++++++++++++++++++------------------
+ 1 file changed, 24 insertions(+), 19 deletions(-)
+
+diff --git a/drivers/firewire/nosy.c b/drivers/firewire/nosy.c
+index 88ed971e32c0..b0d671db178a 100644
+--- a/drivers/firewire/nosy.c
++++ b/drivers/firewire/nosy.c
+@@ -511,12 +511,12 @@ remove_card(struct pci_dev *dev)
+ 		wake_up_interruptible(&client->buffer.wait);
+ 	spin_unlock_irq(&lynx->client_list_lock);
+ 
+-	pci_free_consistent(lynx->pci_device, sizeof(struct pcl),
+-			    lynx->rcv_start_pcl, lynx->rcv_start_pcl_bus);
+-	pci_free_consistent(lynx->pci_device, sizeof(struct pcl),
+-			    lynx->rcv_pcl, lynx->rcv_pcl_bus);
+-	pci_free_consistent(lynx->pci_device, PAGE_SIZE,
+-			    lynx->rcv_buffer, lynx->rcv_buffer_bus);
++	dma_free_coherent(&lynx->pci_device->dev, sizeof(struct pcl),
++			  lynx->rcv_start_pcl, lynx->rcv_start_pcl_bus);
++	dma_free_coherent(&lynx->pci_device->dev, sizeof(struct pcl),
++			  lynx->rcv_pcl, lynx->rcv_pcl_bus);
++	dma_free_coherent(&lynx->pci_device->dev, PAGE_SIZE, lynx->rcv_buffer,
++			  lynx->rcv_buffer_bus);
+ 
+ 	iounmap(lynx->registers);
+ 	pci_disable_device(dev);
+@@ -532,7 +532,7 @@ add_card(struct pci_dev *dev, const struct pci_device_id *unused)
+ 	u32 p, end;
+ 	int ret, i;
+ 
+-	if (pci_set_dma_mask(dev, DMA_BIT_MASK(32))) {
++	if (dma_set_mask(&dev->dev, DMA_BIT_MASK(32))) {
+ 		dev_err(&dev->dev,
+ 		    "DMA address limits not supported for PCILynx hardware\n");
+ 		return -ENXIO;
+@@ -564,12 +564,16 @@ add_card(struct pci_dev *dev, const struct pci_device_id *unused)
+ 		goto fail_deallocate_lynx;
+ 	}
+ 
+-	lynx->rcv_start_pcl = pci_alloc_consistent(lynx->pci_device,
+-				sizeof(struct pcl), &lynx->rcv_start_pcl_bus);
+-	lynx->rcv_pcl = pci_alloc_consistent(lynx->pci_device,
+-				sizeof(struct pcl), &lynx->rcv_pcl_bus);
+-	lynx->rcv_buffer = pci_alloc_consistent(lynx->pci_device,
+-				RCV_BUFFER_SIZE, &lynx->rcv_buffer_bus);
++	lynx->rcv_start_pcl = dma_alloc_coherent(&lynx->pci_device->dev,
++						 sizeof(struct pcl),
++						 &lynx->rcv_start_pcl_bus,
++						 GFP_KERNEL);
++	lynx->rcv_pcl = dma_alloc_coherent(&lynx->pci_device->dev,
++					   sizeof(struct pcl),
++					   &lynx->rcv_pcl_bus, GFP_KERNEL);
++	lynx->rcv_buffer = dma_alloc_coherent(&lynx->pci_device->dev,
++					      RCV_BUFFER_SIZE,
++					      &lynx->rcv_buffer_bus, GFP_KERNEL);
+ 	if (lynx->rcv_start_pcl == NULL ||
+ 	    lynx->rcv_pcl == NULL ||
+ 	    lynx->rcv_buffer == NULL) {
+@@ -667,14 +671,15 @@ add_card(struct pci_dev *dev, const struct pci_device_id *unused)
+ 
+ fail_deallocate_buffers:
+ 	if (lynx->rcv_start_pcl)
+-		pci_free_consistent(lynx->pci_device, sizeof(struct pcl),
+-				lynx->rcv_start_pcl, lynx->rcv_start_pcl_bus);
++		dma_free_coherent(&lynx->pci_device->dev, sizeof(struct pcl),
++				  lynx->rcv_start_pcl,
++				  lynx->rcv_start_pcl_bus);
+ 	if (lynx->rcv_pcl)
+-		pci_free_consistent(lynx->pci_device, sizeof(struct pcl),
+-				lynx->rcv_pcl, lynx->rcv_pcl_bus);
++		dma_free_coherent(&lynx->pci_device->dev, sizeof(struct pcl),
++				  lynx->rcv_pcl, lynx->rcv_pcl_bus);
+ 	if (lynx->rcv_buffer)
+-		pci_free_consistent(lynx->pci_device, PAGE_SIZE,
+-				lynx->rcv_buffer, lynx->rcv_buffer_bus);
++		dma_free_coherent(&lynx->pci_device->dev, PAGE_SIZE,
++				  lynx->rcv_buffer, lynx->rcv_buffer_bus);
+ 	iounmap(lynx->registers);
+ 
+ fail_deallocate_lynx:
+-- 
+2.30.2
+
 
 
 
