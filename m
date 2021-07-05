@@ -1,62 +1,77 @@
-Date: Wed, 7 Jul 2021 07:57:03 +0200
+Date: Mon, 5 Jul 2021 22:27:37 +0200
 From: Stefan Richter <stefanr@s5r6.in-berlin.de>
-Subject: Re: [PATCH v2 4/4] bus: Make remove callback return void
-Message-ID: <20210707075703.32908b84@kant>
-In-Reply-To: <20210706154803.1631813-5-u.kleine-koenig@pengutronix.de>
-References: <20210706154803.1631813-1-u.kleine-koenig@pengutronix.de>
- <20210706154803.1631813-5-u.kleine-koenig@pengutronix.de>
+Subject: Re: [PATCH -next] firewire: net: remove unused variable 'guid'
+Message-ID: <20210705222737.6a2f9949@kant>
+In-Reply-To: <20210514064438.66456-1-pulehui@huawei.com>
+References: <20210514064438.66456-1-pulehui@huawei.com>
 MIME-Version: 1.0
 Content-Type: text/plain; charset="UTF-8"
 Content-Transfer-Encoding: quoted-printable
 List-Id: <linux1394-devel.lists.sourceforge.net>
-To: Uwe =?UTF-8?B?S2xlaW5lLUvDtm5pZw==?= <u.kleine-koenig@pengutronix.de>
-Cc: Greg Kroah-Hartman <gregkh@linuxfoundation.org>, linux-kernel@vger.kernel.org, linux1394-devel@lists.sourceforge.net
+To: Pu Lehui <pulehui@huawei.com>
+Cc: linux1394-devel@lists.sourceforge.net, linux-kernel@vger.kernel.or
 
-On Jul 06 Uwe Kleine-K=C3=B6nig wrote:
-> The driver core ignores the return value of this callback because there
-> is only little it can do when a device disappears.
+On May 14 Pu Lehui wrote:
+> GCC reports the following warning with W=3D1:
 >=20
-> This is the final bit of a long lasting cleanup quest where several
-> buses were converted to also return void from their remove callback.
-> Additionally some resource leaks were fixed that were caused by drivers
-> returning an error code in the expectation that the driver won't go
-> away.
+> drivers/firewire/net.c:493:9: warning:
+>  variable =E2=80=98guid=E2=80=99 set but not used [-Wunused-but-set-varia=
+ble]
+>   493 |  __be64 guid;
+>       |         ^~~~
 >=20
-> With struct bus_type::remove returning void it's prevented that newly
-> implemented buses return an ignored error code and so don't anticipate
-> wrong expectations for driver authors.
+> This variable is not used in function , this commit
+> remove it to fix the warning.
+>=20
+> Signed-off-by: Pu Lehui <pulehui@huawei.com>
 
-Acked-by: Stefan Richter <stefanr@s5r6.in-berlin.de> (for drivers/firewire)
+Thanks.  I already had a similar patch from somebody else, but noticed now
+that yours is more complete.  I committed your patch now instead of the
+older one.
 
-[...]
->  drivers/firewire/core-device.c            | 4 +---
-[...]
-> diff --git a/drivers/firewire/core-device.c b/drivers/firewire/core-devic=
-e.c
-> index 68216988391f..90ed8fdaba75 100644
-> --- a/drivers/firewire/core-device.c
-> +++ b/drivers/firewire/core-device.c
-> @@ -187,14 +187,12 @@ static int fw_unit_probe(struct device *dev)
->  	return driver->probe(fw_unit(dev), unit_match(dev, dev->driver));
->  }
->=20=20
-> -static int fw_unit_remove(struct device *dev)
-> +static void fw_unit_remove(struct device *dev)
+> ---
+>  drivers/firewire/net.c | 4 ----
+>  1 file changed, 4 deletions(-)
+>=20
+> diff --git a/drivers/firewire/net.c b/drivers/firewire/net.c
+> index 715e491dfbc3..4c3fd2eed1da 100644
+> --- a/drivers/firewire/net.c
+> +++ b/drivers/firewire/net.c
+> @@ -488,9 +488,7 @@ static int fwnet_finish_incoming_packet(struct net_de=
+vice *net,
+>  					struct sk_buff *skb, u16 source_node_id,
+>  					bool is_broadcast, u16 ether_type)
 >  {
->  	struct fw_driver *driver =3D
->  			container_of(dev->driver, struct fw_driver, driver);
+> -	struct fwnet_device *dev;
+>  	int status;
+> -	__be64 guid;
 >=20=20
->  	driver->remove(fw_unit(dev));
-> -
-> -	return 0;
->  }
+>  	switch (ether_type) {
+>  	case ETH_P_ARP:
+> @@ -503,7 +501,6 @@ static int fwnet_finish_incoming_packet(struct net_de=
+vice *net,
+>  		goto err;
+>  	}
 >=20=20
->  static int get_modalias(struct fw_unit *unit, char *buffer, size_t buffe=
-r_size)
-[...]
+> -	dev =3D netdev_priv(net);
+>  	/* Write metadata, and then pass to the receive level */
+>  	skb->dev =3D net;
+>  	skb->ip_summed =3D CHECKSUM_NONE;
+> @@ -512,7 +509,6 @@ static int fwnet_finish_incoming_packet(struct net_de=
+vice *net,
+>  	 * Parse the encapsulation header. This actually does the job of
+>  	 * converting to an ethernet-like pseudo frame header.
+>  	 */
+> -	guid =3D cpu_to_be64(dev->card->guid);
+>  	if (dev_hard_header(skb, net, ether_type,
+>  			   is_broadcast ? net->broadcast : net->dev_addr,
+>  			   NULL, skb->len) >=3D 0) {
+
+
+
 --=20
 Stefan Richter
--=3D=3D=3D=3D=3D=3D--=3D-=3D -=3D=3D=3D --=3D=3D=3D
+-=3D=3D=3D=3D=3D=3D--=3D-=3D -=3D=3D=3D --=3D-=3D
 http://arcgraph.de/sr/
 
 
