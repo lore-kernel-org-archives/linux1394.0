@@ -1,47 +1,63 @@
-Date: Fri, 16 Jul 2021 11:28:11 +0200
-From: Petr Mladek <pmladek@suse.com>
-Subject: Re: [PATCH v2] media: firewire: firedtv-avc: fix a buffer overflow
- in avc_ca_pmt()
-Message-ID: <YPFRK1doifLSwnV3@alley>
-References: <YHaulytonFcW+lyZ@mwanda>
- <20210607152348.GX1955@kadam>
+Date: Wed, 7 Jul 2021 07:57:03 +0200
+From: Stefan Richter <stefanr@s5r6.in-berlin.de>
+Subject: Re: [PATCH v2 4/4] bus: Make remove callback return void
+Message-ID: <20210707075703.32908b84@kant>
+In-Reply-To: <20210706154803.1631813-5-u.kleine-koenig@pengutronix.de>
+References: <20210706154803.1631813-1-u.kleine-koenig@pengutronix.de>
+ <20210706154803.1631813-5-u.kleine-koenig@pengutronix.de>
 MIME-Version: 1.0
-In-Reply-To: <20210607152348.GX1955@kadam>
-Content-Type: text/plain; charset=us-ascii
-Content-Transfer-Encoding: 8bit
-Content-Disposition: inline
+Content-Type: text/plain; charset="UTF-8"
+Content-Transfer-Encoding: quoted-printable
 List-Id: <linux1394-devel.lists.sourceforge.net>
-To: Dan Carpenter <dan.carpenter@oracle.com>
-Cc: Stefan Richter <stefanr@s5r6.in-berlin.de>, Luo Likang <luolikang@nsfocus.com>, Mauro Carvalho Chehab <mchehab@kernel.org>, linux-media@vger.kernel.org, linux1394-devel@lists.sourceforge.net, Yang Yanchao <yangyanchao6@huawei.com>
+To: Uwe =?UTF-8?B?S2xlaW5lLUvDtm5pZw==?= <u.kleine-koenig@pengutronix.de>
+Cc: Greg Kroah-Hartman <gregkh@linuxfoundation.org>, linux-kernel@vger.kernel.org, linux1394-devel@lists.sourceforge.net
 
-On Mon 2021-06-07 18:23:48, Dan Carpenter wrote:
-> The bounds checking in avc_ca_pmt() is not strict enough.  It should
-> be checking "read_pos + 4" because it's reading 5 bytes.  If the
-> "es_info_length" is non-zero then it reads a 6th byte so there needs to
-> be an additional check for that.
-> 
-> I also added checks for the "write_pos".  I don't think these are
-> required because "read_pos" and "write_pos" are tied together so
-> checking one ought to be enough.  But they make the code easier to
-> understand for me.  The check on write_pos is:
-> 
-> 	if (write_pos + 4 >= sizeof(c->operand) - 4) {
-> 
-> The first "+ 4" is because we're writing 5 bytes and the last " - 4"
-> is to leave space for the CRC.
-> 
-> The other problem is that "length" can be invalid.  It comes from
-> "data_length" in fdtv_ca_pmt().
-> 
-> Cc: stable@vger.kernel.org
-> Reported-by: Luo Likang <luolikang@nsfocus.com>
-> Signed-off-by: Dan Carpenter <dan.carpenter@oracle.com>
+On Jul 06 Uwe Kleine-K=C3=B6nig wrote:
+> The driver core ignores the return value of this callback because there
+> is only little it can do when a device disappears.
+>=20
+> This is the final bit of a long lasting cleanup quest where several
+> buses were converted to also return void from their remove callback.
+> Additionally some resource leaks were fixed that were caused by drivers
+> returning an error code in the expectation that the driver won't go
+> away.
+>=20
+> With struct bus_type::remove returning void it's prevented that newly
+> implemented buses return an ignored error code and so don't anticipate
+> wrong expectations for driver authors.
 
-I do not see this fix in 5.14-rc1. Has it been solved another
-way in the end, please?
+Acked-by: Stefan Richter <stefanr@s5r6.in-berlin.de> (for drivers/firewire)
 
-Best Regards,
-Petr
+[...]
+>  drivers/firewire/core-device.c            | 4 +---
+[...]
+> diff --git a/drivers/firewire/core-device.c b/drivers/firewire/core-devic=
+e.c
+> index 68216988391f..90ed8fdaba75 100644
+> --- a/drivers/firewire/core-device.c
+> +++ b/drivers/firewire/core-device.c
+> @@ -187,14 +187,12 @@ static int fw_unit_probe(struct device *dev)
+>  	return driver->probe(fw_unit(dev), unit_match(dev, dev->driver));
+>  }
+>=20=20
+> -static int fw_unit_remove(struct device *dev)
+> +static void fw_unit_remove(struct device *dev)
+>  {
+>  	struct fw_driver *driver =3D
+>  			container_of(dev->driver, struct fw_driver, driver);
+>=20=20
+>  	driver->remove(fw_unit(dev));
+> -
+> -	return 0;
+>  }
+>=20=20
+>  static int get_modalias(struct fw_unit *unit, char *buffer, size_t buffe=
+r_size)
+[...]
+--=20
+Stefan Richter
+-=3D=3D=3D=3D=3D=3D--=3D-=3D -=3D=3D=3D --=3D=3D=3D
+http://arcgraph.de/sr/
 
 
 
