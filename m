@@ -1,17 +1,24 @@
-Date: Thu, 29 Jul 2021 12:32:21 +0200
-From: Greg KH <gregkh@linuxfoundation.org>
+Date: Mon, 19 Jul 2021 13:25:39 +0300
+From: Dan Carpenter <dan.carpenter@oracle.com>
 Subject: Re: [PATCH] media: firewire: firedtv-avc: fix a buffer overflow in
  avc_ca_pmt()
-Message-ID: <YQKDtRtAC5F7W+bg@kroah.com>
+Message-ID: <20210719102539.GY25548@kadam>
 References: <000001d73031$d5304480$7f90cd80$@nsfocus.com>
  <YHaulytonFcW+lyZ@mwanda>
-MIME-Version: 1.0
 In-Reply-To: <YHaulytonFcW+lyZ@mwanda>
+MIME-Version: 1.0
 Content-Type: text/plain; charset=us-ascii
 Content-Transfer-Encoding: 8bit
 Content-Disposition: inline
 List-Id: <linux1394-devel.lists.sourceforge.net>
-To: Dan Carpenter <dan.carpenter@oracle.com>, Stefan Richter <stefanr@s5r6.in-berlin.de>, Luo Likang <luolikang@nsfocus.com>, security@kernel.org, linux-distros@vs.openwall.org, Mauro Carvalho Chehab <mchehab@kernel.org>, linux-media@vger.kernel.org, linux1394-devel@lists.sourceforge.net
+To: Stefan Richter <stefanr@s5r6.in-berlin.de>, Luo Likang <luolikang@nsfocus.com>
+Cc: Mauro Carvalho Chehab <mchehab@kernel.org>, linux-media@vger.kernel.org, linux1394-devel@lists.sourceforge.net
+
+This was marked as superseded in patchwork.  What are we going to apply
+instead?
+
+regards,
+dan carpenter
 
 On Wed, Apr 14, 2021 at 11:57:59AM +0300, Dan Carpenter wrote:
 > The bounds checking in avc_ca_pmt() is not strict enough.  It should
@@ -94,13 +101,6 @@ On Wed, Apr 14, 2021 at 11:57:59AM +0300, Dan Carpenter wrote:
 >  }
 > -- 
 > 2.30.2
-> 
-
-This patch seems to have gotten lost.  Any change of it getting applied?
-
-thanks,
-
-greg k-h
 
 
 
