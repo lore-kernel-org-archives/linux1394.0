@@ -1,36 +1,47 @@
-Date: Sun, 1 Aug 2021 08:24:04 +0200
-From: Greg Kroah-Hartman <gregkh@linuxfoundation.org>
-Subject: Re: [PATCH] firewire: ohci: make reg_(read|write) unsigned
-Message-ID: <YQY+BL4nR9Loddum@kroah.com>
-References: <20210731104112.512449-1-jordy@pwning.systems>
+From: Jordy Zomer <jordy@pwning.systems>
+Subject: [PATCH] firewire: ohci: make reg_(read|write) unsigned
+Date: Sat, 31 Jul 2021 12:41:12 +0200
+Message-Id: <20210731104112.512449-1-jordy@pwning.systems>
 MIME-Version: 1.0
-In-Reply-To: <20210731104112.512449-1-jordy@pwning.systems>
-Content-Type: text/plain; charset=us-ascii
+Content-Type: text/plain; charset="utf-8"
 Content-Transfer-Encoding: 8bit
-Content-Disposition: inline
 List-Id: <linux1394-devel.lists.sourceforge.net>
-To: Jordy Zomer <jordy@pwning.systems>
-Cc: linux-kernel@vger.kernel.org, linux1394-devel@lists.sourceforge.net, Stefan Richter <stefanr@s5r6.in-berlin.de>
+To: linux-kernel@vger.kernel.org, linux1394-devel@lists.sourceforge.net
+Cc: Greg Kroah-Hartman <gregkh@linuxfoundation.org>, Jordy Zomer <jordy@pwning.systems>, Stefan Richter <stefanr@s5r6.in-berlin.de>
 
-On Sat, Jul 31, 2021 at 12:41:12PM +0200, Jordy Zomer wrote:
-> The reg_(read|write) functions used to
-> take a signed integer as an offset parameter.
-> The callers of this function only pass an unsigned integer to it.
-> Therefore to make it obviously safe, let's just make this an unsgined
-> integer as this is used in pointer arithmetics.
-> 
-> Signed-off-by: Jordy Zomer <jordy@pwning.systems>
-> ---
->  drivers/firewire/ohci.c | 4 ++--
->  1 file changed, 2 insertions(+), 2 deletions(-)
+The reg_(read|write) functions used to
+take a signed integer as an offset parameter.
+The callers of this function only pass an unsigned integer to it.
+Therefore to make it obviously safe, let's just make this an unsgined
+integer as this is used in pointer arithmetics.
 
-Same thing should probably also be done in
-drivers/firewire/init_ohci1394_dma.c for the same inline functions,
-right?
+Signed-off-by: Jordy Zomer <jordy@pwning.systems>
+---
+ drivers/firewire/ohci.c | 4 ++--
+ 1 file changed, 2 insertions(+), 2 deletions(-)
 
-Anyway, nice cleanup:
+diff --git a/drivers/firewire/ohci.c b/drivers/firewire/ohci.c
+index 17c9d825188b..0119aa9cbc7c 100644
+--- a/drivers/firewire/ohci.c
++++ b/drivers/firewire/ohci.c
+@@ -524,12 +524,12 @@ static void log_ar_at_event(struct fw_ohci *ohci,
+ 	}
+ }
+ 
+-static inline void reg_write(const struct fw_ohci *ohci, int offset, u32 data)
++static inline void reg_write(const struct fw_ohci *ohci, u32 offset, u32 data)
+ {
+ 	writel(data, ohci->registers + offset);
+ }
+ 
+-static inline u32 reg_read(const struct fw_ohci *ohci, int offset)
++static inline u32 reg_read(const struct fw_ohci *ohci, u32 offset)
+ {
+ 	return readl(ohci->registers + offset);
+ }
+-- 
+2.27.0
 
-Reviewed-by: Greg Kroah-Hartman <gregkh@linuxfoundation.org>
 
 
 
