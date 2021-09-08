@@ -1,119 +1,178 @@
-Date: Wed, 8 Sep 2021 19:30:14 +0200
-From: David Runge <dave@sleepmap.de>
+Date: Wed, 8 Sep 2021 11:17:18 +0900
+From: Takashi Sakamoto <o-takashi@sakamocchi.jp>
 Subject: Re: firewire-ohci fails to initialize Texas Instruments
  XIO2213A/B/XIO2221 based controller on realtime kernels [5.4.91-rt50,
  5.10.8-rt24]
-Message-ID: <YTjzKftQmFtPLYUR@hmbx>
-References: <YB3TLNN39/XhUyUY@hmbx> <YB+5tdIpbTfnDnIi@hmbx>
+Message-ID: <YTgdLkTs7wEmj8fh@workstation>
+References: <20210205112638.xuduvuefy3auycht@linutronix.de>
+ <YB3TLNN39/XhUyUY@hmbx> <YB+5tdIpbTfnDnIi@hmbx>
  <20210208091940.csuyf7l73n4ofpmz@linutronix.de>
  <YCl28sXo7LEyCK8y@hmbx>
  <20210218083849.iitcrhdgv2oajfhv@linutronix.de>
  <20210218092751.ahn262llcpp2loz7@linutronix.de>
  <20210308141210.yoa37dsc26p4jsim@linutronix.de>
  <YEkMvjJt/Vu9Jbgu@hmbx> <YTfy7pLhWkTOn+aI@hmbx>
- <YTgdLkTs7wEmj8fh@workstation>
-Mime-Version: 1.0
-Content-Type: multipart/signed; micalg=pgp-sha512;
- protocol="application/pgp-signature"; boundary="7whbo5xfvtqAAJgT"
+MIME-Version: 1.0
+In-Reply-To: <YTfy7pLhWkTOn+aI@hmbx>
+Content-Type: text/plain; charset=us-ascii
+Content-Transfer-Encoding: 8bit
 Content-Disposition: inline
-In-Reply-To: <YTgdLkTs7wEmj8fh@workstation>
 List-Id: <linux1394-devel.lists.sourceforge.net>
-To: Sebastian Andrzej Siewior <bigeasy@linutronix.de>, Kristian Hoegsberg <krh@bitplanet.net>, linux1394-devel@lists.sourceforge.net, linux-rt-users@vger.kernel.org, "Ahmed S. Darwish" <a.darwish@linutronix.de>
+To: David Runge <dave@sleepmap.de>
+Cc: Sebastian Andrzej Siewior <bigeasy@linutronix.de>, Kristian Hoegsberg <krh@bitplanet.net>, linux1394-devel@lists.sourceforge.net, linux-rt-users@vger.kernel.org, "Ahmed S. Darwish" <a.darwish@linutronix.de>
 
---7whbo5xfvtqAAJgT
-Date: Wed, 8 Sep 2021 19:30:14 +0200
-From: David Runge <dave@sleepmap.de>
-To: Sebastian Andrzej Siewior <bigeasy@linutronix.de>,
-	Kristian Hoegsberg <krh@bitplanet.net>,
-	linux1394-devel@lists.sourceforge.net,
-	linux-rt-users@vger.kernel.org,
-	"Ahmed S. Darwish" <a.darwish@linutronix.de>
-Subject: Re: firewire-ohci fails to initialize Texas Instruments
- XIO2213A/B/XIO2221 based controller on realtime kernels [5.4.91-rt50,
- 5.10.8-rt24]
-Content-Type: text/plain; charset="utf-8"; protected-headers=v1
-Content-Transfer-Encoding: quoted-printable
-Content-Disposition: inline
+Hi,
 
-Hi Takashi,
-
-thanks for the prompt and detailed response!
-
-Unfortunately I lack the knowledge about the driver and its inner
-workings to be able to provide a patch for this issue myself.
-If anyone reading this who is able to suggest a fix, I'd be happy to
-test it!
-
-On 2021-09-08 11:17:18 (+0900), Takashi Sakamoto wrote:
-> I guess we have issue in the softIRQ context or timer wheel context
-> instead of hwIRQ context, if the OHCI 1394 controller you use has
-> no quirk (I suggest you to give information about the controller).
->=20
-> I'd like you to check it. The firewire-ohci module has 'debug' parameter.
->=20
-> ``
-> $ modinfo firewire-ohci
-> ...
-> parm:           debug:Verbose logging (default =3D 0, AT/AR events =3D 1,=
- self-IDs =3D 2, IRQs =3D 4, busReset events =3D 8, or a combination, or al=
-l =3D -1) (int)
-> ``
-
-I am using '-1' (all) in the 2nd link in my previous mail. It appears to
-not show a different output in the kernel logs from when I set it to '5'
-though. There seems to be something wrong...
-I'm adding the options in a .conf file below /etc/modprobe.d/, e.g.:
+On Wed, Sep 08, 2021 at 01:17:02AM +0200, David Runge wrote:
+> Upon first boot the /dev/fw0 and /dev/fw1 nodes did not show up
+> initially [1] (log without using -1 debug parameter), which is why I
+> switched the device off and on again.
+> Afterwards the device nodes were created, so I attempted to use aplay -l
+> to check whether the device was detected. The command hung forever (also
+> starting jackd) and I had to reboot eventually. Using alsamixer I was
+> able to select the Fireface800 device from the list of devices though.
+> 
+> Upon 2nd boot I used the -1 debug parameter for firewire-ohci [2].
+> The device nodes were created automatically, but neither aplay -l nor
+> alsamixer showed the audio interface. The attempt to switch the device
+> off and on again and afterwards to remove the firewire-ohci module lead
+> to another freeze and a successive reboot.
+> 
+> If I can provide further information, please let me know!
+> 
+> I hope I can try the vanilla 5.14.1 kernel tomorrow to see how it
+> behaves in regards to firewire-ohci (judging from the past it will
+> probably work though).
+> 
+> Best,
+> David
+> 
+> P.S.: I have added Kristian Hoegsberg in CC, who is mentioned as the
+> author of firewire-ohci and firewire-core.
+> 
+> [1] https://pkgbuild.com/~dvzrv/bugs/2021/09/linux-5.14.1.19.realtime1-kernel.log
+> [2] https://pkgbuild.com/~dvzrv/bugs/2021/09/linux-5.14.1.19.realtime1-restart_device_kernel.log
 
 ```
-options firewire-ohci debug=3D5
+kernel: INFO: task pipewire-media-:2554 blocked for more than 122 seconds.
+kernel:       Not tainted 5.14.1.19.realtime1-1-rt #1
+kernel: "echo 0 > /proc/sys/kernel/hung_task_timeout_secs" disables this message.
+kernel: task:pipewire-media- state:D stack:    0 pid: 2554 ppid:  1803 flags:0x00000220
+kernel: Call Trace:
+kernel:  __schedule+0x338/0x1580
+kernel:  ? __mod_zone_page_state+0x81/0xf0
+kernel:  ? rt_spin_unlock+0x13/0x40
+kernel:  ? rmqueue_bulk+0x201/0x820
+kernel:  schedule+0x43/0xf0
+kernel:  schedule_timeout+0x14d/0x190
+kernel:  wait_for_completion+0x9e/0x100
+kernel:  fw_run_transaction+0xd7/0x110 [firewire_core bb04f32445782056ab0dc73199b57a87dc27c06d]
+...
 ```
 
-The only output I get from that is:
+According to the log, the task of 'pipewire-media-:2554' is blocked during
+122 seconds by call of 'wait_for_completion()' in code of
+'fw_run_transaction()'. This is odd in two points of transaction service
+programmed in Linux FireWire subsystem:
+
+1. The process context should be awakened by softIRQ context, which should
+   be scheduled by hwIRQ context for hardware interrupt of OHCI 1394
+   controller.
+2. Even if the softIRQ context is not invoked, the process context
+   should be awakened by wheel timer context, which is scheduled to finish
+   the transaction several jiffies later (originally prepared for the case
+   of split-transaction). In the case, the result of transaction is
+   'RCODE_CANCELLED'.
+
+The call graph is below:
+
+1 in the process context:
 
 ```
-firewire_ohci 0000:05:00.0: enabling device (0000 -> 0002)
-firewire_ohci 0000:05:00.0: added OHCI v1.10 device as card 0, 8 IR + 8 IT =
-contexts, quirks 0x2
-firewire_core 0000:05:00.0: created device fw0: GUID 7856341278563412, S800
-firewire_ohci 0000:05:00.0: isochronous cycle inconsistent
-firewire_core 0000:05:00.0: created device fw1: GUID 000a3500ada83262, S400
-firewire_core 0000:05:00.0: phy config: new root=3Dffc0, gap_count=3D5
+(drivers/firewire/core-transaction.c)
+->fw_run_transaction()
+  ->timer_setup_on_stack()
+  ->fw_send_request()
+    ->timer_setup()
+    ->struct fw_card_driver.send_request()
+    (drivers/firewire/ohci.c)
+    = ohci_send_request()
+      ...
+      ->writel()
+  ->wait_for_completion()
+    (blocked and awakened by softIRQ context later)
+  ->destroy_timer_on_stack()
 ```
 
-This is with starting with the audio interface connected and on. I have
-to switch it off and on again to get recognized, but then the driver
-crashes (full kernel log [1])
+2 in the hwIRQ context:
 
-[1] https://pkgbuild.com/~dvzrv/bugs/2021/09/linux-5.14.1.19.realtime1-fire=
-wire-ohci-debug-kernel.log
+```
+(drivers/firewire/ohci.c)
+->irq_handler()
+  ->tasklet_schedule(&ohci->at_response_ctx.tasklet);
+```
 
-Best,
-David
+3 in the softIRQ context:
 
---=20
-https://sleepmap.de
+```
+(drivers/firewire/core-transaction.c)
+->handle_at_packet()
+  ->struct fw_packet.callback()
+  = transmit_complete_callback()
+    ->close_transaction()
+      ->struct fw_transaction.callback()
+      = transaction_callback()
+        ->complete()
+```
 
---7whbo5xfvtqAAJgT
-Content-Type: application/pgp-signature; name="signature.asc"
+4. in the timer wheel context:
 
------BEGIN PGP SIGNATURE-----
+```
+(drivers/firewire/core-transaction.c)
+->split_transaction_timeout_callback()
+  ->struct fw_packet.callback()
+  = transaction_callback()
+    ->complete()
+```
 
-iQIzBAABCgAdFiEEkb2IFf4AQPp/9daHVMKPT/WhqUkFAmE48yYACgkQVMKPT/Wh
-qUmGNBAAkoh52BI9hO/mESSlPDS7lEiTzI/UWZruXfRft/f5odfm59EqwVWdQr79
-tshPKsvdBYKeavsvQoGVG8SUmqqxKuyBFEB8a6/qF2K4lspUGSRDJVhYGE3HwFCC
-o2OVE0RtObn3CT7ps38l9Zwk7oDKTxxG+8O03mfDMpS2OlwhkBMt/QpKd20G6HEg
-N8QeEYFjnGoUJfahEST8Ew4lFkWJbxQKXM/DnqtW+V/DkVrhzZHyGA4UKLWO0tu3
-+fmskzxYx3O8Cm3s7ONi/FaNJorSC8wd9aHq1O9qId29DeaxY3F8ZtOlmQgoUhCm
-cOffP3rOJk2ZNKRR7Ev7tL7VNtkzZYyKipKhlPurAUwY7DnwnPGgUYcZiObGGeT4
-ZqbLLR0omLvRJDFAKq+5+a70611QEHJ5FJhppnUMJotduWSZJAzbO7uTwuFBijLu
-RW2mQsFugoYONEyOpkrml4HKQCiOvh5rviFBsS109W44BYItkOekoMdM1jSmijK/
-NxeqbdadgluUbnTHHVQW6wvxdyVEzvP2ll5eYm4YqEqINEkR79lmg73TkK63V9oz
-n1wQrXFOeylEmd6Y0M2xdX9EgbwulZWmGQkCbBVd+yihl/PfRzXZfRzt44WTJu8y
-5/zALb61bngeV3g/jYMcm64zGjeGuIqBdbnew9OVALYGTNGkHNw=
-=PJBS
------END PGP SIGNATURE-----
+I guess we have issue in the softIRQ context or timer wheel context
+instead of hwIRQ context, if the OHCI 1394 controller you use has
+no quirk (I suggest you to give information about the controller).
 
---7whbo5xfvtqAAJgT--
+I'd like you to check it. The firewire-ohci module has 'debug' parameter.
+
+``
+$ modinfo firewire-ohci
+...
+parm:           debug:Verbose logging (default = 0, AT/AR events = 1, self-IDs = 2, IRQs = 4, busReset events = 8, or a combination, or all = -1) (int)
+``
+
+When the parameter has value '5' (= 1 | 4), we can see information per
+transaction, like:
+
+```
+kernel: firewire_ohci 0000:0b:00.0: IRQ 00000001 AT_req
+kernel: firewire_ohci 0000:0b:00.0: AT spd 2 tl 27, ffc1 -> ffc0, ack_pending , QR req, fffff0000400
+kernel: firewire_ohci 0000:0b:00.0: IRQ 00000020 AR_resp
+kernel: firewire_ohci 0000:0b:00.0: AR spd 2 tl 27, ffc0 -> ffc1, ack_complete, QR resp = 04101573
+```
+
+The first line:  in hwIRQ context for request subaction
+The second line: in softIRQ context scheduled by the above.
+The third line:  in hwIRQ context for response subaction
+The fourth line: in softIRQ context scheduled by the above.
+
+If we have any issue in invocation of softIRQ, we would often see
+missing swIRQ logs (and it might be the most concern to RT Linux
+developers).
+
+If you need instruction to configure module parameters, 'man modprobe.d'
+may be a good help.
+
+
+Thanks
+
+Takashi Sakamoto
 
 
 
