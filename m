@@ -1,69 +1,70 @@
-Date: Sat, 11 Sep 2021 13:42:36 +0200
-From: Stefan Richter <stefanr@s5r6.in-berlin.de>
-Subject: [git pull] FireWire (IEEE 1394) update post v5.14
-Message-ID: <20210911134236.58da0be9@kant>
+Date: Sat, 11 Sep 2021 18:46:57 +0900
+From: Takashi Sakamoto <o-takashi@sakamocchi.jp>
+Subject: Re: firewire-ohci fails to initialize Texas Instruments
+ XIO2213A/B/XIO2221 based controller on realtime kernels [5.4.91-rt50,
+ 5.10.8-rt24]
+Message-ID: <YTx7EVV5vFuhKM5i@workstation>
+References: <YB+5tdIpbTfnDnIi@hmbx>
+ <20210208091940.csuyf7l73n4ofpmz@linutronix.de>
+ <YCl28sXo7LEyCK8y@hmbx>
+ <20210218083849.iitcrhdgv2oajfhv@linutronix.de>
+ <20210218092751.ahn262llcpp2loz7@linutronix.de>
+ <20210308141210.yoa37dsc26p4jsim@linutronix.de>
+ <YEkMvjJt/Vu9Jbgu@hmbx> <YTfy7pLhWkTOn+aI@hmbx>
+ <YTgdLkTs7wEmj8fh@workstation>
+ <20210910115541.jjf3fovv4v3etvde@linutronix.de>
 MIME-Version: 1.0
-Content-Type: multipart/signed; boundary="Sig_/qIXG0B.=9T1GyME9K.JO/Ba";
- protocol="application/pgp-signature"; micalg=pgp-sha256
+In-Reply-To: <20210910115541.jjf3fovv4v3etvde@linutronix.de>
+Content-Type: text/plain; charset=us-ascii
+Content-Transfer-Encoding: 8bit
+Content-Disposition: inline
 List-Id: <linux1394-devel.lists.sourceforge.net>
-To: Linus Torvalds <torvalds@linux-foundation.org>
-Cc: linux-kernel@vger.kernel.org, linux1394-devel@lists.sourceforge.net
+To: Sebastian Andrzej Siewior <bigeasy@linutronix.de>
+Cc: David Runge <dave@sleepmap.de>, linux1394-devel@lists.sourceforge.net, linux-rt-users@vger.kernel.org, "Ahmed S. Darwish" <a.darwish@linutronix.de>
 
---Sig_/qIXG0B.=9T1GyME9K.JO/Ba
-Content-Type: text/plain; charset="US-ASCII"
-Content-Transfer-Encoding: quoted-printable
+Hi,
 
-Linus,
+On Fri, Sep 10, 2021 at 01:55:41PM +0200, Sebastian Andrzej Siewior wrote:
+> On 2021-09-08 11:17:18 [+0900], Takashi Sakamoto wrote:
+> > Hi,
+> Hi,
+> 
+> > According to the log, the task of 'pipewire-media-:2554' is blocked during
+> > 122 seconds by call of 'wait_for_completion()' in code of
+> > 'fw_run_transaction()'. This is odd in two points of transaction service
+> > programmed in Linux FireWire subsystem:
+> > 
+> > 1. The process context should be awakened by softIRQ context, which should
+> >    be scheduled by hwIRQ context for hardware interrupt of OHCI 1394
+> >    controller.
+> > 2. Even if the softIRQ context is not invoked, the process context
+> >    should be awakened by wheel timer context, which is scheduled to finish
+> >    the transaction several jiffies later (originally prepared for the case
+> >    of split-transaction). In the case, the result of transaction is
+> >    'RCODE_CANCELLED'.
+> 
+> 
+> Side note: David is using PREEMPT_RT and his problem can be reduced to
+> plain vanilla with `threadirqs' boot option. Back in February I sent him
+> a patch [0] which inlines the tasklet job as I assumed it is not good
+> reset the IRQ-event in the tasklet/workqueue. It seemed to improve the
+> situtation as it recognized the device attached to the bus but ended
+> then in the same timeout behaviour as now.
+> 
+> [0] https://https://lkml.kernel.org/r/.kernel.org/all/20210218083849.iitcrhdgv2oajfhv@linutronix.de/
 
-please pull from the tag "firewire-update" at
+Thanks for the side note, and I apologize to follow the thread partially,
+not entire.
 
-    git://git.kernel.org/pub/scm/linux/kernel/git/ieee1394/linux1394.git
-    firewire-update
+Furthermore, I'd like to correct my misunderstanding about the 2nd point
+since the timer wheel context is scheduled only when the peer of
+transaction transfer ack_pending for the request subaction. Without the
+hwIRQ context, the task is blocked ever anyway.
 
-to receive the following FireWire (IEEE 1394) subsystem updates:
 
-  - Migrate the bus snooper driver 'nosy' from PCI to DMA API.
+Regards
 
-  - Small janitorial cleanup in the IPv4/v6-over-1394 driver.
-
-Christophe JAILLET (1):
-      firewire: nosy: switch from 'pci_' to 'dma_' API
-
-Pu Lehui (1):
-      firewire: net: remove unused variable 'guid'
-
- drivers/firewire/net.c  |  4 ----
- drivers/firewire/nosy.c | 43 ++++++++++++++++++++++++-------------------
- 2 files changed, 24 insertions(+), 23 deletions(-)
-
-Thank you,
---=20
-Stefan Richter
--=3D=3D=3D=3D=3D=3D--=3D-=3D =3D--=3D -=3D-=3D=3D
-http://arcgraph.de/sr/
-
---Sig_/qIXG0B.=9T1GyME9K.JO/Ba
-Content-Type: application/pgp-signature
-Content-Description: OpenPGP digital signature
-
------BEGIN PGP SIGNATURE-----
-
-iQIzBAEBCAAdFiEElVwAmOXEbvmhUkgUefNvslRdedAFAmE8li0ACgkQefNvslRd
-edBfqxAAgOhfHtfVPC44m/8hZHUqVeRNCwdFmsDd3teqbunXsrD3lagSgzLhysZD
-b/KciVbe8vRDreNxtH3KaGTWOhMeGL7BcrKJhQPlizwW3NrQketEzkh6OXLfJmQw
-bwT/+fPUFNrXEWKN0iPLEDwkN15JbRX1oQqsA/OK+gOToASNznjEG6cyUwZjz5Yo
-n9QBa4pCtZd9WPzklvbYRbYHlhDxoaqyGVVu+2bVqfhtSCmhfHHweuAN+O4zXgMm
-mgkdEACXhZITTPd/KTyOP53OyR6N+uugTAgdIDcorKET8oqOcjbP4WnqiVpgTwxj
-2PSzqYsIisuYWEqQkWWvSE+V8YIGqkvuDbXJ7DP8GQnOnZMUXAdE6nDKArL51/BD
-eer7uHF88kk7H66rkejrg0Q0oJS2F6ZsUjfxF4YdorILQ1+0HOJW0chfg0ZvvsNu
-OakWaVfohqkICoLrbWBBZlUQDYg7iU6UqrZ1IAtZxb0Y7olN4VpCNRZZZ+5rHDMR
-hwqjNf5wZHjl8L6N3fMFsopVETx62jRwV53Td4bS+RcincH/CDZM67Wf1Cx50NTA
-+I7kouSI7nrEbIuFcbmVVxX2zx3YMvB9YVgdlJ30kBzf64ExuqIWo34jvizDx+y3
-YeiTULOvTXRi0nFSTqzcubMn27pyB80YJctpROtFmNFXtzNCkTY=
-=Ak0q
------END PGP SIGNATURE-----
-
---Sig_/qIXG0B.=9T1GyME9K.JO/Ba--
+Takashi Sakamoto
 
 
 
