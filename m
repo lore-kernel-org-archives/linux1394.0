@@ -1,86 +1,86 @@
-Date: Fri, 24 Sep 2021 05:57:33 -0500
-From: "Gustavo A. R. Silva" <gustavoars@kernel.org>
-Subject: [PATCH][next] firewire: cdev: Fix function cast error
-Message-ID: <20210924105733.GA78013@embeddedor>
+Sender: Salvatore Bonaccorso <salvatore.bonaccorso@gmail.com>
+Date: Sun, 19 Sep 2021 20:45:42 +0200
+From: Salvatore Bonaccorso <carnil@debian.org>
+Subject: Re: [PATCH v2 RESEND] media: firewire: firedtv-avc: fix a buffer
+ overflow in avc_ca_pmt()
+Message-ID: <YUeFVpGsWFpSPUsM@eldamar.lan>
+References: <YRoNTX3Krtw9NdkI@eldamar.lan> <20210816072721.GA10534@kili>
+ <20210901104026.GB2129@kadam> <YT39LBTgGL/b/V5N@eldamar.lan>
+ <CAHk-=wjOW3Fx8td1Snezd1_9sf8q7KuQx8TyQNR0ypS2rVBHtg@mail.gmail.com>
+ <20210913152302.76d57784@coco.lan>
 MIME-Version: 1.0
-Content-Type: text/plain; charset=utf-8
+In-Reply-To: <20210913152302.76d57784@coco.lan>
+Content-Type: text/plain; charset=us-ascii
 Content-Transfer-Encoding: 8bit
 Content-Disposition: inline
 List-Id: <linux1394-devel.lists.sourceforge.net>
-To: Stefan Richter <stefanr@s5r6.in-berlin.de>
-Cc: linux1394-devel@lists.sourceforge.net, linux-kernel@vger.kernel.org, "Gustavo A. R. Silva" <gustavoars@kernel.org>, linux-hardening@vger.kernel.org
+To: Mauro Carvalho Chehab <mchehab+huawei@kernel.org>, Dan Carpenter <dan.carpenter@oracle.com>
+Cc: Linus Torvalds <torvalds@linuxfoundation.org>, Stefan Richter <stefanr@s5r6.in-berlin.de>, Luo Likang <luolikang@nsfocus.com>, Linux Media Mailing List <linux-media@vger.kernel.org>, linux1394-devel@lists.sourceforge.net, Yang Yanchao <yangyanchao6@huawei.com>, Security Officers <security@kernel.org>
 
-Fix the following function cast error when building with
--Wcast-function-type:
+Hi Dan,
 
-drivers/firewire/core-cdev.c: In function ‘ioctl_create_iso_context’:
-drivers/firewire/core-cdev.c:985:8: error: cast between incompatible function types from ‘void (*)(struct fw_iso_context *, dma_addr_t,  void *)’ {aka ‘void (*)(struct fw_iso_context *, long long unsigned int,  void *)’} to ‘void (*)(struct fw_iso_context *, u32,  size_t,  void *, void *)’ {aka ‘void (*)(struct fw_iso_context *, unsigned int,  long unsigned int,  void *, void *)’} [-Werror=cast-function-type]
-  985 |   cb = (fw_iso_callback_t)iso_mc_callback;
-      |        ^
-cc1: all warnings being treated as errors
+On Mon, Sep 13, 2021 at 03:23:02PM +0200, Mauro Carvalho Chehab wrote:
+> Em Sun, 12 Sep 2021 11:26:10 -0700
+> Linus Torvalds <torvalds@linuxfoundation.org> escreveu:
+> 
+> > On Sun, Sep 12, 2021 at 6:14 AM Salvatore Bonaccorso <carnil@debian.org> wrote:
+> > >
+> > > On Wed, Sep 01, 2021 at 01:40:26PM +0300, Dan Carpenter wrote:  
+> > > > On Mon, Aug 16, 2021 at 10:27:22AM +0300, Dan Carpenter wrote:  
+> > > > > The bounds checking in avc_ca_pmt() is not strict enough.  It should
+> > > > > be checking "read_pos + 4" because it's reading 5 bytes.  If the
+> > > > > "es_info_length" is non-zero then it reads a 6th byte so there needs to
+> > > > > be an additional check for that.
+> > > > >
+> > > > > I also added checks for the "write_pos".  I don't think these are
+> > > > > required because "read_pos" and "write_pos" are tied together so
+> > > > > checking one ought to be enough.  
+> > 
+> > They may be in sync at a fixed offset, but the buffer length of the
+> > read ("int length") is not in sync with the buffer length for the
+> > write ("sizeof(c->operand)").
+> > 
+> > So I do think the write pos limit checking is actually necessary and needed.
+> > 
+> > > > > RESEND: this patch got lost somehow.  
+> > > >
+> > > > What the heck?  Someone on patchwork just marked this patch as obsolete
+> > > > again!!!  
+> > 
+> > Can we please make sure patchwork has some logging so that that kind
+> > of thing shows _who_ did this?
+> 
+> I've been wanting a feature like that on patchwork for years. Basically,
+> when there's more then a single person capable of accessing a patchwork
+> instance, there's no way to log who changed the status, nor to control who
+> can delegate a patch to someone else or not.
+> 
+> At least for me, touching patchwork is very hard, as the the entire login
+> logic, as well as the database model itself, is abstracted by Django. So,
+> I can't simply change a SQL insert clause there to add something else to
+> their logs nor to change the sent email that it is pushed when a patch
+> status changed.
+> 
+> I ended adding an internal log to indicate when I do some changes on my
+> patchwork instance via script a couple of years ago.
+> 
+> > > Someone knows what is going on here, i.e. what is the problem?  
+> > 
+> > Dan, can you just send that fix to me directly, with the fixed commit
+> > message (see above), and we can close this.
+> 
+> Feel free to add my:
+> 
+> 	Acked-by: Mauro Carvalho Chehab <mchehab+huawei@kernel.org>
 
-This helps with the ongoing efforts to globally enable -Wcast-function-type,
-so when Control Flow Integrity checking lands in the kernel, incompatible
-function type casting doesn't interfere with it.
+I'm sorry for prodding again, I guess I'm becoming a bit annoying :-/
 
-Link: https://github.com/KSPP/linux/issues/20
-Link: https://github.com/KSPP/linux/issues/102
-Signed-off-by: Gustavo A. R. Silva <gustavoars@kernel.org>
----
- drivers/firewire/core-cdev.c | 13 ++++++++-----
- 1 file changed, 8 insertions(+), 5 deletions(-)
+Dan, could you sent the patch with the above to Linus directly so it
+can show up in at least 5.15-rc3? I guess it's now to late for
+5.15-rc2.
 
-diff --git a/drivers/firewire/core-cdev.c b/drivers/firewire/core-cdev.c
-index fb6c651214f3..fd2923599667 100644
---- a/drivers/firewire/core-cdev.c
-+++ b/drivers/firewire/core-cdev.c
-@@ -957,7 +957,10 @@ static int ioctl_create_iso_context(struct client *client, union ioctl_arg *arg)
- {
- 	struct fw_cdev_create_iso_context *a = &arg->create_iso_context;
- 	struct fw_iso_context *context;
--	fw_iso_callback_t cb;
-+	union callback {
-+		fw_iso_callback_t sc;
-+		fw_iso_mc_callback_t mc;
-+	} cb;
- 	int ret;
- 
- 	BUILD_BUG_ON(FW_CDEV_ISO_CONTEXT_TRANSMIT != FW_ISO_CONTEXT_TRANSMIT ||
-@@ -970,7 +973,7 @@ static int ioctl_create_iso_context(struct client *client, union ioctl_arg *arg)
- 		if (a->speed > SCODE_3200 || a->channel > 63)
- 			return -EINVAL;
- 
--		cb = iso_callback;
-+		cb.sc = iso_callback;
- 		break;
- 
- 	case FW_ISO_CONTEXT_RECEIVE:
-@@ -978,11 +981,11 @@ static int ioctl_create_iso_context(struct client *client, union ioctl_arg *arg)
- 		    a->channel > 63)
- 			return -EINVAL;
- 
--		cb = iso_callback;
-+		cb.sc = iso_callback;
- 		break;
- 
- 	case FW_ISO_CONTEXT_RECEIVE_MULTICHANNEL:
--		cb = (fw_iso_callback_t)iso_mc_callback;
-+		cb.mc = iso_mc_callback;
- 		break;
- 
- 	default:
-@@ -990,7 +993,7 @@ static int ioctl_create_iso_context(struct client *client, union ioctl_arg *arg)
- 	}
- 
- 	context = fw_iso_context_create(client->device->card, a->type,
--			a->channel, a->speed, a->header_size, cb, client);
-+			a->channel, a->speed, a->header_size, cb.sc, client);
- 	if (IS_ERR(context))
- 		return PTR_ERR(context);
- 	if (client->version < FW_CDEV_VERSION_AUTO_FLUSH_ISO_OVERFLOW)
--- 
-2.27.0
-
+Regards,
+Salvatore
 
 
 
