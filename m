@@ -1,92 +1,116 @@
-Sender: Salvatore Bonaccorso <salvatore.bonaccorso@gmail.com>
-Date: Mon, 11 Oct 2021 09:04:23 +0200
-From: Salvatore Bonaccorso <carnil@debian.org>
-Subject: Re: [PATCH v2 RESEND] media: firewire: firedtv-avc: fix a buffer
- overflow in avc_ca_pmt()
-Message-ID: <YWPh9zin9JuQinwd@eldamar.lan>
-References: <YRoNTX3Krtw9NdkI@eldamar.lan> <20210816072721.GA10534@kili>
- <20210901104026.GB2129@kadam> <YT39LBTgGL/b/V5N@eldamar.lan>
- <CAHk-=wjOW3Fx8td1Snezd1_9sf8q7KuQx8TyQNR0ypS2rVBHtg@mail.gmail.com>
- <20210913152302.76d57784@coco.lan> <YUeFVpGsWFpSPUsM@eldamar.lan>
+From: Arnd Bergmann <arnd@kernel.org>
+Subject: [PATCH] [RESEND] firewire: fix function type cast warning
+Date: Mon, 27 Sep 2021 16:47:55 +0200
+Message-Id: <20210927144807.2759586-1-arnd@kernel.org>
 MIME-Version: 1.0
-In-Reply-To: <YUeFVpGsWFpSPUsM@eldamar.lan>
-Content-Type: text/plain; charset=us-ascii
+Content-Type: text/plain; charset=UTF-8
 Content-Transfer-Encoding: 8bit
-Content-Disposition: inline
 List-Id: <linux1394-devel.lists.sourceforge.net>
-To: Mauro Carvalho Chehab <mchehab+huawei@kernel.org>
-Cc: Dan Carpenter <dan.carpenter@oracle.com>, Linus Torvalds <torvalds@linuxfoundation.org>, Stefan Richter <stefanr@s5r6.in-berlin.de>, Luo Likang <luolikang@nsfocus.com>, Linux Media Mailing List <linux-media@vger.kernel.org>, linux1394-devel@lists.sourceforge.net, Yang Yanchao <yangyanchao6@huawei.com>, Security Officers <security@kernel.org>
+To: Stefan Richter <stefanr@s5r6.in-berlin.de>
+Cc: Arnd Bergmann <arnd@arndb.de>, linux1394-devel@lists.sourceforge.net, linux-kernel@vger.kernel.org
 
-Hi,
+From: Arnd Bergmann <arnd@arndb.de>
 
-On Sun, Sep 19, 2021 at 08:45:42PM +0200, Salvatore Bonaccorso wrote:
-> Hi Dan,
-> 
-> On Mon, Sep 13, 2021 at 03:23:02PM +0200, Mauro Carvalho Chehab wrote:
-> > Em Sun, 12 Sep 2021 11:26:10 -0700
-> > Linus Torvalds <torvalds@linuxfoundation.org> escreveu:
-> > 
-> > > On Sun, Sep 12, 2021 at 6:14 AM Salvatore Bonaccorso <carnil@debian.org> wrote:
-> > > >
-> > > > On Wed, Sep 01, 2021 at 01:40:26PM +0300, Dan Carpenter wrote:  
-> > > > > On Mon, Aug 16, 2021 at 10:27:22AM +0300, Dan Carpenter wrote:  
-> > > > > > The bounds checking in avc_ca_pmt() is not strict enough.  It should
-> > > > > > be checking "read_pos + 4" because it's reading 5 bytes.  If the
-> > > > > > "es_info_length" is non-zero then it reads a 6th byte so there needs to
-> > > > > > be an additional check for that.
-> > > > > >
-> > > > > > I also added checks for the "write_pos".  I don't think these are
-> > > > > > required because "read_pos" and "write_pos" are tied together so
-> > > > > > checking one ought to be enough.  
-> > > 
-> > > They may be in sync at a fixed offset, but the buffer length of the
-> > > read ("int length") is not in sync with the buffer length for the
-> > > write ("sizeof(c->operand)").
-> > > 
-> > > So I do think the write pos limit checking is actually necessary and needed.
-> > > 
-> > > > > > RESEND: this patch got lost somehow.  
-> > > > >
-> > > > > What the heck?  Someone on patchwork just marked this patch as obsolete
-> > > > > again!!!  
-> > > 
-> > > Can we please make sure patchwork has some logging so that that kind
-> > > of thing shows _who_ did this?
-> > 
-> > I've been wanting a feature like that on patchwork for years. Basically,
-> > when there's more then a single person capable of accessing a patchwork
-> > instance, there's no way to log who changed the status, nor to control who
-> > can delegate a patch to someone else or not.
-> > 
-> > At least for me, touching patchwork is very hard, as the the entire login
-> > logic, as well as the database model itself, is abstracted by Django. So,
-> > I can't simply change a SQL insert clause there to add something else to
-> > their logs nor to change the sent email that it is pushed when a patch
-> > status changed.
-> > 
-> > I ended adding an internal log to indicate when I do some changes on my
-> > patchwork instance via script a couple of years ago.
-> > 
-> > > > Someone knows what is going on here, i.e. what is the problem?  
-> > > 
-> > > Dan, can you just send that fix to me directly, with the fixed commit
-> > > message (see above), and we can close this.
-> > 
-> > Feel free to add my:
-> > 
-> > 	Acked-by: Mauro Carvalho Chehab <mchehab+huawei@kernel.org>
-> 
-> I'm sorry for prodding again, I guess I'm becoming a bit annoying :-/
-> 
-> Dan, could you sent the patch with the above to Linus directly so it
-> can show up in at least 5.15-rc3? I guess it's now to late for
-> 5.15-rc2.
+gcc -Wextra complains about a suspicious cast:
 
-It looks this is still not yet applied up to 5.15-rc5, if I'm not
-mistaken.
+rivers/firewire/core-cdev.c:985:8: warning: cast between incompatible function types from ‘void (*)(struct fw_iso_context *, dma_addr_t,  void *)’ {aka ‘void (*)(struct fw_iso_context *, long long unsigned int,  void *)’} to ‘void (*)(struct fw_iso_context *, u32,  size_t,  void *, void *)’ {aka ‘void (*)(struct fw_iso_context *, unsigned int,  long unsigned int,  void *, void *)’} [-Wcast-function-type]
 
-Regards,
-Salvatore
+The behavior is correct in the end, but this is more clearly
+expressed using a transparent union.
+
+Fixes: 872e330e3880 ("firewire: add isochronous multichannel reception")
+Link: https://lore.kernel.org/lkml/20200530090839.7895-1-oscar.carter@gmx.com/
+Link: https://lore.kernel.org/all/20210924105733.GA78013@embeddedor/
+Link: https://lore.kernel.org/all/20201026215138.3893732-1-arnd@kernel.org/
+Signed-off-by: Arnd Bergmann <arnd@arndb.de>
+---
+At least three people have submitted a version of this patch, but none
+of them has made it into the kernel. I don't care which version gets
+picked up, but I think we want it to get fixed.
+---
+ drivers/firewire/core-cdev.c |  6 +++---
+ drivers/firewire/core-iso.c  |  2 +-
+ include/linux/firewire.h     | 17 ++++++++---------
+ 3 files changed, 12 insertions(+), 13 deletions(-)
+
+diff --git a/drivers/firewire/core-cdev.c b/drivers/firewire/core-cdev.c
+index fb6c651214f3..8d85d52b02ca 100644
+--- a/drivers/firewire/core-cdev.c
++++ b/drivers/firewire/core-cdev.c
+@@ -970,7 +970,7 @@ static int ioctl_create_iso_context(struct client *client, union ioctl_arg *arg)
+ 		if (a->speed > SCODE_3200 || a->channel > 63)
+ 			return -EINVAL;
+ 
+-		cb = iso_callback;
++		cb.sc = iso_callback;
+ 		break;
+ 
+ 	case FW_ISO_CONTEXT_RECEIVE:
+@@ -978,11 +978,11 @@ static int ioctl_create_iso_context(struct client *client, union ioctl_arg *arg)
+ 		    a->channel > 63)
+ 			return -EINVAL;
+ 
+-		cb = iso_callback;
++		cb.sc = iso_callback;
+ 		break;
+ 
+ 	case FW_ISO_CONTEXT_RECEIVE_MULTICHANNEL:
+-		cb = (fw_iso_callback_t)iso_mc_callback;
++		cb.mc = iso_mc_callback;
+ 		break;
+ 
+ 	default:
+diff --git a/drivers/firewire/core-iso.c b/drivers/firewire/core-iso.c
+index af70e74f9a7e..ddada648775a 100644
+--- a/drivers/firewire/core-iso.c
++++ b/drivers/firewire/core-iso.c
+@@ -145,7 +145,7 @@ struct fw_iso_context *fw_iso_context_create(struct fw_card *card,
+ 	ctx->channel = channel;
+ 	ctx->speed = speed;
+ 	ctx->header_size = header_size;
+-	ctx->callback.sc = callback;
++	ctx->callback = callback;
+ 	ctx->callback_data = callback_data;
+ 
+ 	return ctx;
+diff --git a/include/linux/firewire.h b/include/linux/firewire.h
+index aec8f30ab200..59b5e02a6d42 100644
+--- a/include/linux/firewire.h
++++ b/include/linux/firewire.h
+@@ -431,11 +431,13 @@ void fw_iso_buffer_destroy(struct fw_iso_buffer *buffer, struct fw_card *card);
+ size_t fw_iso_buffer_lookup(struct fw_iso_buffer *buffer, dma_addr_t completed);
+ 
+ struct fw_iso_context;
+-typedef void (*fw_iso_callback_t)(struct fw_iso_context *context,
+-				  u32 cycle, size_t header_length,
+-				  void *header, void *data);
+-typedef void (*fw_iso_mc_callback_t)(struct fw_iso_context *context,
+-				     dma_addr_t completed, void *data);
++typedef union {
++	void (*sc)(struct fw_iso_context *context, u32 cycle,
++		   size_t header_length, void *header, void *data);
++	void (*mc)(struct fw_iso_context *context, dma_addr_t completed,
++		   void *data);
++} __attribute__ ((__transparent_union__)) fw_iso_callback_t;
++
+ struct fw_iso_context {
+ 	struct fw_card *card;
+ 	int type;
+@@ -443,10 +445,7 @@ struct fw_iso_context {
+ 	int speed;
+ 	bool drop_overflow_headers;
+ 	size_t header_size;
+-	union {
+-		fw_iso_callback_t sc;
+-		fw_iso_mc_callback_t mc;
+-	} callback;
++	fw_iso_callback_t callback;
+ 	void *callback_data;
+ };
+ 
+-- 
+2.29.2
+
 
 
 
