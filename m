@@ -1,64 +1,50 @@
-From: Jakub Kicinski <kuba@kernel.org>
-Subject: [PATCH net-next] firewire: don't write directly to netdev->dev_addr
-Date: Tue, 26 Oct 2021 10:53:52 -0700
-Message-Id: <20211026175352.3197750-1-kuba@kernel.org>
+From: Qing Wang <wangqing@vivo.com>
+Subject: [PATCH] firewire: replace snprintf in show functions with sysfs_emit
+Date: Thu, 14 Oct 2021 23:46:14 -0700
+Message-Id: <1634280374-4200-1-git-send-email-wangqing@vivo.com>
 MIME-Version: 1.0
 Content-Type: text/plain; charset="utf-8"
 Content-Transfer-Encoding: 8bit
 List-Id: <linux1394-devel.lists.sourceforge.net>
-To: davem@davemloft.net
-Cc: netdev@vger.kernel.org, stefanr@s5r6.in-berlin.de, linux1394-devel@lists.sourceforge.net, Jakub Kicinski <kuba@kernel.org>
+To: Stefan Richter <stefanr@s5r6.in-berlin.de>, linux1394-devel@lists.sourceforge.net, linux-kernel@vger.kernel.org
+Cc: Qing Wang <wangqing@vivo.com>
 
-Commit 406f42fa0d3c ("net-next: When a bond have a massive amount
-of VLANs...") introduced a rbtree for faster Ethernet address look
-up. To maintain netdev->dev_addr in this tree we need to make all
-the writes to it go through appropriate helpers.
+show() must not use snprintf() when formatting the value to be
+returned to user space.
 
-Prepare fwnet_hwaddr on the stack and use dev_addr_set() to copy
-it to netdev->dev_addr. We no longer need to worry about alignment.
-union fwnet_hwaddr does not have any padding and we set all fields
-so we don't need to zero it upfront.
+Fix the following coccicheck warning:
+drivers/firewire/core-device.c:377: WARNING: use scnprintf or sprintf.
+drivers/firewire/core-device.c:408: WARNING: use scnprintf or sprintf.
 
-Signed-off-by: Jakub Kicinski <kuba@kernel.org>
+Signed-off-by: Qing Wang <wangqing@vivo.com>
 ---
- drivers/firewire/net.c | 14 +++++++-------
- 1 file changed, 7 insertions(+), 7 deletions(-)
+ drivers/firewire/core-device.c | 4 ++--
+ 1 file changed, 2 insertions(+), 2 deletions(-)
 
-diff --git a/drivers/firewire/net.c b/drivers/firewire/net.c
-index 4c3fd2eed1da..dcc141068128 100644
---- a/drivers/firewire/net.c
-+++ b/drivers/firewire/net.c
-@@ -1443,8 +1443,8 @@ static int fwnet_probe(struct fw_unit *unit,
- 	struct net_device *net;
- 	bool allocated_netdev = false;
- 	struct fwnet_device *dev;
-+	union fwnet_hwaddr ha;
+diff --git a/drivers/firewire/core-device.c b/drivers/firewire/core-device.c
+index 6821698..31b9e50 100644
+--- a/drivers/firewire/core-device.c
++++ b/drivers/firewire/core-device.c
+@@ -374,7 +374,7 @@ static ssize_t rom_index_show(struct device *dev,
+ 	struct fw_device *device = fw_device(dev->parent);
+ 	struct fw_unit *unit = fw_unit(dev);
+ 
+-	return snprintf(buf, PAGE_SIZE, "%d\n",
++	return sysfs_emit(buf, "%d\n",
+ 			(int)(unit->directory - device->config_rom));
+ }
+ 
+@@ -405,7 +405,7 @@ static ssize_t guid_show(struct device *dev,
  	int ret;
--	union fwnet_hwaddr *ha;
  
- 	mutex_lock(&fwnet_device_mutex);
- 
-@@ -1491,12 +1491,12 @@ static int fwnet_probe(struct fw_unit *unit,
- 	net->max_mtu = 4096U;
- 
- 	/* Set our hardware address while we're at it */
--	ha = (union fwnet_hwaddr *)net->dev_addr;
--	put_unaligned_be64(card->guid, &ha->uc.uniq_id);
--	ha->uc.max_rec = dev->card->max_receive;
--	ha->uc.sspd = dev->card->link_speed;
--	put_unaligned_be16(dev->local_fifo >> 32, &ha->uc.fifo_hi);
--	put_unaligned_be32(dev->local_fifo & 0xffffffff, &ha->uc.fifo_lo);
-+	ha.uc.uniq_id = cpu_to_be64(card->guid);
-+	ha.uc.max_rec = dev->card->max_receive;
-+	ha.uc.sspd = dev->card->link_speed;
-+	ha.uc.fifo_hi = cpu_to_be16(dev->local_fifo >> 32);
-+	ha.uc.fifo_lo = cpu_to_be32(dev->local_fifo & 0xffffffff);
-+	dev_addr_set(net, ha.u);
- 
- 	memset(net->broadcast, -1, net->addr_len);
+ 	down_read(&fw_device_rwsem);
+-	ret = snprintf(buf, PAGE_SIZE, "0x%08x%08x\n",
++	ret = sysfs_emit(buf, "0x%08x%08x\n",
+ 		       device->config_rom[3], device->config_rom[4]);
+ 	up_read(&fw_device_rwsem);
  
 -- 
-2.31.1
+2.7.4
 
 
 
