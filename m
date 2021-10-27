@@ -1,44 +1,60 @@
+From: Hector Martin <marcan@marcan.st>
+Subject: [PATCH] firewire: Add dummy read_csr/write_csr functions
+Date: Wed, 27 Oct 2021 20:31:30 +0900
+Message-Id: <20211027113130.8802-1-marcan@marcan.st>
 MIME-Version: 1.0
-Subject: Re: [PATCH net-next] firewire: don't write directly to
- netdev->dev_addr
-From: patchwork-bot+netdevbpf@kernel.org
-Message-Id: <163542361293.29870.11627651089310306022.git-patchwork-notify@kernel.org>
-Date: Thu, 28 Oct 2021 12:20:12 +0000
-References: <20211026175352.3197750-1-kuba@kernel.org>
-In-Reply-To: <20211026175352.3197750-1-kuba@kernel.org>
 Content-Type: text/plain; charset="utf-8"
 Content-Transfer-Encoding: 8bit
 List-Id: <linux1394-devel.lists.sourceforge.net>
-To: Jakub Kicinski <kuba@kernel.org>
-Cc: davem@davemloft.net, netdev@vger.kernel.org, stefanr@s5r6.in-berlin.de, linux1394-devel@lists.sourceforge.net
+To: Stefan Richter <stefanr@s5r6.in-berlin.de>, linux1394-devel@lists.sourceforge.net
+Cc: linux-kernel@vger.kernel.org, Hector Martin <marcan@marcan.st>
 
-Hello:
+This fixes segfaults when a card gets yanked off of the PCIe bus while
+busy, e.g. with a userspace app trying to get the cycle time:
 
-This patch was applied to netdev/net-next.git (master)
-by David S. Miller <davem@davemloft.net>:
+[8638860.994310] Call Trace:
+[8638860.994313]  ioctl_get_cycle_timer2+0x4f/0xd0 [firewire_core]
+[8638860.994323]  fw_device_op_ioctl+0xae/0x150 [firewire_core]
+[8638860.994328]  __x64_sys_ioctl+0x7d/0xb0
+[8638860.994332]  do_syscall_64+0x45/0x80
+[8638860.994337]  entry_SYSCALL_64_after_hwframe+0x44/0xae
 
-On Tue, 26 Oct 2021 10:53:52 -0700 you wrote:
-> Commit 406f42fa0d3c ("net-next: When a bond have a massive amount
-> of VLANs...") introduced a rbtree for faster Ethernet address look
-> up. To maintain netdev->dev_addr in this tree we need to make all
-> the writes to it go through appropriate helpers.
-> 
-> Prepare fwnet_hwaddr on the stack and use dev_addr_set() to copy
-> it to netdev->dev_addr. We no longer need to worry about alignment.
-> union fwnet_hwaddr does not have any padding and we set all fields
-> so we don't need to zero it upfront.
-> 
-> [...]
+Signed-off-by: Hector Martin <marcan@marcan.st>
+---
+ drivers/firewire/core-card.c | 11 +++++++++++
+ 1 file changed, 11 insertions(+)
 
-Here is the summary with links:
-  - [net-next] firewire: don't write directly to netdev->dev_addr
-    https://git.kernel.org/netdev/net-next/c/aaaaa1377e7a
-
-You are awesome, thank you!
+diff --git a/drivers/firewire/core-card.c b/drivers/firewire/core-card.c
+index 54be88167c60..d994da6cf465 100644
+--- a/drivers/firewire/core-card.c
++++ b/drivers/firewire/core-card.c
+@@ -616,6 +616,15 @@ static struct fw_iso_context *dummy_allocate_iso_context(struct fw_card *card,
+ 	return ERR_PTR(-ENODEV);
+ }
+ 
++static u32 dummy_read_csr(struct fw_card *card, int csr_offset)
++{
++	return 0;
++}
++
++static void dummy_write_csr(struct fw_card *card, int csr_offset, u32 value)
++{
++}
++
+ static int dummy_start_iso(struct fw_iso_context *ctx,
+ 			   s32 cycle, u32 sync, u32 tags)
+ {
+@@ -649,6 +658,8 @@ static const struct fw_card_driver dummy_driver_template = {
+ 	.send_response		= dummy_send_response,
+ 	.cancel_packet		= dummy_cancel_packet,
+ 	.enable_phys_dma	= dummy_enable_phys_dma,
++	.read_csr		= dummy_read_csr,
++	.write_csr		= dummy_write_csr,
+ 	.allocate_iso_context	= dummy_allocate_iso_context,
+ 	.start_iso		= dummy_start_iso,
+ 	.set_iso_channels	= dummy_set_iso_channels,
 -- 
-Deet-doot-dot, I am a bot.
-https://korg.docs.kernel.org/patchwork/pwbot.html
-
+2.33.0
 
 
 
