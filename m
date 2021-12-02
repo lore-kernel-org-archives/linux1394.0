@@ -1,86 +1,95 @@
-Date: Tue, 21 Dec 2021 19:54:42 +0900
 From: Takashi Sakamoto <o-takashi@sakamocchi.jp>
-Subject: Re: [PATCH 0/3] firewire: assist unit driver to compute packet
- timestamp
-Message-ID: <YcGycqUrptkWYeOV@workstation>
+Subject: [PATCH 3/3] firewire: add kernel API to access packet structure in
+ request structure for AR context
+Date: Thu,  2 Dec 2021 20:34:57 +0900
+Message-Id: <20211202113457.24011-4-o-takashi@sakamocchi.jp>
+In-Reply-To: <20211202113457.24011-1-o-takashi@sakamocchi.jp>
 References: <20211202113457.24011-1-o-takashi@sakamocchi.jp>
 MIME-Version: 1.0
-In-Reply-To: <20211202113457.24011-1-o-takashi@sakamocchi.jp>
-Content-Type: text/plain; charset=us-ascii
+Content-Type: text/plain; charset="utf-8"
 Content-Transfer-Encoding: 8bit
-Content-Disposition: inline
 List-Id: <linux1394-devel.lists.sourceforge.net>
 To: stefanr@s5r6.in-berlin.de
-Cc: alsa-devel@alsa-project.org, linux1394-devel@lists.sourceforge.net, linux-kernel@vger.kernel.org, marcan@marcan.st
+Cc: linux1394-devel@lists.sourceforge.net, linux-kernel@vger.kernel.org, clemens@ladisch.de, alsa-devel@alsa-project.org, marcan@marcan.st
 
-Hi Stefan,
+In 1394 OHCI specification, descriptor of Asynchronous Receive DMA context
+has timeStamp field in its trailer quadlet. The field is written by
+the host controller for the time to receive asynchronous request
+subaction in isochronous cycle time.
 
-Thank you for your long effort to maintain Linux FireWire subsystem. I'd
-like to use the timestamp function for my integration in ALSA firewire
-stack planned at next version of Linux kernel. I'm glad if getting to
-your help for upstreaming.
+In Linux FireWire subsystem, the value of field is stored to fw_packet
+structure and copied to fw_request structure as the part. The fw_request
+structure is hidden from unit driver and passed as opaque pointer when
+calling registered handler. It's inconvenient to the unit driver which
+needs timestamp of packet.
 
-On Thu, Dec 02, 2021 at 08:34:54PM +0900, Takashi Sakamoto wrote:
-> Hi,
-> 
-> In 1394 OHCI specification, each descriptor of IR/IT/AR/AT DMA context
-> has timeStamp field. The value of timeStamp field express the time in
-> which the controller accept packet. The resolution of value is isochronous
-> cycle count (8,000 Hz) with second up to 7.
-> 
-> I have a plan to use the value of timeStamp field for ALSA firewire stack
-> so that userspace ALSA PCM/Rawmidi applications can get converted timestamp
-> (ktime) for PCM frame/MIDI message. The timestamp can ideally express
-> finer granularity than the time to invoke IRQ handler (and co).
-> 
-> Current implementation of Linux FireWire subsystem delivers the value of
-> timeStamp field to unit driver for IR/IT/AT DMA context, but not for AR
-> DMA context. Additionally, the way to refer to Isochronous Cycle Timer
-> Register in MMIO region of 1394 OHCI controller is transaction to local
-> node. It includes overhead of transaction and it's preferable to add
-> less-overhead way available in any type of IRQ context.
-> 
-> This patchset adds two functions exposed in kernel space:
-> 
->  * fw_card_read_cycle_time()
->     * allow unit driver to access to CYCLE_TIME register in MMIO region
->       without initiate transaction
->  * fw_request_get_timestamp()
->     * allow unit driver to get timestamp of request packet inner request
->       handler
-> 
-> I note that Hector Martin found kernel null pointer dereference during
-> process to remove PCI card and has posted a patch:
-> 
->  * https://lore.kernel.org/lkml/20211027113130.8802-1-marcan@marcan.st/
-> 
-> His patch is included in the series with my comment for relevant commit
-> 20802224298c ("firewire: core: add forgotten dummy driver methods, remove
-> unused ones"). The patch is required since unit driver can refer to dummy
-> driver between removal callback of PCI subsystem and removal callback of
-> FireWire subsystem.
-> 
-> Hector Martin (1):
->   firewire: Add dummy read_csr/write_csr functions
-> 
-> Takashi Sakamoto (2):
->   firewire: add kernel API to access CYCLE_TIME register
->   firewire: add kernel API to access packet structure in request
->     structure for AR context
-> 
->  drivers/firewire/core-card.c        | 39 +++++++++++++++++++++++++++++
->  drivers/firewire/core-cdev.c        |  6 +++--
->  drivers/firewire/core-transaction.c | 18 +++++++++++++
->  include/linux/firewire.h            |  3 +++
->  4 files changed, 64 insertions(+), 2 deletions(-)
-> 
-> -- 
-> 2.32.0
+This commit adds kernel API to pick up timestamp from opaque pointer to
+fw_request structure.
 
+Signed-off-by: Takashi Sakamoto <o-takashi@sakamocchi.jp>
+---
+ drivers/firewire/core-transaction.c | 18 ++++++++++++++++++
+ include/linux/firewire.h            |  1 +
+ 2 files changed, 19 insertions(+)
 
-Sincerely yours
+diff --git a/drivers/firewire/core-transaction.c b/drivers/firewire/core-transaction.c
+index ac487c96bb71..e12a0a4c33f7 100644
+--- a/drivers/firewire/core-transaction.c
++++ b/drivers/firewire/core-transaction.c
+@@ -619,6 +619,7 @@ struct fw_request {
+ 	struct fw_packet response;
+ 	u32 request_header[4];
+ 	int ack;
++	u32 timestamp;
+ 	u32 length;
+ 	u32 data[];
+ };
+@@ -788,6 +789,7 @@ static struct fw_request *allocate_request(struct fw_card *card,
+ 	request->response.ack = 0;
+ 	request->response.callback = free_response_callback;
+ 	request->ack = p->ack;
++	request->timestamp = p->timestamp;
+ 	request->length = length;
+ 	if (data)
+ 		memcpy(request->data, data, length);
+@@ -832,6 +834,22 @@ int fw_get_request_speed(struct fw_request *request)
+ }
+ EXPORT_SYMBOL(fw_get_request_speed);
+ 
++/**
++ * fw_request_get_timestamp: Get timestamp of the request.
++ * @request: The opaque pointer to request structure.
++ *
++ * Get timestamp when 1394 OHCI controller receives the asynchronous request subaction. The
++ * timestamp consists of the low order 3 bits of second field and the full 13 bits of count
++ * field of isochronous cycle time register.
++ *
++ * Returns: timestamp of the request.
++ */
++u32 fw_request_get_timestamp(const struct fw_request *request)
++{
++	return request->timestamp;
++}
++EXPORT_SYMBOL_GPL(fw_request_get_timestamp);
++
+ static void handle_exclusive_region_request(struct fw_card *card,
+ 					    struct fw_packet *p,
+ 					    struct fw_request *request,
+diff --git a/include/linux/firewire.h b/include/linux/firewire.h
+index 2f467c52bdec..980019053e54 100644
+--- a/include/linux/firewire.h
++++ b/include/linux/firewire.h
+@@ -354,6 +354,7 @@ void fw_core_remove_address_handler(struct fw_address_handler *handler);
+ void fw_send_response(struct fw_card *card,
+ 		      struct fw_request *request, int rcode);
+ int fw_get_request_speed(struct fw_request *request);
++u32 fw_request_get_timestamp(const struct fw_request *request);
+ void fw_send_request(struct fw_card *card, struct fw_transaction *t,
+ 		     int tcode, int destination_id, int generation, int speed,
+ 		     unsigned long long offset, void *payload, size_t length,
+-- 
+2.32.0
 
-Takashi Sakamoto
 
 
 
