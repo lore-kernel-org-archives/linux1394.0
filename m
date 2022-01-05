@@ -1,100 +1,121 @@
-Date: Fri, 7 Jan 2022 20:01:18 +0900
-From: Takashi Sakamoto <o-takashi@sakamocchi.jp>
-Subject: Re: [PATCH 0/3] firewire: assist unit driver to compute packet
- timestamp
-Message-ID: <YdgdfrcvhJrUXwYF@workstation>
-References: <20211202113457.24011-1-o-takashi@sakamocchi.jp>
- <YcGycqUrptkWYeOV@workstation>
+From: Holger Dehnhardt <holger@dehnhardt.org>
+Subject: Re: firewire-ohci fails to initialize Texas Instruments
+ XIO2213A/B/XIO2221 based controller on realtime kernels [5.4.91-rt50,
+ 5.10.8-rt24]
+References: <20210208091940.csuyf7l73n4ofpmz@linutronix.de>
+ <YCl28sXo7LEyCK8y@hmbx> <20210218083849.iitcrhdgv2oajfhv@linutronix.de>
+ <20210218092751.ahn262llcpp2loz7@linutronix.de>
+ <20210308141210.yoa37dsc26p4jsim@linutronix.de> <YEkMvjJt/Vu9Jbgu@hmbx>
+ <YTfy7pLhWkTOn+aI@hmbx> <YTgdLkTs7wEmj8fh@workstation>
+ <20210910115541.jjf3fovv4v3etvde@linutronix.de>
+ <YTx7EVV5vFuhKM5i@workstation> <YT5MvpE5yrqj/5WI@hmbx>
+Message-ID: <90f0895e-0629-a921-0af7-ddb5a6552ba0@dehnhardt.org>
+Date: Wed, 5 Jan 2022 22:01:55 +0100
 MIME-Version: 1.0
-In-Reply-To: <YcGycqUrptkWYeOV@workstation>
-Content-Type: text/plain; charset=us-ascii
-Content-Transfer-Encoding: 8bit
-Content-Disposition: inline
+In-Reply-To: <YT5MvpE5yrqj/5WI@hmbx>
+Content-Language: en-US
+Content-Type: text/plain; charset=utf-8; format=flowed
+Content-Transfer-Encoding: 7bit
 List-Id: <linux1394-devel.lists.sourceforge.net>
-To: stefanr@s5r6.in-berlin.de, alsa-devel@alsa-project.org, linux1394-devel@lists.sourceforge.net, linux-kernel@vger.kernel.org, marcan@marcan.st
+To: David Runge <dave@sleepmap.de>, Sebastian Andrzej Siewior <bigeasy@linutronix.de>, linux1394-devel@lists.sourceforge.net, linux-rt-users@vger.kernel.org, "Ahmed S. Darwish" <a.darwish@linutronix.de>
 
-Hi Stefan,
-
-Wishing you a happy new year.
-
-We are in the last week for release of v5.16 kernel, and soon merge
-window for v5.17 kernel will be opened if thing goes well. I wish any
-action for the review process to merge these patches into upstream.
-
-
-Thanks
-
-Takashi Sakamoto
-
-On Tue, Dec 21, 2021 at 07:54:42PM +0900, Takashi Sakamoto wrote:
-> Hi Stefan,
+On 12.09.21 20:53, David Runge wrote:
 > 
-> Thank you for your long effort to maintain Linux FireWire subsystem. I'd
-> like to use the timestamp function for my integration in ALSA firewire
-> stack planned at next version of Linux kernel. I'm glad if getting to
-> your help for upstreaming.
+> Thanks at any rate to look into this! It is much appreciated!
 > 
-> On Thu, Dec 02, 2021 at 08:34:54PM +0900, Takashi Sakamoto wrote:
-> > Hi,
-> > 
-> > In 1394 OHCI specification, each descriptor of IR/IT/AR/AT DMA context
-> > has timeStamp field. The value of timeStamp field express the time in
-> > which the controller accept packet. The resolution of value is isochronous
-> > cycle count (8,000 Hz) with second up to 7.
-> > 
-> > I have a plan to use the value of timeStamp field for ALSA firewire stack
-> > so that userspace ALSA PCM/Rawmidi applications can get converted timestamp
-> > (ktime) for PCM frame/MIDI message. The timestamp can ideally express
-> > finer granularity than the time to invoke IRQ handler (and co).
-> > 
-> > Current implementation of Linux FireWire subsystem delivers the value of
-> > timeStamp field to unit driver for IR/IT/AT DMA context, but not for AR
-> > DMA context. Additionally, the way to refer to Isochronous Cycle Timer
-> > Register in MMIO region of 1394 OHCI controller is transaction to local
-> > node. It includes overhead of transaction and it's preferable to add
-> > less-overhead way available in any type of IRQ context.
-> > 
-> > This patchset adds two functions exposed in kernel space:
-> > 
-> >  * fw_card_read_cycle_time()
-> >     * allow unit driver to access to CYCLE_TIME register in MMIO region
-> >       without initiate transaction
-> >  * fw_request_get_timestamp()
-> >     * allow unit driver to get timestamp of request packet inner request
-> >       handler
-> > 
-> > I note that Hector Martin found kernel null pointer dereference during
-> > process to remove PCI card and has posted a patch:
-> > 
-> >  * https://lore.kernel.org/lkml/20211027113130.8802-1-marcan@marcan.st/
-> > 
-> > His patch is included in the series with my comment for relevant commit
-> > 20802224298c ("firewire: core: add forgotten dummy driver methods, remove
-> > unused ones"). The patch is required since unit driver can refer to dummy
-> > driver between removal callback of PCI subsystem and removal callback of
-> > FireWire subsystem.
-> > 
-> > Hector Martin (1):
-> >   firewire: Add dummy read_csr/write_csr functions
-> > 
-> > Takashi Sakamoto (2):
-> >   firewire: add kernel API to access CYCLE_TIME register
-> >   firewire: add kernel API to access packet structure in request
-> >     structure for AR context
-> > 
-> >  drivers/firewire/core-card.c        | 39 +++++++++++++++++++++++++++++
-> >  drivers/firewire/core-cdev.c        |  6 +++--
-> >  drivers/firewire/core-transaction.c | 18 +++++++++++++
-> >  include/linux/firewire.h            |  3 +++
-> >  4 files changed, 64 insertions(+), 2 deletions(-)
-> > 
-> > -- 
-> > 2.32.0
+> Is there anything further I can try to debug this using threadirqs? It
+> would be really amazing to be able to use this device on PREEMPT_RT
+> again (especially given that now the ALSA driver has improved so
+> drastically). :)
 > 
+> Best,
+> David
 > 
-> Sincerely yours
-> 
-> Takashi Sakamoto
+
+
+Hi,
+since a processor and BIOS update I ran into the same problems as David.
+
+* former processor alt: AMD Ryzen 2 0600X 6-Core
+* new processor neu: AMD Ryzen 7 3700X 8-Core Processor
+* kernel (Ubuntu): 5.4.0-91-lowlatency #102-Ubuntu SMP PREEMPT Fri Nov 5 
+18:18:39 UTC 2021 x86_64 x86_64 x86_64 GNU/Linux
+* chipset: AMD B450
+* firewire card:
+05:00.0 FireWire (IEEE 1394): Texas Instruments XIO2213A/B/XIO2221 
+IEEE-1394b OHCI Controller [Cheetah Express] (rev 01) (prog-if 10 [OHCI])
+         Subsystem: Device 3412:7856
+         Flags: bus master, 66MHz, medium devsel, latency 32, IRQ 36
+         Memory at fc204000 (32-bit, non-prefetchable) [size=2K]
+         Memory at fc200000 (32-bit, non-prefetchable) [size=16K]
+         Capabilities: [44] Power Management version 3
+         Kernel modules: firewire_ohci
+
+I did not change the kernel version - it worked before upgrading the 
+processor and BIOS with the same kernel!
+
+Now jack or alternatively "ffado-test Discover" immediately get 
+zombified when I try to start them.
+In addition to Davids findings a can add the following:
+Under some weird circumstances I got the card to work (once immediately 
+after loading BIOS to defaults and three times after an unsuccessful try 
+to downgrade the BIOS).
+Appended are two dmesg outputs one in which the card is initialized 
+correctly [1], one in which the card did not work [2].
+Another finding was, that after the driver was trying some time to read 
+the config ROM, it gave up and, did a bus reset and everything was fine [3].
+
+I just have build the kernel modules with some mor debugging output. So 
+if there's something I should try, just give me intructions ;-)
+
+Holger
+
+[1]
+https://cloud.dehnhardt.org/s/Z7jwqT9y3x6JgbE
+
+[2]
+https://cloud.dehnhardt.org/s/GAm2MjSqdbYDcod
+
+[3]
+[Mo Jan 3 18:41:53 2022] firewire_ohci 0000:05:00.0: added OHCI v1.10 
+device as card 0, 8 IR + 8 IT contexts, quirks 0x2
+[Mo Jan 3 18:41:53 2022] firewire_core 0000:05:00.0: created device fw0: 
+GUID 7856341278563412, S800
+[Mo Jan 3 18:41:53 2022] firewire_core 0000:05:00.0: phy config: new 
+root=ffc1, gap_count=5
+[Mo Jan 3 18:45:59 2022] Workqueue: firewire fw_device_workfn 
+[firewire_core]
+[Mo Jan 3 18:45:59 2022] fw_run_transaction+0xdc/0x110 [firewire_core]
+[Mo Jan 3 18:45:59 2022] ? fw_core_handle_bus_reset+0x440/0x440 
+[firewire_core]
+[Mo Jan 3 18:45:59 2022] ? close_transaction+0x110/0x110 [firewire_core]
+[Mo Jan 3 18:45:59 2022] ? transmit_phy_packet_callback+0x20/0x20 
+[firewire_core]
+[Mo Jan 3 18:45:59 2022] read_rom+0x5e/0xa0 [firewire_core]
+[Mo Jan 3 18:45:59 2022] read_config_rom+0x8b/0x3d0 [firewire_core]
+[Mo Jan 3 18:45:59 2022] fw_device_init+0x35/0x320 [firewire_core]
+[Mo Jan 3 18:45:59 2022] fw_device_workfn+0x12/0x20 [firewire_core]
+[snip...]
+[Mo Jan 3 19:04:25 2022] Workqueue: firewire fw_device_workfn 
+[firewire_core]
+[Mo Jan 3 19:04:25 2022] fw_run_transaction+0xdc/0x110 [firewire_core]
+[Mo Jan 3 19:04:25 2022] ? fw_core_handle_bus_reset+0x440/0x440 
+[firewire_core]
+[Mo Jan 3 19:04:25 2022] ? close_transaction+0x110/0x110 [firewire_core]
+[Mo Jan 3 19:04:25 2022] ? transmit_phy_packet_callback+0x20/0x20 
+[firewire_core]
+[Mo Jan 3 19:04:25 2022] read_rom+0x5e/0xa0 [firewire_core]
+[Mo Jan 3 19:04:25 2022] read_config_rom+0x8b/0x3d0 [firewire_core]
+[Mo Jan 3 19:04:25 2022] fw_device_init+0x35/0x320 [firewire_core]
+[Mo Jan 3 19:04:25 2022] fw_device_workfn+0x12/0x20 [firewire_core]
+[Mo Jan 3 21:03:50 2022] firewire_core 0000:05:00.0: giving up on node 
+ffc0: reading config rom failed: bus reset
+[Mo Jan 3 21:03:51 2022] firewire_core 0000:05:00.0: rediscovered device fw0
+[Mo Jan 3 21:03:56 2022] firewire_core 0000:05:00.0: rediscovered device fw0
+[Mo Jan 3 21:03:56 2022] firewire_core 0000:05:00.0: phy config: new 
+root=ffc1, gap_count=5
+[Mo Jan 3 21:04:01 2022] firewire_core 0000:05:00.0: created device fw1: 
+GUID 000ff20400001d98, S400
 
 
 
