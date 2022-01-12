@@ -1,49 +1,50 @@
-From: cgel.zte@gmail.com
-Subject: [PATCH] drivers/firewire: use struct_size over open coded arithmetic
-Date: Fri, 28 Jan 2022 08:03:36 +0000
-Message-Id: <20220128080336.1211525-1-chi.minghao@zte.com.cn>
+Message-ID: <0beed477-adc4-5362-f116-669832c862b1@marcan.st>
+Date: Wed, 12 Jan 2022 16:47:05 +0900
 MIME-Version: 1.0
-Content-Type: text/plain; charset="utf-8"
-Content-Transfer-Encoding: 8bit
+Subject: Re: [PATCH 0/3] firewire: assist unit driver to compute packet
+ timestamp
+Content-Language: en-US
+References: <20211202113457.24011-1-o-takashi@sakamocchi.jp>
+ <YcGycqUrptkWYeOV@workstation> <YdgdfrcvhJrUXwYF@workstation>
+ <Yd5QNs/YnvzGOy0g@workstation>
+From: Hector Martin <marcan@marcan.st>
+In-Reply-To: <Yd5QNs/YnvzGOy0g@workstation>
+Content-Type: text/plain; charset=UTF-8
+Content-Transfer-Encoding: 7bit
 List-Id: <linux1394-devel.lists.sourceforge.net>
-To: stefanr@s5r6.in-berlin.de
-Cc: linux1394-devel@lists.sourceforge.net, linux-kernel@vger.kernel.org, Minghao Chi <chi.minghao@zte.com.cn>, Zeal Robot <zealci@zte.com.cn>
+To: stefanr@s5r6.in-berlin.de, alsa-devel@alsa-project.org, linux1394-devel@lists.sourceforge.net, linux-kernel@vger.kernel.org
 
-From: Minghao Chi (CGEL ZTE) <chi.minghao@zte.com.cn>
+On 2022/01/12 12:51, Takashi Sakamoto wrote:
+> Hi Stefan,
+> 
+> I'm sorry to post messages several times for the patchset if you are
+> still busy. But I'm still waiting for any reaction.
+> 
+> I note that Linus have announced merge window for v5.17 kernel.
+>  * https://lore.kernel.org/lkml/CAHk-=wgUkBrUVhjixy4wvrUhPbW-DTgtQubJWVOoLW=O0wRKMA@mail.gmail.com/T/#u
+> 
+> I'm glad if seeing your action for pull request as a response to the
+> window.
 
-Replace zero-length array with flexible-array member and make use
-of the struct_size() helper in kmalloc(). For example:
+Hi Tahashi,
 
-struct fw_request {
-	...
-	u32 data[];
-}
+Just FYI, I think a lot of maintainers have been off or doing less work
+over December/the holidays; I also have some things that didn't make it
+into subsystem trees for 5.17. So I'm guessing this patchset will have
+to wait for 5.18. AIUI most maintainers don't merge things into
+subsystem trees after the upstream merge window opens.
 
-Make use of the struct_size() helper instead of an open-coded version
-in order to avoid any potential type mistakes.
+I've also been meaning to test your Firewire improvements again (and
+also with Pipewire), but I've been pretty busy lately... hopefully I'll
+get a chance soon. When I tried the first round of improvements that got
+merged (the sequence replay stuff) I noticed it fixed the glitchy audio
+problem, but the minimum stable period size with JACK+ALSA was still
+higher than with JACK+FFADO, and Pipewire also had even higher
+latencies. So I'm back using FFADO but I hope I can switch to ALSA soon :)
 
-Reported-by: Zeal Robot <zealci@zte.com.cn>
-Signed-off-by: Minghao Chi (CGEL ZTE) <chi.minghao@zte.com.cn>
----
- drivers/firewire/core-transaction.c | 2 +-
- 1 file changed, 1 insertion(+), 1 deletion(-)
-
-diff --git a/drivers/firewire/core-transaction.c b/drivers/firewire/core-transaction.c
-index ac487c96bb71..2e9dd988ed0e 100644
---- a/drivers/firewire/core-transaction.c
-+++ b/drivers/firewire/core-transaction.c
-@@ -777,7 +777,7 @@ static struct fw_request *allocate_request(struct fw_card *card,
- 		return NULL;
- 	}
- 
--	request = kmalloc(sizeof(*request) + length, GFP_ATOMIC);
-+	request = kmalloc(struct_size(*request, data, length), GFP_ATOMIC);
- 	if (request == NULL)
- 		return NULL;
- 
 -- 
-2.25.1
-
+Hector Martin (marcan@marcan.st)
+Public Key: https://mrcn.st/pub
 
 
 
