@@ -1,49 +1,48 @@
-From: Takashi Sakamoto <o-takashi@sakamocchi.jp>
-Subject: [PATCH v2 0/3] firewire: assist unit driver to compute packet time
- stamp
-Date: Sat, 12 Feb 2022 11:21:28 +0900
-Message-Id: <20220212022131.199855-1-o-takashi@sakamocchi.jp>
+From: cgel.zte@gmail.com
+Subject: [PATCH V2] drivers/firewire: use struct_size over open coded
+ arithmetic
+Date: Thu, 10 Feb 2022 06:08:05 +0000
+Message-Id: <20220210060805.1608198-1-chi.minghao@zte.com.cn>
 MIME-Version: 1.0
 Content-Type: text/plain; charset="utf-8"
 Content-Transfer-Encoding: 8bit
 List-Id: <linux1394-devel.lists.sourceforge.net>
 To: stefanr@s5r6.in-berlin.de
-Cc: linux1394-devel@lists.sourceforge.net, linux-kernel@vger.kernel.org, clemens@ladisch.de, alsa-devel@alsa-project.org
+Cc: linux1394-devel@lists.sourceforge.net, linux-kernel@vger.kernel.org, "Minghao Chi (CGEL ZTE)" <chi.minghao@zte.com.cn>
 
-Hi,
+From: "Minghao Chi (CGEL ZTE)" <chi.minghao@zte.com.cn>
 
-Current implementation of Linux FireWire subsystem doesn't allow unit
-driver to operate content of packet in IR context according to
-time stamp. Additionally it doesn't allow unit driver to read current value
-of CYCLE_TIME register in OHCI 1394 controller. It brings disadvantages to
-drivers in Linux sound subsystem in regards of handling time for sampled
-data such as PCM frames and MIDI messages.
+Replace zero-length array with flexible-array member and make use
+of the struct_size() helper in kmalloc(). For example:
 
-This rerolled patchset is first step to improve the situation.
+struct fw_request {
+    ...
+    u32 data[];
+}
 
-Changes in v2:
- * Rebase v1 patchset to v5.16 release
+Make use of the struct_size() helper instead of an open-coded version
+in order to avoid any potential type mistakes.
 
-V1:
- * https://lore.kernel.org/lkml/20211202113457.24011-1-o-takashi@sakamocchi.jp/
+Signed-off-by: Minghao Chi (CGEL ZTE) <chi.minghao@zte.com.cn>
+---
+ drivers/firewire/core-transaction.c | 2 +-
+ 1 file changed, 1 insertion(+), 1 deletion(-)
 
-
-Hector Martin (1):
-  firewire: Add dummy read_csr/write_csr functions
-
-Takashi Sakamoto (2):
-  firewire: add kernel API to access CYCLE_TIME register
-  firewire: add kernel API to access packet structure in request
-    structure for AR context
-
- drivers/firewire/core-card.c        | 39 +++++++++++++++++++++++++++++
- drivers/firewire/core-cdev.c        |  6 +++--
- drivers/firewire/core-transaction.c | 18 +++++++++++++
- include/linux/firewire.h            |  3 +++
- 4 files changed, 64 insertions(+), 2 deletions(-)
-
+diff --git a/drivers/firewire/core-transaction.c b/drivers/firewire/core-transaction.c
+index ac487c96bb71..563fdf8b2657 100644
+--- a/drivers/firewire/core-transaction.c
++++ b/drivers/firewire/core-transaction.c
+@@ -777,7 +777,7 @@ static struct fw_request *allocate_request(struct fw_card *card,
+ 		return NULL;
+ 	}
+ 
+-	request = kmalloc(sizeof(*request) + length, GFP_ATOMIC);
++	request = kmalloc(struct_size(request, data, length), GFP_ATOMIC);
+ 	if (request == NULL)
+ 		return NULL;
+ 
 -- 
-2.32.0
+2.25.1
 
 
 
