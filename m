@@ -1,97 +1,92 @@
-From: Niels Dossche <dossche.niels@gmail.com>
-Subject: [PATCH] firewire: core: extend card->lock in fw_core_handle_bus_reset
-Date: Thu,  3 Mar 2022 19:30:38 +0100
-Message-Id: <20220303183038.54126-1-dossche.niels@gmail.com>
+From: Takashi Sakamoto <o-takashi@sakamocchi.jp>
+Subject: [PATCH v2 3/3] firewire: add kernel API to access packet structure in
+ request structure for AR context
+Date: Sat, 12 Feb 2022 11:21:31 +0900
+Message-Id: <20220212022131.199855-4-o-takashi@sakamocchi.jp>
+In-Reply-To: <20220212022131.199855-1-o-takashi@sakamocchi.jp>
+References: <20220212022131.199855-1-o-takashi@sakamocchi.jp>
 MIME-Version: 1.0
 Content-Type: text/plain; charset="utf-8"
 Content-Transfer-Encoding: 8bit
 List-Id: <linux1394-devel.lists.sourceforge.net>
-To: linux1394-devel@lists.sourceforge.net, linux-kernel@vger.kernel.org
-Cc: Stefan Richter <stefanr@s5r6.in-berlin.de>, Niels Dossche <dossche.niels@gmail.com>
+To: stefanr@s5r6.in-berlin.de
+Cc: linux1394-devel@lists.sourceforge.net, linux-kernel@vger.kernel.org, clemens@ladisch.de, alsa-devel@alsa-project.org
 
-card->local_node and card->bm_retries are both always accessed under
-card->lock.
-fw_core_handle_bus_reset has a check whose condition depends on
-card->local_node and whose body writes to card->bm_retries.
-Both of these accesses are not under card->lock. Move the lock acquiring
-of card->lock to before this check such that these accesses do happen
-when card->lock is held.
-fw_destroy_nodes is called inside the check.
-Since fw_destroy_nodes already acquires card->lock inside its function
-body, move this out to the callsites of fw_destroy_nodes.
-Also add a comment to indicate which locking is necessary when calling
-fw_destroy_nodes.
+In 1394 OHCI specification, descriptor of Asynchronous Receive DMA context
+has timeStamp field in its trailer quadlet. The field is written by
+the host controller for the time to receive asynchronous request
+subaction in isochronous cycle time.
 
-Signed-off-by: Niels Dossche <dossche.niels@gmail.com>
+In Linux FireWire subsystem, the value of field is stored to fw_packet
+structure and copied to fw_request structure as the part. The fw_request
+structure is hidden from unit driver and passed as opaque pointer when
+calling registered handler. It's inconvenient to the unit driver which
+needs timestamp of packet.
+
+This commit adds kernel API to pick up timestamp from opaque pointer to
+fw_request structure.
 ---
- drivers/firewire/core-card.c     | 3 +++
- drivers/firewire/core-topology.c | 9 +++------
- 2 files changed, 6 insertions(+), 6 deletions(-)
+ drivers/firewire/core-transaction.c | 18 ++++++++++++++++++
+ include/linux/firewire.h            |  1 +
+ 2 files changed, 19 insertions(+)
 
-diff --git a/drivers/firewire/core-card.c b/drivers/firewire/core-card.c
-index 54be88167c60..f3b3953cac83 100644
---- a/drivers/firewire/core-card.c
-+++ b/drivers/firewire/core-card.c
-@@ -668,6 +668,7 @@ EXPORT_SYMBOL_GPL(fw_card_release);
- void fw_core_remove_card(struct fw_card *card)
- {
- 	struct fw_card_driver dummy_driver = dummy_driver_template;
-+	unsigned long flags;
- 
- 	card->driver->update_phy_reg(card, 4,
- 				     PHY_LINK_ACTIVE | PHY_CONTENDER, 0);
-@@ -682,7 +683,9 @@ void fw_core_remove_card(struct fw_card *card)
- 	dummy_driver.stop_iso		= card->driver->stop_iso;
- 	card->driver = &dummy_driver;
- 
-+	spin_lock_irqsave(&card->lock, flags);
- 	fw_destroy_nodes(card);
-+	spin_unlock_irqrestore(&card->lock, flags);
- 
- 	/* Wait for all users, especially device workqueue jobs, to finish. */
- 	fw_card_put(card);
-diff --git a/drivers/firewire/core-topology.c b/drivers/firewire/core-topology.c
-index b63d55f5ebd3..f40c81534381 100644
---- a/drivers/firewire/core-topology.c
-+++ b/drivers/firewire/core-topology.c
-@@ -375,16 +375,13 @@ static void report_found_node(struct fw_card *card,
- 	card->bm_retries = 0;
+diff --git a/drivers/firewire/core-transaction.c b/drivers/firewire/core-transaction.c
+index ac487c96bb71..e12a0a4c33f7 100644
+--- a/drivers/firewire/core-transaction.c
++++ b/drivers/firewire/core-transaction.c
+@@ -619,6 +619,7 @@ struct fw_request {
+ 	struct fw_packet response;
+ 	u32 request_header[4];
+ 	int ack;
++	u32 timestamp;
+ 	u32 length;
+ 	u32 data[];
+ };
+@@ -788,6 +789,7 @@ static struct fw_request *allocate_request(struct fw_card *card,
+ 	request->response.ack = 0;
+ 	request->response.callback = free_response_callback;
+ 	request->ack = p->ack;
++	request->timestamp = p->timestamp;
+ 	request->length = length;
+ 	if (data)
+ 		memcpy(request->data, data, length);
+@@ -832,6 +834,22 @@ int fw_get_request_speed(struct fw_request *request)
  }
+ EXPORT_SYMBOL(fw_get_request_speed);
  
-+/* Must be called with card->lock held */
- void fw_destroy_nodes(struct fw_card *card)
- {
--	unsigned long flags;
--
--	spin_lock_irqsave(&card->lock, flags);
- 	card->color++;
- 	if (card->local_node != NULL)
- 		for_each_fw_node(card, card->local_node, report_lost_node);
- 	card->local_node = NULL;
--	spin_unlock_irqrestore(&card->lock, flags);
- }
- 
- static void move_tree(struct fw_node *node0, struct fw_node *node1, int port)
-@@ -510,6 +507,8 @@ void fw_core_handle_bus_reset(struct fw_card *card, int node_id, int generation,
- 	struct fw_node *local_node;
- 	unsigned long flags;
- 
-+	spin_lock_irqsave(&card->lock, flags);
++/**
++ * fw_request_get_timestamp: Get timestamp of the request.
++ * @request: The opaque pointer to request structure.
++ *
++ * Get timestamp when 1394 OHCI controller receives the asynchronous request subaction. The
++ * timestamp consists of the low order 3 bits of second field and the full 13 bits of count
++ * field of isochronous cycle time register.
++ *
++ * Returns: timestamp of the request.
++ */
++u32 fw_request_get_timestamp(const struct fw_request *request)
++{
++	return request->timestamp;
++}
++EXPORT_SYMBOL_GPL(fw_request_get_timestamp);
 +
- 	/*
- 	 * If the selfID buffer is not the immediate successor of the
- 	 * previously processed one, we cannot reliably compare the
-@@ -521,8 +520,6 @@ void fw_core_handle_bus_reset(struct fw_card *card, int node_id, int generation,
- 		card->bm_retries = 0;
- 	}
- 
--	spin_lock_irqsave(&card->lock, flags);
--
- 	card->broadcast_channel_allocated = card->broadcast_channel_auto_allocated;
- 	card->node_id = node_id;
- 	/*
+ static void handle_exclusive_region_request(struct fw_card *card,
+ 					    struct fw_packet *p,
+ 					    struct fw_request *request,
+diff --git a/include/linux/firewire.h b/include/linux/firewire.h
+index 2f467c52bdec..980019053e54 100644
+--- a/include/linux/firewire.h
++++ b/include/linux/firewire.h
+@@ -354,6 +354,7 @@ void fw_core_remove_address_handler(struct fw_address_handler *handler);
+ void fw_send_response(struct fw_card *card,
+ 		      struct fw_request *request, int rcode);
+ int fw_get_request_speed(struct fw_request *request);
++u32 fw_request_get_timestamp(const struct fw_request *request);
+ void fw_send_request(struct fw_card *card, struct fw_transaction *t,
+ 		     int tcode, int destination_id, int generation, int speed,
+ 		     unsigned long long offset, void *payload, size_t length,
 -- 
-2.35.1
+2.32.0
 
 
 
