@@ -1,7 +1,7 @@
 From: Takashi Sakamoto <o-takashi@sakamocchi.jp>
-Subject: [PATCH v2 1/3] firewire: Add dummy read_csr/write_csr functions
-Date: Sat, 12 Feb 2022 11:21:29 +0900
-Message-Id: <20220212022131.199855-2-o-takashi@sakamocchi.jp>
+Subject: [PATCH v2 2/3] firewire: add kernel API to access CYCLE_TIME register
+Date: Sat, 12 Feb 2022 11:21:30 +0900
+Message-Id: <20220212022131.199855-3-o-takashi@sakamocchi.jp>
 In-Reply-To: <20220212022131.199855-1-o-takashi@sakamocchi.jp>
 References: <20220212022131.199855-1-o-takashi@sakamocchi.jp>
 MIME-Version: 1.0
@@ -9,74 +9,100 @@ Content-Type: text/plain; charset="utf-8"
 Content-Transfer-Encoding: 8bit
 List-Id: <linux1394-devel.lists.sourceforge.net>
 To: stefanr@s5r6.in-berlin.de
-Cc: linux1394-devel@lists.sourceforge.net, linux-kernel@vger.kernel.org, clemens@ladisch.de, alsa-devel@alsa-project.org, Hector Martin <marcan@marcan.st>
+Cc: linux1394-devel@lists.sourceforge.net, linux-kernel@vger.kernel.org, clemens@ladisch.de, alsa-devel@alsa-project.org
 
-From: Hector Martin <marcan@marcan.st>
+1394 OHCI specification defined Isochronous Cycle Timer Register to get
+value of CYCLE_TIME register defined by IEEE 1394 for CSR architecture
+defined by ISO/IEC 13213. Unit driver can calculate packet time by
+compute with the value of CYCLE_TIME and timeStamp field in descriptor
+of each isochronous and asynchronous context. The resolution of CYCLE_TIME
+is 49.576 MHz, while the one of timeStamp is 8,000 Hz.
 
-(Hector Martin wrote)
-This fixes segfaults when a card gets yanked off of the PCIe bus while
-busy, e.g. with a userspace app trying to get the cycle time:
+Current implementation of Linux FireWire subsystem allows the driver to
+get the value of CYCLE_TIMER CSR register by transaction service. The
+transaction service has overhead in regard of access to MMIO register.
 
-[8638860.994310] Call Trace:
-[8638860.994313]  ioctl_get_cycle_timer2+0x4f/0xd0 [firewire_core]
-[8638860.994323]  fw_device_op_ioctl+0xae/0x150 [firewire_core]
-[8638860.994328]  __x64_sys_ioctl+0x7d/0xb0
-[8638860.994332]  do_syscall_64+0x45/0x80
-[8638860.994337]  entry_SYSCALL_64_after_hwframe+0x44/0xae
-
-(Takashi Sakamoto wrote)
-As long as reading commit 20802224298c ("firewire: core: add forgotten
-dummy driver methods, remove unused ones"), three functions are not
-implemeted in dummy driver for reason; .read_csr, .write_csr, and
-.set_config_rom.
-
-In core of Linux FireWire subsystem, the callback of .set_config_rom is
-under acquisition of mutual exclusive for local list of card. The
-acquision is also done in process for removal of card, therefore it's
-safe for missing implementation of .set_config_rom.
-
-On the other hand, no lock primitive accompanies any call of .read_csr and
-.write_csr. For userspace client, check of node shutdown is done in the
-beginning of dispatch of ioctl request, while node shifts to shutdown
-state in workqueue context enough after card shifts to dummy driver. It's
-probable that these two functions are called for the dummy driver by the
-code of userspace client. In-kernel unit driver has similar situation.
-It's better to add implementation of the two functions for dummy driver.
-
-Signed-off-by: Hector Martin <marcan@marcan.st>
+This commit adds kernel API for unit driver to access the register
+directly.
 ---
- drivers/firewire/core-card.c | 11 +++++++++++
- 1 file changed, 11 insertions(+)
+ drivers/firewire/core-card.c | 28 ++++++++++++++++++++++++++++
+ drivers/firewire/core-cdev.c |  6 ++++--
+ include/linux/firewire.h     |  2 ++
+ 3 files changed, 34 insertions(+), 2 deletions(-)
 
 diff --git a/drivers/firewire/core-card.c b/drivers/firewire/core-card.c
-index 54be88167c60..d994da6cf465 100644
+index d994da6cf465..cd09de61bc4f 100644
 --- a/drivers/firewire/core-card.c
 +++ b/drivers/firewire/core-card.c
-@@ -616,6 +616,15 @@ static struct fw_iso_context *dummy_allocate_iso_context(struct fw_card *card,
- 	return ERR_PTR(-ENODEV);
+@@ -702,3 +702,31 @@ void fw_core_remove_card(struct fw_card *card)
+ 	WARN_ON(!list_empty(&card->transaction_list));
  }
- 
-+static u32 dummy_read_csr(struct fw_card *card, int csr_offset)
+ EXPORT_SYMBOL(fw_core_remove_card);
++
++/**
++ * fw_card_read_cycle_time: read from Isochronous Cycle Timer Register of 1394 OHCI in MMIO region
++ *			    for controller card.
++ * @card: The instance of card for 1394 OHCI controller.
++ * @cycle_time: The mutual reference to value of cycle time for the read operation.
++ *
++ * Read value from Isochronous Cycle Timer Register of 1394 OHCI in MMIO region for the given
++ * controller card. This function accesses the region without any lock primitives or IRQ mask.
++ * When returning successfully, the content of @value argument has value aligned to host endianness,
++ * formetted by CYCLE_TIME CSR Register of IEEE 1394 std.
++ *
++ * Context: Any context.
++ * Return:
++ * * 0 - Read successfully.
++ * * -ENODEV - The controller is unavailable due to being removed or unbound.
++ */
++int fw_card_read_cycle_time(struct fw_card *card, u32 *cycle_time)
 +{
++	if (card->driver->read_csr == dummy_read_csr)
++		return -ENODEV;
++
++	// It's possible to switch to dummy driver between the above and the below. This is the best
++	// effort to return -ENODEV.
++	*cycle_time = card->driver->read_csr(card, CSR_CYCLE_TIME);
 +	return 0;
 +}
++EXPORT_SYMBOL_GPL(fw_card_read_cycle_time);
+diff --git a/drivers/firewire/core-cdev.c b/drivers/firewire/core-cdev.c
+index 9f89c17730b1..8e9670036e5c 100644
+--- a/drivers/firewire/core-cdev.c
++++ b/drivers/firewire/core-cdev.c
+@@ -1216,7 +1216,9 @@ static int ioctl_get_cycle_timer2(struct client *client, union ioctl_arg *arg)
+ 
+ 	local_irq_disable();
+ 
+-	cycle_time = card->driver->read_csr(card, CSR_CYCLE_TIME);
++	ret = fw_card_read_cycle_time(card, &cycle_time);
++	if (ret < 0)
++		goto end;
+ 
+ 	switch (a->clk_id) {
+ 	case CLOCK_REALTIME:      ktime_get_real_ts64(&ts);	break;
+@@ -1225,7 +1227,7 @@ static int ioctl_get_cycle_timer2(struct client *client, union ioctl_arg *arg)
+ 	default:
+ 		ret = -EINVAL;
+ 	}
+-
++end:
+ 	local_irq_enable();
+ 
+ 	a->tv_sec      = ts.tv_sec;
+diff --git a/include/linux/firewire.h b/include/linux/firewire.h
+index 07967a450eaa..2f467c52bdec 100644
+--- a/include/linux/firewire.h
++++ b/include/linux/firewire.h
+@@ -150,6 +150,8 @@ static inline void fw_card_put(struct fw_card *card)
+ 	kref_put(&card->kref, fw_card_release);
+ }
+ 
++int fw_card_read_cycle_time(struct fw_card *card, u32 *cycle_time);
 +
-+static void dummy_write_csr(struct fw_card *card, int csr_offset, u32 value)
-+{
-+}
-+
- static int dummy_start_iso(struct fw_iso_context *ctx,
- 			   s32 cycle, u32 sync, u32 tags)
- {
-@@ -649,6 +658,8 @@ static const struct fw_card_driver dummy_driver_template = {
- 	.send_response		= dummy_send_response,
- 	.cancel_packet		= dummy_cancel_packet,
- 	.enable_phys_dma	= dummy_enable_phys_dma,
-+	.read_csr		= dummy_read_csr,
-+	.write_csr		= dummy_write_csr,
- 	.allocate_iso_context	= dummy_allocate_iso_context,
- 	.start_iso		= dummy_start_iso,
- 	.set_iso_channels	= dummy_set_iso_channels,
+ struct fw_attribute_group {
+ 	struct attribute_group *groups[2];
+ 	struct attribute_group group;
 -- 
 2.32.0
 
