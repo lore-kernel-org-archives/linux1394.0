@@ -1,90 +1,130 @@
-From: Mauro Carvalho Chehab <mchehab@kernel.org>
-Subject: [PATCH 0/5] media: sort Makefile entries
-Date: Wed,  9 Mar 2022 17:22:20 +0100
-Message-Id: <cover.1646842741.git.mchehab@kernel.org>
+Date: Fri, 4 Mar 2022 19:25:23 +0900
+From: Takashi Sakamoto <o-takashi@sakamocchi.jp>
+Subject: Re: [PATCH] firewire: core: extend card->lock in
+ fw_core_handle_bus_reset
+Message-ID: <YiHpEx/1LaGuzEMC@workstation>
+References: <20220303183038.54126-1-dossche.niels@gmail.com>
 MIME-Version: 1.0
-Content-Type: text/plain; charset="utf-8"
+In-Reply-To: <20220303183038.54126-1-dossche.niels@gmail.com>
+Content-Type: text/plain; charset=us-ascii
 Content-Transfer-Encoding: 8bit
+Content-Disposition: inline
 List-Id: <linux1394-devel.lists.sourceforge.net>
-To: Laurent Pinchart <laurent.pinchart@ideasonboard.com>
-Cc: Mauro Carvalho Chehab <mchehab@kernel.org>, Andy Walls <awalls@md.metrocast.net>, Marek Szyprowski <m.szyprowski@samsung.com>, Michael Krufky <mkrufky@linuxtv.org>, Stefan Richter <stefanr@s5r6.in-berlin.de>, Tomasz Figa <tfiga@chromium.org>, linux-kernel@vger.kernel.org, linux-media@vger.kernel.org, linux1394-devel@lists.sourceforge.net
+To: Niels Dossche <dossche.niels@gmail.com>
+Cc: linux1394-devel@lists.sourceforge.net, linux-kernel@vger.kernel.org
 
-Entries at Makefiles end being merged on random order. 
+Hi,
 
-Sort them on alphabetical order. I'm preparing similar changes for Kconfig
-entries too.
+On Thu, Mar 03, 2022 at 07:30:38PM +0100, Niels Dossche wrote:
+> card->local_node and card->bm_retries are both always accessed under
+> card->lock.
+> fw_core_handle_bus_reset has a check whose condition depends on
+> card->local_node and whose body writes to card->bm_retries.
+> Both of these accesses are not under card->lock. Move the lock acquiring
+> of card->lock to before this check such that these accesses do happen
+> when card->lock is held.
+> fw_destroy_nodes is called inside the check.
+> Since fw_destroy_nodes already acquires card->lock inside its function
+> body, move this out to the callsites of fw_destroy_nodes.
+> Also add a comment to indicate which locking is necessary when calling
+> fw_destroy_nodes.
+> 
+> Signed-off-by: Niels Dossche <dossche.niels@gmail.com>
+> ---
+>  drivers/firewire/core-card.c     | 3 +++
+>  drivers/firewire/core-topology.c | 9 +++------
+>  2 files changed, 6 insertions(+), 6 deletions(-)
+ 
+It looks good to me and is preferable as Niels said.
 
-Suggested-by: Laurent Pinchart <laurent.pinchart@ideasonboard.com>
-
-Mauro Carvalho Chehab (5):
-  media: xc2028: rename the driver from tuner-xc2028
-  media: platform: Makefile: group some Makefile options
-  media: Makefiles: remove extra spaces
-  media: dvb-frontend: remove TUNER_ from some DVB frontend Kconfig
-    options
-  media: Makefiles: sort entries where it fits
-
- .../admin-guide/media/i2c-cardlist.rst        |   2 +-
- MAINTAINERS                                   |   2 +-
- drivers/media/Makefile                        |   4 +-
- drivers/media/cec/platform/Makefile           |  16 +-
- drivers/media/common/Makefile                 |   4 +-
- drivers/media/common/b2c2/Kconfig             |   4 +-
- drivers/media/common/videobuf2/Makefile       |   6 +-
- drivers/media/dvb-frontends/Kconfig           |   8 +-
- drivers/media/dvb-frontends/Makefile          | 192 +++++++++---------
- drivers/media/dvb-frontends/cx24113.h         |   2 +-
- drivers/media/dvb-frontends/dib0070.h         |   2 +-
- drivers/media/dvb-frontends/dib0090.h         |   2 +-
- drivers/media/dvb-frontends/itd1000.h         |   2 +-
- drivers/media/firewire/Makefile               |   2 +-
- drivers/media/i2c/Makefile                    |  92 ++++-----
- drivers/media/pci/Makefile                    |  18 +-
- drivers/media/pci/cx18/cx18-driver.c          |   2 +-
- drivers/media/pci/cx18/cx18-dvb.c             |   2 +-
- drivers/media/pci/cx18/cx18-gpio.c            |   2 +-
- drivers/media/pci/cx23885/Kconfig             |   2 +-
- drivers/media/pci/cx23885/cx23885-cards.c     |   2 +-
- drivers/media/pci/cx23885/cx23885-dvb.c       |   2 +-
- drivers/media/pci/cx23885/cx23885-video.c     |   2 +-
- drivers/media/pci/cx88/cx88.h                 |   2 +-
- drivers/media/pci/ivtv/ivtv-driver.c          |   2 +-
- drivers/media/pci/ivtv/ivtv-gpio.c            |   2 +-
- drivers/media/pci/saa7134/saa7134-cards.c     |   2 +-
- drivers/media/pci/saa7134/saa7134-dvb.c       |   2 +-
- drivers/media/platform/Makefile               | 147 ++++++--------
- drivers/media/radio/Makefile                  |  42 ++--
- drivers/media/rc/Makefile                     |  45 ++--
- drivers/media/rc/keymaps/Makefile             |  33 +--
- drivers/media/spi/Makefile                    |   5 +-
- drivers/media/test-drivers/Makefile           |  13 +-
- drivers/media/tuners/Makefile                 |  66 +++---
- drivers/media/tuners/tuner-types.c            |   2 +-
- .../{tuner-xc2028-types.h => xc2028-types.h}  |   6 +-
- .../media/tuners/{tuner-xc2028.c => xc2028.c} |   6 +-
- .../media/tuners/{tuner-xc2028.h => xc2028.h} |   2 +-
- drivers/media/tuners/xc4000.c                 |   2 +-
- drivers/media/usb/Makefile                    |  25 +--
- drivers/media/usb/dvb-usb/Kconfig             |   6 +-
- drivers/media/usb/dvb-usb/cxusb.c             |   2 +-
- drivers/media/usb/dvb-usb/dib0700_devices.c   |   2 +-
- drivers/media/usb/em28xx/em28xx-i2c.c         |   2 +-
- drivers/media/usb/em28xx/em28xx.h             |   2 +-
- drivers/media/usb/gspca/Makefile              |  88 ++++----
- drivers/media/usb/tm6000/tm6000-cards.c       |   2 +-
- drivers/media/usb/tm6000/tm6000-dvb.c         |   2 +-
- drivers/media/usb/tm6000/tm6000-i2c.c         |   2 +-
- drivers/media/v4l2-core/Makefile              |  29 ++-
- drivers/media/v4l2-core/tuner-core.c          |   2 +-
- 52 files changed, 450 insertions(+), 465 deletions(-)
- rename drivers/media/tuners/{tuner-xc2028-types.h => xc2028-types.h} (96%)
- rename drivers/media/tuners/{tuner-xc2028.c => xc2028.c} (99%)
- rename drivers/media/tuners/{tuner-xc2028.h => xc2028.h} (99%)
-
--- 
-2.35.1
+Reviewed-by: Takashi Sakamoto <o-takashi@sakamocchi.jp>
+Tested-by: Takashi Sakamoto <o-takashi@sakamocchi.jp>
 
 
+I think the patch is for minor code refactoring rather than bug fix
+since it is unlikely that the rate condition occurs. The bus_reset_work
+is synchronously canceled in the beginning of pci_remove().
+
+```
+pci_remove()
+->cancel_work_sync(&ohci->bus_reset_work);
+->fw_core_remove_card(&ohci->card);
+->software_reset(ohci);
+->free_irq(dev->irq, ohci);
+```
+
+But I have no confidence that the above calls are done in the order by
+processor...
+
+> diff --git a/drivers/firewire/core-card.c b/drivers/firewire/core-card.c
+> index 54be88167c60..f3b3953cac83 100644
+> --- a/drivers/firewire/core-card.c
+> +++ b/drivers/firewire/core-card.c
+> @@ -668,6 +668,7 @@ EXPORT_SYMBOL_GPL(fw_card_release);
+>  void fw_core_remove_card(struct fw_card *card)
+>  {
+>  	struct fw_card_driver dummy_driver = dummy_driver_template;
+> +	unsigned long flags;
+>  
+>  	card->driver->update_phy_reg(card, 4,
+>  				     PHY_LINK_ACTIVE | PHY_CONTENDER, 0);
+> @@ -682,7 +683,9 @@ void fw_core_remove_card(struct fw_card *card)
+>  	dummy_driver.stop_iso		= card->driver->stop_iso;
+>  	card->driver = &dummy_driver;
+>  
+> +	spin_lock_irqsave(&card->lock, flags);
+>  	fw_destroy_nodes(card);
+> +	spin_unlock_irqrestore(&card->lock, flags);
+>  
+>  	/* Wait for all users, especially device workqueue jobs, to finish. */
+>  	fw_card_put(card);
+> diff --git a/drivers/firewire/core-topology.c b/drivers/firewire/core-topology.c
+> index b63d55f5ebd3..f40c81534381 100644
+> --- a/drivers/firewire/core-topology.c
+> +++ b/drivers/firewire/core-topology.c
+> @@ -375,16 +375,13 @@ static void report_found_node(struct fw_card *card,
+>  	card->bm_retries = 0;
+>  }
+>  
+> +/* Must be called with card->lock held */
+>  void fw_destroy_nodes(struct fw_card *card)
+>  {
+> -	unsigned long flags;
+> -
+> -	spin_lock_irqsave(&card->lock, flags);
+>  	card->color++;
+>  	if (card->local_node != NULL)
+>  		for_each_fw_node(card, card->local_node, report_lost_node);
+>  	card->local_node = NULL;
+> -	spin_unlock_irqrestore(&card->lock, flags);
+>  }
+>  
+>  static void move_tree(struct fw_node *node0, struct fw_node *node1, int port)
+> @@ -510,6 +507,8 @@ void fw_core_handle_bus_reset(struct fw_card *card, int node_id, int generation,
+>  	struct fw_node *local_node;
+>  	unsigned long flags;
+>  
+> +	spin_lock_irqsave(&card->lock, flags);
+> +
+>  	/*
+>  	 * If the selfID buffer is not the immediate successor of the
+>  	 * previously processed one, we cannot reliably compare the
+> @@ -521,8 +520,6 @@ void fw_core_handle_bus_reset(struct fw_card *card, int node_id, int generation,
+>  		card->bm_retries = 0;
+>  	}
+>  
+> -	spin_lock_irqsave(&card->lock, flags);
+> -
+>  	card->broadcast_channel_allocated = card->broadcast_channel_auto_allocated;
+>  	card->node_id = node_id;
+>  	/*
+> -- 
+> 2.35.1
+
+
+Regards
+
+Takashi Sakamoto
 
 
 
