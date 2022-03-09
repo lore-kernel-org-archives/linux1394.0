@@ -1,15 +1,15 @@
 From: Mauro Carvalho Chehab <mchehab@kernel.org>
-Subject: [PATCH v2 02/38] media: Makefiles: remove extra spaces
-Date: Fri, 11 Mar 2022 15:07:15 +0100
-Message-Id: <0bec5b3ed228f2d49b3fefb25061b380c8133044.1647006877.git.mchehab@kernel.org>
-In-Reply-To: <cover.1647006877.git.mchehab@kernel.org>
-References: <cover.1647006877.git.mchehab@kernel.org>
+Subject: [PATCH 3/5] media: Makefiles: remove extra spaces
+Date: Wed,  9 Mar 2022 17:22:23 +0100
+Message-Id: <fd61578204413a87abd49568d7d2be8da35d518e.1646842741.git.mchehab@kernel.org>
+In-Reply-To: <cover.1646842741.git.mchehab@kernel.org>
+References: <cover.1646842741.git.mchehab@kernel.org>
 MIME-Version: 1.0
 Content-Type: text/plain; charset="utf-8"
 Content-Transfer-Encoding: 8bit
 List-Id: <linux1394-devel.lists.sourceforge.net>
-To: 
-Cc: Mauro Carvalho Chehab <mchehab@kernel.org>, "Paul J. Murphy" <paul.j.murphy@intel.com>, Arec Kao <arec.kao@intel.com>, Daniel Scally <djrscally@gmail.com>, Daniele Alessandrelli <daniele.alessandrelli@intel.com>, Hans Verkuil <hverkuil-cisco@xs4all.nl>, Martin Kepplinger <martink@posteo.de>, Martina Krasteva <martinax.krasteva@intel.com>, Sakari Ailus <sakari.ailus@linux.intel.com>, Shawn Tu <shawnx.tu@intel.com>, Stefan Richter <stefanr@s5r6.in-berlin.de>, linux-kernel@vger.kernel.org, linux-media@vger.kernel.org, linux1394-devel@lists.sourceforge.net
+To: Laurent Pinchart <laurent.pinchart@ideasonboard.com>
+Cc: Mauro Carvalho Chehab <mchehab@kernel.org>, =?UTF-8?q?Niklas=20S=C3=B6derlund?= <niklas.soderlund+renesas@ragnatech.se>, "Paul J. Murphy" <paul.j.murphy@intel.com>, Daniel Scally <djrscally@gmail.com>, Dillon Min <dillon.minfei@gmail.com>, Eugen Hristev <eugen.hristev@microchip.com>, Hans Verkuil <hverkuil-cisco@xs4all.nl>, Jacopo Mondi <jacopo@jmondi.org>, Marek Vasut <marex@denx.de>, Martin Kepplinger <martink@posteo.de>, Martina Krasteva <martinax.krasteva@intel.com>, Mirela Rabulea <mirela.rabulea@nxp.com>, Sakari Ailus <sakari.ailus@linux.intel.com>, Shawn Tu <shawnx.tu@intel.com>, Stefan Richter <stefanr@s5r6.in-berlin.de>, linux-kernel@vger.kernel.org, linux-media@vger.kernel.org, linux1394-devel@lists.sourceforge.net
 
 It is hard to keep all those options aligned as newer config
 changes get added, and we really don't want to have patches adding
@@ -21,16 +21,17 @@ Signed-off-by: Mauro Carvalho Chehab <mchehab@kernel.org>
 ---
 
 To avoid mailbombing on a large number of people, only mailing lists were C/C on the cover.
-See [PATCH v2 00/38] at: https://lore.kernel.org/all/cover.1647006877.git.mchehab@kernel.org/
+See [PATCH 0/5] at: https://lore.kernel.org/all/cover.1646842741.git.mchehab@kernel.org/
 
- drivers/media/Makefile              |  4 +-
- drivers/media/cec/platform/Makefile | 16 ++---
- drivers/media/firewire/Makefile     |  2 +-
- drivers/media/i2c/Makefile          | 92 ++++++++++++++---------------
- drivers/media/test-drivers/Makefile | 10 ++--
- drivers/media/usb/Makefile          | 14 ++---
- drivers/media/usb/gspca/Makefile    | 88 +++++++++++++--------------
- 7 files changed, 113 insertions(+), 113 deletions(-)
+ drivers/media/Makefile              |   4 +-
+ drivers/media/cec/platform/Makefile |  16 ++---
+ drivers/media/firewire/Makefile     |   2 +-
+ drivers/media/i2c/Makefile          |  92 ++++++++++++-------------
+ drivers/media/platform/Makefile     | 102 ++++++++++++++--------------
+ drivers/media/test-drivers/Makefile |  10 +--
+ drivers/media/usb/Makefile          |  14 ++--
+ drivers/media/usb/gspca/Makefile    |  88 ++++++++++++------------
+ 8 files changed, 164 insertions(+), 164 deletions(-)
 
 diff --git a/drivers/media/Makefile b/drivers/media/Makefile
 index d18357bf1346..20fac24e4f0f 100644
@@ -213,6 +214,151 @@ index 7f8c1df60330..557c8c9dfafe 100644
 +obj-$(CONFIG_VIDEO_RDACM21) += rdacm21.o
  obj-$(CONFIG_VIDEO_ST_MIPID02) += st-mipid02.o
  obj-$(CONFIG_SDR_MAX2175) += max2175.o
+diff --git a/drivers/media/platform/Makefile b/drivers/media/platform/Makefile
+index 764b5bf45e5a..5cff5e872377 100644
+--- a/drivers/media/platform/Makefile
++++ b/drivers/media/platform/Makefile
+@@ -3,89 +3,89 @@
+ # Makefile for the video capture/playback device drivers.
+ #
+ 
+-obj-$(CONFIG_VIDEO_ALLEGRO_DVT)		+= allegro-dvt/
+-obj-$(CONFIG_VIDEO_ASPEED)		+= aspeed-video.o
+-obj-$(CONFIG_VIDEO_CADENCE)		+= cadence/
++obj-$(CONFIG_VIDEO_ALLEGRO_DVT) += allegro-dvt/
++obj-$(CONFIG_VIDEO_ASPEED) += aspeed-video.o
++obj-$(CONFIG_VIDEO_CADENCE) += cadence/
+ obj-$(CONFIG_VIDEO_VIA_CAMERA) += via-camera.o
+ obj-y += marvell-ccic/
+ 
+-obj-$(CONFIG_VIDEO_OMAP3)	+= omap3isp/
+-obj-$(CONFIG_VIDEO_PXA27x)	+= pxa_camera.o
++obj-$(CONFIG_VIDEO_OMAP3) += omap3isp/
++obj-$(CONFIG_VIDEO_PXA27x) += pxa_camera.o
+ 
+ obj-$(CONFIG_VIDEO_VIU) += fsl-viu.o
+ 
+-obj-y	+= ti-vpe/
++obj-y += ti-vpe/
+ 
+-obj-$(CONFIG_VIDEO_MX2_EMMAPRP)		+= mx2_emmaprp.o
+-obj-$(CONFIG_VIDEO_CODA)		+= coda/
++obj-$(CONFIG_VIDEO_MX2_EMMAPRP) += mx2_emmaprp.o
++obj-$(CONFIG_VIDEO_CODA) += coda/
+ 
+-obj-$(CONFIG_VIDEO_IMX)			+= imx/
+-obj-$(CONFIG_VIDEO_IMX_PXP)		+= imx-pxp.o
+-obj-$(CONFIG_VIDEO_IMX8_JPEG)		+= imx-jpeg/
++obj-$(CONFIG_VIDEO_IMX) += imx/
++obj-$(CONFIG_VIDEO_IMX_PXP) += imx-pxp.o
++obj-$(CONFIG_VIDEO_IMX8_JPEG) += imx-jpeg/
+ 
+-obj-$(CONFIG_VIDEO_MEM2MEM_DEINTERLACE)	+= m2m-deinterlace.o
++obj-$(CONFIG_VIDEO_MEM2MEM_DEINTERLACE) += m2m-deinterlace.o
+ 
+-obj-$(CONFIG_VIDEO_MUX)			+= video-mux.o
++obj-$(CONFIG_VIDEO_MUX) += video-mux.o
+ 
+-obj-$(CONFIG_VIDEO_S3C_CAMIF)		+= s3c-camif/
+-obj-$(CONFIG_VIDEO_SAMSUNG_EXYNOS4_IS)	+= exynos4-is/
+-obj-$(CONFIG_VIDEO_SAMSUNG_S5P_JPEG)	+= s5p-jpeg/
+-obj-$(CONFIG_VIDEO_SAMSUNG_S5P_MFC)	+= s5p-mfc/
++obj-$(CONFIG_VIDEO_S3C_CAMIF) += s3c-camif/
++obj-$(CONFIG_VIDEO_SAMSUNG_EXYNOS4_IS) += exynos4-is/
++obj-$(CONFIG_VIDEO_SAMSUNG_S5P_JPEG) += s5p-jpeg/
++obj-$(CONFIG_VIDEO_SAMSUNG_S5P_MFC) += s5p-mfc/
+ 
+-obj-$(CONFIG_VIDEO_SAMSUNG_S5P_G2D)	+= s5p-g2d/
+-obj-$(CONFIG_VIDEO_SAMSUNG_EXYNOS_GSC)	+= exynos-gsc/
++obj-$(CONFIG_VIDEO_SAMSUNG_S5P_G2D) += s5p-g2d/
++obj-$(CONFIG_VIDEO_SAMSUNG_EXYNOS_GSC) += exynos-gsc/
+ 
+-obj-$(CONFIG_VIDEO_STI_BDISP)		+= sti/bdisp/
+-obj-$(CONFIG_VIDEO_STI_HVA)		+= sti/hva/
+-obj-$(CONFIG_DVB_C8SECTPFE)		+= sti/c8sectpfe/
++obj-$(CONFIG_VIDEO_STI_BDISP) += sti/bdisp/
++obj-$(CONFIG_VIDEO_STI_HVA) += sti/hva/
++obj-$(CONFIG_DVB_C8SECTPFE) += sti/c8sectpfe/
+ 
+-obj-$(CONFIG_VIDEO_STI_DELTA)		+= sti/delta/
++obj-$(CONFIG_VIDEO_STI_DELTA) += sti/delta/
+ 
+-obj-y					+= stm32/
++obj-y += stm32/
+ 
+-obj-y					+= davinci/
++obj-y += davinci/
+ 
+-obj-$(CONFIG_VIDEO_SH_VOU)		+= sh_vou.o
++obj-$(CONFIG_VIDEO_SH_VOU) += sh_vou.o
+ 
+-obj-$(CONFIG_VIDEO_RCAR_DRIF)		+= rcar_drif.o
+-obj-$(CONFIG_VIDEO_RENESAS_CEU)		+= renesas-ceu.o
+-obj-$(CONFIG_VIDEO_RENESAS_FCP)		+= rcar-fcp.o
+-obj-$(CONFIG_VIDEO_RENESAS_FDP1)	+= rcar_fdp1.o
+-obj-$(CONFIG_VIDEO_RENESAS_JPU)		+= rcar_jpu.o
+-obj-$(CONFIG_VIDEO_RENESAS_VSP1)	+= vsp1/
++obj-$(CONFIG_VIDEO_RCAR_DRIF) += rcar_drif.o
++obj-$(CONFIG_VIDEO_RENESAS_CEU) += renesas-ceu.o
++obj-$(CONFIG_VIDEO_RENESAS_FCP) += rcar-fcp.o
++obj-$(CONFIG_VIDEO_RENESAS_FDP1) += rcar_fdp1.o
++obj-$(CONFIG_VIDEO_RENESAS_JPU) += rcar_jpu.o
++obj-$(CONFIG_VIDEO_RENESAS_VSP1) += vsp1/
+ 
+-obj-$(CONFIG_VIDEO_ROCKCHIP_ISP1)	+= rockchip/rkisp1/
+-obj-$(CONFIG_VIDEO_ROCKCHIP_RGA)	+= rockchip/rga/
++obj-$(CONFIG_VIDEO_ROCKCHIP_ISP1) += rockchip/rkisp1/
++obj-$(CONFIG_VIDEO_ROCKCHIP_RGA) += rockchip/rga/
+ 
+-obj-y	+= omap/
++obj-y += omap/
+ 
+-obj-$(CONFIG_VIDEO_AM437X_VPFE)		+= am437x/
++obj-$(CONFIG_VIDEO_AM437X_VPFE) += am437x/
+ 
+-obj-$(CONFIG_VIDEO_XILINX)		+= xilinx/
++obj-$(CONFIG_VIDEO_XILINX) += xilinx/
+ 
+-obj-$(CONFIG_VIDEO_RCAR_ISP)		+= rcar-isp.o
+-obj-$(CONFIG_VIDEO_RCAR_VIN)		+= rcar-vin/
++obj-$(CONFIG_VIDEO_RCAR_ISP) += rcar-isp.o
++obj-$(CONFIG_VIDEO_RCAR_VIN) += rcar-vin/
+ 
+-obj-y	+= atmel/
++obj-y += atmel/
+ 
+-obj-y	+= stm32/
++obj-y += stm32/
+ 
+-obj-$(CONFIG_VIDEO_MEDIATEK_VPU)	+= mtk-vpu/
++obj-$(CONFIG_VIDEO_MEDIATEK_VPU) += mtk-vpu/
+ 
+-obj-$(CONFIG_VIDEO_MEDIATEK_VCODEC)	+= mtk-vcodec/
++obj-$(CONFIG_VIDEO_MEDIATEK_VCODEC) += mtk-vcodec/
+ 
+-obj-$(CONFIG_VIDEO_MEDIATEK_MDP)	+= mtk-mdp/
++obj-$(CONFIG_VIDEO_MEDIATEK_MDP) += mtk-mdp/
+ 
+-obj-$(CONFIG_VIDEO_MEDIATEK_JPEG)	+= mtk-jpeg/
++obj-$(CONFIG_VIDEO_MEDIATEK_JPEG) += mtk-jpeg/
+ 
+-obj-$(CONFIG_VIDEO_QCOM_CAMSS)		+= qcom/camss/
++obj-$(CONFIG_VIDEO_QCOM_CAMSS) += qcom/camss/
+ 
+-obj-$(CONFIG_VIDEO_QCOM_VENUS)		+= qcom/venus/
++obj-$(CONFIG_VIDEO_QCOM_VENUS) += qcom/venus/
+ 
+-obj-y					+= sunxi/
++obj-y += sunxi/
+ 
+-obj-$(CONFIG_VIDEO_MESON_GE2D)		+= meson/ge2d/
++obj-$(CONFIG_VIDEO_MESON_GE2D) += meson/ge2d/
+ 
+-obj-$(CONFIG_VIDEO_TEGRA_VDE)		+= tegra/vde/
++obj-$(CONFIG_VIDEO_TEGRA_VDE) += tegra/vde/
+ 
+-obj-$(CONFIG_VIDEO_AMPHION_VPU)		+= amphion/
++obj-$(CONFIG_VIDEO_AMPHION_VPU) += amphion/
 diff --git a/drivers/media/test-drivers/Makefile b/drivers/media/test-drivers/Makefile
 index 9f0e4ebb2efe..1e64e05c1f22 100644
 --- a/drivers/media/test-drivers/Makefile
