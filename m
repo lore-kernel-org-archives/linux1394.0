@@ -1,149 +1,373 @@
-From: Jakob Koschel <jakobkoschel@gmail.com>
-Subject: [PATCH] firewire: remove check of list iterator against head past the
- loop body
-Date: Fri,  1 Apr 2022 00:36:01 +0200
-Message-Id: <20220331223601.902329-1-jakobkoschel@gmail.com>
+From: Mauro Carvalho Chehab <mchehab@kernel.org>
+Subject: [PATCH v2 02/67] media: Makefiles: remove extra spaces
+Date: Mon, 14 Mar 2022 17:33:57 +0100
+Message-Id: <271e4323d9e93340fe37c15288056bae9e5bb1a0.1647274406.git.mchehab@kernel.org>
+In-Reply-To: <cover.1647274406.git.mchehab@kernel.org>
+References: <cover.1647274406.git.mchehab@kernel.org>
 MIME-Version: 1.0
 Content-Type: text/plain; charset="utf-8"
 Content-Transfer-Encoding: 8bit
 List-Id: <linux1394-devel.lists.sourceforge.net>
-To: Stefan Richter <stefanr@s5r6.in-berlin.de>
-Cc: linux1394-devel@lists.sourceforge.net, linux-kernel@vger.kernel.org, Mike Rapoport <rppt@kernel.org>, Brian Johannesmeyer <bjohannesmeyer@gmail.com>, Cristiano Giuffrida <c.giuffrida@vu.nl>, "Bos, H.J." <h.j.bos@vu.nl>, Jakob Koschel <jakobkoschel@gmail.com>
+To: 
+Cc: Mauro Carvalho Chehab <mchehab@kernel.org>, "Paul J. Murphy" <paul.j.murphy@intel.com>, Daniele Alessandrelli <daniele.alessandrelli@intel.com>, Hans Verkuil <hverkuil-cisco@xs4all.nl>, Jimmy Su <jimmy.su@intel.com>, Laurent Pinchart <laurent.pinchart@ideasonboard.com>, Marek Vasut <marex@denx.de>, Martina Krasteva <martinax.krasteva@intel.com>, Sakari Ailus <sakari.ailus@linux.intel.com>, Shawn Tu <shawnx.tu@intel.com>, Stefan Richter <stefanr@s5r6.in-berlin.de>, linux-kernel@vger.kernel.org, linux-media@vger.kernel.org, linux1394-devel@lists.sourceforge.net
 
-When list_for_each_entry() completes the iteration over the whole list
-without breaking the loop, the iterator value will be a bogus pointer
-computed based on the head element.
+It is hard to keep all those options aligned as newer config
+changes get added, and we really don't want to have patches adding
+new options also touching already existing entries.
 
-While it is safe to use the pointer to determine if it was computed
-based on the head element, either with list_entry_is_head() or
-&pos->member == head, using the iterator variable after the loop should
-be avoided.
+So, drop the extra spaces.
 
-In preparation to limit the scope of a list iterator to the list
-traversal loop, use a dedicated pointer to point to the found element [1].
-
-Link: https://lore.kernel.org/all/CAHk-=wgRr_D8CB-D9Kg-c=EHreAsk5SqXPwr9Y7k9sA6cWXJ6w@mail.gmail.com/ [1]
-Signed-off-by: Jakob Koschel <jakobkoschel@gmail.com>
+Reviewed-by: Laurent Pinchart <laurent.pinchart@ideasonboard.com>
+Signed-off-by: Mauro Carvalho Chehab <mchehab@kernel.org>
 ---
- drivers/firewire/core-transaction.c | 30 +++++++++++++++--------------
- drivers/firewire/sbp2.c             | 13 +++++++------
- 2 files changed, 23 insertions(+), 20 deletions(-)
 
-diff --git a/drivers/firewire/core-transaction.c b/drivers/firewire/core-transaction.c
-index ac487c96bb71..6c20815cc8d1 100644
---- a/drivers/firewire/core-transaction.c
-+++ b/drivers/firewire/core-transaction.c
-@@ -73,24 +73,25 @@ static int try_cancel_split_timeout(struct fw_transaction *t)
- static int close_transaction(struct fw_transaction *transaction,
- 			     struct fw_card *card, int rcode)
- {
--	struct fw_transaction *t;
-+	struct fw_transaction *t = NULL, *iter;
- 	unsigned long flags;
- 
- 	spin_lock_irqsave(&card->lock, flags);
--	list_for_each_entry(t, &card->transaction_list, link) {
--		if (t == transaction) {
--			if (!try_cancel_split_timeout(t)) {
-+	list_for_each_entry(iter, &card->transaction_list, link) {
-+		if (iter == transaction) {
-+			if (!try_cancel_split_timeout(iter)) {
- 				spin_unlock_irqrestore(&card->lock, flags);
- 				goto timed_out;
- 			}
--			list_del_init(&t->link);
--			card->tlabel_mask &= ~(1ULL << t->tlabel);
-+			list_del_init(&iter->link);
-+			card->tlabel_mask &= ~(1ULL << iter->tlabel);
-+			t = iter;
- 			break;
- 		}
- 	}
- 	spin_unlock_irqrestore(&card->lock, flags);
- 
--	if (&t->link != &card->transaction_list) {
-+	if (t) {
- 		t->callback(card, rcode, NULL, 0, t->callback_data);
- 		return 0;
- 	}
-@@ -935,7 +936,7 @@ EXPORT_SYMBOL(fw_core_handle_request);
- 
- void fw_core_handle_response(struct fw_card *card, struct fw_packet *p)
- {
--	struct fw_transaction *t;
-+	struct fw_transaction *t = NULL, *iter;
- 	unsigned long flags;
- 	u32 *data;
- 	size_t data_length;
-@@ -947,20 +948,21 @@ void fw_core_handle_response(struct fw_card *card, struct fw_packet *p)
- 	rcode	= HEADER_GET_RCODE(p->header[1]);
- 
- 	spin_lock_irqsave(&card->lock, flags);
--	list_for_each_entry(t, &card->transaction_list, link) {
--		if (t->node_id == source && t->tlabel == tlabel) {
--			if (!try_cancel_split_timeout(t)) {
-+	list_for_each_entry(iter, &card->transaction_list, link) {
-+		if (iter->node_id == source && iter->tlabel == tlabel) {
-+			if (!try_cancel_split_timeout(iter)) {
- 				spin_unlock_irqrestore(&card->lock, flags);
- 				goto timed_out;
- 			}
--			list_del_init(&t->link);
--			card->tlabel_mask &= ~(1ULL << t->tlabel);
-+			list_del_init(&iter->link);
-+			card->tlabel_mask &= ~(1ULL << iter->tlabel);
-+			t = iter;
- 			break;
- 		}
- 	}
- 	spin_unlock_irqrestore(&card->lock, flags);
- 
--	if (&t->link == &card->transaction_list) {
-+	if (!t) {
-  timed_out:
- 		fw_notice(card, "unsolicited response (source %x, tlabel %x)\n",
- 			  source, tlabel);
-diff --git a/drivers/firewire/sbp2.c b/drivers/firewire/sbp2.c
-index 85cd379fd383..60051c0cabea 100644
---- a/drivers/firewire/sbp2.c
-+++ b/drivers/firewire/sbp2.c
-@@ -408,7 +408,7 @@ static void sbp2_status_write(struct fw_card *card, struct fw_request *request,
- 			      void *payload, size_t length, void *callback_data)
- {
- 	struct sbp2_logical_unit *lu = callback_data;
--	struct sbp2_orb *orb;
-+	struct sbp2_orb *orb = NULL, *iter;
- 	struct sbp2_status status;
- 	unsigned long flags;
- 
-@@ -433,17 +433,18 @@ static void sbp2_status_write(struct fw_card *card, struct fw_request *request,
- 
- 	/* Lookup the orb corresponding to this status write. */
- 	spin_lock_irqsave(&lu->tgt->lock, flags);
--	list_for_each_entry(orb, &lu->orb_list, link) {
-+	list_for_each_entry(iter, &lu->orb_list, link) {
- 		if (STATUS_GET_ORB_HIGH(status) == 0 &&
--		    STATUS_GET_ORB_LOW(status) == orb->request_bus) {
--			orb->rcode = RCODE_COMPLETE;
--			list_del(&orb->link);
-+		    STATUS_GET_ORB_LOW(status) == iter->request_bus) {
-+			iter->rcode = RCODE_COMPLETE;
-+			list_del(&iter->link);
-+			orb = iter;
- 			break;
- 		}
- 	}
- 	spin_unlock_irqrestore(&lu->tgt->lock, flags);
- 
--	if (&orb->link != &lu->orb_list) {
-+	if (orb) {
- 		orb->callback(orb, &status);
- 		kref_put(&orb->kref, free_orb); /* orb callback reference */
- 	} else {
+To avoid mailbombing on a large number of people, only mailing lists were C/C on the cover.
+See [PATCH v2 00/67] at: https://lore.kernel.org/all/cover.1647274406.git.mchehab@kernel.org/
 
-base-commit: f82da161ea75dc4db21b2499e4b1facd36dab275
+ drivers/media/Makefile              |  4 +-
+ drivers/media/cec/platform/Makefile | 16 ++---
+ drivers/media/firewire/Makefile     |  2 +-
+ drivers/media/i2c/Makefile          | 92 ++++++++++++++---------------
+ drivers/media/test-drivers/Makefile | 10 ++--
+ drivers/media/usb/Makefile          | 14 ++---
+ drivers/media/usb/gspca/Makefile    | 88 +++++++++++++--------------
+ 7 files changed, 113 insertions(+), 113 deletions(-)
+
+diff --git a/drivers/media/Makefile b/drivers/media/Makefile
+index d18357bf1346..20fac24e4f0f 100644
+--- a/drivers/media/Makefile
++++ b/drivers/media/Makefile
+@@ -8,7 +8,7 @@
+ # when compiled as builtin drivers
+ #
+ obj-y += i2c/ tuners/
+-obj-$(CONFIG_DVB_CORE)  += dvb-frontends/
++obj-$(CONFIG_DVB_CORE) += dvb-frontends/
+ 
+ #
+ # Now, let's link-in the media controller core
+@@ -18,7 +18,7 @@ ifeq ($(CONFIG_MEDIA_CONTROLLER),y)
+ endif
+ 
+ obj-$(CONFIG_VIDEO_DEV) += v4l2-core/
+-obj-$(CONFIG_DVB_CORE)  += dvb-core/
++obj-$(CONFIG_DVB_CORE) += dvb-core/
+ 
+ # There are both core and drivers at RC subtree - merge before drivers
+ obj-y += rc/
+diff --git a/drivers/media/cec/platform/Makefile b/drivers/media/cec/platform/Makefile
+index ea6f8ee8161c..26d2bc778394 100644
+--- a/drivers/media/cec/platform/Makefile
++++ b/drivers/media/cec/platform/Makefile
+@@ -4,12 +4,12 @@
+ #
+ 
+ # Please keep it in alphabetic order
+-obj-$(CONFIG_CEC_CROS_EC)	+= cros-ec/
+-obj-$(CONFIG_CEC_GPIO)		+= cec-gpio/
+-obj-$(CONFIG_CEC_MESON_AO)	+= meson/
+-obj-$(CONFIG_CEC_SAMSUNG_S5P)	+= s5p/
+-obj-$(CONFIG_CEC_SECO)		+= seco/
+-obj-$(CONFIG_CEC_STI)		+= sti/
+-obj-$(CONFIG_CEC_STM32)		+= stm32/
+-obj-$(CONFIG_CEC_TEGRA)		+= tegra/
++obj-$(CONFIG_CEC_CROS_EC) += cros-ec/
++obj-$(CONFIG_CEC_GPIO) += cec-gpio/
++obj-$(CONFIG_CEC_MESON_AO) += meson/
++obj-$(CONFIG_CEC_SAMSUNG_S5P) += s5p/
++obj-$(CONFIG_CEC_SECO) += seco/
++obj-$(CONFIG_CEC_STI) += sti/
++obj-$(CONFIG_CEC_STM32) += stm32/
++obj-$(CONFIG_CEC_TEGRA) += tegra/
+ 
+diff --git a/drivers/media/firewire/Makefile b/drivers/media/firewire/Makefile
+index 3670c85af6f5..d5551e6389bf 100644
+--- a/drivers/media/firewire/Makefile
++++ b/drivers/media/firewire/Makefile
+@@ -2,4 +2,4 @@
+ obj-$(CONFIG_DVB_FIREDTV) += firedtv.o
+ 
+ firedtv-y += firedtv-avc.o firedtv-ci.o firedtv-dvb.o firedtv-fe.o firedtv-fw.o
+-firedtv-$(CONFIG_DVB_FIREDTV_INPUT)    += firedtv-rc.o
++firedtv-$(CONFIG_DVB_FIREDTV_INPUT) += firedtv-rc.o
+diff --git a/drivers/media/i2c/Makefile b/drivers/media/i2c/Makefile
+index 7f8c1df60330..557c8c9dfafe 100644
+--- a/drivers/media/i2c/Makefile
++++ b/drivers/media/i2c/Makefile
+@@ -2,10 +2,10 @@
+ msp3400-objs	:=	msp3400-driver.o msp3400-kthreads.o
+ obj-$(CONFIG_VIDEO_MSP3400) += msp3400.o
+ 
+-obj-$(CONFIG_VIDEO_CCS)		+= ccs/
+-obj-$(CONFIG_VIDEO_ET8EK8)	+= et8ek8/
++obj-$(CONFIG_VIDEO_CCS) += ccs/
++obj-$(CONFIG_VIDEO_ET8EK8) += et8ek8/
+ obj-$(CONFIG_VIDEO_CX25840) += cx25840/
+-obj-$(CONFIG_VIDEO_M5MOLS)	+= m5mols/
++obj-$(CONFIG_VIDEO_M5MOLS) += m5mols/
+ 
+ obj-$(CONFIG_VIDEO_APTINA_PLL) += aptina-pll.o
+ obj-$(CONFIG_VIDEO_TVAUDIO) += tvaudio.o
+@@ -21,11 +21,11 @@ obj-$(CONFIG_VIDEO_SAA717X) += saa717x.o
+ obj-$(CONFIG_VIDEO_SAA7127) += saa7127.o
+ obj-$(CONFIG_VIDEO_SAA7185) += saa7185.o
+ obj-$(CONFIG_VIDEO_SAA6752HS) += saa6752hs.o
+-obj-$(CONFIG_VIDEO_AD5820)  += ad5820.o
+-obj-$(CONFIG_VIDEO_AK7375)  += ak7375.o
+-obj-$(CONFIG_VIDEO_DW9714)  += dw9714.o
+-obj-$(CONFIG_VIDEO_DW9768)  += dw9768.o
+-obj-$(CONFIG_VIDEO_DW9807_VCM)  += dw9807-vcm.o
++obj-$(CONFIG_VIDEO_AD5820) += ad5820.o
++obj-$(CONFIG_VIDEO_AK7375) += ak7375.o
++obj-$(CONFIG_VIDEO_DW9714) += dw9714.o
++obj-$(CONFIG_VIDEO_DW9768) += dw9768.o
++obj-$(CONFIG_VIDEO_DW9807_VCM) += dw9807-vcm.o
+ obj-$(CONFIG_VIDEO_ADV7170) += adv7170.o
+ obj-$(CONFIG_VIDEO_ADV7175) += adv7175.o
+ obj-$(CONFIG_VIDEO_ADV7180) += adv7180.o
+@@ -38,7 +38,7 @@ obj-$(CONFIG_VIDEO_ADV7842) += adv7842.o
+ obj-$(CONFIG_VIDEO_AD9389B) += ad9389b.o
+ obj-$(CONFIG_VIDEO_ADV7511) += adv7511-v4l2.o
+ obj-$(CONFIG_VIDEO_VPX3220) += vpx3220.o
+-obj-$(CONFIG_VIDEO_VS6624)  += vs6624.o
++obj-$(CONFIG_VIDEO_VS6624) += vs6624.o
+ obj-$(CONFIG_VIDEO_BT819) += bt819.o
+ obj-$(CONFIG_VIDEO_BT856) += bt856.o
+ obj-$(CONFIG_VIDEO_BT866) += bt866.o
+@@ -102,42 +102,42 @@ obj-$(CONFIG_VIDEO_MT9T112) += mt9t112.o
+ obj-$(CONFIG_VIDEO_MT9V011) += mt9v011.o
+ obj-$(CONFIG_VIDEO_MT9V032) += mt9v032.o
+ obj-$(CONFIG_VIDEO_MT9V111) += mt9v111.o
+-obj-$(CONFIG_VIDEO_SR030PC30)	+= sr030pc30.o
+-obj-$(CONFIG_VIDEO_NOON010PC30)	+= noon010pc30.o
+-obj-$(CONFIG_VIDEO_RJ54N1)	+= rj54n1cb0c.o
+-obj-$(CONFIG_VIDEO_S5K6AA)	+= s5k6aa.o
+-obj-$(CONFIG_VIDEO_S5K6A3)	+= s5k6a3.o
+-obj-$(CONFIG_VIDEO_S5K4ECGX)	+= s5k4ecgx.o
+-obj-$(CONFIG_VIDEO_S5K5BAF)	+= s5k5baf.o
+-obj-$(CONFIG_VIDEO_S5C73M3)	+= s5c73m3/
+-obj-$(CONFIG_VIDEO_ADP1653)	+= adp1653.o
+-obj-$(CONFIG_VIDEO_LM3560)	+= lm3560.o
+-obj-$(CONFIG_VIDEO_LM3646)	+= lm3646.o
+-obj-$(CONFIG_VIDEO_CCS_PLL)	+= ccs-pll.o
+-obj-$(CONFIG_VIDEO_AK881X)		+= ak881x.o
+-obj-$(CONFIG_VIDEO_IR_I2C)  += ir-kbd-i2c.o
+-obj-$(CONFIG_VIDEO_I2C)		+= video-i2c.o
+-obj-$(CONFIG_VIDEO_ML86V7667)	+= ml86v7667.o
+-obj-$(CONFIG_VIDEO_OV2659)	+= ov2659.o
+-obj-$(CONFIG_VIDEO_TC358743)	+= tc358743.o
+-obj-$(CONFIG_VIDEO_HI556)	+= hi556.o
+-obj-$(CONFIG_VIDEO_HI846)	+= hi846.o
+-obj-$(CONFIG_VIDEO_HI847)	+= hi847.o
+-obj-$(CONFIG_VIDEO_IMX208)	+= imx208.o
+-obj-$(CONFIG_VIDEO_IMX214)	+= imx214.o
+-obj-$(CONFIG_VIDEO_IMX219)	+= imx219.o
+-obj-$(CONFIG_VIDEO_IMX258)	+= imx258.o
+-obj-$(CONFIG_VIDEO_IMX274)	+= imx274.o
+-obj-$(CONFIG_VIDEO_IMX290)	+= imx290.o
+-obj-$(CONFIG_VIDEO_IMX319)	+= imx319.o
+-obj-$(CONFIG_VIDEO_IMX334)	+= imx334.o
+-obj-$(CONFIG_VIDEO_IMX335)	+= imx335.o
+-obj-$(CONFIG_VIDEO_IMX355)	+= imx355.o
+-obj-$(CONFIG_VIDEO_IMX412)	+= imx412.o
+-obj-$(CONFIG_VIDEO_ISL7998X)	+= isl7998x.o
+-obj-$(CONFIG_VIDEO_MAX9286)	+= max9286.o
+-obj-$(CONFIG_VIDEO_MAX9271_LIB)	+= max9271.o
+-obj-$(CONFIG_VIDEO_RDACM20)	+= rdacm20.o
+-obj-$(CONFIG_VIDEO_RDACM21)	+= rdacm21.o
++obj-$(CONFIG_VIDEO_SR030PC30) += sr030pc30.o
++obj-$(CONFIG_VIDEO_NOON010PC30) += noon010pc30.o
++obj-$(CONFIG_VIDEO_RJ54N1) += rj54n1cb0c.o
++obj-$(CONFIG_VIDEO_S5K6AA) += s5k6aa.o
++obj-$(CONFIG_VIDEO_S5K6A3) += s5k6a3.o
++obj-$(CONFIG_VIDEO_S5K4ECGX) += s5k4ecgx.o
++obj-$(CONFIG_VIDEO_S5K5BAF) += s5k5baf.o
++obj-$(CONFIG_VIDEO_S5C73M3) += s5c73m3/
++obj-$(CONFIG_VIDEO_ADP1653) += adp1653.o
++obj-$(CONFIG_VIDEO_LM3560) += lm3560.o
++obj-$(CONFIG_VIDEO_LM3646) += lm3646.o
++obj-$(CONFIG_VIDEO_CCS_PLL) += ccs-pll.o
++obj-$(CONFIG_VIDEO_AK881X) += ak881x.o
++obj-$(CONFIG_VIDEO_IR_I2C) += ir-kbd-i2c.o
++obj-$(CONFIG_VIDEO_I2C) += video-i2c.o
++obj-$(CONFIG_VIDEO_ML86V7667) += ml86v7667.o
++obj-$(CONFIG_VIDEO_OV2659) += ov2659.o
++obj-$(CONFIG_VIDEO_TC358743) += tc358743.o
++obj-$(CONFIG_VIDEO_HI556) += hi556.o
++obj-$(CONFIG_VIDEO_HI846) += hi846.o
++obj-$(CONFIG_VIDEO_HI847) += hi847.o
++obj-$(CONFIG_VIDEO_IMX208) += imx208.o
++obj-$(CONFIG_VIDEO_IMX214) += imx214.o
++obj-$(CONFIG_VIDEO_IMX219) += imx219.o
++obj-$(CONFIG_VIDEO_IMX258) += imx258.o
++obj-$(CONFIG_VIDEO_IMX274) += imx274.o
++obj-$(CONFIG_VIDEO_IMX290) += imx290.o
++obj-$(CONFIG_VIDEO_IMX319) += imx319.o
++obj-$(CONFIG_VIDEO_IMX334) += imx334.o
++obj-$(CONFIG_VIDEO_IMX335) += imx335.o
++obj-$(CONFIG_VIDEO_IMX355) += imx355.o
++obj-$(CONFIG_VIDEO_IMX412) += imx412.o
++obj-$(CONFIG_VIDEO_ISL7998X) += isl7998x.o
++obj-$(CONFIG_VIDEO_MAX9286) += max9286.o
++obj-$(CONFIG_VIDEO_MAX9271_LIB) += max9271.o
++obj-$(CONFIG_VIDEO_RDACM20) += rdacm20.o
++obj-$(CONFIG_VIDEO_RDACM21) += rdacm21.o
+ obj-$(CONFIG_VIDEO_ST_MIPID02) += st-mipid02.o
+ obj-$(CONFIG_SDR_MAX2175) += max2175.o
+diff --git a/drivers/media/test-drivers/Makefile b/drivers/media/test-drivers/Makefile
+index 9f0e4ebb2efe..1e64e05c1f22 100644
+--- a/drivers/media/test-drivers/Makefile
++++ b/drivers/media/test-drivers/Makefile
+@@ -3,8 +3,8 @@
+ # Makefile for the test drivers.
+ #
+ 
+-obj-$(CONFIG_VIDEO_VIMC)		+= vimc/
+-obj-$(CONFIG_VIDEO_VIVID)		+= vivid/
+-obj-$(CONFIG_VIDEO_VIM2M)		+= vim2m.o
+-obj-$(CONFIG_VIDEO_VICODEC)		+= vicodec/
+-obj-$(CONFIG_DVB_VIDTV)			+= vidtv/
++obj-$(CONFIG_VIDEO_VIMC) += vimc/
++obj-$(CONFIG_VIDEO_VIVID) += vivid/
++obj-$(CONFIG_VIDEO_VIM2M) += vim2m.o
++obj-$(CONFIG_VIDEO_VICODEC) += vicodec/
++obj-$(CONFIG_DVB_VIDTV) += vidtv/
+diff --git a/drivers/media/usb/Makefile b/drivers/media/usb/Makefile
+index 3eaff3149ef4..65521f4921e3 100644
+--- a/drivers/media/usb/Makefile
++++ b/drivers/media/usb/Makefile
+@@ -7,15 +7,15 @@
+ obj-y += ttusb-dec/ ttusb-budget/ dvb-usb/ dvb-usb-v2/ siano/ b2c2/
+ obj-y += zr364xx/ stkwebcam/ s2255/
+ 
+-obj-$(CONFIG_USB_VIDEO_CLASS)	+= uvc/
+-obj-$(CONFIG_USB_GSPCA)         += gspca/
+-obj-$(CONFIG_USB_PWC)           += pwc/
+-obj-$(CONFIG_USB_AIRSPY)        += airspy/
+-obj-$(CONFIG_USB_HACKRF)        += hackrf/
+-obj-$(CONFIG_USB_MSI2500)       += msi2500/
++obj-$(CONFIG_USB_VIDEO_CLASS) += uvc/
++obj-$(CONFIG_USB_GSPCA) += gspca/
++obj-$(CONFIG_USB_PWC) += pwc/
++obj-$(CONFIG_USB_AIRSPY) += airspy/
++obj-$(CONFIG_USB_HACKRF) += hackrf/
++obj-$(CONFIG_USB_MSI2500) += msi2500/
+ obj-$(CONFIG_VIDEO_CPIA2) += cpia2/
+ obj-$(CONFIG_VIDEO_AU0828) += au0828/
+-obj-$(CONFIG_VIDEO_HDPVR)	+= hdpvr/
++obj-$(CONFIG_VIDEO_HDPVR) += hdpvr/
+ obj-$(CONFIG_VIDEO_PVRUSB2) += pvrusb2/
+ obj-$(CONFIG_VIDEO_STK1160) += stk1160/
+ obj-$(CONFIG_VIDEO_CX231XX) += cx231xx/
+diff --git a/drivers/media/usb/gspca/Makefile b/drivers/media/usb/gspca/Makefile
+index 3e3ecbffdf9f..a35c45006130 100644
+--- a/drivers/media/usb/gspca/Makefile
++++ b/drivers/media/usb/gspca/Makefile
+@@ -1,51 +1,51 @@
+ # SPDX-License-Identifier: GPL-2.0
+-obj-$(CONFIG_USB_GSPCA)          += gspca_main.o
+-obj-$(CONFIG_USB_GSPCA_BENQ)     += gspca_benq.o
+-obj-$(CONFIG_USB_GSPCA_CONEX)    += gspca_conex.o
+-obj-$(CONFIG_USB_GSPCA_CPIA1)    += gspca_cpia1.o
+-obj-$(CONFIG_USB_GSPCA_DTCS033)  += gspca_dtcs033.o
+-obj-$(CONFIG_USB_GSPCA_ETOMS)    += gspca_etoms.o
+-obj-$(CONFIG_USB_GSPCA_FINEPIX)  += gspca_finepix.o
+-obj-$(CONFIG_USB_GSPCA_JEILINJ)  += gspca_jeilinj.o
++obj-$(CONFIG_USB_GSPCA) += gspca_main.o
++obj-$(CONFIG_USB_GSPCA_BENQ) += gspca_benq.o
++obj-$(CONFIG_USB_GSPCA_CONEX) += gspca_conex.o
++obj-$(CONFIG_USB_GSPCA_CPIA1) += gspca_cpia1.o
++obj-$(CONFIG_USB_GSPCA_DTCS033) += gspca_dtcs033.o
++obj-$(CONFIG_USB_GSPCA_ETOMS) += gspca_etoms.o
++obj-$(CONFIG_USB_GSPCA_FINEPIX) += gspca_finepix.o
++obj-$(CONFIG_USB_GSPCA_JEILINJ) += gspca_jeilinj.o
+ obj-$(CONFIG_USB_GSPCA_JL2005BCD) += gspca_jl2005bcd.o
+-obj-$(CONFIG_USB_GSPCA_KINECT)   += gspca_kinect.o
+-obj-$(CONFIG_USB_GSPCA_KONICA)   += gspca_konica.o
+-obj-$(CONFIG_USB_GSPCA_MARS)     += gspca_mars.o
++obj-$(CONFIG_USB_GSPCA_KINECT) += gspca_kinect.o
++obj-$(CONFIG_USB_GSPCA_KONICA) += gspca_konica.o
++obj-$(CONFIG_USB_GSPCA_MARS) += gspca_mars.o
+ obj-$(CONFIG_USB_GSPCA_MR97310A) += gspca_mr97310a.o
+-obj-$(CONFIG_USB_GSPCA_NW80X)    += gspca_nw80x.o
+-obj-$(CONFIG_USB_GSPCA_OV519)    += gspca_ov519.o
+-obj-$(CONFIG_USB_GSPCA_OV534)    += gspca_ov534.o
+-obj-$(CONFIG_USB_GSPCA_OV534_9)  += gspca_ov534_9.o
+-obj-$(CONFIG_USB_GSPCA_PAC207)   += gspca_pac207.o
+-obj-$(CONFIG_USB_GSPCA_PAC7302)  += gspca_pac7302.o
+-obj-$(CONFIG_USB_GSPCA_PAC7311)  += gspca_pac7311.o
+-obj-$(CONFIG_USB_GSPCA_SE401)    += gspca_se401.o
++obj-$(CONFIG_USB_GSPCA_NW80X) += gspca_nw80x.o
++obj-$(CONFIG_USB_GSPCA_OV519) += gspca_ov519.o
++obj-$(CONFIG_USB_GSPCA_OV534) += gspca_ov534.o
++obj-$(CONFIG_USB_GSPCA_OV534_9) += gspca_ov534_9.o
++obj-$(CONFIG_USB_GSPCA_PAC207) += gspca_pac207.o
++obj-$(CONFIG_USB_GSPCA_PAC7302) += gspca_pac7302.o
++obj-$(CONFIG_USB_GSPCA_PAC7311) += gspca_pac7311.o
++obj-$(CONFIG_USB_GSPCA_SE401) += gspca_se401.o
+ obj-$(CONFIG_USB_GSPCA_SN9C2028) += gspca_sn9c2028.o
+-obj-$(CONFIG_USB_GSPCA_SN9C20X)  += gspca_sn9c20x.o
+-obj-$(CONFIG_USB_GSPCA_SONIXB)   += gspca_sonixb.o
+-obj-$(CONFIG_USB_GSPCA_SONIXJ)   += gspca_sonixj.o
+-obj-$(CONFIG_USB_GSPCA_SPCA500)  += gspca_spca500.o
+-obj-$(CONFIG_USB_GSPCA_SPCA501)  += gspca_spca501.o
+-obj-$(CONFIG_USB_GSPCA_SPCA505)  += gspca_spca505.o
+-obj-$(CONFIG_USB_GSPCA_SPCA506)  += gspca_spca506.o
+-obj-$(CONFIG_USB_GSPCA_SPCA508)  += gspca_spca508.o
+-obj-$(CONFIG_USB_GSPCA_SPCA561)  += gspca_spca561.o
++obj-$(CONFIG_USB_GSPCA_SN9C20X) += gspca_sn9c20x.o
++obj-$(CONFIG_USB_GSPCA_SONIXB) += gspca_sonixb.o
++obj-$(CONFIG_USB_GSPCA_SONIXJ) += gspca_sonixj.o
++obj-$(CONFIG_USB_GSPCA_SPCA500) += gspca_spca500.o
++obj-$(CONFIG_USB_GSPCA_SPCA501) += gspca_spca501.o
++obj-$(CONFIG_USB_GSPCA_SPCA505) += gspca_spca505.o
++obj-$(CONFIG_USB_GSPCA_SPCA506) += gspca_spca506.o
++obj-$(CONFIG_USB_GSPCA_SPCA508) += gspca_spca508.o
++obj-$(CONFIG_USB_GSPCA_SPCA561) += gspca_spca561.o
+ obj-$(CONFIG_USB_GSPCA_SPCA1528) += gspca_spca1528.o
+-obj-$(CONFIG_USB_GSPCA_SQ905)    += gspca_sq905.o
+-obj-$(CONFIG_USB_GSPCA_SQ905C)   += gspca_sq905c.o
+-obj-$(CONFIG_USB_GSPCA_SQ930X)   += gspca_sq930x.o
+-obj-$(CONFIG_USB_GSPCA_SUNPLUS)  += gspca_sunplus.o
+-obj-$(CONFIG_USB_GSPCA_STK014)   += gspca_stk014.o
+-obj-$(CONFIG_USB_GSPCA_STK1135)  += gspca_stk1135.o
+-obj-$(CONFIG_USB_GSPCA_STV0680)  += gspca_stv0680.o
+-obj-$(CONFIG_USB_GSPCA_T613)     += gspca_t613.o
+-obj-$(CONFIG_USB_GSPCA_TOPRO)    += gspca_topro.o
+-obj-$(CONFIG_USB_GSPCA_TOUPTEK)  += gspca_touptek.o
+-obj-$(CONFIG_USB_GSPCA_TV8532)   += gspca_tv8532.o
+-obj-$(CONFIG_USB_GSPCA_VC032X)   += gspca_vc032x.o
+-obj-$(CONFIG_USB_GSPCA_VICAM)    += gspca_vicam.o
++obj-$(CONFIG_USB_GSPCA_SQ905) += gspca_sq905.o
++obj-$(CONFIG_USB_GSPCA_SQ905C) += gspca_sq905c.o
++obj-$(CONFIG_USB_GSPCA_SQ930X) += gspca_sq930x.o
++obj-$(CONFIG_USB_GSPCA_SUNPLUS) += gspca_sunplus.o
++obj-$(CONFIG_USB_GSPCA_STK014) += gspca_stk014.o
++obj-$(CONFIG_USB_GSPCA_STK1135) += gspca_stk1135.o
++obj-$(CONFIG_USB_GSPCA_STV0680) += gspca_stv0680.o
++obj-$(CONFIG_USB_GSPCA_T613) += gspca_t613.o
++obj-$(CONFIG_USB_GSPCA_TOPRO) += gspca_topro.o
++obj-$(CONFIG_USB_GSPCA_TOUPTEK) += gspca_touptek.o
++obj-$(CONFIG_USB_GSPCA_TV8532) += gspca_tv8532.o
++obj-$(CONFIG_USB_GSPCA_VC032X) += gspca_vc032x.o
++obj-$(CONFIG_USB_GSPCA_VICAM) += gspca_vicam.o
+ obj-$(CONFIG_USB_GSPCA_XIRLINK_CIT) += gspca_xirlink_cit.o
+-obj-$(CONFIG_USB_GSPCA_ZC3XX)    += gspca_zc3xx.o
++obj-$(CONFIG_USB_GSPCA_ZC3XX) += gspca_zc3xx.o
+ 
+ gspca_main-objs     := gspca.o autogain_functions.o
+ gspca_benq-objs     := benq.o
+@@ -95,6 +95,6 @@ gspca_vicam-objs    := vicam.o
+ gspca_xirlink_cit-objs := xirlink_cit.o
+ gspca_zc3xx-objs    := zc3xx.o
+ 
+-obj-$(CONFIG_USB_M5602)   += m5602/
++obj-$(CONFIG_USB_M5602) += m5602/
+ obj-$(CONFIG_USB_STV06XX) += stv06xx/
+-obj-$(CONFIG_USB_GL860)   += gl860/
++obj-$(CONFIG_USB_GL860) += gl860/
 -- 
-2.25.1
+2.35.1
 
 
 
