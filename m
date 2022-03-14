@@ -1,15 +1,15 @@
 From: Mauro Carvalho Chehab <mchehab@kernel.org>
-Subject: [PATCH v2 02/67] media: Makefiles: remove extra spaces
-Date: Mon, 14 Mar 2022 17:33:57 +0100
-Message-Id: <271e4323d9e93340fe37c15288056bae9e5bb1a0.1647274406.git.mchehab@kernel.org>
-In-Reply-To: <cover.1647274406.git.mchehab@kernel.org>
-References: <cover.1647274406.git.mchehab@kernel.org>
+Subject: [PATCH 02/64] media: Makefiles: remove extra spaces
+Date: Mon, 14 Mar 2022 08:54:54 +0100
+Message-Id: <271e4323d9e93340fe37c15288056bae9e5bb1a0.1647242579.git.mchehab@kernel.org>
+In-Reply-To: <cover.1647242578.git.mchehab@kernel.org>
+References: <cover.1647242578.git.mchehab@kernel.org>
 MIME-Version: 1.0
 Content-Type: text/plain; charset="utf-8"
 Content-Transfer-Encoding: 8bit
 List-Id: <linux1394-devel.lists.sourceforge.net>
 To: 
-Cc: Mauro Carvalho Chehab <mchehab@kernel.org>, "Paul J. Murphy" <paul.j.murphy@intel.com>, Daniele Alessandrelli <daniele.alessandrelli@intel.com>, Hans Verkuil <hverkuil-cisco@xs4all.nl>, Jimmy Su <jimmy.su@intel.com>, Laurent Pinchart <laurent.pinchart@ideasonboard.com>, Marek Vasut <marex@denx.de>, Martina Krasteva <martinax.krasteva@intel.com>, Sakari Ailus <sakari.ailus@linux.intel.com>, Shawn Tu <shawnx.tu@intel.com>, Stefan Richter <stefanr@s5r6.in-berlin.de>, linux-kernel@vger.kernel.org, linux-media@vger.kernel.org, linux1394-devel@lists.sourceforge.net
+Cc: Mauro Carvalho Chehab <mchehab@kernel.org>, Arec Kao <arec.kao@intel.com>, Daniele Alessandrelli <daniele.alessandrelli@intel.com>, Hans Verkuil <hverkuil-cisco@xs4all.nl>, Laurent Pinchart <laurent.pinchart@ideasonboard.com>, Marek Vasut <marex@denx.de>, Martin Kepplinger <martink@posteo.de>, Martina Krasteva <martinax.krasteva@intel.com>, Sakari Ailus <sakari.ailus@linux.intel.com>, Shawn Tu <shawnx.tu@intel.com>, Stefan Richter <stefanr@s5r6.in-berlin.de>, linux-kernel@vger.kernel.org, linux-media@vger.kernel.org, linux1394-devel@lists.sourceforge.net
 
 It is hard to keep all those options aligned as newer config
 changes get added, and we really don't want to have patches adding
@@ -22,7 +22,7 @@ Signed-off-by: Mauro Carvalho Chehab <mchehab@kernel.org>
 ---
 
 To avoid mailbombing on a large number of people, only mailing lists were C/C on the cover.
-See [PATCH v2 00/67] at: https://lore.kernel.org/all/cover.1647274406.git.mchehab@kernel.org/
+See [PATCH 00/64] at: https://lore.kernel.org/all/cover.1647242578.git.mchehab@kernel.org/
 
  drivers/media/Makefile              |  4 +-
  drivers/media/cec/platform/Makefile | 16 ++---
