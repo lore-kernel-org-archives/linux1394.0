@@ -1,70 +1,54 @@
-Date: Thu, 7 Apr 2022 09:10:21 +0900
+Date: Sun, 3 Apr 2022 14:02:47 +0900
 From: Takashi Sakamoto <o-takashi@sakamocchi.jp>
-Subject: Re: [PATCH v3 0/3] firewire: assist unit driver to compute packet
- time stamp
-Message-ID: <Yk4r7VcotHz0iMOU@workstation>
-References: <20220405072221.226217-1-o-takashi@sakamocchi.jp>
- <s5hczhv5wjc.wl-tiwai@suse.de>
+Subject: Re: [PATCH] firewire: remove check of list iterator against head
+ past the loop body
+Message-ID: <YkkqdybZovAITy6k@workstation>
+References: <20220331223601.902329-1-jakobkoschel@gmail.com>
 MIME-Version: 1.0
-In-Reply-To: <s5hczhv5wjc.wl-tiwai@suse.de>
+In-Reply-To: <20220331223601.902329-1-jakobkoschel@gmail.com>
 Content-Type: text/plain; charset=us-ascii
 Content-Transfer-Encoding: 8bit
 Content-Disposition: inline
 List-Id: <linux1394-devel.lists.sourceforge.net>
-To: Takashi Iwai <tiwai@suse.de>
-Cc: clemens@ladisch.de, alsa-devel@alsa-project.org, linux1394-devel@lists.sourceforge.net, linux-kernel@vger.kernel.org
+To: Jakob Koschel <jakobkoschel@gmail.com>
+Cc: Stefan Richter <stefanr@s5r6.in-berlin.de>, linux-kernel@vger.kernel.org, "Bos, H.J." <h.j.bos@vu.nl>, Brian Johannesmeyer <bjohannesmeyer@gmail.com>, Cristiano Giuffrida <c.giuffrida@vu.nl>, linux1394-devel@lists.sourceforge.net, Mike Rapoport <rppt@kernel.org>
 
-On Tue, Apr 05, 2022 at 06:23:35PM +0200, Takashi Iwai wrote:
-> On Tue, 05 Apr 2022 09:22:18 +0200,
-> Takashi Sakamoto wrote:
-> > 
-> > Hi,
-> > 
-> > Current implementation of Linux FireWire subsystem doesn't allow unit
-> > driver to operate content of packet in IR context according to
-> > time stamp. Additionally it doesn't allow unit driver to read current value
-> > of CYCLE_TIME register in OHCI 1394 controller. It brings disadvantages to
-> > drivers in Linux sound subsystem in regards of handling time for sampled
-> > data such as PCM frames and MIDI messages.
-> > 
-> > This rerolled patchset is first step to improve the situation.
-> > 
-> > Changes in v3:
-> >  * Rebase v2 patchset to v5.18-rc1
-> > Changes in v2:
-> >  * Rebase v1 patchset to v5.16 release
-> >  * https://lore.kernel.org/lkml/20220212022131.199855-1-o-takashi@sakamocchi.jp/
-> > V1:
-> >  * https://lore.kernel.org/lkml/20211202113457.24011-1-o-takashi@sakamocchi.jp/
-> > 
-> > Hector Martin (1):
-> >   firewire: Add dummy read_csr/write_csr functions
-> > 
-> > Takashi Sakamoto (2):
-> >   firewire: add kernel API to access CYCLE_TIME register
-> >   firewire: add kernel API to access packet structure in request
-> >     structure for AR context
+Hi,
+
+On Fri, Apr 01, 2022 at 12:36:01AM +0200, Jakob Koschel wrote:
+> When list_for_each_entry() completes the iteration over the whole list
+> without breaking the loop, the iterator value will be a bogus pointer
+> computed based on the head element.
 > 
-> Thanks, applied all three patches now to for-next branch.
+> While it is safe to use the pointer to determine if it was computed
+> based on the head element, either with list_entry_is_head() or
+> &pos->member == head, using the iterator variable after the loop should
+> be avoided.
+> 
+> In preparation to limit the scope of a list iterator to the list
+> traversal loop, use a dedicated pointer to point to the found element [1].
+> 
+> Link: https://lore.kernel.org/all/CAHk-=wgRr_D8CB-D9Kg-c=EHreAsk5SqXPwr9Y7k9sA6cWXJ6w@mail.gmail.com/ [1]
+> Signed-off-by: Jakob Koschel <jakobkoschel@gmail.com>
+> ---
+>  drivers/firewire/core-transaction.c | 30 +++++++++++++++--------------
+>  drivers/firewire/sbp2.c             | 13 +++++++------
+>  2 files changed, 23 insertions(+), 20 deletions(-)
 
-Although thanks for your applying them into your tree, I apologize to
-trouble you if you overlook that the included changes is just for Linux
-FireWire subsystem. It's my fault to send them only to Linux sound
-subsystem, but the changes are required to my work in sound drivers... 
+I think it is a good catch.
 
-If you are willing to include patches to Linux FireWire subsystem for
-your pull-request to Linus, I can prepare respined patches for it since
-I have the list of patches posted to LKML as bug fixes for Linux FireWire
-subsystem.
+Reviewed-by: Takashi Sakamoto <o-takashi@sakamocchi.jp>
 
-I need any help to solve current situation of Linux FireWire subsystem
-that bug fixes and new changes are hardly merged. Of course, IEEE 1394 bus
-is already outdated and legacy, but I know that some users still work
-with it. If your path is available for it, it's the easiest and the most
-convenient way for upstreaming, I think.
+For the changes in firewire-core module:
+Tested-by: Takashi Sakamoto <o-takashi@sakamocchi.jp>
+
+Unfortunately the activity for maintenance in Linux FireWire subsystem
+is quite low. No actions in past half a year. If the patch blocks
+further work to improve list implementation, I think it better to look
+for the other path to merge.
 
 
-Thanks
+Regards
 
 Takashi Sakamoto
 
