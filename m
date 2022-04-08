@@ -1,59 +1,86 @@
+Date: Fri, 8 Apr 2022 11:15:16 +0900
 From: Takashi Sakamoto <o-takashi@sakamocchi.jp>
-Subject: [PATCH 1/3] firewire: fix potential uaf in
- outbound_phy_packet_callback()
-Date: Sat,  9 Apr 2022 13:12:41 +0900
-Message-Id: <20220409041243.603210-2-o-takashi@sakamocchi.jp>
-In-Reply-To: <20220409041243.603210-1-o-takashi@sakamocchi.jp>
-References: <20220409041243.603210-1-o-takashi@sakamocchi.jp>
+Subject: Re: [PATCH v3 0/3] firewire: assist unit driver to compute packet
+ time stamp
+Message-ID: <Yk+atHM5c9EI3584@workstation>
+References: <20220405072221.226217-1-o-takashi@sakamocchi.jp>
+ <s5hczhv5wjc.wl-tiwai@suse.de> <Yk4r7VcotHz0iMOU@workstation>
+ <s5htub52zz1.wl-tiwai@suse.de>
 MIME-Version: 1.0
-Content-Type: text/plain; charset="utf-8"
+In-Reply-To: <s5htub52zz1.wl-tiwai@suse.de>
+Content-Type: text/plain; charset=us-ascii
 Content-Transfer-Encoding: 8bit
+Content-Disposition: inline
 List-Id: <linux1394-devel.lists.sourceforge.net>
-To: tiwai@suse.de
-Cc: linux1394-devel@lists.sourceforge.net, linux-kernel@vger.kernel.org, alsa-devel@alsa-project.org, Chengfeng Ye <cyeaa@connect.ust.hk>, stable@vger.kernel.org
+To: Takashi Iwai <tiwai@suse.de>
+Cc: clemens@ladisch.de, alsa-devel@alsa-project.org, linux1394-devel@lists.sourceforge.net, linux-kernel@vger.kernel.org
 
-From: Chengfeng Ye <cyeaa@connect.ust.hk>
+On Thu, Apr 07, 2022 at 08:02:10AM +0200, Takashi Iwai wrote:
+> On Thu, 07 Apr 2022 02:10:21 +0200,
+> Takashi Sakamoto wrote:
+> > 
+> > On Tue, Apr 05, 2022 at 06:23:35PM +0200, Takashi Iwai wrote:
+> > > On Tue, 05 Apr 2022 09:22:18 +0200,
+> > > Takashi Sakamoto wrote:
+> > > > 
+> > > > Hi,
+> > > > 
+> > > > Current implementation of Linux FireWire subsystem doesn't allow unit
+> > > > driver to operate content of packet in IR context according to
+> > > > time stamp. Additionally it doesn't allow unit driver to read current value
+> > > > of CYCLE_TIME register in OHCI 1394 controller. It brings disadvantages to
+> > > > drivers in Linux sound subsystem in regards of handling time for sampled
+> > > > data such as PCM frames and MIDI messages.
+> > > > 
+> > > > This rerolled patchset is first step to improve the situation.
+> > > > 
+> > > > Changes in v3:
+> > > >  * Rebase v2 patchset to v5.18-rc1
+> > > > Changes in v2:
+> > > >  * Rebase v1 patchset to v5.16 release
+> > > >  * https://lore.kernel.org/lkml/20220212022131.199855-1-o-takashi@sakamocchi.jp/
+> > > > V1:
+> > > >  * https://lore.kernel.org/lkml/20211202113457.24011-1-o-takashi@sakamocchi.jp/
+> > > > 
+> > > > Hector Martin (1):
+> > > >   firewire: Add dummy read_csr/write_csr functions
+> > > > 
+> > > > Takashi Sakamoto (2):
+> > > >   firewire: add kernel API to access CYCLE_TIME register
+> > > >   firewire: add kernel API to access packet structure in request
+> > > >     structure for AR context
+> > > 
+> > > Thanks, applied all three patches now to for-next branch.
+> > 
+> > Although thanks for your applying them into your tree, I apologize to
+> > trouble you if you overlook that the included changes is just for Linux
+> > FireWire subsystem. It's my fault to send them only to Linux sound
+> > subsystem, but the changes are required to my work in sound drivers... 
+> > 
+> > If you are willing to include patches to Linux FireWire subsystem for
+> > your pull-request to Linus, I can prepare respined patches for it since
+> > I have the list of patches posted to LKML as bug fixes for Linux FireWire
+> > subsystem.
+> > 
+> > I need any help to solve current situation of Linux FireWire subsystem
+> > that bug fixes and new changes are hardly merged. Of course, IEEE 1394 bus
+> > is already outdated and legacy, but I know that some users still work
+> > with it. If your path is available for it, it's the easiest and the most
+> > convenient way for upstreaming, I think.
+> 
+> Ah OK, it's fine for me in either way.  I can keep up those changes in
+> my tree, or go through others.  I leave the decision Firewire
+> subsystem people.  Just let me know.
 
-&e->event and e point to the same address, and &e->event could
-be freed in queue_event. So there is a potential uaf issue if
-we dereference e after calling queue_event(). Fix this by adding
-a temporary variable to maintain e->client in advance, this can
-avoid the potential uaf issue.
+That's great. I think we can see few objections.
 
-Cc: <stable@vger.kernel.org>
-Signed-off-by: Chengfeng Ye <cyeaa@connect.ust.hk>
-Signed-off-by: Takashi Sakamoto <o-takashi@sakamocchi.jp>
----
- drivers/firewire/core-cdev.c | 4 +++-
- 1 file changed, 3 insertions(+), 1 deletion(-)
+In this weekend, I'll send two respined patchset. One is for bug fixes for
+your for-linus and living stables. Another is for your linux-next.
 
-diff --git a/drivers/firewire/core-cdev.c b/drivers/firewire/core-cdev.c
-index 9f89c17730b1..708e417200f4 100644
---- a/drivers/firewire/core-cdev.c
-+++ b/drivers/firewire/core-cdev.c
-@@ -1500,6 +1500,7 @@ static void outbound_phy_packet_callback(struct fw_packet *packet,
- {
- 	struct outbound_phy_packet_event *e =
- 		container_of(packet, struct outbound_phy_packet_event, p);
-+	struct client *e_client;
- 
- 	switch (status) {
- 	/* expected: */
-@@ -1516,9 +1517,10 @@ static void outbound_phy_packet_callback(struct fw_packet *packet,
- 	}
- 	e->phy_packet.data[0] = packet->timestamp;
- 
-+	e_client = e->client;
- 	queue_event(e->client, &e->event, &e->phy_packet,
- 		    sizeof(e->phy_packet) + e->phy_packet.length, NULL, 0);
--	client_put(e->client);
-+	client_put(e_client);
- }
- 
- static int ioctl_send_phy_packet(struct client *client, union ioctl_arg *arg)
--- 
-2.34.1
+Thanks for your kindness.
 
+
+Takashi Sakamoto
 
 
 
