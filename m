@@ -1,55 +1,45 @@
 From: Takashi Sakamoto <o-takashi@sakamocchi.jp>
-Subject: [PATCH 1/3] firewire: convert sysfs sprintf/snprintf family to
- sysfs_emit
-Date: Thu, 12 May 2022 20:17:54 +0900
-Message-Id: <20220512111756.103008-2-o-takashi@sakamocchi.jp>
-In-Reply-To: <20220512111756.103008-1-o-takashi@sakamocchi.jp>
-References: <20220512111756.103008-1-o-takashi@sakamocchi.jp>
+Subject: [PATCH 0/3] firewire: fix minor issues
+Date: Thu, 12 May 2022 20:17:53 +0900
+Message-Id: <20220512111756.103008-1-o-takashi@sakamocchi.jp>
 MIME-Version: 1.0
 Content-Type: text/plain; charset="utf-8"
 Content-Transfer-Encoding: 8bit
 List-Id: <linux1394-devel.lists.sourceforge.net>
 To: tiwai@suse.de, stefanr@s5r6.in-berlin.de
-Cc: linux1394-devel@lists.sourceforge.net, alsa-devel@alsa-project.org, Jiapeng Chong <jiapeng.chong@linux.alibaba.com>, Abaci Robot <abaci@linux.alibaba.com>
+Cc: linux1394-devel@lists.sourceforge.net, alsa-devel@alsa-project.org
 
-From: Jiapeng Chong <jiapeng.chong@linux.alibaba.com>
+Hi,
 
-Fix the following coccicheck warning:
+This patchset includes below patches posted by several developers.
 
-./drivers/firewire/core-device.c:375:8-16: WARNING: use scnprintf or
-sprintf.
+* [PATCH v2] firewire: convert sysfs sprintf/snprintf family to sysfs_emit
+  * https://lore.kernel.org/lkml/1612424420-96871-1-git-send-email-jiapeng.chong@linux.alibaba.com/
+* [PATCH V2] drivers/firewire: use struct_size over open coded arithmetic
+  * https://lore.kernel.org/lkml/20220210060805.1608198-1-chi.minghao@zte.com.cn/
+* [PATCH] firewire: Fix using uninitialized value
+  * https://lore.kernel.org/lkml/20220411105205.2520784-1-lv.ruyi@zte.com.cn/
 
-Reported-by: Abaci Robot<abaci@linux.alibaba.com>
-Signed-off-by: Jiapeng Chong <jiapeng.chong@linux.alibaba.com>
-Signed-off-by: Takashi Sakamoto <o-takashi@sakamocchi.jp>
----
- drivers/firewire/core-device.c | 6 ++----
- 1 file changed, 2 insertions(+), 4 deletions(-)
+They are for some minor issues, while preferable. I expect the patches
+are going to be sent to Linus for next merge window by maintainer of either
+Linux FireWire subsystem or sound subsystem.
 
-diff --git a/drivers/firewire/core-device.c b/drivers/firewire/core-device.c
-index 90ed8fdaba75..adddd8c45d0c 100644
---- a/drivers/firewire/core-device.c
-+++ b/drivers/firewire/core-device.c
-@@ -372,8 +372,7 @@ static ssize_t rom_index_show(struct device *dev,
- 	struct fw_device *device = fw_device(dev->parent);
- 	struct fw_unit *unit = fw_unit(dev);
- 
--	return snprintf(buf, PAGE_SIZE, "%d\n",
--			(int)(unit->directory - device->config_rom));
-+	return sysfs_emit(buf, "%td\n", unit->directory - device->config_rom);
- }
- 
- static struct device_attribute fw_unit_attributes[] = {
-@@ -403,8 +402,7 @@ static ssize_t guid_show(struct device *dev,
- 	int ret;
- 
- 	down_read(&fw_device_rwsem);
--	ret = snprintf(buf, PAGE_SIZE, "0x%08x%08x\n",
--		       device->config_rom[3], device->config_rom[4]);
-+	ret = sysfs_emit(buf, "0x%08x%08x\n", device->config_rom[3], device->config_rom[4]);
- 	up_read(&fw_device_rwsem);
- 
- 	return ret;
+
+Regards
+
+Jiapeng Chong (1):
+  firewire: convert sysfs sprintf/snprintf family to sysfs_emit
+
+Lv Ruyi (1):
+  firewire: Fix using uninitialized value
+
+Minghao Chi (CGEL ZTE) (1):
+  firewire: use struct_size over open coded arithmetic
+
+ drivers/firewire/core-device.c      | 6 ++----
+ drivers/firewire/core-transaction.c | 2 +-
+ 2 files changed, 3 insertions(+), 5 deletions(-)
+
 -- 
 2.34.1
 
