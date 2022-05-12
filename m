@@ -1,40 +1,48 @@
 From: Takashi Sakamoto <o-takashi@sakamocchi.jp>
-Subject: [PATCH] firewire: cdev: fix potential leak of kernel stack due to
- uninitialized value
-Date: Thu, 12 May 2022 20:20:37 +0900
-Message-Id: <20220512112037.103142-1-o-takashi@sakamocchi.jp>
+Subject: [PATCH 2/3] firewire: use struct_size over open coded arithmetic
+Date: Thu, 12 May 2022 20:17:55 +0900
+Message-Id: <20220512111756.103008-3-o-takashi@sakamocchi.jp>
+In-Reply-To: <20220512111756.103008-1-o-takashi@sakamocchi.jp>
+References: <20220512111756.103008-1-o-takashi@sakamocchi.jp>
 MIME-Version: 1.0
 Content-Type: text/plain; charset="utf-8"
 Content-Transfer-Encoding: 8bit
 List-Id: <linux1394-devel.lists.sourceforge.net>
 To: tiwai@suse.de, stefanr@s5r6.in-berlin.de
-Cc: linux1394-devel@lists.sourceforge.net, alsa-devel@alsa-project.org, Dan Carpenter <dan.carpenter@oracle.com>
+Cc: linux1394-devel@lists.sourceforge.net, alsa-devel@alsa-project.org, "Minghao Chi (CGEL ZTE)" <chi.minghao@zte.com.cn>
 
-Recent change brings potential leak of value on kernel stack to userspace
-due to uninitialized value.
+From: "Minghao Chi (CGEL ZTE)" <chi.minghao@zte.com.cn>
 
-This commit fixes the bug.
+Replace zero-length array with flexible-array member and make use
+of the struct_size() helper in kmalloc(). For example:
 
-Reported-by: Dan Carpenter <dan.carpenter@oracle.com>
-Fixes: baa914cd81f ("firewire: add kernel API to access CYCLE_TIME register")
+struct fw_request {
+    ...
+    u32 data[];
+}
+
+Make use of the struct_size() helper instead of an open-coded version
+in order to avoid any potential type mistakes.
+
+Signed-off-by: Minghao Chi (CGEL ZTE) <chi.minghao@zte.com.cn>
 Signed-off-by: Takashi Sakamoto <o-takashi@sakamocchi.jp>
 ---
- drivers/firewire/core-cdev.c | 2 +-
+ drivers/firewire/core-transaction.c | 2 +-
  1 file changed, 1 insertion(+), 1 deletion(-)
 
-diff --git a/drivers/firewire/core-cdev.c b/drivers/firewire/core-cdev.c
-index 8e9670036e5c..032ee56c34a3 100644
---- a/drivers/firewire/core-cdev.c
-+++ b/drivers/firewire/core-cdev.c
-@@ -1211,7 +1211,7 @@ static int ioctl_get_cycle_timer2(struct client *client, union ioctl_arg *arg)
- 	struct fw_cdev_get_cycle_timer2 *a = &arg->get_cycle_timer2;
- 	struct fw_card *card = client->device->card;
- 	struct timespec64 ts = {0, 0};
--	u32 cycle_time;
-+	u32 cycle_time = 0;
- 	int ret = 0;
+diff --git a/drivers/firewire/core-transaction.c b/drivers/firewire/core-transaction.c
+index e12a0a4c33f7..49657a793e80 100644
+--- a/drivers/firewire/core-transaction.c
++++ b/drivers/firewire/core-transaction.c
+@@ -778,7 +778,7 @@ static struct fw_request *allocate_request(struct fw_card *card,
+ 		return NULL;
+ 	}
  
- 	local_irq_disable();
+-	request = kmalloc(sizeof(*request) + length, GFP_ATOMIC);
++	request = kmalloc(struct_size(request, data, length), GFP_ATOMIC);
+ 	if (request == NULL)
+ 		return NULL;
+ 
 -- 
 2.34.1
 
