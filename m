@@ -1,7 +1,8 @@
 From: Takashi Sakamoto <o-takashi@sakamocchi.jp>
-Subject: [PATCH v2 2/3] firewire: use struct_size over open coded arithmetic
-Date: Wed, 15 Jun 2022 21:15:04 +0900
-Message-Id: <20220615121505.61412-3-o-takashi@sakamocchi.jp>
+Subject: [PATCH v2 1/3] firewire: convert sysfs sprintf/snprintf family to
+ sysfs_emit
+Date: Wed, 15 Jun 2022 21:15:03 +0900
+Message-Id: <20220615121505.61412-2-o-takashi@sakamocchi.jp>
 In-Reply-To: <20220615121505.61412-1-o-takashi@sakamocchi.jp>
 References: <20220615121505.61412-1-o-takashi@sakamocchi.jp>
 MIME-Version: 1.0
@@ -9,43 +10,46 @@ Content-Type: text/plain; charset="utf-8"
 Content-Transfer-Encoding: 8bit
 List-Id: <linux1394-devel.lists.sourceforge.net>
 To: tiwai@suse.de, stefanr@s5r6.in-berlin.de
-Cc: linux1394-devel@lists.sourceforge.net, alsa-devel@alsa-project.org, "Minghao Chi (CGEL ZTE)" <chi.minghao@zte.com.cn>
+Cc: linux1394-devel@lists.sourceforge.net, alsa-devel@alsa-project.org, Jiapeng Chong <jiapeng.chong@linux.alibaba.com>, Abaci Robot <abaci@linux.alibaba.com>
 
-From: "Minghao Chi (CGEL ZTE)" <chi.minghao@zte.com.cn>
+From: Jiapeng Chong <jiapeng.chong@linux.alibaba.com>
 
-Replace zero-length array with flexible-array member and make use
-of the struct_size() helper in kmalloc(). For example:
+Fix the following coccicheck warning:
 
-struct fw_request {
-    ...
-    u32 data[];
-}
+./drivers/firewire/core-device.c:375:8-16: WARNING: use scnprintf or
+sprintf.
 
-Make use of the struct_size() helper instead of an open-coded version
-in order to avoid any potential type mistakes.
-
-(Revised by Takashi Sakamoto to fix the value of third argument.)
-
-Signed-off-by: Minghao Chi (CGEL ZTE) <chi.minghao@zte.com.cn>
+Reported-by: Abaci Robot<abaci@linux.alibaba.com>
+Signed-off-by: Jiapeng Chong <jiapeng.chong@linux.alibaba.com>
 Signed-off-by: Takashi Sakamoto <o-takashi@sakamocchi.jp>
 ---
- drivers/firewire/core-transaction.c | 3 ++-
- 1 file changed, 2 insertions(+), 1 deletion(-)
+ drivers/firewire/core-device.c | 6 ++----
+ 1 file changed, 2 insertions(+), 4 deletions(-)
 
-diff --git a/drivers/firewire/core-transaction.c b/drivers/firewire/core-transaction.c
-index af498d767702..4604a9d97fd1 100644
---- a/drivers/firewire/core-transaction.c
-+++ b/drivers/firewire/core-transaction.c
-@@ -779,7 +779,8 @@ static struct fw_request *allocate_request(struct fw_card *card,
- 		return NULL;
- 	}
+diff --git a/drivers/firewire/core-device.c b/drivers/firewire/core-device.c
+index 90ed8fdaba75..adddd8c45d0c 100644
+--- a/drivers/firewire/core-device.c
++++ b/drivers/firewire/core-device.c
+@@ -372,8 +372,7 @@ static ssize_t rom_index_show(struct device *dev,
+ 	struct fw_device *device = fw_device(dev->parent);
+ 	struct fw_unit *unit = fw_unit(dev);
  
--	request = kmalloc(sizeof(*request) + length, GFP_ATOMIC);
-+	request = kmalloc(struct_size(request, data, length / sizeof(request->data[0])),
-+			  GFP_ATOMIC);
- 	if (request == NULL)
- 		return NULL;
+-	return snprintf(buf, PAGE_SIZE, "%d\n",
+-			(int)(unit->directory - device->config_rom));
++	return sysfs_emit(buf, "%td\n", unit->directory - device->config_rom);
+ }
  
+ static struct device_attribute fw_unit_attributes[] = {
+@@ -403,8 +402,7 @@ static ssize_t guid_show(struct device *dev,
+ 	int ret;
+ 
+ 	down_read(&fw_device_rwsem);
+-	ret = snprintf(buf, PAGE_SIZE, "0x%08x%08x\n",
+-		       device->config_rom[3], device->config_rom[4]);
++	ret = sysfs_emit(buf, "0x%08x%08x\n", device->config_rom[3], device->config_rom[4]);
+ 	up_read(&fw_device_rwsem);
+ 
+ 	return ret;
 -- 
 2.34.1
 
