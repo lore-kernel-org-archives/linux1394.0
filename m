@@ -1,55 +1,36 @@
 From: Takashi Sakamoto <o-takashi@sakamocchi.jp>
-Subject: [PATCH v2 1/3] firewire: convert sysfs sprintf/snprintf family to
- sysfs_emit
-Date: Wed, 15 Jun 2022 21:15:03 +0900
-Message-Id: <20220615121505.61412-2-o-takashi@sakamocchi.jp>
-In-Reply-To: <20220615121505.61412-1-o-takashi@sakamocchi.jp>
-References: <20220615121505.61412-1-o-takashi@sakamocchi.jp>
+Subject: [PATCH v2 0/3] firewire: fix minor issues
+Date: Wed, 15 Jun 2022 21:15:02 +0900
+Message-Id: <20220615121505.61412-1-o-takashi@sakamocchi.jp>
 MIME-Version: 1.0
 Content-Type: text/plain; charset="utf-8"
 Content-Transfer-Encoding: 8bit
 List-Id: <linux1394-devel.lists.sourceforge.net>
 To: tiwai@suse.de, stefanr@s5r6.in-berlin.de
-Cc: linux1394-devel@lists.sourceforge.net, alsa-devel@alsa-project.org, Jiapeng Chong <jiapeng.chong@linux.alibaba.com>, Abaci Robot <abaci@linux.alibaba.com>
+Cc: linux1394-devel@lists.sourceforge.net, alsa-devel@alsa-project.org
 
-From: Jiapeng Chong <jiapeng.chong@linux.alibaba.com>
+This second version of patchset is revised version of previous one[1] to
+fix mistake of macro usage pointed out by reviewer[2].
 
-Fix the following coccicheck warning:
+As I note, they are not so urgent changes, thus I don't mind postponing
+until next merge window.
 
-./drivers/firewire/core-device.c:375:8-16: WARNING: use scnprintf or
-sprintf.
+[1] https://lore.kernel.org/alsa-devel/20220512111756.103008-1-o-takashi@sakamocchi.jp/
+[2] https://lore.kernel.org/alsa-devel/87o7yvpf4t.wl-tiwai@suse.de/
 
-Reported-by: Abaci Robot<abaci@linux.alibaba.com>
-Signed-off-by: Jiapeng Chong <jiapeng.chong@linux.alibaba.com>
-Signed-off-by: Takashi Sakamoto <o-takashi@sakamocchi.jp>
----
- drivers/firewire/core-device.c | 6 ++----
- 1 file changed, 2 insertions(+), 4 deletions(-)
+Jiapeng Chong (1):
+  firewire: convert sysfs sprintf/snprintf family to sysfs_emit
 
-diff --git a/drivers/firewire/core-device.c b/drivers/firewire/core-device.c
-index 90ed8fdaba75..adddd8c45d0c 100644
---- a/drivers/firewire/core-device.c
-+++ b/drivers/firewire/core-device.c
-@@ -372,8 +372,7 @@ static ssize_t rom_index_show(struct device *dev,
- 	struct fw_device *device = fw_device(dev->parent);
- 	struct fw_unit *unit = fw_unit(dev);
- 
--	return snprintf(buf, PAGE_SIZE, "%d\n",
--			(int)(unit->directory - device->config_rom));
-+	return sysfs_emit(buf, "%td\n", unit->directory - device->config_rom);
- }
- 
- static struct device_attribute fw_unit_attributes[] = {
-@@ -403,8 +402,7 @@ static ssize_t guid_show(struct device *dev,
- 	int ret;
- 
- 	down_read(&fw_device_rwsem);
--	ret = snprintf(buf, PAGE_SIZE, "0x%08x%08x\n",
--		       device->config_rom[3], device->config_rom[4]);
-+	ret = sysfs_emit(buf, "0x%08x%08x\n", device->config_rom[3], device->config_rom[4]);
- 	up_read(&fw_device_rwsem);
- 
- 	return ret;
+Lv Ruyi (1):
+  firewire: Fix using uninitialized value
+
+Minghao Chi (CGEL ZTE) (1):
+  firewire: use struct_size over open coded arithmetic
+
+ drivers/firewire/core-device.c      | 6 ++----
+ drivers/firewire/core-transaction.c | 3 ++-
+ 2 files changed, 4 insertions(+), 5 deletions(-)
+
 -- 
 2.34.1
 
