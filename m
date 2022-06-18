@@ -1,67 +1,59 @@
+Date: Sat, 18 Jun 2022 23:28:11 +0900
 From: Takashi Sakamoto <o-takashi@sakamocchi.jp>
-Subject: [PATCH 1/1] firewire: fix memory leak for payload of request
- subaction to IEC 61883-1 FCP region
-Date: Tue, 17 Jan 2023 18:06:10 +0900
-Message-Id: <20230117090610.93792-2-o-takashi@sakamocchi.jp>
-In-Reply-To: <20230117090610.93792-1-o-takashi@sakamocchi.jp>
-References: <20230117090610.93792-1-o-takashi@sakamocchi.jp>
+Subject: Re: [PATCH v2 0/3] firewire: fix minor issues
+Message-ID: <Yq3g+6+x+S0aKv8e@workstation>
+References: <20220615121505.61412-1-o-takashi@sakamocchi.jp>
+ <Yqp3lvOYHwZyC0I5@workstation> <87zgib1y0k.wl-tiwai@suse.de>
 MIME-Version: 1.0
-Content-Type: text/plain; charset="utf-8"
+In-Reply-To: <87zgib1y0k.wl-tiwai@suse.de>
+Content-Type: text/plain; charset=us-ascii
 Content-Transfer-Encoding: 8bit
+Content-Disposition: inline
 List-Id: <linux1394-devel.lists.sourceforge.net>
-To: tiwai@suse.de
-Cc: linux1394-devel@lists.sourceforge.net, linux-kernel@vger.kernel.org, alsa-devel@alsa-project.org, stable@vger.kernel.org
+To: Takashi Iwai <tiwai@suse.de>
+Cc: stefanr@s5r6.in-berlin.de, alsa-devel@alsa-project.org, linux1394-devel@lists.sourceforge.net
 
-This patch is fix for Linux kernel v2.6.33 or later.
+Hi,
 
-For request subaction to IEC 61883-1 FCP region, Linux FireWire subsystem
-have had an issue of use-after-free. The subsystem allows multiple
-user space listeners to the region, while data of the payload was likely
-released before the listeners execute read(2) to access to it for copying
-to user space.
+On Fri, Jun 17, 2022 at 10:42:51AM +0200, Takashi Iwai wrote:
+> On Thu, 16 Jun 2022 02:21:42 +0200,
+> Takashi Sakamoto wrote:
+> > 
+> > Hi,
+> > 
+> > I realized that the second patch still includes a bug that shorter
+> > buffer is allocated for block request than received length since the
+> > computation is aligned to 4 without care of remainder.
+> > 
+> > Actually in the case of block request, the length is not necessarily
+> > multiples of 4 and the packet payload has enough size of field with
+> > padding to be aligned to 4, according to 1394 OHCI specification. In the
+> > implementation of firewire-core driver, the field is copied without
+> > the padding.
+> > 
+> > Please abandon them. I'm sorry to trouble you.
+> 
+> So this implies that the type declaration of data[] rather looks
+> wrong?
 
-The issue was fixed by a commit 281e20323ab7 ("firewire: core: fix
-use-after-free regression in FCP handler"). The object of payload is
-duplicated in kernel space for each listener. When the listener executes
-ioctl(2) with FW_CDEV_IOC_SEND_RESPONSE request, the object is going to
-be released.
+Your great insight.
 
-However, it causes memory leak since the commit relies on call of
-release_request() in drivers/firewire/core-cdev.c. Against the
-expectation, the function is never called due to the design of
-release_client_resource(). The function delegates release task
-to caller when called with non-NULL fourth argument. The implementation
-of ioctl_send_response() is the case. It should release the object
-explicitly.
+Indeed, I can not find any code to dereference the array for u32
+element. In all of cases, the 'struct fw_request.data' is passed losing
+its pointer type (void *), then copied by the length in byte count. At
+least, I can not find any warning or error at compiling the driver after
+replacing the 'u32 []' with 'u8 []'.
 
-This commit fixes the bug.
+Even if it were dereferenced, accessing over allocation boundary hardly
+occurred since typical implementation of slab allocator maintains various
+sizes of memory objects but multiples of 4.
 
-Cc: <stable@vger.kernel.org>
-Fixes: 281e20323ab7 ("firewire: core: fix use-after-free regression in FCP handler")
-Signed-off-by: Takashi Sakamoto <o-takashi@sakamocchi.jp>
----
- drivers/firewire/core-cdev.c | 4 +++-
- 1 file changed, 3 insertions(+), 1 deletion(-)
+It's possible to declare it with byte array, I think.
 
-diff --git a/drivers/firewire/core-cdev.c b/drivers/firewire/core-cdev.c
-index 9c89f7d53e99..958aa4662ccb 100644
---- a/drivers/firewire/core-cdev.c
-+++ b/drivers/firewire/core-cdev.c
-@@ -819,8 +819,10 @@ static int ioctl_send_response(struct client *client, union ioctl_arg *arg)
- 
- 	r = container_of(resource, struct inbound_transaction_resource,
- 			 resource);
--	if (is_fcp_request(r->request))
-+	if (is_fcp_request(r->request)) {
-+		kfree(r->data);
- 		goto out;
-+	}
- 
- 	if (a->length != fw_get_response_length(r->request)) {
- 		ret = -EINVAL;
--- 
-2.37.2
 
+Thanks
+
+Takashi Sakamoto
 
 
 
