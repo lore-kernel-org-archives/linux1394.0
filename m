@@ -1,8 +1,8 @@
 From: Takashi Sakamoto <o-takashi@sakamocchi.jp>
-Subject: [PATCH 1/3] firewire: core: use kref structure to maintain lifetime
- of data for fw_request structure
-Date: Fri, 20 Jan 2023 18:03:42 +0900
-Message-Id: <20230120090344.296451-2-o-takashi@sakamocchi.jp>
+Subject: [PATCH 3/3] firewire: cdev: use single object to dispatch event for
+ request to IEC 61883-1 FCP region
+Date: Fri, 20 Jan 2023 18:03:44 +0900
+Message-Id: <20230120090344.296451-4-o-takashi@sakamocchi.jp>
 In-Reply-To: <20230120090344.296451-1-o-takashi@sakamocchi.jp>
 References: <20230120090344.296451-1-o-takashi@sakamocchi.jp>
 MIME-Version: 1.0
@@ -12,138 +12,91 @@ List-Id: <linux1394-devel.lists.sourceforge.net>
 To: tiwai@suse.de, stefanr@s5r6.in-berlin.de
 Cc: linux1394-devel@lists.sourceforge.net, linux-kernel@vger.kernel.org, alsa-devel@alsa-project.org
 
-Developers have acknowledged that maintenance of lifetime for
-fw_transaction structure is effective when handling asynchronous
-transaction to IEC 61883-1 FCP region, since the core function allows
-multiples listeners to the region. Some of them needs to access to the
-payload of request in process context after the callback to listener,
-while the core function releases the object for the structure just after
-completing the callbacks to listeners.
+The core function always passes the data of request to the callback of
+listener in any case. Additionally, the listener can maintain the lifetime
+of data by reference count. In character device, no need to duplicate the
+payload of request anymore to copy it to user space.
 
-One of the listeners is character device. Current implementation of the
-character device duplicates the object for the payload of transaction,
-while it's a cost in kernel memory consumption. The lifetime management
-can reduce it.
-
-The typical way to maintain the lifetime is reference count. This commit
-uses kref structure as a first step for the purpose.
+This commit extends the lifetime of data to obsolete duplication of
+payload for request in character device.
 
 Signed-off-by: Takashi Sakamoto <o-takashi@sakamocchi.jp>
 ---
- drivers/firewire/core-cdev.c        |  4 ++--
- drivers/firewire/core-transaction.c | 33 +++++++++++++++++++++++++----
- drivers/firewire/core.h             |  3 +++
- 3 files changed, 34 insertions(+), 6 deletions(-)
+ drivers/firewire/core-cdev.c | 25 +++++++++----------------
+ 1 file changed, 9 insertions(+), 16 deletions(-)
 
 diff --git a/drivers/firewire/core-cdev.c b/drivers/firewire/core-cdev.c
-index 958aa4662ccb..93dd80d8d4e1 100644
+index 7fa49e51bae8..2c16ee8fd842 100644
 --- a/drivers/firewire/core-cdev.c
 +++ b/drivers/firewire/core-cdev.c
-@@ -826,12 +826,12 @@ static int ioctl_send_response(struct client *client, union ioctl_arg *arg)
+@@ -651,7 +651,7 @@ static void release_request(struct client *client,
+ 			struct inbound_transaction_resource, resource);
  
- 	if (a->length != fw_get_response_length(r->request)) {
- 		ret = -EINVAL;
--		kfree(r->request);
+ 	if (r->is_fcp)
+-		kfree(r->data);
 +		fw_request_put(r->request);
- 		goto out;
- 	}
- 	if (copy_from_user(r->data, u64_to_uptr(a->data), a->length)) {
- 		ret = -EFAULT;
--		kfree(r->request);
-+		fw_request_put(r->request);
- 		goto out;
- 	}
- 	fw_send_response(r->card, r->request, a->rcode);
-diff --git a/drivers/firewire/core-transaction.c b/drivers/firewire/core-transaction.c
-index af498d767702..83f61cf1aa8f 100644
---- a/drivers/firewire/core-transaction.c
-+++ b/drivers/firewire/core-transaction.c
-@@ -617,6 +617,7 @@ void fw_core_remove_address_handler(struct fw_address_handler *handler)
- EXPORT_SYMBOL(fw_core_remove_address_handler);
+ 	else
+ 		fw_send_response(r->card, r->request, RCODE_CONFLICT_ERROR);
  
- struct fw_request {
-+	struct kref kref;
- 	struct fw_packet response;
- 	u32 request_header[4];
- 	int ack;
-@@ -625,13 +626,33 @@ struct fw_request {
- 	u32 data[];
- };
+@@ -669,12 +669,16 @@ static void handle_request(struct fw_card *card, struct fw_request *request,
+ 	struct inbound_transaction_resource *r;
+ 	struct inbound_transaction_event *e;
+ 	size_t event_size0;
+-	void *fcp_frame = NULL;
+ 	int ret;
  
-+void fw_request_get(struct fw_request *request)
-+{
-+	kref_get(&request->kref);
-+}
-+
-+static void release_request(struct kref *kref)
-+{
-+	struct fw_request *request = container_of(kref, struct fw_request, kref);
-+
-+	kfree(request);
-+}
-+
-+void fw_request_put(struct fw_request *request)
-+{
-+	kref_put(&request->kref, release_request);
-+}
-+
- static void free_response_callback(struct fw_packet *packet,
- 				   struct fw_card *card, int status)
- {
--	struct fw_request *request;
-+	struct fw_request *request = container_of(packet, struct fw_request, response);
+ 	/* card may be different from handler->client->device->card */
+ 	fw_card_get(card);
  
--	request = container_of(packet, struct fw_request, response);
--	kfree(request);
-+	// Decrease the reference count since not at in-flight.
-+	fw_request_put(request);
++	// Extend the lifetime of data for request so that its payload is safely accessible in
++	// the process context for the client.
++	if (is_fcp)
++		fw_request_get(request);
 +
-+	// Decrease the reference count to release the object.
-+	fw_request_put(request);
- }
+ 	r = kmalloc(sizeof(*r), GFP_ATOMIC);
+ 	e = kmalloc(sizeof(*e), GFP_ATOMIC);
+ 	if (r == NULL || e == NULL)
+@@ -686,18 +690,6 @@ static void handle_request(struct fw_card *card, struct fw_request *request,
+ 	r->data    = payload;
+ 	r->length  = length;
  
- int fw_get_response_length(struct fw_request *r)
-@@ -782,6 +803,7 @@ static struct fw_request *allocate_request(struct fw_card *card,
- 	request = kmalloc(sizeof(*request) + length, GFP_ATOMIC);
- 	if (request == NULL)
- 		return NULL;
-+	kref_init(&request->kref);
+-	if (is_fcp) {
+-		/*
+-		 * FIXME: Let core-transaction.c manage a
+-		 * single reference-counted copy?
+-		 */
+-		fcp_frame = kmemdup(payload, length, GFP_ATOMIC);
+-		if (fcp_frame == NULL)
+-			goto failed;
+-
+-		r->data = fcp_frame;
+-	}
+-
+ 	r->resource.release = release_request;
+ 	ret = add_client_resource(handler->client, &r->resource, GFP_ATOMIC);
+ 	if (ret < 0)
+@@ -739,10 +731,11 @@ static void handle_request(struct fw_card *card, struct fw_request *request,
+  failed:
+ 	kfree(r);
+ 	kfree(e);
+-	kfree(fcp_frame);
  
- 	request->response.speed = p->speed;
- 	request->response.timestamp =
-@@ -809,7 +831,7 @@ void fw_send_response(struct fw_card *card,
- 	/* unified transaction or broadcast transaction: don't respond */
- 	if (request->ack != ACK_PENDING ||
- 	    HEADER_DESTINATION_IS_BROADCAST(request->request_header[0])) {
--		kfree(request);
+ 	if (!is_fcp)
+ 		fw_send_response(card, request, RCODE_CONFLICT_ERROR);
++	else
 +		fw_request_put(request);
- 		return;
+ 
+ 	fw_card_put(card);
+ }
+@@ -818,7 +811,7 @@ static int ioctl_send_response(struct client *client, union ioctl_arg *arg)
+ 	r = container_of(resource, struct inbound_transaction_resource,
+ 			 resource);
+ 	if (r->is_fcp) {
+-		kfree(r->data);
++		fw_request_put(r->request);
+ 		goto out;
  	}
  
-@@ -821,6 +843,9 @@ void fw_send_response(struct fw_card *card,
- 		fw_fill_response(&request->response, request->request_header,
- 				 rcode, NULL, 0);
- 
-+	// Increase the reference count so that the object is kept during in-flight.
-+	fw_request_get(request);
-+
- 	card->driver->send_response(card, &request->response);
- }
- EXPORT_SYMBOL(fw_send_response);
-diff --git a/drivers/firewire/core.h b/drivers/firewire/core.h
-index 71d5f16f311c..78c99f1d27fa 100644
---- a/drivers/firewire/core.h
-+++ b/drivers/firewire/core.h
-@@ -244,6 +244,9 @@ int fw_get_response_length(struct fw_request *request);
- void fw_fill_response(struct fw_packet *response, u32 *request_header,
- 		      int rcode, void *payload, size_t length);
- 
-+void fw_request_get(struct fw_request *request);
-+void fw_request_put(struct fw_request *request);
-+
- #define FW_PHY_CONFIG_NO_NODE_ID	-1
- #define FW_PHY_CONFIG_CURRENT_GAP_COUNT	-1
- void fw_send_phy_config(struct fw_card *card,
 -- 
 2.37.2
 
