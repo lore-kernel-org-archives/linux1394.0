@@ -1,8 +1,8 @@
 From: Takashi Sakamoto <o-takashi@sakamocchi.jp>
-Subject: [PATCH 10/11] firewire: cdev: add new event to notify phy packet with
- time stamp
-Date: Wed, 25 Jan 2023 21:03:00 +0900
-Message-Id: <20230125120301.51585-11-o-takashi@sakamocchi.jp>
+Subject: [PATCH 07/11] firewire: cdev: add new event to notify response
+ subaction with time stamp
+Date: Wed, 25 Jan 2023 21:02:57 +0900
+Message-Id: <20230125120301.51585-8-o-takashi@sakamocchi.jp>
 In-Reply-To: <20230125120301.51585-1-o-takashi@sakamocchi.jp>
 References: <20230125120301.51585-1-o-takashi@sakamocchi.jp>
 MIME-Version: 1.0
@@ -12,49 +12,45 @@ List-Id: <linux1394-devel.lists.sourceforge.net>
 To: stefanr@s5r6.in-berlin.de
 Cc: linux1394-devel@lists.sourceforge.net, linux-kernel@vger.kernel.org, tiwai@suse.de
 
-This commit adds new event to notify event of phy packet with time stamp
-field.
+This commit adds new event to notify event of response subaction with
+time stamp field.
 
-Unlike the fw_cdev_event_request3 and fw_cdev_event_response2, the size
-of new structure, fw_cdev_event_phy_packet2, is multiples of 8, thus
-padding is not required to keep the same size between System V ABI for
-different architectures.
-
-It is noticeable that for the case of ping request 1394 OHCI controller
-does not record the isochronous cycle at which the packet was sent for
-the request subaction. Instead, it records round-trip count measured by
-hardware at 42.195 MHz resolution.
+Current compiler implementation of System V ABI selects one of structure
+members which has the maximum alignment size in the structure to decide
+the size of structure. In the case of fw_cdev_event_request3 structure,
+it is closure member which has 8 byte storage. The size of alignment for
+the type of 8 byte storage differs depending on architectures; 4 byte for
+i386 architecture and 8 byte for the others including x32 architecture.
+It is inconvenient to device driver developer to use structure layout
+which varies between architectures since the developer takes care of ioctl
+compat layer. This commit adds 32 bit member for padding to keep the
+size of structure as multiples of 8.
 
 Signed-off-by: Takashi Sakamoto <o-takashi@sakamocchi.jp>
 ---
- include/uapi/linux/firewire-cdev.h | 67 +++++++++++++++++++++++++-----
- 1 file changed, 57 insertions(+), 10 deletions(-)
+ include/uapi/linux/firewire-cdev.h | 59 +++++++++++++++++++++++++-----
+ 1 file changed, 49 insertions(+), 10 deletions(-)
 
 diff --git a/include/uapi/linux/firewire-cdev.h b/include/uapi/linux/firewire-cdev.h
-index 2bd6ab023fc4..dede13813c1d 100644
+index 827b226eabb1..2bd6ab023fc4 100644
 --- a/include/uapi/linux/firewire-cdev.h
 +++ b/include/uapi/linux/firewire-cdev.h
-@@ -49,6 +49,8 @@
+@@ -48,6 +48,7 @@
+ 
  /* available since kernel version 6.3 */
  #define FW_CDEV_EVENT_REQUEST3				0x0a
- #define FW_CDEV_EVENT_RESPONSE2				0x0b
-+#define FW_CDEV_EVENT_PHY_PACKET_SENT2			0x0c
-+#define FW_CDEV_EVENT_PHY_PACKET_RECEIVED2		0x0d
++#define FW_CDEV_EVENT_RESPONSE2				0x0b
  
  /**
   * struct fw_cdev_event_common - Common part of all fw_cdev_event_* types
-@@ -423,20 +425,59 @@ struct fw_cdev_event_iso_resource {
-  * @type:	%FW_CDEV_EVENT_PHY_PACKET_SENT or %..._RECEIVED
-  * @rcode:	%RCODE_..., indicates success or failure of transmission
-  * @length:	Data length in bytes
-+ * @data:	Incoming data for %FW_CDEV_IOC_RECEIVE_PHY_PACKETS. For %FW_CDEV_IOC_SEND_PHY_PACKET
-+ *		the field has the same data in the request, thus the length of 8 bytes.
-+ *
-+ * This event is sent instead of &fw_cdev_event_phy_packet2 if the kernel or
-+ * the client implements ABI version <= 5. It has the lack of time stamp field comparing to
-+ * &fw_cdev_event_phy_packet2.
+@@ -106,6 +107,29 @@ struct fw_cdev_event_bus_reset {
+  * @length:	Data length, i.e. the response's payload size in bytes
+  * @data:	Payload data, if any
+  *
++ * This event is sent instead of &fw_cdev_event_response if the kernel or the client implements
++ * ABI version <= 5. It has the lack of time stamp field comparing to &fw_cdev_event_response2.
 + */
-+struct fw_cdev_event_phy_packet {
++struct fw_cdev_event_response {
 +	__u64 closure;
 +	__u32 type;
 +	__u32 rcode;
@@ -63,101 +59,102 @@ index 2bd6ab023fc4..dede13813c1d 100644
 +};
 +
 +/**
-+ * struct fw_cdev_event_phy_packet2 - A PHY packet was transmitted or received with time stamp.
-+ * @closure:	See &fw_cdev_event_common; set by %FW_CDEV_IOC_SEND_PHY_PACKET
-+ *		or %FW_CDEV_IOC_RECEIVE_PHY_PACKETS ioctl
-+ * @type:	%FW_CDEV_EVENT_PHY_PACKET_SENT2 or %FW_CDEV_EVENT_PHY_PACKET_RECEIVED2
-+ * @rcode:	%RCODE_..., indicates success or failure of transmission
-+ * @length:	Data length in bytes
-+ * @tstamp:	For %FW_CDEV_EVENT_PHY_PACKET_RECEIVED2, the time stamp of isochronous cycle at
-+ *		which the packet arrived. For %FW_CDEV_EVENT_PHY_PACKET_SENT2 and non-ping packet,
-+ *		the time stamp of isochronous cycle at which the packet was sent. For ping packet,
-+ *		the tick count for round-trip time measured by 1394 OHCI controller.
-+ * The time stamp of isochronous cycle at which either the response was sent for
-+ *		%FW_CDEV_EVENT_PHY_PACKET_SENT2 or the request arrived for
-+ *		%FW_CDEV_EVENT_PHY_PACKET_RECEIVED2.
-  * @data:	Incoming data
-  *
-- * If @type is %FW_CDEV_EVENT_PHY_PACKET_SENT, @length is 0 and @data empty,
-- * except in case of a ping packet:  Then, @length is 4, and @data[0] is the
-- * ping time in 49.152MHz clocks if @rcode is %RCODE_COMPLETE.
-+ * If @type is %FW_CDEV_EVENT_PHY_PACKET_SENT2, @length is 8 and @data consists of the two PHY
-+ * packet quadlets to be sent, in host byte order,
-  *
-- * If @type is %FW_CDEV_EVENT_PHY_PACKET_RECEIVED, @length is 8 and @data
-- * consists of the two PHY packet quadlets, in host byte order.
-+ * If @type is %FW_CDEV_EVENT_PHY_PACKET_RECEIVED2, @length is 8 and @data consists of the two PHY
-+ * packet quadlets, in host byte order.
++ * struct fw_cdev_event_response2 - Sent when a response packet was received
++ * @closure:	See &fw_cdev_event_common; set by %FW_CDEV_IOC_SEND_REQUEST
++ *		or %FW_CDEV_IOC_SEND_BROADCAST_REQUEST
++ *		or %FW_CDEV_IOC_SEND_STREAM_PACKET ioctl
++ * @type:	See &fw_cdev_event_common; always %FW_CDEV_EVENT_RESPONSE
++ * @rcode:	Response code returned by the remote node
++ * @length:	Data length, i.e. the response's payload size in bytes
++ * @request_tstamp:	The time stamp of isochronous cycle at which the request was sent.
++ * @request_tstamp:	The time stamp of isochronous cycle at which the response was sent.
++ * @data:	Payload data, if any
 + *
-+ * For %FW_CDEV_EVENT_PHY_PACKET_RECEIVED2, the @tstamp is the isochronous cycle at which the
-+ * packet arrived. It is 16 bit integer value and the higher 3 bits expresses three low order bits
-+ * of second field and the rest 13 bits expresses cycle field in the format of CYCLE_TIME register.
+  * This event is sent when the stack receives a response to an outgoing request
+  * sent by %FW_CDEV_IOC_SEND_REQUEST ioctl.  The payload data for responses
+  * carrying data (read and lock responses) follows immediately and can be
+@@ -115,12 +139,25 @@ struct fw_cdev_event_bus_reset {
+  * involve response packets.  This includes unified write transactions,
+  * broadcast write transactions, and transmission of asynchronous stream
+  * packets.  @rcode indicates success or failure of such transmissions.
 + *
-+ * For %FW_CDEV_EVENT_PHY_PACKET_SENT2, the @tstamp has different meanings whether to sent the
-+ * packet for ping or not. If it's not for ping, the @tstamp is the isochronous cycle at which the
-+ * packet was sent, and use the same format as the case of %FW_CDEV_EVENT_PHY_PACKET_SENT2. If it's
-+ * for ping, the @tstamp is for round-trip time measured by 1394 OHCI controller with 42.195 MHz
-+ * resolution.
++ * The value of @request_tstamp expresses the isochronous cycle at which the request was sent to
++ * initiate the transaction. The value of @response_tstamp expresses the isochronous cycle at which
++ * the response arrived to complete the transaction. Each value is unsigned 16 bit integer
++ * containing three low order bits of second field and all 13 bits of cycle field in format of
++ * CYCLE_TIMER register.
   */
--struct fw_cdev_event_phy_packet {
-+struct fw_cdev_event_phy_packet2 {
+-struct fw_cdev_event_response {
++struct fw_cdev_event_response2 {
  	__u64 closure;
  	__u32 type;
  	__u32 rcode;
  	__u32 length;
-+	__u32 tstamp;
++	__u32 request_tstamp;
++	__u32 response_tstamp;
++	/*
++	 * Padding to keep the size of structure as multiples of 8 in various architectures since
++	 * 4 byte alignment is used for 8 byte of object type in System V ABI for i386 architecture.
++	 */
++	__u32 padding;
  	__u32 data[];
  };
  
-@@ -459,6 +500,8 @@ struct fw_cdev_event_phy_packet {
+@@ -421,6 +458,7 @@ struct fw_cdev_event_phy_packet {
+  *				%FW_CDEV_EVENT_PHY_PACKET_RECEIVED
   *
   * @request3:		Valid if @common.type == %FW_CDEV_EVENT_REQUEST3
-  * @response2:		Valid if @common.type == %FW_CDEV_EVENT_RESPONSE2
-+ * @phy_packet2:	Valid if @common.type == %FW_CDEV_EVENT_PHY_PACKET_SENT2 or
-+ *				%FW_CDEV_EVENT_PHY_PACKET_RECEIVED2
++ * @response2:		Valid if @common.type == %FW_CDEV_EVENT_RESPONSE2
   *
   * Convenience union for userspace use.  Events could be read(2) into an
   * appropriately aligned char buffer and then cast to this union for further
-@@ -480,6 +523,7 @@ union fw_cdev_event {
+@@ -441,6 +479,7 @@ union fw_cdev_event {
+ 	struct fw_cdev_event_iso_resource	iso_resource;		/* added in 2.6.30 */
  	struct fw_cdev_event_phy_packet		phy_packet;		/* added in 2.6.36 */
  	struct fw_cdev_event_request3		request3;		/* added in 6.3 */
- 	struct fw_cdev_event_response2		response2;		/* added in 6.3 */
-+	struct fw_cdev_event_phy_packet2	phy_packet2;		/* added in 6.3 */
++	struct fw_cdev_event_response2		response2;		/* added in 6.3 */
  };
  
  /* available since kernel version 2.6.22 */
-@@ -547,6 +591,8 @@ union fw_cdev_event {
+@@ -507,6 +546,7 @@ union fw_cdev_event {
+  *               - added %FW_CDEV_IOC_FLUSH_ISO
   *  6  (6.3)     - added some event for subactions of asynchronous transaction with time stamp
   *                   - %FW_CDEV_EVENT_REQUEST3
-  *                   - %FW_CDEV_EVENT_RESPONSE2
-+ *                   - %FW_CDEV_EVENT_PHY_PACKET_SENT2
-+ *                   - %FW_CDEV_EVENT_PHY_PACKET_RECEIVED2
++ *                   - %FW_CDEV_EVENT_RESPONSE2
   */
  
  /**
-@@ -1100,8 +1146,8 @@ struct fw_cdev_send_stream_packet {
-  * @data:	First and second quadlet of the PHY packet
+@@ -552,11 +592,11 @@ struct fw_cdev_get_info {
+  * @data:	Userspace pointer to payload
   * @generation:	The bus generation where packet is valid
   *
-- * The %FW_CDEV_IOC_SEND_PHY_PACKET ioctl sends a PHY packet to all nodes
-- * on the same card as this device.  After transmission, an
-+ * The %FW_CDEV_IOC_SEND_PHY_PACKET ioctl sends a PHY packet to all nodes on the same card as this
-+ * device.  After transmission, either %FW_CDEV_EVENT_PHY_PACKET_SENT event or
-  * %FW_CDEV_EVENT_PHY_PACKET_SENT event is generated.
-  *
-  * The payload @data\[\] shall be specified in host byte order.  Usually,
-@@ -1120,8 +1166,9 @@ struct fw_cdev_send_phy_packet {
-  * struct fw_cdev_receive_phy_packets - start reception of PHY packets
-  * @closure: Passed back to userspace in phy packet events
-  *
-- * This ioctl activates issuing of %FW_CDEV_EVENT_PHY_PACKET_RECEIVED due to
-- * incoming PHY packets from any node on the same bus as the device.
-+ * This ioctl activates issuing of either %FW_CDEV_EVENT_PHY_PACKET_RECEIVED or
-+ * %FW_CDEV_EVENT_PHY_PACKET_RECEIVED2 due to incoming PHY packets from any node on the same bus
-+ * as the device.
-  *
-  * The ioctl is only permitted on device files which represent a local node.
+- * Send a request to the device.  This ioctl implements all outgoing requests.
+- * Both quadlet and block request specify the payload as a pointer to the data
+- * in the @data field.  Once the transaction completes, the kernel writes an
+- * &fw_cdev_event_response event back.  The @closure field is passed back to
+- * user space in the response event.
++ * Send a request to the device.  This ioctl implements all outgoing requests. Both quadlet and
++ * block request specify the payload as a pointer to the data in the @data field. Once the
++ * transaction completes, the kernel writes either &fw_cdev_event_response event or
++ * &fw_cdev_event_response event back. The @closure field is passed back to user space in the
++ * response event.
   */
+ struct fw_cdev_send_request {
+ 	__u32 tcode;
+@@ -1039,10 +1079,9 @@ struct fw_cdev_allocate_iso_resource {
+  * @generation:	The bus generation where packet is valid
+  * @speed:	Speed to transmit at
+  *
+- * The %FW_CDEV_IOC_SEND_STREAM_PACKET ioctl sends an asynchronous stream packet
+- * to every device which is listening to the specified channel.  The kernel
+- * writes an &fw_cdev_event_response event which indicates success or failure of
+- * the transmission.
++ * The %FW_CDEV_IOC_SEND_STREAM_PACKET ioctl sends an asynchronous stream packet to every device
++ * which is listening to the specified channel. The kernel writes either &fw_cdev_event_response
++ * event or &fw_cdev_event_response2 event which indicates success or failure of the transmission.
+  */
+ struct fw_cdev_send_stream_packet {
+ 	__u32 length;
 -- 
 2.37.2
 
