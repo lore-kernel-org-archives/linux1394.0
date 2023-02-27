@@ -1,67 +1,74 @@
+Date: Mon, 27 Feb 2023 21:49:11 +0900
 From: Takashi Sakamoto <o-takashi@sakamocchi.jp>
-Subject: [PATCH] MAINTAINERS: replace maintainer of FireWire subsystem
-Date: Mon,  6 Mar 2023 12:58:14 +0900
-Message-Id: <20230306035814.78455-1-o-takashi@sakamocchi.jp>
+Subject: Re: [bug report] firewire: cdev: obsolete NULL check to detect IEC
+ 61883-1 FCP region
+Message-ID: <Y/ymx6WZIAlrtjLc@workstation>
+References: <Y/yOy6Ddz1263Zln@kili>
 MIME-Version: 1.0
-Content-Type: text/plain; charset="utf-8"
+In-Reply-To: <Y/yOy6Ddz1263Zln@kili>
+Content-Type: text/plain; charset=us-ascii
 Content-Transfer-Encoding: 8bit
+Content-Disposition: inline
 List-Id: <linux1394-devel.lists.sourceforge.net>
-To: linux-kernel@vger.kernel.org, linux1394-devel@lists.sourceforge.net, stefanr@s5r6.in-berlin.de
-Cc: tiwai@suse.de, broonie@kernel.org
+To: Dan Carpenter <error27@gmail.com>
+Cc: linux1394-devel@lists.sourceforge.net, linux-kernel@vger.kernel.org, alsa-devel@alsa-project.org
 
-In the last few years, I have reviewed patches for FireWire subsystem and
-requested sound subsystem maintainer to sent them to mainline, since
-FireWire subsystem maintainer has been long absent. This situation is not
-preferable since we have some user of sound hardware in IEEE 1394 bus.
+Hi,
+(C.C.ed to LKML and alsa-devel)
 
-I will stand for the maintainer, and work for FireWire core functions and
-1394 OHCI driver, as well as sound drivers. This commit replaces the
-corresponding entry.
+On Mon, Feb 27, 2023 at 02:06:51PM +0300, Dan Carpenter wrote:
+> Hello Takashi Sakamoto,
+> 
+> The patch e699600232e0: "firewire: cdev: obsolete NULL check to
+> detect IEC 61883-1 FCP region" from Jan 20, 2023, leads to the
+> following Smatch static checker warning:
+> 
+> 	drivers/firewire/core-transaction.c:947 handle_fcp_region_request()
+> 	warn: passing freed memory 'request'
+> 
+> drivers/firewire/core-transaction.c
+>     930                 fw_send_response(card, request, RCODE_TYPE_ERROR);
+>     931 
+>     932                 return;
+>     933         }
+>     934 
+>     935         rcu_read_lock();
+>     936         list_for_each_entry_rcu(handler, &address_handler_list, link) {
+>     937                 if (is_enclosing_handler(handler, offset, request->length))
+>     938                         handler->address_callback(card, request, tcode,
+>                                                                 ^^^^^^^
+> This warning is because fwnet_receive_packet() has a kfree(r) on the
+> first return path.
+> 
+>     939                                                   destination, source,
+>     940                                                   p->generation, offset,
+>     941                                                   request->data,
+>     942                                                   request->length,
+>     943                                                   handler->callback_data);
+>     944         }
+>     945         rcu_read_unlock();
+>     946 
+> --> 947         fw_send_response(card, request, RCODE_COMPLETE);
+>     948 }
 
-As you know, IEEE 1394 is enough legacy. I would like to schedule the end
-of my work in the subsystem. My effort will last next 6 years. In 2026, I
-will start strong announcement for users to migrate their work load from
-IEEE 1394 bus (e.g. by purchasing alternative devices in USB and hardening
-system for them), then in 2029 let me resign the maintainer and close
-Linux 1394 project.
+Thanks for your report.
 
-My current work focuses on real time data (sampling data) transmission
-protocol in packet-oriented communication, thus I would provide less help
-to implementations for the other type of protocol; i.e. IPv4/IPv6 over
-IEEE 1394 bus (firewire-net), SCSI transport protocol over IEEE 1394 bus
-(firewire-sbp2) and iSCSI target (sbp-target).
+Fortunately, We can not see the access to the released memory since the
+fwnet's address handler is registered to high memory region
+(0x'0001'0000'0000 to 0x'ffff'e000'0000). The region does not overlap
+IEC 61883-1 FCP region (0x'ffff'f000'0b00 to 0x'ffff'f000'0f00). The
+handler is called from handle_exclusive_region_request() instead of
+handle_fcp_region_request().
 
-If receiving few objections from developers, I will start my work to send
-fixes for v6.3 prepatch, and PR for future v6.4 or later. I'm pleased if
-getting any help until the end.
+However, the code in fwnet is against the design of address handler
+apparently. The callee never release the memory for the request structure
+directly. It should be done by the call of fw_send_response(). I'll
+correct it for next merge window; i.e. for v6.4.
 
-Reference: commit b32744751e75 ("firewire: add to MAINTAINERS")
-Signed-off-by: Takashi Sakamoto <o-takashi@sakamocchi.jp>
----
- MAINTAINERS | 5 +++--
- 1 file changed, 3 insertions(+), 2 deletions(-)
 
-diff --git a/MAINTAINERS b/MAINTAINERS
-index 8d5bc223f..e137c1b2f 100644
---- a/MAINTAINERS
-+++ b/MAINTAINERS
-@@ -7954,10 +7954,11 @@ T:	git git://git.kernel.org/pub/scm/linux/kernel/git/nab/lio-core-2.6.git master
- F:	drivers/target/sbp/
- 
- FIREWIRE SUBSYSTEM
--M:	Stefan Richter <stefanr@s5r6.in-berlin.de>
-+M:	Takashi Sakamoto <o-takashi@sakamocchi.jp>
-+M:	Takashi Sakamoto <takaswie@kernel.org>
- L:	linux1394-devel@lists.sourceforge.net
- S:	Maintained
--W:	http://ieee1394.wiki.kernel.org/
-+W:	http://ieee1394.docs.kernel.org/
- T:	git git://git.kernel.org/pub/scm/linux/kernel/git/ieee1394/linux1394.git
- F:	drivers/firewire/
- F:	include/linux/firewire.h
--- 
-2.37.2
+Thanks
 
+Takashi Sakamoto
 
 
 
