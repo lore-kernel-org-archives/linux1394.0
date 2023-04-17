@@ -1,53 +1,57 @@
-Date: Fri, 21 Apr 2023 01:02:33 +0900
+Date: Mon, 17 Apr 2023 23:17:06 +0900
 From: Takashi Sakamoto <o-takashi@sakamocchi.jp>
 Subject: Re: [PATCH] MAINTAINERS: replace maintainer of FireWire subsystem
-Message-ID: <20230420160233.GB33275@workstation>
+Message-ID: <20230417141706.GA493669@workstation>
 References: <20230306035814.78455-1-o-takashi@sakamocchi.jp>
+ <20230310210356.561dbe63@kant>
+ <20230311080343.GA378828@workstation>
+ <20230311101554.14c211d4@kant>
+ <20230312070728.GA421475@workstation>
 MIME-Version: 1.0
-In-Reply-To: <20230306035814.78455-1-o-takashi@sakamocchi.jp>
+In-Reply-To: <20230312070728.GA421475@workstation>
 Content-Type: text/plain; charset=us-ascii
 Content-Transfer-Encoding: 8bit
 Content-Disposition: inline
 List-Id: <linux1394-devel.lists.sourceforge.net>
-To: linux-kernel@vger.kernel.org, linux1394-devel@lists.sourceforge.net, stefanr@s5r6.in-berlin.de
-Cc: tiwai@suse.de, broonie@kernel.org, rdunlap@infradead.org
+To: rdunlap@infradead.org
+Cc: Stefan Richter <stefanr@s5r6.in-berlin.de>, linux-kernel@vger.kernel.org, linux1394-devel@lists.sourceforge.net, tiwai@suse.de, broonie@kernel.org
 
-On Mon, Mar 06, 2023 at 12:58:14PM +0900, Takashi Sakamoto wrote:
-> In the last few years, I have reviewed patches for FireWire subsystem and
-> requested sound subsystem maintainer to sent them to mainline, since
-> FireWire subsystem maintainer has been long absent. This situation is not
-> preferable since we have some user of sound hardware in IEEE 1394 bus.
-> 
-> I will stand for the maintainer, and work for FireWire core functions and
-> 1394 OHCI driver, as well as sound drivers. This commit replaces the
-> corresponding entry.
-> 
-> As you know, IEEE 1394 is enough legacy. I would like to schedule the end
-> of my work in the subsystem. My effort will last next 6 years. In 2026, I
-> will start strong announcement for users to migrate their work load from
-> IEEE 1394 bus (e.g. by purchasing alternative devices in USB and hardening
-> system for them), then in 2029 let me resign the maintainer and close
-> Linux 1394 project.
-> 
-> My current work focuses on real time data (sampling data) transmission
-> protocol in packet-oriented communication, thus I would provide less help
-> to implementations for the other type of protocol; i.e. IPv4/IPv6 over
-> IEEE 1394 bus (firewire-net), SCSI transport protocol over IEEE 1394 bus
-> (firewire-sbp2) and iSCSI target (sbp-target).
-> 
-> If receiving few objections from developers, I will start my work to send
-> fixes for v6.3 prepatch, and PR for future v6.4 or later. I'm pleased if
-> getting any help until the end.
-> 
-> Reference: commit b32744751e75 ("firewire: add to MAINTAINERS")
-> Signed-off-by: Takashi Sakamoto <o-takashi@sakamocchi.jp>
-> ---
->  MAINTAINERS | 5 +++--
->  1 file changed, 3 insertions(+), 2 deletions(-)
+Hi Randy,
 
-The patch is applied to for-next branch for v6.4 kernel:
+I'm sorry that I didn't notice your reply, but I'm off from the receivers
+list of the message.
 
-* https://git.kernel.org/pub/scm/linux/kernel/git/ieee1394/linux1394.git/
+> Hi--
+> 
+>On 3/11/23 23:07, Takashi Sakamoto wrote:
+>> Hi,
+>> 
+>>>
+>>> It's good to see you being active in the kernel and related userland
+>>> development/ maintainership, and that you have a plan for the next years.
+>> 
+>> At the moment, I have a problem about the list archive.
+> 
+> If there is still a problem about the mailing list archives,
+> Hank Leininger at marc.info has been pretty good in the past about providing
+> archives fore lore.kernel.org.
+> See the bottom of https://marc.info/?q=about for his email address.
+ 
+Thanks for the information. As a quick glimpse, linux1394-devel has been
+archived since 2003. It looks to be a good source to push into
+lore.kernel.org, while I know that the list archive should include many
+spams since any one is allowed to post to the list without subscribing and
+being moderated at one time. It is one of my reason not to use the list
+so actively. I need to make filter to remove them before pushing.
+Furthermore, the ownership of list is still unclear to me. I have a small
+hesitation to use it further...
+ 
+> Are you waiting for the kernel.org account before merging the update to the
+> MAINTAINER's file?
+
+I've already got the account and enough permission to linux1394
+repository, but The repository is inactive so long, and abandoned. Looking
+ahead to my future work, I'm preparing them at present.
 
 
 Thanks
