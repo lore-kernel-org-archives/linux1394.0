@@ -1,53 +1,45 @@
+Date: Sun, 21 May 2023 14:07:03 +0900
 From: Takashi Sakamoto <o-takashi@sakamocchi.jp>
-Subject: [PATCH v2 02/12] firewire: cdev: add new version of ABI to notify
- time stamp at request/response subaction of transaction
-Date: Thu, 25 May 2023 19:16:15 +0900
-Message-Id: <20230525101625.888906-3-o-takashi@sakamocchi.jp>
-In-Reply-To: <20230525101625.888906-1-o-takashi@sakamocchi.jp>
-References: <20230525101625.888906-1-o-takashi@sakamocchi.jp>
+Subject: linux-firewire-utils v0.5.0 release
+Message-ID: <20230521050703.GA106678@workstation.local>
 MIME-Version: 1.0
-Content-Type: text/plain; charset="utf-8"
+Content-Type: text/plain; charset=us-ascii
 Content-Transfer-Encoding: 8bit
+Content-Disposition: inline
 List-Id: <linux1394-devel.lists.sourceforge.net>
-To: linux1394-devel@lists.sourceforge.net, linux-kernel@vger.kernel.org
+To: linux1394-devel@lists.sourceforge.net
 
-This commit adds new version of ABI for future new events with time stamp
-for request/response subaction of asynchronous transaction to user
-space.
+Hi,
 
-Signed-off-by: Takashi Sakamoto <o-takashi@sakamocchi.jp>
----
- drivers/firewire/core-cdev.c       | 1 +
- include/uapi/linux/firewire-cdev.h | 1 +
- 2 files changed, 2 insertions(+)
+Today I released version 0.5.0 of linux-firewire-utils. You can download
+the new release from the following URL:
+https://git.kernel.org/pub/scm/utils/ieee1394/linux-firewire-utils.git/tag/?h=v0.5.0
 
-diff --git a/drivers/firewire/core-cdev.c b/drivers/firewire/core-cdev.c
-index 2c16ee8fd842..88c8b5fac5e5 100644
---- a/drivers/firewire/core-cdev.c
-+++ b/drivers/firewire/core-cdev.c
-@@ -43,6 +43,7 @@
- #define FW_CDEV_VERSION_EVENT_REQUEST2		4
- #define FW_CDEV_VERSION_ALLOCATE_REGION_END	4
- #define FW_CDEV_VERSION_AUTO_FLUSH_ISO_OVERFLOW	5
-+#define FW_CDEV_VERSION_EVENT_ASYNC_TSTAMP	6
- 
- struct client {
- 	u32 version;
-diff --git a/include/uapi/linux/firewire-cdev.h b/include/uapi/linux/firewire-cdev.h
-index 92be3ea3c6e0..e3d463b2c288 100644
---- a/include/uapi/linux/firewire-cdev.h
-+++ b/include/uapi/linux/firewire-cdev.h
-@@ -457,6 +457,7 @@ union fw_cdev_event {
-  *  5  (3.4)     - send %FW_CDEV_EVENT_ISO_INTERRUPT events when needed to
-  *                 avoid dropping data
-  *               - added %FW_CDEV_IOC_FLUSH_ISO
-+ *  6  (6.4)     - added some event for subactions of asynchronous transaction with time stamp
-  */
- 
- /**
--- 
-2.39.2
+This marks the first release since the project was hosted at
+git.kernel.org[1]. In this release, crpp tool has been removed due to
+Python 2 and license issues. Instead, a new tool called
+config-rom-pretty-printer has been added as an alternate. This tool is
+implemented in C language and closely resembles the output of the original
+tool, capturing approximately 80% of its functionality. However some
+legacy functions, such as the firecontrol parser, have been dropped.
 
+The original tool is maintained by Clemens Ladisch and hosted on
+github.com[2]. However there has been no activity on the repository in
+recent years[3]. As a result, the project was forked to git.kernel.org and
+is now maintained by Takashi Sakamoto.
+
+I would like to take this opportunity to express my gratitude for Clemens
+Ladisch's work on the original tool. I am delighted to be able to release
+an updated version after 8 years of silence.
+
+[1] https://git.kernel.org/pub/scm/utils/ieee1394/linux-firewire-utils.git/
+[2] https://github.com/cladisch/linux-firewire-utils/
+[3] https://github.com/cladisch/linux-firewire-utils/pull/1
+
+
+Regards
+
+Takashi Sakamoto
 
 
 
