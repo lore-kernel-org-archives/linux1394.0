@@ -1,8 +1,8 @@
 From: Takashi Sakamoto <o-takashi@sakamocchi.jp>
-Subject: [PATCH v2 07/12] firewire: cdev: code refactoring to operate event of
- response
-Date: Thu, 25 May 2023 19:16:20 +0900
-Message-Id: <20230525101625.888906-8-o-takashi@sakamocchi.jp>
+Subject: [PATCH v2 06/12] firewire: core: implement variations to send request
+ and wait for response with time stamp
+Date: Thu, 25 May 2023 19:16:19 +0900
+Message-Id: <20230525101625.888906-7-o-takashi@sakamocchi.jp>
 In-Reply-To: <20230525101625.888906-1-o-takashi@sakamocchi.jp>
 References: <20230525101625.888906-1-o-takashi@sakamocchi.jp>
 MIME-Version: 1.0
@@ -11,82 +11,193 @@ Content-Transfer-Encoding: 8bit
 List-Id: <linux1394-devel.lists.sourceforge.net>
 To: linux1394-devel@lists.sourceforge.net, linux-kernel@vger.kernel.org
 
-This commit is a preparation to handle time stamp of asynchronous
-transaction for user space application.
+In the previous commit, the core function of Linux FireWire subsystem
+was changed for two cases to operate asynchronous transaction with or
+without time stamp.
+
+This commit changes kernel API for the two cases. Current kernel API,
+fw_send_request(), is changed to be static inline function to call
+__fw_send_request(), which receives two argument for union and flag of
+callback function. The new kernel API, fw_send_request_with_tstamp() is
+also added as static inline function, too. When calling, the two
+arguments are copied to internal structure, then used in softIRQ
+context.
 
 Signed-off-by: Takashi Sakamoto <o-takashi@sakamocchi.jp>
 ---
- drivers/firewire/core-cdev.c | 27 +++++++++++++++------------
- 1 file changed, 15 insertions(+), 12 deletions(-)
+ drivers/firewire/core-transaction.c | 41 +++++++++++------
+ include/linux/firewire.h            | 69 +++++++++++++++++++++++++++--
+ 2 files changed, 92 insertions(+), 18 deletions(-)
 
-diff --git a/drivers/firewire/core-cdev.c b/drivers/firewire/core-cdev.c
-index 5a9446d30447..315ebc8c545d 100644
---- a/drivers/firewire/core-cdev.c
-+++ b/drivers/firewire/core-cdev.c
-@@ -170,7 +170,9 @@ struct outbound_transaction_event {
- 	struct event event;
- 	struct client *client;
- 	struct outbound_transaction_resource r;
--	struct fw_cdev_event_response response;
-+	union {
-+		struct fw_cdev_event_response without_tstamp;
-+	} rsp;
- };
+diff --git a/drivers/firewire/core-transaction.c b/drivers/firewire/core-transaction.c
+index a20f97fdd06c..130b95aca629 100644
+--- a/drivers/firewire/core-transaction.c
++++ b/drivers/firewire/core-transaction.c
+@@ -316,7 +316,8 @@ static int allocate_tlabel(struct fw_card *card)
+ }
  
- struct inbound_transaction_event {
-@@ -540,7 +542,7 @@ static void complete_transaction(struct fw_card *card, int rcode,
- 				 void *payload, size_t length, void *data)
+ /**
+- * fw_send_request() - submit a request packet for transmission
++ * __fw_send_request() - submit a request packet for transmission to generate callback for response
++ *			 subaction with or without time stamp.
+  * @card:		interface to send the request at
+  * @t:			transaction instance to which the request belongs
+  * @tcode:		transaction code
+@@ -326,7 +327,9 @@ static int allocate_tlabel(struct fw_card *card)
+  * @offset:		48bit wide offset into destination's address space
+  * @payload:		data payload for the request subaction
+  * @length:		length of the payload, in bytes
+- * @callback:		function to be called when the transaction is completed
++ * @callback:		union of two functions whether to receive time stamp or not for response
++ *			subaction.
++ * @with_tstamp:	Whether to receive time stamp or not for response subaction.
+  * @callback_data:	data to be passed to the transaction completion callback
+  *
+  * Submit a request packet into the asynchronous request transmission queue.
+@@ -363,10 +366,10 @@ static int allocate_tlabel(struct fw_card *card)
+  * transaction completion and hence execution of @callback may happen even
+  * before fw_send_request() returns.
+  */
+-void fw_send_request(struct fw_card *card, struct fw_transaction *t, int tcode,
+-		     int destination_id, int generation, int speed,
+-		     unsigned long long offset, void *payload, size_t length,
+-		     fw_transaction_callback_t callback, void *callback_data)
++void __fw_send_request(struct fw_card *card, struct fw_transaction *t, int tcode,
++		int destination_id, int generation, int speed, unsigned long long offset,
++		void *payload, size_t length, union fw_transaction_callback callback,
++		bool with_tstamp, void *callback_data)
  {
- 	struct outbound_transaction_event *e = data;
--	struct fw_cdev_event_response *rsp = &e->response;
-+	struct fw_cdev_event_response *rsp = &e->rsp.without_tstamp;
- 	struct client *client = e->client;
  	unsigned long flags;
- 
-@@ -581,6 +583,8 @@ static int init_request(struct client *client,
- 			int destination_id, int speed)
- {
- 	struct outbound_transaction_event *e;
-+	struct fw_cdev_event_response *rsp;
-+	void *payload;
- 	int ret;
- 
- 	if (request->tcode != TCODE_STREAM_DATA &&
-@@ -594,14 +598,14 @@ static int init_request(struct client *client,
- 	e = kmalloc(sizeof(*e) + request->length, GFP_KERNEL);
- 	if (e == NULL)
- 		return -ENOMEM;
--
- 	e->client = client;
--	e->response.length = request->length;
--	e->response.closure = request->closure;
- 
--	if (request->data &&
--	    copy_from_user(e->response.data,
--			   u64_to_uptr(request->data), request->length)) {
-+	rsp = &e->rsp.without_tstamp;
-+	rsp->length = request->length;
-+	rsp->closure = request->closure;
-+	payload = rsp->data;
+ 	int tlabel;
+@@ -381,7 +384,19 @@ void fw_send_request(struct fw_card *card, struct fw_transaction *t, int tcode,
+ 	tlabel = allocate_tlabel(card);
+ 	if (tlabel < 0) {
+ 		spin_unlock_irqrestore(&card->lock, flags);
+-		callback(card, RCODE_SEND_ERROR, NULL, 0, callback_data);
++		if (!with_tstamp) {
++			callback.without_tstamp(card, RCODE_SEND_ERROR, NULL, 0, callback_data);
++		} else {
++			// Timestamping on behalf of hardware.
++			u32 curr_cycle_time = 0;
++			u32 tstamp;
 +
-+	if (request->data && copy_from_user(payload, u64_to_uptr(request->data), request->length)) {
- 		ret = -EFAULT;
- 		goto failed;
++			(void)fw_card_read_cycle_time(card, &curr_cycle_time);
++			tstamp = cycle_time_to_ohci_tstamp(curr_cycle_time);
++
++			callback.with_tstamp(card, RCODE_SEND_ERROR, tstamp, tstamp, NULL, 0,
++					     callback_data);
++		}
+ 		return;
  	}
-@@ -611,10 +615,9 @@ static int init_request(struct client *client,
- 	if (ret < 0)
- 		goto failed;
  
--	fw_send_request(client->device->card, &e->r.transaction,
--			request->tcode, destination_id, request->generation,
--			speed, request->offset, e->response.data,
--			request->length, complete_transaction, e);
-+	fw_send_request(client->device->card, &e->r.transaction, request->tcode, destination_id,
-+			request->generation, speed, request->offset, payload, request->length,
-+			complete_transaction, e);
- 	return 0;
+@@ -389,14 +404,12 @@ void fw_send_request(struct fw_card *card, struct fw_transaction *t, int tcode,
+ 	t->tlabel = tlabel;
+ 	t->card = card;
+ 	t->is_split_transaction = false;
+-	timer_setup(&t->split_timeout_timer,
+-		    split_transaction_timeout_callback, 0);
+-	t->callback.without_tstamp = callback;
+-	t->with_tstamp = false;
++	timer_setup(&t->split_timeout_timer, split_transaction_timeout_callback, 0);
++	t->callback = callback;
++	t->with_tstamp = with_tstamp;
+ 	t->callback_data = callback_data;
  
-  failed:
+-	fw_fill_request(&t->packet, tcode, t->tlabel,
+-			destination_id, card->node_id, generation,
++	fw_fill_request(&t->packet, tcode, t->tlabel, destination_id, card->node_id, generation,
+ 			speed, offset, payload, length);
+ 	t->packet.callback = transmit_complete_callback;
+ 
+@@ -406,7 +419,7 @@ void fw_send_request(struct fw_card *card, struct fw_transaction *t, int tcode,
+ 
+ 	card->driver->send_request(card, &t->packet);
+ }
+-EXPORT_SYMBOL(fw_send_request);
++EXPORT_SYMBOL_GPL(__fw_send_request);
+ 
+ struct transaction_callback_data {
+ 	struct completion done;
+diff --git a/include/linux/firewire.h b/include/linux/firewire.h
+index d61693341da1..a7fd23d0010d 100644
+--- a/include/linux/firewire.h
++++ b/include/linux/firewire.h
+@@ -356,10 +356,71 @@ void fw_send_response(struct fw_card *card,
+ 		      struct fw_request *request, int rcode);
+ int fw_get_request_speed(struct fw_request *request);
+ u32 fw_request_get_timestamp(const struct fw_request *request);
+-void fw_send_request(struct fw_card *card, struct fw_transaction *t,
+-		     int tcode, int destination_id, int generation, int speed,
+-		     unsigned long long offset, void *payload, size_t length,
+-		     fw_transaction_callback_t callback, void *callback_data);
++
++void __fw_send_request(struct fw_card *card, struct fw_transaction *t, int tcode,
++		int destination_id, int generation, int speed, unsigned long long offset,
++		void *payload, size_t length, union fw_transaction_callback callback,
++		bool with_tstamp, void *callback_data);
++
++/**
++ * fw_send_request() - submit a request packet for transmission to generate callback for response
++ *		       subaction without time stamp.
++ * @card:		interface to send the request at
++ * @t:			transaction instance to which the request belongs
++ * @tcode:		transaction code
++ * @destination_id:	destination node ID, consisting of bus_ID and phy_ID
++ * @generation:		bus generation in which request and response are valid
++ * @speed:		transmission speed
++ * @offset:		48bit wide offset into destination's address space
++ * @payload:		data payload for the request subaction
++ * @length:		length of the payload, in bytes
++ * @callback:		function to be called when the transaction is completed
++ * @callback_data:	data to be passed to the transaction completion callback
++ *
++ * A variation of __fw_send_request() to generate callback for response subaction without time
++ * stamp.
++ */
++static inline void fw_send_request(struct fw_card *card, struct fw_transaction *t, int tcode,
++				   int destination_id, int generation, int speed,
++				   unsigned long long offset, void *payload, size_t length,
++				   fw_transaction_callback_t callback, void *callback_data)
++{
++	union fw_transaction_callback cb = {
++		.without_tstamp = callback,
++	};
++	__fw_send_request(card, t, tcode, destination_id, generation, speed, offset, payload,
++			  length, cb, false, callback_data);
++}
++
++/**
++ * fw_send_request_with_tstamp() - submit a request packet for transmission to generate callback for
++ *				   response with time stamp.
++ * @card:		interface to send the request at
++ * @t:			transaction instance to which the request belongs
++ * @tcode:		transaction code
++ * @destination_id:	destination node ID, consisting of bus_ID and phy_ID
++ * @generation:		bus generation in which request and response are valid
++ * @speed:		transmission speed
++ * @offset:		48bit wide offset into destination's address space
++ * @payload:		data payload for the request subaction
++ * @length:		length of the payload, in bytes
++ * @callback:		function to be called when the transaction is completed
++ * @callback_data:	data to be passed to the transaction completion callback
++ *
++ * A variation of __fw_send_request() to generate callback for response subaction with time stamp.
++ */
++static inline void fw_send_request_with_tstamp(struct fw_card *card, struct fw_transaction *t,
++	int tcode, int destination_id, int generation, int speed, unsigned long long offset,
++	void *payload, size_t length, fw_transaction_callback_with_tstamp_t callback,
++	void *callback_data)
++{
++	union fw_transaction_callback cb = {
++		.with_tstamp = callback,
++	};
++	__fw_send_request(card, t, tcode, destination_id, generation, speed, offset, payload,
++			  length, cb, true, callback_data);
++}
++
+ int fw_cancel_transaction(struct fw_card *card,
+ 			  struct fw_transaction *transaction);
+ int fw_run_transaction(struct fw_card *card, int tcode, int destination_id,
 -- 
 2.39.2
 
