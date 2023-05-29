@@ -1,8 +1,8 @@
 From: Takashi Sakamoto <o-takashi@sakamocchi.jp>
-Subject: [PATCH v3 12/12] firewire: cdev: implement new event relevant to phy
- packet with time stamp
-Date: Mon, 29 May 2023 20:34:06 +0900
-Message-Id: <20230529113406.986289-13-o-takashi@sakamocchi.jp>
+Subject: [PATCH v3 11/12] firewire: cdev: add new event to notify phy packet
+ with time stamp
+Date: Mon, 29 May 2023 20:34:05 +0900
+Message-Id: <20230529113406.986289-12-o-takashi@sakamocchi.jp>
 In-Reply-To: <20230529113406.986289-1-o-takashi@sakamocchi.jp>
 References: <20230529113406.986289-1-o-takashi@sakamocchi.jp>
 MIME-Version: 1.0
@@ -10,174 +10,185 @@ Content-Type: text/plain; charset="utf-8"
 Content-Transfer-Encoding: 8bit
 List-Id: <linux1394-devel.lists.sourceforge.net>
 To: linux1394-devel@lists.sourceforge.net, linux-kernel@vger.kernel.org
+Cc: kunit-dev@googlegroups.com
 
-In 1394 OHCI, the OUTPUT_LAST descriptor of Asynchronous Transmit (AT)
-context has timeStamp field, in which 1394 OHCI controller record the
-isochronous cycle when the packet was sent for the request subaction.
-Additionally, the trailing quadlet of Asynchronous Receive (AR) context
-has timeStamp field as well in which 1394 OHCI controller record the
-isochronous cycle when the packet arrived. The time stamps are also
-available for the cases to send and receive phy packet.
+This commit adds new event to notify event of phy packet with time stamp
+field.
 
-This commit implements new events with time stamp field for user space.
+Unlike the fw_cdev_event_request3 and fw_cdev_event_response2, the size
+of new structure, fw_cdev_event_phy_packet2, is multiples of 8, thus
+padding is not required to keep the same size between System V ABI for
+different architectures.
 
+It is noticeable that for the case of ping request 1394 OHCI controller
+does not record the isochronous cycle at which the packet was sent for
+the request subaction. Instead, it records round-trip count measured by
+hardware at 42.195 MHz resolution.
+
+Cc: kunit-dev@googlegroups.com
 Signed-off-by: Takashi Sakamoto <o-takashi@sakamocchi.jp>
 ---
- drivers/firewire/core-cdev.c | 90 +++++++++++++++++++++++++++---------
- 1 file changed, 68 insertions(+), 22 deletions(-)
+ drivers/firewire/uapi-test.c       | 14 +++++++
+ include/uapi/linux/firewire-cdev.h | 67 +++++++++++++++++++++++++-----
+ 2 files changed, 71 insertions(+), 10 deletions(-)
 
-diff --git a/drivers/firewire/core-cdev.c b/drivers/firewire/core-cdev.c
-index 2220de3c945e..6274b86eb943 100644
---- a/drivers/firewire/core-cdev.c
-+++ b/drivers/firewire/core-cdev.c
-@@ -206,6 +206,7 @@ struct outbound_phy_packet_event {
- 	struct fw_packet p;
- 	union {
- 		struct fw_cdev_event_phy_packet without_tstamp;
-+		struct fw_cdev_event_phy_packet2 with_tstamp;
- 	} phy_packet;
- };
- 
-@@ -213,6 +214,7 @@ struct inbound_phy_packet_event {
- 	struct event event;
- 	union {
- 		struct fw_cdev_event_phy_packet without_tstamp;
-+		struct fw_cdev_event_phy_packet2 with_tstamp;
- 	} phy_packet;
- };
- 
-@@ -1555,7 +1557,6 @@ static void outbound_phy_packet_callback(struct fw_packet *packet,
- 		container_of(packet, struct outbound_phy_packet_event, p);
- 	struct client *e_client = e->client;
- 	u32 rcode;
--	struct fw_cdev_event_phy_packet *pp;
- 
- 	switch (status) {
- 	// expected:
-@@ -1583,10 +1584,31 @@ static void outbound_phy_packet_callback(struct fw_packet *packet,
- 		break;
- 	}
- 
--	pp = &e->phy_packet.without_tstamp;
--	pp->rcode = rcode;
--	pp->data[0] = packet->timestamp;
--	queue_event(e->client, &e->event, &e->phy_packet, sizeof(*pp) + pp->length, NULL, 0);
-+	switch (e->phy_packet.without_tstamp.type) {
-+	case FW_CDEV_EVENT_PHY_PACKET_SENT:
-+	{
-+		struct fw_cdev_event_phy_packet *pp = &e->phy_packet.without_tstamp;
-+
-+		pp->rcode = rcode;
-+		pp->data[0] = packet->timestamp;
-+		queue_event(e->client, &e->event, &e->phy_packet, sizeof(*pp) + pp->length,
-+			    NULL, 0);
-+		break;
-+	}
-+	case FW_CDEV_EVENT_PHY_PACKET_SENT2:
-+	{
-+		struct fw_cdev_event_phy_packet2 *pp = &e->phy_packet.with_tstamp;
-+
-+		pp->rcode = rcode;
-+		pp->tstamp = packet->timestamp;
-+		queue_event(e->client, &e->event, &e->phy_packet, sizeof(*pp) + pp->length,
-+			    NULL, 0);
-+		break;
-+	}
-+	default:
-+		WARN_ON(1);
-+		break;
-+	}
- 
- 	client_put(e_client);
+diff --git a/drivers/firewire/uapi-test.c b/drivers/firewire/uapi-test.c
+index 640e5c05415a..c6ebf02e3d45 100644
+--- a/drivers/firewire/uapi-test.c
++++ b/drivers/firewire/uapi-test.c
+@@ -59,10 +59,24 @@ static void structure_layout_event_response2(struct kunit *test)
+ 	KUNIT_EXPECT_EQ(test, 32, offsetof(struct fw_cdev_event_response2, data));
  }
-@@ -1596,13 +1618,12 @@ static int ioctl_send_phy_packet(struct client *client, union ioctl_arg *arg)
- 	struct fw_cdev_send_phy_packet *a = &arg->send_phy_packet;
- 	struct fw_card *card = client->device->card;
- 	struct outbound_phy_packet_event *e;
--	struct fw_cdev_event_phy_packet *pp;
  
- 	/* Access policy: Allow this ioctl only on local nodes' device files. */
- 	if (!client->device->is_local)
- 		return -ENOSYS;
- 
--	e = kzalloc(sizeof(*e) + 4, GFP_KERNEL);
-+	e = kzalloc(sizeof(*e) + sizeof(a->data), GFP_KERNEL);
- 	if (e == NULL)
- 		return -ENOMEM;
- 
-@@ -1616,11 +1637,23 @@ static int ioctl_send_phy_packet(struct client *client, union ioctl_arg *arg)
- 	e->p.header_length	= 12;
- 	e->p.callback		= outbound_phy_packet_callback;
- 
--	pp = &e->phy_packet.without_tstamp;
--	pp->closure = a->closure;
--	pp->type = FW_CDEV_EVENT_PHY_PACKET_SENT;
--	if (is_ping_packet(a->data))
--		pp->length = 4;
-+	if (client->version < FW_CDEV_VERSION_EVENT_ASYNC_TSTAMP) {
-+		struct fw_cdev_event_phy_packet *pp = &e->phy_packet.without_tstamp;
++// Added at v6.5.
++static void structure_layout_event_phy_packet2(struct kunit *test)
++{
++	KUNIT_EXPECT_EQ(test, 24, sizeof(struct fw_cdev_event_phy_packet2));
 +
-+		pp->closure = a->closure;
-+		pp->type = FW_CDEV_EVENT_PHY_PACKET_SENT;
-+		if (is_ping_packet(a->data))
-+			pp->length = 4;
-+	} else {
-+		struct fw_cdev_event_phy_packet2 *pp = &e->phy_packet.with_tstamp;
++	KUNIT_EXPECT_EQ(test, 0, offsetof(struct fw_cdev_event_phy_packet2, closure));
++	KUNIT_EXPECT_EQ(test, 8, offsetof(struct fw_cdev_event_phy_packet2, type));
++	KUNIT_EXPECT_EQ(test, 12, offsetof(struct fw_cdev_event_phy_packet2, rcode));
++	KUNIT_EXPECT_EQ(test, 16, offsetof(struct fw_cdev_event_phy_packet2, length));
++	KUNIT_EXPECT_EQ(test, 20, offsetof(struct fw_cdev_event_phy_packet2, tstamp));
++	KUNIT_EXPECT_EQ(test, 24, offsetof(struct fw_cdev_event_phy_packet2, data));
++}
 +
-+		pp->closure = a->closure;
-+		pp->type = FW_CDEV_EVENT_PHY_PACKET_SENT2;
-+		// Keep the data field so that application can match the response event to the
-+		// request.
-+		pp->length = sizeof(a->data);
-+		memcpy(pp->data, a->data, sizeof(a->data));
-+	}
+ static struct kunit_case structure_layout_test_cases[] = {
+ 	KUNIT_CASE(structure_layout_event_response),
+ 	KUNIT_CASE(structure_layout_event_request3),
+ 	KUNIT_CASE(structure_layout_event_response2),
++	KUNIT_CASE(structure_layout_event_phy_packet2),
+ 	{}
+ };
  
- 	card->driver->send_request(card, &e->p);
+diff --git a/include/uapi/linux/firewire-cdev.h b/include/uapi/linux/firewire-cdev.h
+index 13892016c266..d72705b49687 100644
+--- a/include/uapi/linux/firewire-cdev.h
++++ b/include/uapi/linux/firewire-cdev.h
+@@ -49,6 +49,8 @@
+ /* available since kernel version 6.5 */
+ #define FW_CDEV_EVENT_REQUEST3				0x0a
+ #define FW_CDEV_EVENT_RESPONSE2				0x0b
++#define FW_CDEV_EVENT_PHY_PACKET_SENT2			0x0c
++#define FW_CDEV_EVENT_PHY_PACKET_RECEIVED2		0x0d
  
-@@ -1655,20 +1688,33 @@ void fw_cdev_handle_phy_packet(struct fw_card *card, struct fw_packet *p)
- 	spin_lock_irqsave(&card->lock, flags);
- 
- 	list_for_each_entry(client, &card->phy_receiver_list, phy_receiver_link) {
--		struct fw_cdev_event_phy_packet *pp;
--
- 		e = kmalloc(sizeof(*e) + 8, GFP_ATOMIC);
- 		if (e == NULL)
- 			break;
- 
--		pp = &e->phy_packet.without_tstamp;
--		pp->closure = client->phy_receiver_closure;
--		pp->type = FW_CDEV_EVENT_PHY_PACKET_RECEIVED;
--		pp->rcode = RCODE_COMPLETE;
--		pp->length = 8;
--		pp->data[0] = p->header[1];
--		pp->data[1] = p->header[2];
--		queue_event(client, &e->event, &e->phy_packet, sizeof(*pp) + 8, NULL, 0);
-+		if (client->version < FW_CDEV_VERSION_EVENT_ASYNC_TSTAMP) {
-+			struct fw_cdev_event_phy_packet *pp = &e->phy_packet.without_tstamp;
+ /**
+  * struct fw_cdev_event_common - Common part of all fw_cdev_event_* types
+@@ -423,20 +425,59 @@ struct fw_cdev_event_iso_resource {
+  * @type:	%FW_CDEV_EVENT_PHY_PACKET_SENT or %..._RECEIVED
+  * @rcode:	%RCODE_..., indicates success or failure of transmission
+  * @length:	Data length in bytes
++ * @data:	Incoming data for %FW_CDEV_IOC_RECEIVE_PHY_PACKETS. For %FW_CDEV_IOC_SEND_PHY_PACKET
++ *		the field has the same data in the request, thus the length of 8 bytes.
++ *
++ * This event is sent instead of &fw_cdev_event_phy_packet2 if the kernel or
++ * the client implements ABI version <= 5. It has the lack of time stamp field comparing to
++ * &fw_cdev_event_phy_packet2.
++ */
++struct fw_cdev_event_phy_packet {
++	__u64 closure;
++	__u32 type;
++	__u32 rcode;
++	__u32 length;
++	__u32 data[];
++};
 +
-+			pp->closure = client->phy_receiver_closure;
-+			pp->type = FW_CDEV_EVENT_PHY_PACKET_RECEIVED;
-+			pp->rcode = RCODE_COMPLETE;
-+			pp->length = 8;
-+			pp->data[0] = p->header[1];
-+			pp->data[1] = p->header[2];
-+			queue_event(client, &e->event, &e->phy_packet, sizeof(*pp) + 8, NULL, 0);
-+		} else {
-+			struct fw_cdev_event_phy_packet2 *pp = &e->phy_packet.with_tstamp;
-+
-+			pp = &e->phy_packet.with_tstamp;
-+			pp->closure = client->phy_receiver_closure;
-+			pp->type = FW_CDEV_EVENT_PHY_PACKET_RECEIVED2;
-+			pp->rcode = RCODE_COMPLETE;
-+			pp->length = 8;
-+			pp->tstamp = p->timestamp;
-+			pp->data[0] = p->header[1];
-+			pp->data[1] = p->header[2];
-+			queue_event(client, &e->event, &e->phy_packet, sizeof(*pp) + 8, NULL, 0);
-+		}
- 	}
++/**
++ * struct fw_cdev_event_phy_packet2 - A PHY packet was transmitted or received with time stamp.
++ * @closure:	See &fw_cdev_event_common; set by %FW_CDEV_IOC_SEND_PHY_PACKET
++ *		or %FW_CDEV_IOC_RECEIVE_PHY_PACKETS ioctl
++ * @type:	%FW_CDEV_EVENT_PHY_PACKET_SENT2 or %FW_CDEV_EVENT_PHY_PACKET_RECEIVED2
++ * @rcode:	%RCODE_..., indicates success or failure of transmission
++ * @length:	Data length in bytes
++ * @tstamp:	For %FW_CDEV_EVENT_PHY_PACKET_RECEIVED2, the time stamp of isochronous cycle at
++ *		which the packet arrived. For %FW_CDEV_EVENT_PHY_PACKET_SENT2 and non-ping packet,
++ *		the time stamp of isochronous cycle at which the packet was sent. For ping packet,
++ *		the tick count for round-trip time measured by 1394 OHCI controller.
++ * The time stamp of isochronous cycle at which either the response was sent for
++ *		%FW_CDEV_EVENT_PHY_PACKET_SENT2 or the request arrived for
++ *		%FW_CDEV_EVENT_PHY_PACKET_RECEIVED2.
+  * @data:	Incoming data
+  *
+- * If @type is %FW_CDEV_EVENT_PHY_PACKET_SENT, @length is 0 and @data empty,
+- * except in case of a ping packet:  Then, @length is 4, and @data[0] is the
+- * ping time in 49.152MHz clocks if @rcode is %RCODE_COMPLETE.
++ * If @type is %FW_CDEV_EVENT_PHY_PACKET_SENT2, @length is 8 and @data consists of the two PHY
++ * packet quadlets to be sent, in host byte order,
+  *
+- * If @type is %FW_CDEV_EVENT_PHY_PACKET_RECEIVED, @length is 8 and @data
+- * consists of the two PHY packet quadlets, in host byte order.
++ * If @type is %FW_CDEV_EVENT_PHY_PACKET_RECEIVED2, @length is 8 and @data consists of the two PHY
++ * packet quadlets, in host byte order.
++ *
++ * For %FW_CDEV_EVENT_PHY_PACKET_RECEIVED2, the @tstamp is the isochronous cycle at which the
++ * packet arrived. It is 16 bit integer value and the higher 3 bits expresses three low order bits
++ * of second field and the rest 13 bits expresses cycle field in the format of CYCLE_TIME register.
++ *
++ * For %FW_CDEV_EVENT_PHY_PACKET_SENT2, the @tstamp has different meanings whether to sent the
++ * packet for ping or not. If it's not for ping, the @tstamp is the isochronous cycle at which the
++ * packet was sent, and use the same format as the case of %FW_CDEV_EVENT_PHY_PACKET_SENT2. If it's
++ * for ping, the @tstamp is for round-trip time measured by 1394 OHCI controller with 42.195 MHz
++ * resolution.
+  */
+-struct fw_cdev_event_phy_packet {
++struct fw_cdev_event_phy_packet2 {
+ 	__u64 closure;
+ 	__u32 type;
+ 	__u32 rcode;
+ 	__u32 length;
++	__u32 tstamp;
+ 	__u32 data[];
+ };
  
- 	spin_unlock_irqrestore(&card->lock, flags);
+@@ -459,6 +500,8 @@ struct fw_cdev_event_phy_packet {
+  *
+  * @request3:		Valid if @common.type == %FW_CDEV_EVENT_REQUEST3
+  * @response2:		Valid if @common.type == %FW_CDEV_EVENT_RESPONSE2
++ * @phy_packet2:	Valid if @common.type == %FW_CDEV_EVENT_PHY_PACKET_SENT2 or
++ *				%FW_CDEV_EVENT_PHY_PACKET_RECEIVED2
+  *
+  * Convenience union for userspace use.  Events could be read(2) into an
+  * appropriately aligned char buffer and then cast to this union for further
+@@ -480,6 +523,7 @@ union fw_cdev_event {
+ 	struct fw_cdev_event_phy_packet		phy_packet;		/* added in 2.6.36 */
+ 	struct fw_cdev_event_request3		request3;		/* added in 6.5 */
+ 	struct fw_cdev_event_response2		response2;		/* added in 6.5 */
++	struct fw_cdev_event_phy_packet2	phy_packet2;		/* added in 6.5 */
+ };
+ 
+ /* available since kernel version 2.6.22 */
+@@ -547,6 +591,8 @@ union fw_cdev_event {
+  *  6  (6.5)     - added some event for subactions of asynchronous transaction with time stamp
+  *                   - %FW_CDEV_EVENT_REQUEST3
+  *                   - %FW_CDEV_EVENT_RESPONSE2
++ *                   - %FW_CDEV_EVENT_PHY_PACKET_SENT2
++ *                   - %FW_CDEV_EVENT_PHY_PACKET_RECEIVED2
+  */
+ 
+ /**
+@@ -1100,8 +1146,8 @@ struct fw_cdev_send_stream_packet {
+  * @data:	First and second quadlet of the PHY packet
+  * @generation:	The bus generation where packet is valid
+  *
+- * The %FW_CDEV_IOC_SEND_PHY_PACKET ioctl sends a PHY packet to all nodes
+- * on the same card as this device.  After transmission, an
++ * The %FW_CDEV_IOC_SEND_PHY_PACKET ioctl sends a PHY packet to all nodes on the same card as this
++ * device.  After transmission, either %FW_CDEV_EVENT_PHY_PACKET_SENT event or
+  * %FW_CDEV_EVENT_PHY_PACKET_SENT event is generated.
+  *
+  * The payload @data\[\] shall be specified in host byte order.  Usually,
+@@ -1120,8 +1166,9 @@ struct fw_cdev_send_phy_packet {
+  * struct fw_cdev_receive_phy_packets - start reception of PHY packets
+  * @closure: Passed back to userspace in phy packet events
+  *
+- * This ioctl activates issuing of %FW_CDEV_EVENT_PHY_PACKET_RECEIVED due to
+- * incoming PHY packets from any node on the same bus as the device.
++ * This ioctl activates issuing of either %FW_CDEV_EVENT_PHY_PACKET_RECEIVED or
++ * %FW_CDEV_EVENT_PHY_PACKET_RECEIVED2 due to incoming PHY packets from any node on the same bus
++ * as the device.
+  *
+  * The ioctl is only permitted on device files which represent a local node.
+  */
 -- 
 2.39.2
 
