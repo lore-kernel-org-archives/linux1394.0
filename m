@@ -1,8 +1,8 @@
 From: Takashi Sakamoto <o-takashi@sakamocchi.jp>
-Subject: [PATCH v3 10/12] firewire: cdev: code refactoring to dispatch event
- for phy packet
-Date: Mon, 29 May 2023 20:34:04 +0900
-Message-Id: <20230529113406.986289-11-o-takashi@sakamocchi.jp>
+Subject: [PATCH v3 09/12] firewire: cdev: implement new event to notify
+ response subaction with time stamp
+Date: Mon, 29 May 2023 20:34:03 +0900
+Message-Id: <20230529113406.986289-10-o-takashi@sakamocchi.jp>
 In-Reply-To: <20230529113406.986289-1-o-takashi@sakamocchi.jp>
 References: <20230529113406.986289-1-o-takashi@sakamocchi.jp>
 MIME-Version: 1.0
@@ -11,149 +11,162 @@ Content-Transfer-Encoding: 8bit
 List-Id: <linux1394-devel.lists.sourceforge.net>
 To: linux1394-devel@lists.sourceforge.net, linux-kernel@vger.kernel.org
 
-In 1394 OHCI, both Asynchronous Transmit (AT) and Asynchronous Receive
-(AR) contexts are used to deliver the phy packet of IEEE 1394. The time
-stamp is available as well as the usual asynchronous transaction.
-
-This commit is a preparation for future commit to handle the time stamp.
+The callback function now receives an argument for time stamps relevant
+to asynchronous transaction. This commit implements a new event to
+notify response subaction with the time stamps for user space.
 
 Signed-off-by: Takashi Sakamoto <o-takashi@sakamocchi.jp>
 ---
- drivers/firewire/core-cdev.c | 78 +++++++++++++++++++++++-------------
- 1 file changed, 51 insertions(+), 27 deletions(-)
+ drivers/firewire/core-cdev.c | 96 ++++++++++++++++++++++++------------
+ 1 file changed, 65 insertions(+), 31 deletions(-)
 
 diff --git a/drivers/firewire/core-cdev.c b/drivers/firewire/core-cdev.c
-index 8b24abdd51b8..2220de3c945e 100644
+index 315ebc8c545d..8b24abdd51b8 100644
 --- a/drivers/firewire/core-cdev.c
 +++ b/drivers/firewire/core-cdev.c
-@@ -204,12 +204,16 @@ struct outbound_phy_packet_event {
- 	struct event event;
- 	struct client *client;
- 	struct fw_packet p;
--	struct fw_cdev_event_phy_packet phy_packet;
-+	union {
-+		struct fw_cdev_event_phy_packet without_tstamp;
-+	} phy_packet;
+@@ -172,6 +172,7 @@ struct outbound_transaction_event {
+ 	struct outbound_transaction_resource r;
+ 	union {
+ 		struct fw_cdev_event_response without_tstamp;
++		struct fw_cdev_event_response2 with_tstamp;
+ 	} rsp;
  };
  
- struct inbound_phy_packet_event {
- 	struct event event;
--	struct fw_cdev_event_phy_packet phy_packet;
-+	union {
-+		struct fw_cdev_event_phy_packet without_tstamp;
-+	} phy_packet;
- };
- 
- #ifdef CONFIG_COMPAT
-@@ -1549,26 +1553,41 @@ static void outbound_phy_packet_callback(struct fw_packet *packet,
+@@ -538,41 +539,64 @@ static void release_transaction(struct client *client,
  {
- 	struct outbound_phy_packet_event *e =
- 		container_of(packet, struct outbound_phy_packet_event, p);
--	struct client *e_client;
-+	struct client *e_client = e->client;
-+	u32 rcode;
-+	struct fw_cdev_event_phy_packet *pp;
- 
- 	switch (status) {
--	/* expected: */
--	case ACK_COMPLETE:	e->phy_packet.rcode = RCODE_COMPLETE;	break;
--	/* should never happen with PHY packets: */
--	case ACK_PENDING:	e->phy_packet.rcode = RCODE_COMPLETE;	break;
-+	// expected:
-+	case ACK_COMPLETE:
-+		rcode = RCODE_COMPLETE;
-+		break;
-+	// should never happen with PHY packets:
-+	case ACK_PENDING:
-+		rcode = RCODE_COMPLETE;
-+		break;
- 	case ACK_BUSY_X:
- 	case ACK_BUSY_A:
--	case ACK_BUSY_B:	e->phy_packet.rcode = RCODE_BUSY;	break;
--	case ACK_DATA_ERROR:	e->phy_packet.rcode = RCODE_DATA_ERROR;	break;
--	case ACK_TYPE_ERROR:	e->phy_packet.rcode = RCODE_TYPE_ERROR;	break;
--	/* stale generation; cancelled; on certain controllers: no ack */
--	default:		e->phy_packet.rcode = status;		break;
-+	case ACK_BUSY_B:
-+		rcode = RCODE_BUSY;
-+		break;
-+	case ACK_DATA_ERROR:
-+		rcode = RCODE_DATA_ERROR;
-+		break;
-+	case ACK_TYPE_ERROR:
-+		rcode = RCODE_TYPE_ERROR;
-+		break;
-+	// stale generation; cancelled; on certain controllers: no ack
-+	default:
-+		rcode = status;
-+		break;
- 	}
--	e->phy_packet.data[0] = packet->timestamp;
- 
--	e_client = e->client;
--	queue_event(e->client, &e->event, &e->phy_packet,
--		    sizeof(e->phy_packet) + e->phy_packet.length, NULL, 0);
-+	pp = &e->phy_packet.without_tstamp;
-+	pp->rcode = rcode;
-+	pp->data[0] = packet->timestamp;
-+	queue_event(e->client, &e->event, &e->phy_packet, sizeof(*pp) + pp->length, NULL, 0);
-+
- 	client_put(e_client);
  }
  
-@@ -1577,6 +1596,7 @@ static int ioctl_send_phy_packet(struct client *client, union ioctl_arg *arg)
- 	struct fw_cdev_send_phy_packet *a = &arg->send_phy_packet;
- 	struct fw_card *card = client->device->card;
- 	struct outbound_phy_packet_event *e;
-+	struct fw_cdev_event_phy_packet *pp;
+-static void complete_transaction(struct fw_card *card, int rcode,
+-				 void *payload, size_t length, void *data)
++static void complete_transaction(struct fw_card *card, int rcode, u32 request_tstamp,
++				 u32 response_tstamp, void *payload, size_t length, void *data)
+ {
+ 	struct outbound_transaction_event *e = data;
+-	struct fw_cdev_event_response *rsp = &e->rsp.without_tstamp;
+ 	struct client *client = e->client;
+ 	unsigned long flags;
  
- 	/* Access policy: Allow this ioctl only on local nodes' device files. */
- 	if (!client->device->is_local)
-@@ -1595,10 +1615,12 @@ static int ioctl_send_phy_packet(struct client *client, union ioctl_arg *arg)
- 	e->p.header[2]		= a->data[1];
- 	e->p.header_length	= 12;
- 	e->p.callback		= outbound_phy_packet_callback;
--	e->phy_packet.closure	= a->closure;
--	e->phy_packet.type	= FW_CDEV_EVENT_PHY_PACKET_SENT;
+-	if (length < rsp->length)
+-		rsp->length = length;
+-	if (rcode == RCODE_COMPLETE)
+-		memcpy(rsp->data, payload, rsp->length);
+-
+ 	spin_lock_irqsave(&client->lock, flags);
+ 	idr_remove(&client->resource_idr, e->r.resource.handle);
+ 	if (client->in_shutdown)
+ 		wake_up(&client->tx_flush_wait);
+ 	spin_unlock_irqrestore(&client->lock, flags);
+ 
+-	rsp->type = FW_CDEV_EVENT_RESPONSE;
+-	rsp->rcode = rcode;
++	switch (e->rsp.without_tstamp.type) {
++	case FW_CDEV_EVENT_RESPONSE:
++	{
++		struct fw_cdev_event_response *rsp = &e->rsp.without_tstamp;
 +
-+	pp = &e->phy_packet.without_tstamp;
-+	pp->closure = a->closure;
-+	pp->type = FW_CDEV_EVENT_PHY_PACKET_SENT;
- 	if (is_ping_packet(a->data))
--			e->phy_packet.length = 4;
-+		pp->length = 4;
- 
- 	card->driver->send_request(card, &e->p);
- 
-@@ -1633,18 +1655,20 @@ void fw_cdev_handle_phy_packet(struct fw_card *card, struct fw_packet *p)
- 	spin_lock_irqsave(&card->lock, flags);
- 
- 	list_for_each_entry(client, &card->phy_receiver_list, phy_receiver_link) {
-+		struct fw_cdev_event_phy_packet *pp;
++		if (length < rsp->length)
++			rsp->length = length;
++		if (rcode == RCODE_COMPLETE)
++			memcpy(rsp->data, payload, rsp->length);
 +
- 		e = kmalloc(sizeof(*e) + 8, GFP_ATOMIC);
- 		if (e == NULL)
- 			break;
++		rsp->rcode = rcode;
++
++		// In the case that sizeof(*rsp) doesn't align with the position of the
++		// data, and the read is short, preserve an extra copy of the data
++		// to stay compatible with a pre-2.6.27 bug.  Since the bug is harmless
++		// for short reads and some apps depended on it, this is both safe
++		// and prudent for compatibility.
++		if (rsp->length <= sizeof(*rsp) - offsetof(typeof(*rsp), data))
++			queue_event(client, &e->event, rsp, sizeof(*rsp), rsp->data, rsp->length);
++		else
++			queue_event(client, &e->event, rsp, sizeof(*rsp) + rsp->length, NULL, 0);
  
--		e->phy_packet.closure	= client->phy_receiver_closure;
--		e->phy_packet.type	= FW_CDEV_EVENT_PHY_PACKET_RECEIVED;
--		e->phy_packet.rcode	= RCODE_COMPLETE;
--		e->phy_packet.length	= 8;
--		e->phy_packet.data[0]	= p->header[1];
--		e->phy_packet.data[1]	= p->header[2];
--		queue_event(client, &e->event,
--			    &e->phy_packet, sizeof(e->phy_packet) + 8, NULL, 0);
-+		pp = &e->phy_packet.without_tstamp;
-+		pp->closure = client->phy_receiver_closure;
-+		pp->type = FW_CDEV_EVENT_PHY_PACKET_RECEIVED;
-+		pp->rcode = RCODE_COMPLETE;
-+		pp->length = 8;
-+		pp->data[0] = p->header[1];
-+		pp->data[1] = p->header[2];
-+		queue_event(client, &e->event, &e->phy_packet, sizeof(*pp) + 8, NULL, 0);
- 	}
+-	/*
+-	 * In the case that sizeof(*rsp) doesn't align with the position of the
+-	 * data, and the read is short, preserve an extra copy of the data
+-	 * to stay compatible with a pre-2.6.27 bug.  Since the bug is harmless
+-	 * for short reads and some apps depended on it, this is both safe
+-	 * and prudent for compatibility.
+-	 */
+-	if (rsp->length <= sizeof(*rsp) - offsetof(typeof(*rsp), data))
+-		queue_event(client, &e->event, rsp, sizeof(*rsp),
+-			    rsp->data, rsp->length);
+-	else
+-		queue_event(client, &e->event, rsp, sizeof(*rsp) + rsp->length,
+-			    NULL, 0);
++		break;
++	}
++	case FW_CDEV_EVENT_RESPONSE2:
++	{
++		struct fw_cdev_event_response2 *rsp = &e->rsp.with_tstamp;
++
++		if (length < rsp->length)
++			rsp->length = length;
++		if (rcode == RCODE_COMPLETE)
++			memcpy(rsp->data, payload, rsp->length);
++
++		rsp->rcode = rcode;
++		rsp->request_tstamp = request_tstamp;
++		rsp->response_tstamp = response_tstamp;
++
++		queue_event(client, &e->event, rsp, sizeof(*rsp) + rsp->length, NULL, 0);
++
++		break;
++	default:
++		WARN_ON(1);
++		break;
++	}
++	}
  
- 	spin_unlock_irqrestore(&card->lock, flags);
+ 	/* Drop the idr's reference */
+ 	client_put(client);
+@@ -583,7 +607,6 @@ static int init_request(struct client *client,
+ 			int destination_id, int speed)
+ {
+ 	struct outbound_transaction_event *e;
+-	struct fw_cdev_event_response *rsp;
+ 	void *payload;
+ 	int ret;
+ 
+@@ -600,10 +623,21 @@ static int init_request(struct client *client,
+ 		return -ENOMEM;
+ 	e->client = client;
+ 
+-	rsp = &e->rsp.without_tstamp;
+-	rsp->length = request->length;
+-	rsp->closure = request->closure;
+-	payload = rsp->data;
++	if (client->version < FW_CDEV_VERSION_EVENT_ASYNC_TSTAMP) {
++		struct fw_cdev_event_response *rsp = &e->rsp.without_tstamp;
++
++		rsp->type = FW_CDEV_EVENT_RESPONSE;
++		rsp->length = request->length;
++		rsp->closure = request->closure;
++		payload = rsp->data;
++	} else {
++		struct fw_cdev_event_response2 *rsp = &e->rsp.with_tstamp;
++
++		rsp->type = FW_CDEV_EVENT_RESPONSE2;
++		rsp->length = request->length;
++		rsp->closure = request->closure;
++		payload = rsp->data;
++	}
+ 
+ 	if (request->data && copy_from_user(payload, u64_to_uptr(request->data), request->length)) {
+ 		ret = -EFAULT;
+@@ -615,9 +649,9 @@ static int init_request(struct client *client,
+ 	if (ret < 0)
+ 		goto failed;
+ 
+-	fw_send_request(client->device->card, &e->r.transaction, request->tcode, destination_id,
+-			request->generation, speed, request->offset, payload, request->length,
+-			complete_transaction, e);
++	fw_send_request_with_tstamp(client->device->card, &e->r.transaction, request->tcode,
++				    destination_id, request->generation, speed, request->offset,
++				    payload, request->length, complete_transaction, e);
+ 	return 0;
+ 
+  failed:
 -- 
 2.39.2
 
