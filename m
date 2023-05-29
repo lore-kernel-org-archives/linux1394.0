@@ -1,8 +1,8 @@
 From: Takashi Sakamoto <o-takashi@sakamocchi.jp>
-Subject: [PATCH v3 08/12] firewire: cdev: add new event to notify response
- subaction with time stamp
-Date: Mon, 29 May 2023 20:34:02 +0900
-Message-Id: <20230529113406.986289-9-o-takashi@sakamocchi.jp>
+Subject: [PATCH v3 06/12] firewire: core: implement variations to send request
+ and wait for response with time stamp
+Date: Mon, 29 May 2023 20:34:00 +0900
+Message-Id: <20230529113406.986289-7-o-takashi@sakamocchi.jp>
 In-Reply-To: <20230529113406.986289-1-o-takashi@sakamocchi.jp>
 References: <20230529113406.986289-1-o-takashi@sakamocchi.jp>
 MIME-Version: 1.0
@@ -10,182 +10,194 @@ Content-Type: text/plain; charset="utf-8"
 Content-Transfer-Encoding: 8bit
 List-Id: <linux1394-devel.lists.sourceforge.net>
 To: linux1394-devel@lists.sourceforge.net, linux-kernel@vger.kernel.org
-Cc: kunit-dev@googlegroups.com
 
-This commit adds new event to notify event of response subaction with
-time stamp field.
+In the previous commit, the core function of Linux FireWire subsystem
+was changed for two cases to operate asynchronous transaction with or
+without time stamp.
 
-Current compiler implementation of System V ABI selects one of structure
-members which has the maximum alignment size in the structure to decide
-the size of structure. In the case of fw_cdev_event_request3 structure,
-it is closure member which has 8 byte storage. The size of alignment for
-the type of 8 byte storage differs depending on architectures; 4 byte for
-i386 architecture and 8 byte for the others including x32 architecture.
-It is inconvenient to device driver developer to use structure layout
-which varies between architectures since the developer takes care of ioctl
-compat layer. This commit adds 32 bit member for padding to keep the
-size of structure as multiples of 8.
+This commit changes kernel API for the two cases. Current kernel API,
+fw_send_request(), is changed to be static inline function to call
+__fw_send_request(), which receives two argument for union and flag of
+callback function. The new kernel API, fw_send_request_with_tstamp() is
+also added as static inline function, too. When calling, the two
+arguments are copied to internal structure, then used in softIRQ
+context.
 
-Cc: kunit-dev@googlegroups.com
 Signed-off-by: Takashi Sakamoto <o-takashi@sakamocchi.jp>
 ---
- drivers/firewire/uapi-test.c       | 15 ++++++++
- include/uapi/linux/firewire-cdev.h | 59 +++++++++++++++++++++++++-----
- 2 files changed, 64 insertions(+), 10 deletions(-)
+ drivers/firewire/core-transaction.c | 41 +++++++++++------
+ include/linux/firewire.h            | 69 +++++++++++++++++++++++++++--
+ 2 files changed, 92 insertions(+), 18 deletions(-)
 
-diff --git a/drivers/firewire/uapi-test.c b/drivers/firewire/uapi-test.c
-index dd95899de316..640e5c05415a 100644
---- a/drivers/firewire/uapi-test.c
-+++ b/drivers/firewire/uapi-test.c
-@@ -45,9 +45,24 @@ static void structure_layout_event_request3(struct kunit *test)
- 	KUNIT_EXPECT_EQ(test, 56, offsetof(struct fw_cdev_event_request3, data));
+diff --git a/drivers/firewire/core-transaction.c b/drivers/firewire/core-transaction.c
+index a20f97fdd06c..130b95aca629 100644
+--- a/drivers/firewire/core-transaction.c
++++ b/drivers/firewire/core-transaction.c
+@@ -316,7 +316,8 @@ static int allocate_tlabel(struct fw_card *card)
  }
  
-+// Added at v6.5.
-+static void structure_layout_event_response2(struct kunit *test)
-+{
-+	KUNIT_EXPECT_EQ(test, 32, sizeof(struct fw_cdev_event_response2));
-+
-+	KUNIT_EXPECT_EQ(test, 0, offsetof(struct fw_cdev_event_response2, closure));
-+	KUNIT_EXPECT_EQ(test, 8, offsetof(struct fw_cdev_event_response2, type));
-+	KUNIT_EXPECT_EQ(test, 12, offsetof(struct fw_cdev_event_response2, rcode));
-+	KUNIT_EXPECT_EQ(test, 16, offsetof(struct fw_cdev_event_response2, length));
-+	KUNIT_EXPECT_EQ(test, 20, offsetof(struct fw_cdev_event_response2, request_tstamp));
-+	KUNIT_EXPECT_EQ(test, 24, offsetof(struct fw_cdev_event_response2, response_tstamp));
-+	KUNIT_EXPECT_EQ(test, 32, offsetof(struct fw_cdev_event_response2, data));
-+}
-+
- static struct kunit_case structure_layout_test_cases[] = {
- 	KUNIT_CASE(structure_layout_event_response),
- 	KUNIT_CASE(structure_layout_event_request3),
-+	KUNIT_CASE(structure_layout_event_response2),
- 	{}
- };
- 
-diff --git a/include/uapi/linux/firewire-cdev.h b/include/uapi/linux/firewire-cdev.h
-index 7767cd53a013..13892016c266 100644
---- a/include/uapi/linux/firewire-cdev.h
-+++ b/include/uapi/linux/firewire-cdev.h
-@@ -48,6 +48,7 @@
- 
- /* available since kernel version 6.5 */
- #define FW_CDEV_EVENT_REQUEST3				0x0a
-+#define FW_CDEV_EVENT_RESPONSE2				0x0b
- 
  /**
-  * struct fw_cdev_event_common - Common part of all fw_cdev_event_* types
-@@ -106,6 +107,29 @@ struct fw_cdev_event_bus_reset {
-  * @length:	Data length, i.e. the response's payload size in bytes
-  * @data:	Payload data, if any
+- * fw_send_request() - submit a request packet for transmission
++ * __fw_send_request() - submit a request packet for transmission to generate callback for response
++ *			 subaction with or without time stamp.
+  * @card:		interface to send the request at
+  * @t:			transaction instance to which the request belongs
+  * @tcode:		transaction code
+@@ -326,7 +327,9 @@ static int allocate_tlabel(struct fw_card *card)
+  * @offset:		48bit wide offset into destination's address space
+  * @payload:		data payload for the request subaction
+  * @length:		length of the payload, in bytes
+- * @callback:		function to be called when the transaction is completed
++ * @callback:		union of two functions whether to receive time stamp or not for response
++ *			subaction.
++ * @with_tstamp:	Whether to receive time stamp or not for response subaction.
+  * @callback_data:	data to be passed to the transaction completion callback
   *
-+ * This event is sent instead of &fw_cdev_event_response if the kernel or the client implements
-+ * ABI version <= 5. It has the lack of time stamp field comparing to &fw_cdev_event_response2.
-+ */
-+struct fw_cdev_event_response {
-+	__u64 closure;
-+	__u32 type;
-+	__u32 rcode;
-+	__u32 length;
-+	__u32 data[];
-+};
+  * Submit a request packet into the asynchronous request transmission queue.
+@@ -363,10 +366,10 @@ static int allocate_tlabel(struct fw_card *card)
+  * transaction completion and hence execution of @callback may happen even
+  * before fw_send_request() returns.
+  */
+-void fw_send_request(struct fw_card *card, struct fw_transaction *t, int tcode,
+-		     int destination_id, int generation, int speed,
+-		     unsigned long long offset, void *payload, size_t length,
+-		     fw_transaction_callback_t callback, void *callback_data)
++void __fw_send_request(struct fw_card *card, struct fw_transaction *t, int tcode,
++		int destination_id, int generation, int speed, unsigned long long offset,
++		void *payload, size_t length, union fw_transaction_callback callback,
++		bool with_tstamp, void *callback_data)
+ {
+ 	unsigned long flags;
+ 	int tlabel;
+@@ -381,7 +384,19 @@ void fw_send_request(struct fw_card *card, struct fw_transaction *t, int tcode,
+ 	tlabel = allocate_tlabel(card);
+ 	if (tlabel < 0) {
+ 		spin_unlock_irqrestore(&card->lock, flags);
+-		callback(card, RCODE_SEND_ERROR, NULL, 0, callback_data);
++		if (!with_tstamp) {
++			callback.without_tstamp(card, RCODE_SEND_ERROR, NULL, 0, callback_data);
++		} else {
++			// Timestamping on behalf of hardware.
++			u32 curr_cycle_time = 0;
++			u32 tstamp;
++
++			(void)fw_card_read_cycle_time(card, &curr_cycle_time);
++			tstamp = cycle_time_to_ohci_tstamp(curr_cycle_time);
++
++			callback.with_tstamp(card, RCODE_SEND_ERROR, tstamp, tstamp, NULL, 0,
++					     callback_data);
++		}
+ 		return;
+ 	}
+ 
+@@ -389,14 +404,12 @@ void fw_send_request(struct fw_card *card, struct fw_transaction *t, int tcode,
+ 	t->tlabel = tlabel;
+ 	t->card = card;
+ 	t->is_split_transaction = false;
+-	timer_setup(&t->split_timeout_timer,
+-		    split_transaction_timeout_callback, 0);
+-	t->callback.without_tstamp = callback;
+-	t->with_tstamp = false;
++	timer_setup(&t->split_timeout_timer, split_transaction_timeout_callback, 0);
++	t->callback = callback;
++	t->with_tstamp = with_tstamp;
+ 	t->callback_data = callback_data;
+ 
+-	fw_fill_request(&t->packet, tcode, t->tlabel,
+-			destination_id, card->node_id, generation,
++	fw_fill_request(&t->packet, tcode, t->tlabel, destination_id, card->node_id, generation,
+ 			speed, offset, payload, length);
+ 	t->packet.callback = transmit_complete_callback;
+ 
+@@ -406,7 +419,7 @@ void fw_send_request(struct fw_card *card, struct fw_transaction *t, int tcode,
+ 
+ 	card->driver->send_request(card, &t->packet);
+ }
+-EXPORT_SYMBOL(fw_send_request);
++EXPORT_SYMBOL_GPL(__fw_send_request);
+ 
+ struct transaction_callback_data {
+ 	struct completion done;
+diff --git a/include/linux/firewire.h b/include/linux/firewire.h
+index d61693341da1..a7fd23d0010d 100644
+--- a/include/linux/firewire.h
++++ b/include/linux/firewire.h
+@@ -356,10 +356,71 @@ void fw_send_response(struct fw_card *card,
+ 		      struct fw_request *request, int rcode);
+ int fw_get_request_speed(struct fw_request *request);
+ u32 fw_request_get_timestamp(const struct fw_request *request);
+-void fw_send_request(struct fw_card *card, struct fw_transaction *t,
+-		     int tcode, int destination_id, int generation, int speed,
+-		     unsigned long long offset, void *payload, size_t length,
+-		     fw_transaction_callback_t callback, void *callback_data);
++
++void __fw_send_request(struct fw_card *card, struct fw_transaction *t, int tcode,
++		int destination_id, int generation, int speed, unsigned long long offset,
++		void *payload, size_t length, union fw_transaction_callback callback,
++		bool with_tstamp, void *callback_data);
 +
 +/**
-+ * struct fw_cdev_event_response2 - Sent when a response packet was received
-+ * @closure:	See &fw_cdev_event_common; set by %FW_CDEV_IOC_SEND_REQUEST
-+ *		or %FW_CDEV_IOC_SEND_BROADCAST_REQUEST
-+ *		or %FW_CDEV_IOC_SEND_STREAM_PACKET ioctl
-+ * @type:	See &fw_cdev_event_common; always %FW_CDEV_EVENT_RESPONSE
-+ * @rcode:	Response code returned by the remote node
-+ * @length:	Data length, i.e. the response's payload size in bytes
-+ * @request_tstamp:	The time stamp of isochronous cycle at which the request was sent.
-+ * @request_tstamp:	The time stamp of isochronous cycle at which the response was sent.
-+ * @data:	Payload data, if any
++ * fw_send_request() - submit a request packet for transmission to generate callback for response
++ *		       subaction without time stamp.
++ * @card:		interface to send the request at
++ * @t:			transaction instance to which the request belongs
++ * @tcode:		transaction code
++ * @destination_id:	destination node ID, consisting of bus_ID and phy_ID
++ * @generation:		bus generation in which request and response are valid
++ * @speed:		transmission speed
++ * @offset:		48bit wide offset into destination's address space
++ * @payload:		data payload for the request subaction
++ * @length:		length of the payload, in bytes
++ * @callback:		function to be called when the transaction is completed
++ * @callback_data:	data to be passed to the transaction completion callback
 + *
-  * This event is sent when the stack receives a response to an outgoing request
-  * sent by %FW_CDEV_IOC_SEND_REQUEST ioctl.  The payload data for responses
-  * carrying data (read and lock responses) follows immediately and can be
-@@ -115,12 +139,25 @@ struct fw_cdev_event_bus_reset {
-  * involve response packets.  This includes unified write transactions,
-  * broadcast write transactions, and transmission of asynchronous stream
-  * packets.  @rcode indicates success or failure of such transmissions.
++ * A variation of __fw_send_request() to generate callback for response subaction without time
++ * stamp.
++ */
++static inline void fw_send_request(struct fw_card *card, struct fw_transaction *t, int tcode,
++				   int destination_id, int generation, int speed,
++				   unsigned long long offset, void *payload, size_t length,
++				   fw_transaction_callback_t callback, void *callback_data)
++{
++	union fw_transaction_callback cb = {
++		.without_tstamp = callback,
++	};
++	__fw_send_request(card, t, tcode, destination_id, generation, speed, offset, payload,
++			  length, cb, false, callback_data);
++}
++
++/**
++ * fw_send_request_with_tstamp() - submit a request packet for transmission to generate callback for
++ *				   response with time stamp.
++ * @card:		interface to send the request at
++ * @t:			transaction instance to which the request belongs
++ * @tcode:		transaction code
++ * @destination_id:	destination node ID, consisting of bus_ID and phy_ID
++ * @generation:		bus generation in which request and response are valid
++ * @speed:		transmission speed
++ * @offset:		48bit wide offset into destination's address space
++ * @payload:		data payload for the request subaction
++ * @length:		length of the payload, in bytes
++ * @callback:		function to be called when the transaction is completed
++ * @callback_data:	data to be passed to the transaction completion callback
 + *
-+ * The value of @request_tstamp expresses the isochronous cycle at which the request was sent to
-+ * initiate the transaction. The value of @response_tstamp expresses the isochronous cycle at which
-+ * the response arrived to complete the transaction. Each value is unsigned 16 bit integer
-+ * containing three low order bits of second field and all 13 bits of cycle field in format of
-+ * CYCLE_TIMER register.
-  */
--struct fw_cdev_event_response {
-+struct fw_cdev_event_response2 {
- 	__u64 closure;
- 	__u32 type;
- 	__u32 rcode;
- 	__u32 length;
-+	__u32 request_tstamp;
-+	__u32 response_tstamp;
-+	/*
-+	 * Padding to keep the size of structure as multiples of 8 in various architectures since
-+	 * 4 byte alignment is used for 8 byte of object type in System V ABI for i386 architecture.
-+	 */
-+	__u32 padding;
- 	__u32 data[];
- };
- 
-@@ -421,6 +458,7 @@ struct fw_cdev_event_phy_packet {
-  *				%FW_CDEV_EVENT_PHY_PACKET_RECEIVED
-  *
-  * @request3:		Valid if @common.type == %FW_CDEV_EVENT_REQUEST3
-+ * @response2:		Valid if @common.type == %FW_CDEV_EVENT_RESPONSE2
-  *
-  * Convenience union for userspace use.  Events could be read(2) into an
-  * appropriately aligned char buffer and then cast to this union for further
-@@ -441,6 +479,7 @@ union fw_cdev_event {
- 	struct fw_cdev_event_iso_resource	iso_resource;		/* added in 2.6.30 */
- 	struct fw_cdev_event_phy_packet		phy_packet;		/* added in 2.6.36 */
- 	struct fw_cdev_event_request3		request3;		/* added in 6.5 */
-+	struct fw_cdev_event_response2		response2;		/* added in 6.5 */
- };
- 
- /* available since kernel version 2.6.22 */
-@@ -507,6 +546,7 @@ union fw_cdev_event {
-  *               - added %FW_CDEV_IOC_FLUSH_ISO
-  *  6  (6.5)     - added some event for subactions of asynchronous transaction with time stamp
-  *                   - %FW_CDEV_EVENT_REQUEST3
-+ *                   - %FW_CDEV_EVENT_RESPONSE2
-  */
- 
- /**
-@@ -552,11 +592,11 @@ struct fw_cdev_get_info {
-  * @data:	Userspace pointer to payload
-  * @generation:	The bus generation where packet is valid
-  *
-- * Send a request to the device.  This ioctl implements all outgoing requests.
-- * Both quadlet and block request specify the payload as a pointer to the data
-- * in the @data field.  Once the transaction completes, the kernel writes an
-- * &fw_cdev_event_response event back.  The @closure field is passed back to
-- * user space in the response event.
-+ * Send a request to the device.  This ioctl implements all outgoing requests. Both quadlet and
-+ * block request specify the payload as a pointer to the data in the @data field. Once the
-+ * transaction completes, the kernel writes either &fw_cdev_event_response event or
-+ * &fw_cdev_event_response event back. The @closure field is passed back to user space in the
-+ * response event.
-  */
- struct fw_cdev_send_request {
- 	__u32 tcode;
-@@ -1039,10 +1079,9 @@ struct fw_cdev_allocate_iso_resource {
-  * @generation:	The bus generation where packet is valid
-  * @speed:	Speed to transmit at
-  *
-- * The %FW_CDEV_IOC_SEND_STREAM_PACKET ioctl sends an asynchronous stream packet
-- * to every device which is listening to the specified channel.  The kernel
-- * writes an &fw_cdev_event_response event which indicates success or failure of
-- * the transmission.
-+ * The %FW_CDEV_IOC_SEND_STREAM_PACKET ioctl sends an asynchronous stream packet to every device
-+ * which is listening to the specified channel. The kernel writes either &fw_cdev_event_response
-+ * event or &fw_cdev_event_response2 event which indicates success or failure of the transmission.
-  */
- struct fw_cdev_send_stream_packet {
- 	__u32 length;
++ * A variation of __fw_send_request() to generate callback for response subaction with time stamp.
++ */
++static inline void fw_send_request_with_tstamp(struct fw_card *card, struct fw_transaction *t,
++	int tcode, int destination_id, int generation, int speed, unsigned long long offset,
++	void *payload, size_t length, fw_transaction_callback_with_tstamp_t callback,
++	void *callback_data)
++{
++	union fw_transaction_callback cb = {
++		.with_tstamp = callback,
++	};
++	__fw_send_request(card, t, tcode, destination_id, generation, speed, offset, payload,
++			  length, cb, true, callback_data);
++}
++
+ int fw_cancel_transaction(struct fw_card *card,
+ 			  struct fw_transaction *transaction);
+ int fw_run_transaction(struct fw_card *card, int tcode, int destination_id,
 -- 
 2.39.2
 
