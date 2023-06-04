@@ -1,7 +1,8 @@
 From: Takashi Sakamoto <o-takashi@sakamocchi.jp>
-Subject: [PATCH 3/9] firewire: ohci: use devres for MMIO region mapping
-Date: Sun,  4 Jun 2023 14:44:45 +0900
-Message-Id: <20230604054451.161076-4-o-takashi@sakamocchi.jp>
+Subject: [PATCH 1/9] firewire: ohci: use devres for memory object of ohci
+ structure
+Date: Sun,  4 Jun 2023 14:44:43 +0900
+Message-Id: <20230604054451.161076-2-o-takashi@sakamocchi.jp>
 In-Reply-To: <20230604054451.161076-1-o-takashi@sakamocchi.jp>
 References: <20230604054451.161076-1-o-takashi@sakamocchi.jp>
 MIME-Version: 1.0
@@ -10,76 +11,95 @@ Content-Transfer-Encoding: 8bit
 List-Id: <linux1394-devel.lists.sourceforge.net>
 To: linux1394-devel@lists.sourceforge.net, linux-kernel@vger.kernel.org
 
-The PCI framework has the convenient helper function to check and map MMIO
-region with managed device resource.
+The managed device resource (devres) framework is convenient to maintain
+lifetime of allocated memory object for device.
 
-This commit elaborates 1394 OHCI driver to use the function.
+This commit utilizes the framework for the object of ohci structure. The
+extra operation for power management is required in Apple PowerMac based
+machines, thus release callback is assigned to the object to call the
+operation.
 
 Signed-off-by: Takashi Sakamoto <o-takashi@sakamocchi.jp>
 ---
- drivers/firewire/ohci.c | 26 ++++++--------------------
- 1 file changed, 6 insertions(+), 20 deletions(-)
+ drivers/firewire/ohci.c | 33 +++++++++++++++++----------------
+ 1 file changed, 17 insertions(+), 16 deletions(-)
 
 diff --git a/drivers/firewire/ohci.c b/drivers/firewire/ohci.c
-index f3d0882a876c..26c64b60144d 100644
+index 06386c3b7f03..2b02cebcb0ae 100644
 --- a/drivers/firewire/ohci.c
 +++ b/drivers/firewire/ohci.c
-@@ -3608,18 +3608,12 @@ static int pci_probe(struct pci_dev *dev,
- 		return -ENXIO;
+@@ -3557,6 +3557,15 @@ static inline void pmac_ohci_on(struct pci_dev *dev) {}
+ static inline void pmac_ohci_off(struct pci_dev *dev) {}
+ #endif /* CONFIG_PPC_PMAC */
+ 
++static void release_ohci(struct device *dev, void *data)
++{
++	struct pci_dev *pdev = to_pci_dev(dev);
++
++	pmac_ohci_off(pdev);
++
++	dev_notice(dev, "removed fw-ohci device\n");
++}
++
+ static int pci_probe(struct pci_dev *dev,
+ 			       const struct pci_device_id *ent)
+ {
+@@ -3571,25 +3580,22 @@ static int pci_probe(struct pci_dev *dev,
+ 		return -ENOSYS;
  	}
  
--	err = pci_request_region(dev, 0, ohci_driver_name);
-+	err = pcim_iomap_regions(dev, 1 << 0, ohci_driver_name);
- 	if (err) {
--		ohci_err(ohci, "MMIO resource unavailable\n");
--		return err;
+-	ohci = kzalloc(sizeof(*ohci), GFP_KERNEL);
+-	if (ohci == NULL) {
+-		err = -ENOMEM;
+-		goto fail;
 -	}
 -
--	ohci->registers = pci_iomap(dev, 0, OHCI1394_REGISTER_SIZE);
--	if (ohci->registers == NULL) {
--		ohci_err(ohci, "failed to remap registers\n");
--		err = -ENXIO;
--		goto fail_iomem;
-+		ohci_err(ohci, "request and map MMIO resource unavailable\n");
-+		return -ENXIO;
- 	}
-+	ohci->registers = pcim_iomap_table(dev)[0];
- 
- 	for (i = 0; i < ARRAY_SIZE(ohci_quirks); i++)
- 		if ((ohci_quirks[i].vendor == dev->vendor) &&
-@@ -3644,10 +3638,8 @@ static int pci_probe(struct pci_dev *dev,
- 					       PAGE_SIZE,
- 					       &ohci->misc_buffer_bus,
- 					       GFP_KERNEL);
--	if (!ohci->misc_buffer) {
--		err = -ENOMEM;
--		goto fail_iounmap;
--	}
-+	if (!ohci->misc_buffer)
++	ohci = devres_alloc(release_ohci, sizeof(*ohci), GFP_KERNEL);
++	if (ohci == NULL)
 +		return -ENOMEM;
+ 	fw_card_initialize(&ohci->card, &ohci_driver, &dev->dev);
+-
++	pci_set_drvdata(dev, ohci);
+ 	pmac_ohci_on(dev);
++	devres_add(&dev->dev, ohci);
  
- 	err = ar_context_init(&ohci->ar_request_ctx, ohci, 0,
- 			      OHCI1394_AsReqRcvContextControlSet);
-@@ -3747,10 +3739,6 @@ static int pci_probe(struct pci_dev *dev,
-  fail_misc_buf:
- 	dma_free_coherent(ohci->card.device, PAGE_SIZE,
- 			  ohci->misc_buffer, ohci->misc_buffer_bus);
-- fail_iounmap:
--	pci_iounmap(dev, ohci->registers);
-- fail_iomem:
--	pci_release_region(dev, 0);
+ 	err = pci_enable_device(dev);
+ 	if (err) {
+ 		dev_err(&dev->dev, "failed to enable OHCI hardware\n");
+-		goto fail_free;
++		return err;
+ 	}
  
+ 	pci_set_master(dev);
+ 	pci_write_config_dword(dev, OHCI1394_PCI_HCI_Control, 0);
+-	pci_set_drvdata(dev, ohci);
+ 
+ 	spin_lock_init(&ohci->lock);
+ 	mutex_init(&ohci->phy_reg_mutex);
+@@ -3748,10 +3754,7 @@ static int pci_probe(struct pci_dev *dev,
+ 	pci_release_region(dev, 0);
+  fail_disable:
+ 	pci_disable_device(dev);
+- fail_free:
+-	kfree(ohci);
+-	pmac_ohci_off(dev);
+- fail:
++
  	return err;
  }
-@@ -3793,8 +3781,6 @@ static void pci_remove(struct pci_dev *dev)
- 	kfree(ohci->it_context_list);
- 	kfree(ohci->ir_context_list);
- 	pci_disable_msi(dev);
--	pci_iounmap(dev, ohci->registers);
--	pci_release_region(dev, 0);
  
- 	dev_notice(&dev->dev, "removing fw-ohci device\n");
+@@ -3796,10 +3799,8 @@ static void pci_remove(struct pci_dev *dev)
+ 	pci_iounmap(dev, ohci->registers);
+ 	pci_release_region(dev, 0);
+ 	pci_disable_device(dev);
+-	kfree(ohci);
+-	pmac_ohci_off(dev);
+ 
+-	dev_notice(&dev->dev, "removed fw-ohci device\n");
++	dev_notice(&dev->dev, "removing fw-ohci device\n");
  }
+ 
+ #ifdef CONFIG_PM
 -- 
 2.39.2
 
