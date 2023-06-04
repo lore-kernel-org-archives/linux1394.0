@@ -1,8 +1,7 @@
 From: Takashi Sakamoto <o-takashi@sakamocchi.jp>
-Subject: [PATCH 8/9] firewire: ohci: use devres for content of configuration
- ROM
-Date: Sun,  4 Jun 2023 14:44:50 +0900
-Message-Id: <20230604054451.161076-9-o-takashi@sakamocchi.jp>
+Subject: [PATCH 5/9] firewire: ohci: use devres for requested IRQ
+Date: Sun,  4 Jun 2023 14:44:47 +0900
+Message-Id: <20230604054451.161076-6-o-takashi@sakamocchi.jp>
 In-Reply-To: <20230604054451.161076-1-o-takashi@sakamocchi.jp>
 References: <20230604054451.161076-1-o-takashi@sakamocchi.jp>
 MIME-Version: 1.0
@@ -11,83 +10,59 @@ Content-Transfer-Encoding: 8bit
 List-Id: <linux1394-devel.lists.sourceforge.net>
 To: linux1394-devel@lists.sourceforge.net, linux-kernel@vger.kernel.org
 
-The 1394 OHCI driver allocates DMA coherent buffer to transfer content
-of configuration ROM.
+The 1394 OHCI controller register handler to single interrupt number.
 
-This commit utilizes managed device resource to maintain the lifetime of
-buffer.
+This commit uses managed device resource to maintain the lifetime of
+requested IRQ.
 
 Signed-off-by: Takashi Sakamoto <o-takashi@sakamocchi.jp>
 ---
- drivers/firewire/ohci.c | 27 +++++++++------------------
- 1 file changed, 9 insertions(+), 18 deletions(-)
+ drivers/firewire/ohci.c | 12 ++++--------
+ 1 file changed, 4 insertions(+), 8 deletions(-)
 
 diff --git a/drivers/firewire/ohci.c b/drivers/firewire/ohci.c
-index 21eb13ea4dad..298667963538 100644
+index 3b31d90781fe..cb6b43e3f67e 100644
 --- a/drivers/firewire/ohci.c
 +++ b/drivers/firewire/ohci.c
-@@ -2052,8 +2052,7 @@ static void bus_reset_work(struct work_struct *work)
- 	spin_unlock_irq(&ohci->lock);
+@@ -3697,17 +3697,16 @@ static int pci_probe(struct pci_dev *dev,
  
- 	if (free_rom)
--		dma_free_coherent(ohci->card.device, CONFIG_ROM_SIZE,
--				  free_rom, free_rom_bus);
-+		dmam_free_coherent(ohci->card.device, CONFIG_ROM_SIZE, free_rom, free_rom_bus);
+ 	if (!(ohci->quirks & QUIRK_NO_MSI))
+ 		pci_enable_msi(dev);
+-	if (request_irq(dev->irq, irq_handler,
+-			pci_dev_msi_enabled(dev) ? 0 : IRQF_SHARED,
+-			ohci_driver_name, ohci)) {
++	err = devm_request_irq(&dev->dev, dev->irq, irq_handler,
++			       pci_dev_msi_enabled(dev) ? 0 : IRQF_SHARED, ohci_driver_name, ohci);
++	if (err < 0) {
+ 		ohci_err(ohci, "failed to allocate interrupt %d\n", dev->irq);
+-		err = -EIO;
+ 		goto fail_msi;
+ 	}
  
- 	log_selfids(ohci, generation, self_id_count);
+ 	err = fw_card_add(&ohci->card, max_receive, link_speed, guid);
+ 	if (err)
+-		goto fail_irq;
++		goto fail_msi;
  
-@@ -2385,10 +2384,8 @@ static int ohci_enable(struct fw_card *card,
+ 	version = reg_read(ohci, OHCI1394_Version) & 0x00ff00ff;
+ 	ohci_notice(ohci,
+@@ -3720,8 +3719,6 @@ static int pci_probe(struct pci_dev *dev,
+ 
+ 	return 0;
+ 
+- fail_irq:
+-	free_irq(dev->irq, ohci);
+  fail_msi:
+ 	pci_disable_msi(dev);
+  fail_contexts:
+@@ -3759,7 +3756,6 @@ static void pci_remove(struct pci_dev *dev)
  	 */
- 
- 	if (config_rom) {
--		ohci->next_config_rom =
--			dma_alloc_coherent(ohci->card.device, CONFIG_ROM_SIZE,
--					   &ohci->next_config_rom_bus,
--					   GFP_KERNEL);
-+		ohci->next_config_rom = dmam_alloc_coherent(ohci->card.device, CONFIG_ROM_SIZE,
-+							    &ohci->next_config_rom_bus, GFP_KERNEL);
- 		if (ohci->next_config_rom == NULL)
- 			return -ENOMEM;
- 
-@@ -2480,9 +2477,8 @@ static int ohci_set_config_rom(struct fw_card *card,
- 	 * ohci->next_config_rom to NULL (see bus_reset_work).
- 	 */
- 
--	next_config_rom =
--		dma_alloc_coherent(ohci->card.device, CONFIG_ROM_SIZE,
--				   &next_config_rom_bus, GFP_KERNEL);
-+	next_config_rom = dmam_alloc_coherent(ohci->card.device, CONFIG_ROM_SIZE,
-+					      &next_config_rom_bus, GFP_KERNEL);
- 	if (next_config_rom == NULL)
- 		return -ENOMEM;
- 
-@@ -2515,9 +2511,10 @@ static int ohci_set_config_rom(struct fw_card *card,
- 	spin_unlock_irq(&ohci->lock);
- 
- 	/* If we didn't use the DMA allocation, delete it. */
--	if (next_config_rom != NULL)
--		dma_free_coherent(ohci->card.device, CONFIG_ROM_SIZE,
--				  next_config_rom, next_config_rom_bus);
-+	if (next_config_rom != NULL) {
-+		dmam_free_coherent(ohci->card.device, CONFIG_ROM_SIZE, next_config_rom,
-+				   next_config_rom_bus);
-+	}
- 
- 	/*
- 	 * Now initiate a bus reset to have the changes take
-@@ -3753,12 +3750,6 @@ static void pci_remove(struct pci_dev *dev)
  
  	software_reset(ohci);
+-	free_irq(dev->irq, ohci);
  
--	if (ohci->next_config_rom && ohci->next_config_rom != ohci->config_rom)
--		dma_free_coherent(ohci->card.device, CONFIG_ROM_SIZE,
--				  ohci->next_config_rom, ohci->next_config_rom_bus);
--	if (ohci->config_rom)
--		dma_free_coherent(ohci->card.device, CONFIG_ROM_SIZE,
--				  ohci->config_rom, ohci->config_rom_bus);
- 	ar_context_release(&ohci->ar_request_ctx);
- 	ar_context_release(&ohci->ar_response_ctx);
- 	pci_disable_msi(dev);
+ 	if (ohci->next_config_rom && ohci->next_config_rom != ohci->config_rom)
+ 		dma_free_coherent(ohci->card.device, CONFIG_ROM_SIZE,
 -- 
 2.39.2
 
