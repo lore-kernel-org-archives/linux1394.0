@@ -1,53 +1,35 @@
-Date: Wed, 29 Nov 2023 22:15:48 +0900
+Date: Wed, 29 Nov 2023 22:24:06 +0900
 From: Takashi Sakamoto <o-takashi@sakamocchi.jp>
-Subject: Re: [PATCH] firewire: core: fix possible memory leak in create_units()
-Message-ID: <20231129131548.GA8078@workstation.local>
-References: <20231129093408.903846-1-yangyingliang@huaweicloud.com>
+Subject: Re: [PATCH] Fix missing sysfs vendor/model entries for some devices
+Message-ID: <20231129132406.GB8078@workstation.local>
+References: <ZWMgBK3vnYjy63AD@iguana.lan>
+ <20231127104003.GA5447@workstation.local>
+ <ZWWyZoFJhtwu9ciS@iguana.lan>
 MIME-Version: 1.0
-In-Reply-To: <20231129093408.903846-1-yangyingliang@huaweicloud.com>
+In-Reply-To: <ZWWyZoFJhtwu9ciS@iguana.lan>
 Content-Type: text/plain; charset=us-ascii
 Content-Transfer-Encoding: 8bit
 Content-Disposition: inline
 List-Id: <linux1394-devel.lists.sourceforge.net>
-To: Yang Yingliang <yangyingliang@huaweicloud.com>
-Cc: linux1394-devel@lists.sourceforge.net, yangyingliang@huawei.com
+To: Adam Goldman <adamg@pobox.com>
+Cc: linux1394-devel@lists.sourceforge.net
 
 Hi,
 
-Thanks for your catching the bug and posting the patch.
-
-On Wed, Nov 29, 2023 at 05:34:08PM +0800, Yang Yingliang wrote:
-> From: Yang Yingliang <yangyingliang@huawei.com>
+On Tue, Nov 28, 2023 at 01:27:03AM -0800, Adam Goldman wrote:
+> On Mon, Nov 27, 2023 at 07:40:03PM +0900, Takashi Sakamoto wrote:
+> > The patch format is not compliant to Linux kernel development, while I
+> > would evaluate it.
 > 
-> If device_register() fails, the refcount of device is not 0, the name
-> allocated in dev_set_name() is leaked. To fix this by calling put_device(),
-> so that it will be freed in callback function kobject_cleanup().
-> 
-> unreferenced object 0xffff9d99035c7a90 (size 8):
->   comm "systemd-udevd", pid 168, jiffies 4294672386 (age 152.089s)
->   hex dump (first 8 bytes):
->     66 77 30 2e 30 00 ff ff                          fw0.0...
->   backtrace:
->     [<00000000e1d62bac>] __kmem_cache_alloc_node+0x1e9/0x360
->     [<00000000bbeaff31>] __kmalloc_node_track_caller+0x44/0x1a0
->     [<00000000491f2fb4>] kvasprintf+0x67/0xd0
->     [<000000005b960ddc>] kobject_set_name_vargs+0x1e/0x90
->     [<00000000427ac591>] dev_set_name+0x4e/0x70
->     [<000000003b4e447d>] create_units+0xc5/0x110
-> 
-> fw_unit_release() will be called in the error path, move fw_device_get()
-> before calling device_register() to keep balanced with fw_device_put() in
-> fw_unit_release().
-> 
-> Fixes: 1fa5ae857bb1 ("driver core: get rid of struct device's bus_id string array")
-> Fixes: a1f64819fe9f ("firewire: struct device - replace bus_id with dev_name(), dev_set_name()")
-> Signed-off-by: Yang Yingliang <yangyingliang@huawei.com>
-> ---
->  drivers/firewire/core-device.c | 11 ++++-------
->  1 file changed, 4 insertions(+), 7 deletions(-)
+> Should I submit the patch again in canonical patch format[1]?
  
-Applied to for-linus branch. I'll send it to upstream as fix for
-v6.7-rc4 within a few days.
+Thanks for your care, however at this time I prepared remote branch and
+applied your patch[1]. I'd like to review it carefully so that it brings
+the other regressions since it has an effect to modalias for unit and
+device attributes for node exported via sysfs. After enough testing, I'll
+merge it to PR for v6.8 kernel.
+
+[1] https://git.kernel.org/pub/scm/linux/kernel/git/ieee1394/linux1394.git/log/?h=topic/support-legacy-layout-of-configuration-rom
 
 
 Thanks
