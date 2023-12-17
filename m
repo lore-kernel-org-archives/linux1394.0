@@ -1,8 +1,8 @@
 From: Takashi Sakamoto <o-takashi@sakamocchi.jp>
-Subject: [RFC PATCH 7/8] firewire: core: detect model name for legacy layout
- of configuration ROM
-Date: Sun, 17 Dec 2023 19:30:10 +0900
-Message-Id: <20231217103012.41273-8-o-takashi@sakamocchi.jp>
+Subject: [RFC PATCH 1/8] firewire: core: adds constant qualifier for local
+ helper functions
+Date: Sun, 17 Dec 2023 19:30:04 +0900
+Message-Id: <20231217103012.41273-2-o-takashi@sakamocchi.jp>
 In-Reply-To: <20231217103012.41273-1-o-takashi@sakamocchi.jp>
 References: <20231217103012.41273-1-o-takashi@sakamocchi.jp>
 MIME-Version: 1.0
@@ -11,80 +11,45 @@ Content-Transfer-Encoding: 8bit
 List-Id: <linux1394-devel.lists.sourceforge.net>
 To: linux1394-devel@lists.sourceforge.net, linux-kernel@vger.kernel.org
 
-As the part of support for legacy layout of configuration ROM, this
-commit traverse vendor directory as well as root directory when showing
-device attribute for node device. This change expects 'model_name'
-attribute appears in node device, however it is probable to see the other
-types of descriptor leaf if the vendor directory includes.
+Some local functions just handles given argument as mutable, thus it is
+preferable to add constant qualifier to them.
 
 Signed-off-by: Takashi Sakamoto <o-takashi@sakamocchi.jp>
 ---
- drivers/firewire/core-device.c  | 23 ++++++++++++++++-------
- drivers/firewire/csr-api-test.c |  5 +++--
- 2 files changed, 19 insertions(+), 9 deletions(-)
+ drivers/firewire/core-device.c | 6 +++---
+ 1 file changed, 3 insertions(+), 3 deletions(-)
 
 diff --git a/drivers/firewire/core-device.c b/drivers/firewire/core-device.c
-index dad5c9937b78..f7a11004f972 100644
+index aa597cda0d88..16c32cb38f0f 100644
 --- a/drivers/firewire/core-device.c
 +++ b/drivers/firewire/core-device.c
-@@ -315,17 +315,25 @@ static ssize_t show_text_leaf(struct device *dev,
+@@ -171,7 +171,7 @@ static const struct ieee1394_device_id *unit_match(struct device *dev,
+ 	return NULL;
+ }
+ 
+-static bool is_fw_unit(struct device *dev);
++static bool is_fw_unit(const struct device *dev);
+ 
+ static int fw_unit_match(struct device *dev, struct device_driver *drv)
  {
- 	struct config_rom_attribute *attr =
- 		container_of(dattr, struct config_rom_attribute, attr);
--	const u32 *dir;
-+	const u32 *directories[] = {NULL, NULL};
- 	size_t bufsize;
- 	char dummy_buf[2];
--	int ret;
-+	int i, ret;
+@@ -679,7 +679,7 @@ static struct device_type fw_unit_type = {
+ 	.release	= fw_unit_release,
+ };
  
- 	down_read(&fw_device_rwsem);
+-static bool is_fw_unit(struct device *dev)
++static bool is_fw_unit(const struct device *dev)
+ {
+ 	return dev->type == &fw_unit_type;
+ }
+@@ -838,7 +838,7 @@ static struct device_type fw_device_type = {
+ 	.release = fw_device_release,
+ };
  
--	if (is_fw_unit(dev))
--		dir = fw_unit(dev)->directory;
--	else
--		dir = fw_device(dev)->config_rom + ROOT_DIR_OFFSET;
-+	if (is_fw_unit(dev)) {
-+		directories[0] = fw_unit(dev)->directory;
-+	} else {
-+		const u32 *root_directory = fw_device(dev)->config_rom + ROOT_DIR_OFFSET;
-+
-+		directories[0] = root_directory;
-+
-+		// Legacy layout of configuration ROM described in Annex 1 of 'Configuration ROM
-+		// for AV/C Devices 1.0 (December 12, 2000, 1394 Trading Association, TA Document
-+		// 1999027)'.
-+		directories[1] = search_directory(root_directory, CSR_VENDOR);
-+	}
- 
- 	if (buf) {
- 		bufsize = PAGE_SIZE - 1;
-@@ -334,7 +342,8 @@ static ssize_t show_text_leaf(struct device *dev,
- 		bufsize = 1;
- 	}
- 
--	ret = fw_csr_string(dir, attr->key, buf, bufsize);
-+	for (i = 0; i < ARRAY_SIZE(directories) && directories[i]; ++i)
-+		ret = fw_csr_string(directories[i], attr->key, buf, bufsize);
- 
- 	if (ret >= 0) {
- 		/* Strip trailing whitespace and add newline. */
-diff --git a/drivers/firewire/csr-api-test.c b/drivers/firewire/csr-api-test.c
-index 7278e7b927a8..779146d0cfba 100644
---- a/drivers/firewire/csr-api-test.c
-+++ b/drivers/firewire/csr-api-test.c
-@@ -206,8 +206,9 @@ static void csr_api_legacy_avc_device(struct kunit *test)
- 	// Descriptor leaf entry for vendor is not found.
- 	KUNIT_EXPECT_LT(test, show_text_leaf(node_dev, &config_rom_attributes[5].attr, buf), 0);
- 
--	// Descriptor leaf entry for model is not found.
--	KUNIT_EXPECT_LT(test, show_text_leaf(node_dev, &config_rom_attributes[6].attr, buf), 0);
-+	// Descriptor leaf entry for model is found.
-+	KUNIT_EXPECT_GT(test, show_text_leaf(node_dev, &config_rom_attributes[6].attr, buf), 0);
-+	KUNIT_EXPECT_STREQ(test, buf, "ABCDEFGHIJ\n");
- 
- 	// For entries in unit 0 directory.
- 
+-static bool is_fw_device(struct device *dev)
++static bool is_fw_device(const struct device *dev)
+ {
+ 	return dev->type == &fw_device_type;
+ }
 -- 
 2.39.2
 
