@@ -1,7 +1,8 @@
 From: Takashi Sakamoto <o-takashi@sakamocchi.jp>
-Subject: [PATCH 2/8] firewire: core: replace magic number with macro
-Date: Wed, 20 Dec 2023 13:18:00 +0900
-Message-Id: <20231220041806.39816-3-o-takashi@sakamocchi.jp>
+Subject: [PATCH 1/8] firewire: core: adds constant qualifier for local helper
+ functions
+Date: Wed, 20 Dec 2023 13:17:59 +0900
+Message-Id: <20231220041806.39816-2-o-takashi@sakamocchi.jp>
 In-Reply-To: <20231220041806.39816-1-o-takashi@sakamocchi.jp>
 References: <20231220041806.39816-1-o-takashi@sakamocchi.jp>
 MIME-Version: 1.0
@@ -10,76 +11,45 @@ Content-Transfer-Encoding: 8bit
 List-Id: <linux1394-devel.lists.sourceforge.net>
 To: linux1394-devel@lists.sourceforge.net, linux-kernel@vger.kernel.org
 
-In IEEE 1394 specification, the size of bus information block of
-configuration ROM is fixed to 5, thus the offset of root directory is 5.
-Current implementation to handle device structures has the hard-coded
-offset.
-
-This commit replaces the offset with macro.
+Some local functions just handles given argument as mutable, thus it is
+preferable to add constant qualifier to them.
 
 Signed-off-by: Takashi Sakamoto <o-takashi@sakamocchi.jp>
 ---
- drivers/firewire/core-device.c | 12 +++++++-----
- 1 file changed, 7 insertions(+), 5 deletions(-)
+ drivers/firewire/core-device.c | 6 +++---
+ 1 file changed, 3 insertions(+), 3 deletions(-)
 
 diff --git a/drivers/firewire/core-device.c b/drivers/firewire/core-device.c
-index 96b0b43da863..315a2fe41643 100644
+index eeda7cc59e27..96b0b43da863 100644
 --- a/drivers/firewire/core-device.c
 +++ b/drivers/firewire/core-device.c
-@@ -31,6 +31,8 @@
- 
- #include "core.h"
- 
-+#define ROOT_DIR_OFFSET	5
-+
- void fw_csr_iterator_init(struct fw_csr_iterator *ci, const u32 *p)
- {
- 	ci->p = p + 1;
-@@ -135,7 +137,7 @@ static void get_ids(const u32 *directory, int *id)
- 
- static void get_modalias_ids(const struct fw_unit *unit, int *id)
- {
--	get_ids(&fw_parent_device(unit)->config_rom[5], id);
-+	get_ids(&fw_parent_device(unit)->config_rom[ROOT_DIR_OFFSET], id);
- 	get_ids(unit->directory, id);
+@@ -171,7 +171,7 @@ static const struct ieee1394_device_id *unit_match(struct device *dev,
+ 	return NULL;
  }
  
-@@ -259,7 +261,7 @@ static ssize_t show_immediate(struct device *dev,
- 	if (is_fw_unit(dev))
- 		dir = fw_unit(dev)->directory;
- 	else
--		dir = fw_device(dev)->config_rom + 5;
-+		dir = fw_device(dev)->config_rom + ROOT_DIR_OFFSET;
+-static bool is_fw_unit(struct device *dev);
++static bool is_fw_unit(const struct device *dev);
  
- 	fw_csr_iterator_init(&ci, dir);
- 	while (fw_csr_iterator_next(&ci, &key, &value))
-@@ -292,7 +294,7 @@ static ssize_t show_text_leaf(struct device *dev,
- 	if (is_fw_unit(dev))
- 		dir = fw_unit(dev)->directory;
- 	else
--		dir = fw_device(dev)->config_rom + 5;
-+		dir = fw_device(dev)->config_rom + ROOT_DIR_OFFSET;
+ static int fw_unit_match(struct device *dev, struct device_driver *drv)
+ {
+@@ -679,7 +679,7 @@ static struct device_type fw_unit_type = {
+ 	.release	= fw_unit_release,
+ };
  
- 	if (buf) {
- 		bufsize = PAGE_SIZE - 1;
-@@ -446,7 +448,7 @@ static ssize_t units_show(struct device *dev,
- 	int key, value, i = 0;
+-static bool is_fw_unit(struct device *dev)
++static bool is_fw_unit(const struct device *dev)
+ {
+ 	return dev->type == &fw_unit_type;
+ }
+@@ -838,7 +838,7 @@ static struct device_type fw_device_type = {
+ 	.release = fw_device_release,
+ };
  
- 	down_read(&fw_device_rwsem);
--	fw_csr_iterator_init(&ci, &device->config_rom[5]);
-+	fw_csr_iterator_init(&ci, &device->config_rom[ROOT_DIR_OFFSET]);
- 	while (fw_csr_iterator_next(&ci, &key, &value)) {
- 		if (key != (CSR_UNIT | CSR_DIRECTORY))
- 			continue;
-@@ -691,7 +693,7 @@ static void create_units(struct fw_device *device)
- 	int key, value, i;
- 
- 	i = 0;
--	fw_csr_iterator_init(&ci, &device->config_rom[5]);
-+	fw_csr_iterator_init(&ci, &device->config_rom[ROOT_DIR_OFFSET]);
- 	while (fw_csr_iterator_next(&ci, &key, &value)) {
- 		if (key != (CSR_UNIT | CSR_DIRECTORY))
- 			continue;
+-static bool is_fw_device(struct device *dev)
++static bool is_fw_device(const struct device *dev)
+ {
+ 	return dev->type == &fw_device_type;
+ }
 -- 
 2.39.2
 
