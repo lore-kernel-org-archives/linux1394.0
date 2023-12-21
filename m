@@ -1,78 +1,101 @@
-Date: Fri, 22 Dec 2023 23:14:18 +0900
 From: Takashi Sakamoto <o-takashi@sakamocchi.jp>
-Subject: Re: [PATCH v2 0/8] firewire: core: support legacy layout of
- configuration ROM for AV/C device
-Message-ID: <20231222141418.GA625065@workstation.local>
+Subject: [PATCH v2 7/8] firewire: core: detect model name for legacy layout of
+ configuration ROM
+Date: Thu, 21 Dec 2023 22:48:48 +0900
+Message-Id: <20231221134849.603857-8-o-takashi@sakamocchi.jp>
+In-Reply-To: <20231221134849.603857-1-o-takashi@sakamocchi.jp>
 References: <20231221134849.603857-1-o-takashi@sakamocchi.jp>
 MIME-Version: 1.0
-In-Reply-To: <20231221134849.603857-1-o-takashi@sakamocchi.jp>
-Content-Type: text/plain; charset=us-ascii
+Content-Type: text/plain; charset="utf-8"
 Content-Transfer-Encoding: 8bit
-Content-Disposition: inline
 List-Id: <linux1394-devel.lists.sourceforge.net>
 To: linux1394-devel@lists.sourceforge.net, linux-kernel@vger.kernel.org
 
-On Thu, Dec 21, 2023 at 10:48:41PM +0900, Takashi Sakamoto wrote:
-> Hi,
-> 
-> This series of change is take 2 of my previous post[1].
-> 
-> Current core function of Linux FireWire subsystem has support for legacy
-> layout of configuration ROM, described in annex of 1394TA document[2].
-> However, in a point of device attributes (e.g. nodes in sysfs), there
-> are differences between devices with the legacy and standard layout of
-> configuration ROM. The differences bring some inconveniences to users[3].
-> The series includes changes to solve them.
-> 
-> The series includes changes relevant to driver matching procedure and
-> notification to user space, thus could easily bring functional regression.
-> For safe, the series includes some KUnit applications to test the change.
-> 
-> However, backward incompatibility is inevitable due to change of modalias
-> for device corresponding to unit. As long as I investigated, any unit
-> drivers in kernel are not affected by the change. Additionally, less
-> applications in user space are not as well. I think we can be optimistic
-> to the regression.
-> 
-> Changes from v1 series:
-> * fix evaluation of uninitialized variable in 7th patch
-> 
-> [1] [PATCH 0/8] firewire: core: support legacy layout of configuration ROM
->     for AV/C device
-> https://lore.kernel.org/lkml/20231220041806.39816-1-o-takashi@sakamocchi.jp/
-> [2] Configuration ROM for AV/C Devices 1.0 (December 12, 2000, 1394
->     Trading Association, TA Document 1999027)
-> https://web.archive.org/web/20210216003030/http://1394ta.org/wp-content/uploads/2015/07/1999027.pdf
-> [3] [PATCH] Fix missing sysfs vendor/model entries for some devices
-> https://sourceforge.net/p/linux1394/mailman/message/55802731/
-> 
-> 
-> Takashi Sakamoto (8):
->   firewire: core: adds constant qualifier for local helper functions
->   firewire: core: replace magic number with macro
->   firewire: test: add KUnit test for device attributes
->   firewire: test: add test of device attributes for simple AV/C device
->   firewire: test: add test of device attributes for legacy AV/C device
->   firewire: core: detect numeric model identifier for legacy layout of
->     configuration ROM
->   firewire: core: detect model name for legacy layout of configuration
->     ROM
->   firewire: core: change modalias of unit device with backward
->     incompatibility
-> 
->  drivers/firewire/.kunitconfig            |   1 +
->  drivers/firewire/Kconfig                 |  16 ++
->  drivers/firewire/core-device.c           | 127 +++++++++---
->  drivers/firewire/device-attribute-test.c | 251 +++++++++++++++++++++++
->  4 files changed, 368 insertions(+), 27 deletions(-)
->  create mode 100644 drivers/firewire/device-attribute-test.c
+As the part of support for legacy layout of configuration ROM, this
+commit traverses vendor directory as well as root directory when showing
+device attribute for node device. This change expects 'model_name'
+attribute appears in node device, however it is probable to see the other
+types of descriptor leaf if the vendor directory includes.
 
-Applied the above patches to for-next branch[1]. Thanks for your reviewing.
+Signed-off-by: Takashi Sakamoto <o-takashi@sakamocchi.jp>
+---
+ drivers/firewire/core-device.c           | 31 ++++++++++++++++++------
+ drivers/firewire/device-attribute-test.c |  5 ++--
+ 2 files changed, 27 insertions(+), 9 deletions(-)
 
+diff --git a/drivers/firewire/core-device.c b/drivers/firewire/core-device.c
+index d0ce583b93c4..029ba0ff7083 100644
+--- a/drivers/firewire/core-device.c
++++ b/drivers/firewire/core-device.c
+@@ -317,17 +317,29 @@ static ssize_t show_text_leaf(struct device *dev,
+ {
+ 	struct config_rom_attribute *attr =
+ 		container_of(dattr, struct config_rom_attribute, attr);
+-	const u32 *dir;
++	const u32 *directories[] = {NULL, NULL};
+ 	size_t bufsize;
+ 	char dummy_buf[2];
+-	int ret;
++	int i, ret = -ENOENT;
+ 
+ 	down_read(&fw_device_rwsem);
+ 
+-	if (is_fw_unit(dev))
+-		dir = fw_unit(dev)->directory;
+-	else
+-		dir = fw_device(dev)->config_rom + ROOT_DIR_OFFSET;
++	if (is_fw_unit(dev)) {
++		directories[0] = fw_unit(dev)->directory;
++	} else {
++		const u32 *root_directory = fw_device(dev)->config_rom + ROOT_DIR_OFFSET;
++		const u32 *vendor_directory = search_directory(root_directory, CSR_VENDOR);
++
++		if (!vendor_directory) {
++			directories[0] = root_directory;
++		} else {
++			// Legacy layout of configuration ROM described in Annex 1 of
++			// 'Configuration ROM for AV/C Devices 1.0 (December 12, 2000, 1394
++			// Trading Association, TA Document 1999027)'.
++			directories[0] = root_directory;
++			directories[1] = vendor_directory;
++		}
++	}
+ 
+ 	if (buf) {
+ 		bufsize = PAGE_SIZE - 1;
+@@ -336,7 +348,12 @@ static ssize_t show_text_leaf(struct device *dev,
+ 		bufsize = 1;
+ 	}
+ 
+-	ret = fw_csr_string(dir, attr->key, buf, bufsize);
++	for (i = 0; i < ARRAY_SIZE(directories) && !!directories[i]; ++i) {
++		int result = fw_csr_string(directories[i], attr->key, buf, bufsize);
++		// Detected.
++		if (result >= 0)
++			ret = result;
++	}
+ 
+ 	if (ret >= 0) {
+ 		/* Strip trailing whitespace and add newline. */
+diff --git a/drivers/firewire/device-attribute-test.c b/drivers/firewire/device-attribute-test.c
+index 689115433425..da2a4a09bf84 100644
+--- a/drivers/firewire/device-attribute-test.c
++++ b/drivers/firewire/device-attribute-test.c
+@@ -206,8 +206,9 @@ static void device_attr_legacy_avc(struct kunit *test)
+ 	// Descriptor leaf entry for vendor is not found.
+ 	KUNIT_EXPECT_LT(test, show_text_leaf(node_dev, &config_rom_attributes[5].attr, buf), 0);
+ 
+-	// Descriptor leaf entry for model is not found.
+-	KUNIT_EXPECT_LT(test, show_text_leaf(node_dev, &config_rom_attributes[6].attr, buf), 0);
++	// Descriptor leaf entry for model is found.
++	KUNIT_EXPECT_GT(test, show_text_leaf(node_dev, &config_rom_attributes[6].attr, buf), 0);
++	KUNIT_EXPECT_STREQ(test, buf, "ABCDEFGHIJ\n");
+ 
+ 	// For entries in unit 0 directory.
+ 
+-- 
+2.39.2
 
-[1] https://git.kernel.org/pub/scm/linux/kernel/git/ieee1394/linux1394.git/log/?h=for-next
-
-Takashi Sakamoto
 
 
 
