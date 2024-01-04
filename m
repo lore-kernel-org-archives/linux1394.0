@@ -1,116 +1,65 @@
-Date: Sat, 6 Jan 2024 00:02:22 +0900
+Date: Thu, 4 Jan 2024 21:26:35 +0900
 From: Takashi Sakamoto <o-takashi@sakamocchi.jp>
-Subject: Re: Question regarding linux1394 and bug report
-Message-ID: <20240105150222.GA11325@workstation.local>
-References: <67f8f49f-0e95-49d4-abf5-9cb4692d9dd3@tasossah.com>
+Subject: Re: [PATCH v2] firewire: ohci: suppress unexpected system reboot in
+ AMD Ryzen machines and ASM108x/VT630x PCIe cards
+Message-ID: <20240104122635.GA350070@workstation.local>
+References: <20240102110150.244475-1-o-takashi@sakamocchi.jp>
 MIME-Version: 1.0
-In-Reply-To: <67f8f49f-0e95-49d4-abf5-9cb4692d9dd3@tasossah.com>
+In-Reply-To: <20240102110150.244475-1-o-takashi@sakamocchi.jp>
 Content-Type: text/plain; charset=us-ascii
 Content-Transfer-Encoding: 8bit
 Content-Disposition: inline
 List-Id: <linux1394-devel.lists.sourceforge.net>
-To: Tasos Sahanidis <tasos@tasossah.com>
-Cc: linux1394-devel@lists.sourceforge.net
+To: linux1394-devel@lists.sourceforge.net, linux-kernel@vger.kernel.org
+Cc: Jiri Slaby <jirislaby@kernel.org>, Mario Limonciello <mario.limonciello@amd.com>, stable@vger.kernel.org
 
 Hi,
 
-On Fri, Jan 05, 2024 at 02:13:00PM +0200, Tasos Sahanidis wrote:
-> Hi Takashi,
+On Tue, Jan 02, 2024 at 08:01:50PM +0900, Takashi Sakamoto wrote:
+> VIA VT6306/6307/6308 provides PCI interface compliant to 1394 OHCI. When
+> the hardware is combined with Asmedia ASM1083/1085 PCIe-to-PCI bus bridge,
+> it appears that accesses to its 'Isochronous Cycle Timer' register (offset
+> 0xf0 on PCI I/O space) often causes unexpected system reboot in any type
+> of AMD Ryzen machine (both 0x17 and 0x19 families). It does not appears in
+> the other type of machine (AMD pre-Ryzen machine, Intel machine, at least),
+> or in the other OHCI 1394 hardware (e.g. Texas Instruments).
 > 
-> Thank you for your work in the Linux FireWire subsystem, and apologies
-> for this direct email.
+> The issue explicitly appears at a commit dcadfd7f7c74 ("firewire: core:
+> use union for callback of transaction completion") added to v6.5 kernel.
+> It changed 1394 OHCI driver to access to the register every time to
+> dispatch local asynchronous transaction. However, the issue exists in
+> older version of kernel as long as it runs in AMD Ryzen machine, since
+> the access to the register is required to maintain bus time. It is not
+> hard to imagine that users experience the unexpected system reboot when
+> generating bus reset by plugging any devices in, or reading the register
+> by time-aware application programs; e.g. audio sample processing.
 > 
-> About a year ago I sent an email [0] to the linux1394 (user) mailing
-> list with a bug report but received no response. I've been subscribed to
-> linux1394-devel as well since and I've seen that it is now active.
+> This commit suppresses the unexpected system reboot in the combination of
+> hardware. It avoids the access itself. As a result, the software stack can
+> not provide the hardware time anymore to unit drivers, userspace
+> applications, and nodes in the same IEEE 1394 bus. It brings apparent
+> disadvantage since time-aware application programs require it, while
+> time-unaware applications are available again; e.g. sbp2.
 > 
-> I remember reading that there is a no cross-posting rule, thus I haven't
-> re-sent my message to linux1394-devel. I have access to this hardware
-> again, and will do for about the next two weeks.
-> 
-> Is this something you'd be interested in helping me with? If so, do you
-> want me to re-send the e-mail to linux1394-devel and continue the
-> conversation there? The issue still occurs on Ubuntu 22.04 with kernel
-> 6.6.9.
-> 
-> Thank you for your time and looking forward to your response.
-> 
-> --
-> Tasos
-> 
-> [0] https://sourceforge.net/p/linux1394/mailman/message/37766465/
+> Cc: stable@vger.kernel.org
+> Reported-by: Jiri Slaby <jirislaby@kernel.org>
+> Closes: https://bugzilla.suse.com/show_bug.cgi?id=1215436
+> Reported-by: Mario Limonciello <mario.limonciello@amd.com>
+> Closes: https://bugzilla.kernel.org/show_bug.cgi?id=217994
+> Reported-by: Tobias Gruetzmacher <tobias-lists@23.gs>
+> Closes: https://sourceforge.net/p/linux1394/mailman/message/58711901/
+> Closes: https://bugzilla.redhat.com/show_bug.cgi?id=2240973
+> Closes: https://bugs.launchpad.net/linux/+bug/2043905
+> Signed-off-by: Takashi Sakamoto <o-takashi@sakamocchi.jp>
+> ---
+>  drivers/firewire/ohci.c | 51 +++++++++++++++++++++++++++++++++++++++++
+>  1 file changed, 51 insertions(+)
 
-I'm not good at any type of video protocol over IEEE 1394, thus less help
-to your issue, sorry.
-
-As a quick glance, you need to identify the direct cause of your issue
-that dvgrab never receives video data at recent version of kernel at
-first, then go to investigate kernel implementation if needed.
-
-In my opinion, the best way is to investigate whether dvgrab (and
-libavc1394) can operate your hardware to transfer isochronous packet
-to your system.
-
-For example, you have dumped the part of communication between dvgrab
-and your hardware for AV/C commands. You can interpret them according to
-specification specific to tape recorder and player protocol. You can see
-two documents in 1394TA site archived by internet-archive project[1].
-
-* AV/C Digital Interface Command Set General Specification Version 4.2
-  (2004006)
-* AV/C Tape Recorder/Player Subunit Specification 2.4 (2004005)
-
-Below communication expresses:
-
-```
- firewire_ohci: AT spd 0 tl 2a, ffc1 -> ffc0, ack_complete, QW req, fffff0000b00 = 0120d07f
- firewire_ohci: AR spd 0 tl 2a, ffc0 -> ffc1, ack_pending , QW req, fffff0000d00 = 0c20c460
- firewire_ohci: AT spd 0 tl 2a, ffc1 -> ffc0, ack_complete, W resp
-```
-
-[dvgrab -> hardware]
-0x01: command type:    status
-0x20: subunit type/id: tape recorder/player
-0xd0: opcode:          transport state: 
-0x7f: operand[0]:      0x7e
-
-[hardware -> dvgrab]
-0x0c: response: stable
-0x20: subunit type/id: tape recorder/player
-0xc4: opcode:          transport_mode:  wind
-0x60: operand[0]:      transport_state: stop
-
-Below communication expresses:
-
-```
- firewire_ohci: AT spd 0 tl 2d, ffc1 -> ffc0, ack_complete, QW req, fffff0000b00 = 0020c375
- firewire_ohci: AR spd 0 tl 2d, ffc0 -> ffc1, ack_pending , QW req, fffff0000d00 = 0920c375
- firewire_ohci: AT spd 0 tl 2d, ffc1 -> ffc0, ack_complete, W resp
-```
-
-[dvgrab -> hardware]
-0x00: command type:    control
-0x20: subunit type/id: tape recorder/player
-0xc3: opcode:          play
-0x75: operand[0]:      playback_mode: forward
-
-[hardware -> dvgrab]
-0x09: response:        accepted
-0x20: subunit type/id: tape recorder/player
-0xc3: opcode:          play
-0x75: operand[0]:      playback_mode: forward
+Applied to for-linus branch[1]. I'll send it tomorrow and expect it applied
+to the mainline kernel, the latest stable kernel, and the longterm kernels.
 
 
-I expect that if dvgrab takes the hardware to be prepared, it
-keeps isochronous resources by operating both CHANNEL_AVAILABLE registers
-(0xfffff0000224-0228) and BANDWIDTH_AVAILABLE register (0xfffff0000220),
-and operate plug control registers (0xfffff0000900-0904) according to
-IEC 61883-1. Then the hardware start transmission of isochronous
-packets, defined in IEC 61883-1 and -2/-3/-5.
-
-
-[1] https://web.archive.org/web/20200204014929/1394ta.org/specifications/
-
+[1] https://git.kernel.org/pub/scm/linux/kernel/git/ieee1394/linux1394.git/log/?h=for-linus
 
 Regards
 
