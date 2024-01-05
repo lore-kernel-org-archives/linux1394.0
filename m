@@ -1,108 +1,118 @@
-Date: Tue, 16 Jan 2024 10:52:35 +0900
+Date: Sat, 6 Jan 2024 00:02:22 +0900
 From: Takashi Sakamoto <o-takashi@sakamocchi.jp>
-Subject: Re: Hard crash when loading firewire-ohci
-Message-ID: <20240116015235.GB89379@workstation.local>
-References: <20231212001340.t3eo27hjbwj742q3@23.gs>
+Subject: Re: Question regarding linux1394 and bug report
+Message-ID: <20240105150222.GA11325@workstation.local>
+References: <67f8f49f-0e95-49d4-abf5-9cb4692d9dd3@tasossah.com>
 MIME-Version: 1.0
-In-Reply-To: <20231212001340.t3eo27hjbwj742q3@23.gs>
+In-Reply-To: <67f8f49f-0e95-49d4-abf5-9cb4692d9dd3@tasossah.com>
 Content-Type: text/plain; charset=us-ascii
 Content-Transfer-Encoding: 8bit
 Content-Disposition: inline
 List-Id: <linux1394-devel.lists.sourceforge.net>
-To: Tobias Gruetzmacher <tobias-lists@23.gs>
+To: Tasos Sahanidis <tasos@tasossah.com>
 Cc: linux1394-devel@lists.sourceforge.net
 
 Hi,
 
-The change for 1394 OHCI driver, aimed at suppressing the unexpected
-system reboot in AMD Ryzen machine[1], has been merged into Linux kernel
-v6.7[2]. It has also been applied to the following releases of stable and
-longterm kernels.
+On Fri, Jan 05, 2024 at 02:13:00PM +0200, Tasos Sahanidis wrote:
+> Hi Takashi,
+> 
+> Thank you for your work in the Linux FireWire subsystem, and apologies
+> for this direct email.
+> 
+> About a year ago I sent an email [0] to the linux1394 (user) mailing
+> list with a bug report but received no response. I've been subscribed to
+> linux1394-devel as well since and I've seen that it is now active.
+> 
+> I remember reading that there is a no cross-posting rule, thus I haven't
+> re-sent my message to linux1394-devel. I have access to this hardware
+> again, and will do for about the next two weeks.
+> 
+> Is this something you'd be interested in helping me with? If so, do you
+> want me to re-send the e-mail to linux1394-devel and continue the
+> conversation there? The issue still occurs on Ubuntu 22.04 with kernel
+> 6.6.9.
+> 
+> Thank you for your time and looking forward to your response.
+> 
+> --
+> Tasos
+> 
+> [0] https://sourceforge.net/p/linux1394/mailman/message/37766465/
 
-* 6.6.11[3]
-* 6.1.72[4]
-* 5.15.147[5]
-* 5.10.208[6]
-* 5.4.267[7]
-* 4.19.305[8]
-* 4.14.336[9]
+I'm not good at any type of video protocol over IEEE 1394, thus less help
+to your issue, sorry.
 
-Once the downstream distribution project provides the corresponding kernel
-packages, you should no longer encounter the unexpected system reboot.
+As a quick glance, you need to identify the direct cause of your issue
+that dvgrab never receives video data at recent version of kernel at
+first, then go to investigate kernel implementation if needed.
 
-Note that the following combination of hardware is not necessarily suitable,
-depending on your use case:
+In my opinion, the best way is to investigate whether dvgrab (and
+libavc1394) can operate your hardware to transfer isochronous packet
+to your system.
 
-* Any type of AMD Ryzen machine
-* 1394 OHCI hardware consists of:
-    * Asmedia ASM1083/1085
-    * VIA VT6306/6307/6308
+For example, you have dumped the part of communication between dvgrab
+and your hardware for AV/C commands. You can interpret them according to
+specification specific to tape recorder and player protocol. You can see
+two documents in 1394TA site archived by internet-archive project[1].
 
-When working with time-aware protocol, such as audio sample processing, it
-is advisable to avoid the combination. The change accompanies a functional
-limitation that the software stack does not provides precise hardware time
-in this case.
+* AV/C Digital Interface Command Set General Specification Version 4.2
+  (2004006)
+* AV/C Tape Recorder/Player Subunit Specification 2.4 (2004005)
 
-If you choose to continue using AMD Ryzen machine, the recommendation is
-to replace the 1394 OHCI hardware with another one. Conversely, if you
-choose to continue using the 1394 OHCI hardware, the recommendation is to
-use the machine provided by vendors other than AMD.
+Below communication expresses:
 
-Thanks for your report and long patience.
+```
+ firewire_ohci: AT spd 0 tl 2a, ffc1 -> ffc0, ack_complete, QW req, fffff0000b00 = 0120d07f
+ firewire_ohci: AR spd 0 tl 2a, ffc0 -> ffc1, ack_pending , QW req, fffff0000d00 = 0c20c460
+ firewire_ohci: AT spd 0 tl 2a, ffc1 -> ffc0, ack_complete, W resp
+```
 
-[1] https://git.kernel.org/torvalds/linux/c/ac9184fbb847
-[2] https://lore.kernel.org/lkml/CAHk-=widprp4XoHUcsDe7e16YZjLYJWra-dK0hE1MnfPMf6C3Q@mail.gmail.com/
-[3] https://lore.kernel.org/lkml/2024011058-sheep-thrower-d2f8@gregkh/
-[4] https://lore.kernel.org/lkml/2024011052-unsightly-bronze-e628@gregkh/
-[5] https://lore.kernel.org/lkml/2024011541-defective-scuff-c55e@gregkh/
-[6] https://lore.kernel.org/lkml/2024011532-lustiness-hybrid-fc72@gregkh/
-[7] https://lore.kernel.org/lkml/2024011519-mating-tag-1f62@gregkh/
-[8] https://lore.kernel.org/lkml/2024011508-shakiness-resonant-f15e@gregkh/
-[9] https://lore.kernel.org/lkml/2024011046-ecology-tiptoeing-ce50@gregkh/
+[dvgrab -> hardware]
+0x01: command type:    status
+0x20: subunit type/id: tape recorder/player
+0xd0: opcode:          transport state: 
+0x7f: operand[0]:      0x7e
 
-On Tue, Dec 12, 2023 at 01:13:40AM +0100, Tobias Gruetzmacher wrote:
-> [Resend because I wasn't subcribed before]
-> 
-> Hi,
-> 
-> in recent kernels (noticed with Debian kernel 6.5) I get a hard crash
-> when the firewire-ohci module is loaded.
-> 
-> I could bisect this issue to commit
-> 
-> dcadfd7f7c74ef9ee415e072a19bdf6c085159eb is the first bad commit
-> commit dcadfd7f7c74ef9ee415e072a19bdf6c085159eb
-> Author: Takashi Sakamoto <o-takashi@sakamocchi.jp>
-> Date:   Tue May 30 08:12:40 2023 +0900
-> 
->     firewire: core: use union for callback of transaction completion
-> 
-> But I'm not sure how to continue debugging from here, since I don't get
-> any output after
-> 
-> [Dec10 19:17] firewire_ohci 0000:0b:00.0: enabling device (0000 -> 0003)
-> [  +0.075791] firewire_ohci 0000:0b:00.0: added OHCI v1.0 device as card 0, 4 IR + 8 IT contexts, quirks 0x11
-> 
-> My hardware is:
-> 
-> 0b:00.0 FireWire (IEEE 1394): VIA Technologies, Inc. VT6306/7/8 [Fire II(M)] IEEE 1394 OHCI Controller (rev c0) (prog-if 10 [OHCI])
->         Subsystem: VIA Technologies, Inc. VT6306/7/8 [Fire II(M)] IEEE 1394 OHCI Controller
->         Flags: medium devsel, IRQ 255
->         Memory at fc800000 (32-bit, non-prefetchable) [disabled] [size=2K]
->         I/O ports at d000 [disabled] [size=128]
->         Capabilities: [50] Power Management version 2
->         Kernel modules: firewire_ohci
-> 
-> There are currently no devices connected.
-> 
-> I could work around the issue by blacklisting the module, since I
-> currently don't use the FireWire hardware (but there are still some DV
-> tapes waiting to be transferred...)
-> 
-> Regards, Tobias
+[hardware -> dvgrab]
+0x0c: response: stable
+0x20: subunit type/id: tape recorder/player
+0xc4: opcode:          transport_mode:  wind
+0x60: operand[0]:      transport_state: stop
+
+Below communication expresses:
+
+```
+ firewire_ohci: AT spd 0 tl 2d, ffc1 -> ffc0, ack_complete, QW req, fffff0000b00 = 0020c375
+ firewire_ohci: AR spd 0 tl 2d, ffc0 -> ffc1, ack_pending , QW req, fffff0000d00 = 0920c375
+ firewire_ohci: AT spd 0 tl 2d, ffc1 -> ffc0, ack_complete, W resp
+```
+
+[dvgrab -> hardware]
+0x00: command type:    control
+0x20: subunit type/id: tape recorder/player
+0xc3: opcode:          play
+0x75: operand[0]:      playback_mode: forward
+
+[hardware -> dvgrab]
+0x09: response:        accepted
+0x20: subunit type/id: tape recorder/player
+0xc3: opcode:          play
+0x75: operand[0]:      playback_mode: forward
 
 
-Thanks
+I expect that if dvgrab takes the hardware to be prepared, it
+keeps isochronous resources by operating both CHANNEL_AVAILABLE registers
+(0xfffff0000224-0228) and BANDWIDTH_AVAILABLE register (0xfffff0000220),
+and operate plug control registers (0xfffff0000900-0904) according to
+IEC 61883-1. Then the hardware start transmission of isochronous
+packets, defined in IEC 61883-1 and -2/-3/-5.
+
+
+[1] https://web.archive.org/web/20200204014929/1394ta.org/specifications/
+
+
+Regards
 
 Takashi Sakamoto
 
