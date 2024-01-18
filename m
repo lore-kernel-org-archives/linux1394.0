@@ -1,110 +1,97 @@
-Message-ID: <599c4a84-9823-48d2-ba11-fb4341962ced@tasossah.com>
-Date: Sun, 21 Jan 2024 18:27:15 +0200
-MIME-Version: 1.0
+Date: Wed, 17 Jan 2024 16:00:38 -0800
+From: Adam Goldman <adamg@pobox.com>
 Subject: Re: Question regarding linux1394 and bug report
-Content-Language: el-GR, en-GB
+Message-ID: <ZahqJTeKy6W2IRix@iguana.24-8.net>
 References: <67f8f49f-0e95-49d4-abf5-9cb4692d9dd3@tasossah.com>
  <20240105150222.GA11325@workstation.local>
-From: Tasos Sahanidis <tasos@tasossah.com>
+MIME-Version: 1.0
 In-Reply-To: <20240105150222.GA11325@workstation.local>
-Content-Type: text/plain; charset=UTF-8
-Content-Transfer-Encoding: 7bit
+Content-Type: text/plain; charset=us-ascii
+Content-Transfer-Encoding: 8bit
+Content-Disposition: inline
 List-Id: <linux1394-devel.lists.sourceforge.net>
-To: linux1394-devel@lists.sourceforge.net
+To: Tasos Sahanidis <tasos@tasossah.com>
+Cc: Takashi Sakamoto <o-takashi@sakamocchi.jp>, linux1394-devel@lists.sourceforge.net
 
-Hi,
+Hi Tasos,
 
-Thank you for your response. It is much appreciated. Apologies for the
-late reply; I was hoping to respond after I've discovered something new
-as I don't want to create noise, but I haven't made much progress.
+Are you sure 2.6.35-rc3 is working? The "fw_working" log doesn't appear 
+to include any video transmission.
 
-On 2024-01-05 17:02, Takashi Sakamoto wrote:
-> Hi,
-> 
-> I'm not good at any type of video protocol over IEEE 1394, thus less help
-> to your issue, sorry.
-> 
-> As a quick glance, you need to identify the direct cause of your issue
-> that dvgrab never receives video data at recent version of kernel at
-> first, then go to investigate kernel implementation if needed.
-> 
-> In my opinion, the best way is to investigate whether dvgrab (and
-> libavc1394) can operate your hardware to transfer isochronous packet
-> to your system.
+For reference, a kernel log of successful video transmission is below. I 
+used "dvgrab -noavc -guid 080046010261a1ff -d 1 -f avi /tmp/foo.avi" 
+with a DCR-TRV120 in camera mode with no tape. (Of course, you would use 
+-guid 00808801035809f1 with your GR-D20E.) Specifying the GUID prevents 
+AV/C probing from cluttering the log. The computer reads '0900 oMPR and 
+'0904 oPCR0 twice, and it sees that there is a broadcast connection on 
+channel 63. At this time it will modify its own iPCR, but there is no 
+Firewire transaction for this. Then the live video is received in a 
+series of isochronous packets. Finally it reads oMPR and oPCR0 again - I 
+don't know why. The dvgrab console output is ""/tmp/foo001.avi":     
+3.62 MiB 30 frames timecode 45:85:85.45 date 2024.01.17 02:09:26".
 
-Indeed. I attempted that by reading through the source code and
-following the chain of libraries but I got lost really quickly.
 
-> For example, you have dumped the part of communication between dvgrab
-> and your hardware for AV/C commands. You can interpret them according to
-> specification specific to tape recorder and player protocol. You can see
-> two documents in 1394TA site archived by internet-archive project[1].
-> 
-> * AV/C Digital Interface Command Set General Specification Version 4.2
->   (2004006)
-> * AV/C Tape Recorder/Player Subunit Specification 2.4 (2004005)
+[ 3071.907306] firewire_ohci 0000:02:00.0: IRQ 00000021 AR_resp AT_req
+[ 3071.908198] firewire_ohci 0000:02:00.0: AR spd 0 tl 29, ffc0 -> ffc1, ack_complete, QR resp = 3fffff01
+[ 3071.908933] firewire_ohci 0000:02:00.0: AT spd 0 tl 29, ffc1 -> ffc0, pending/cancelled, QR req, fffff0000900
+[ 3071.909872] firewire_ohci 0000:02:00.0: IRQ 00000021 AR_resp AT_req
+[ 3071.910637] firewire_ohci 0000:02:00.0: AR spd 0 tl 2a, ffc0 -> ffc1, ack_complete, QR resp = c03f3c7a
+[ 3071.911367] firewire_ohci 0000:02:00.0: AT spd 0 tl 2a, ffc1 -> ffc0, pending/cancelled, QR req, fffff0000904
+[ 3071.916497] firewire_ohci 0000:02:00.0: IRQ 00000021 AR_resp AT_req
+[ 3071.917394] firewire_ohci 0000:02:00.0: AR spd 0 tl 2b, ffc0 -> ffc1, ack_complete, QR resp = 3fffff01
+[ 3071.918160] firewire_ohci 0000:02:00.0: AT spd 0 tl 2b, ffc1 -> ffc0, pending/cancelled, QR req, fffff0000900
+[ 3071.920769] firewire_ohci 0000:02:00.0: IRQ 00000001 AT_req
+[ 3071.921708] firewire_ohci 0000:02:00.0: IRQ 00000020 AR_resp
+[ 3071.922565] firewire_ohci 0000:02:00.0: AT spd 0 tl 2c, ffc1 -> ffc0, ack_pending , QR req, fffff0000904
+[ 3071.923424] firewire_ohci 0000:02:00.0: AR spd 0 tl 2c, ffc0 -> ffc1, ack_complete, QR resp = c03f3c7a
+[ 3071.970373] firewire_ohci 0000:02:00.0: IRQ 00000080 IR
+[ 3072.001624] firewire_ohci 0000:02:00.0: IRQ 00000080 IR
+[ 3072.032874] firewire_ohci 0000:02:00.0: IRQ 00000080 IR
+[ 3072.064133] firewire_ohci 0000:02:00.0: IRQ 00000080 IR
+[ 3072.095369] firewire_ohci 0000:02:00.0: IRQ 00000080 IR
+[ 3072.126625] firewire_ohci 0000:02:00.0: IRQ 00000080 IR
+[ 3072.157879] firewire_ohci 0000:02:00.0: IRQ 00000080 IR
+[ 3072.189119] firewire_ohci 0000:02:00.0: IRQ 00000080 IR
+[ 3072.220383] firewire_ohci 0000:02:00.0: IRQ 00000080 IR
+[ 3072.251631] firewire_ohci 0000:02:00.0: IRQ 00000080 IR
+[ 3072.282874] firewire_ohci 0000:02:00.0: IRQ 00000080 IR
+[ 3072.314132] firewire_ohci 0000:02:00.0: IRQ 00000080 IR
+[ 3072.345378] firewire_ohci 0000:02:00.0: IRQ 00000080 IR
+[ 3072.376624] firewire_ohci 0000:02:00.0: IRQ 00000080 IR
+[ 3072.407877] firewire_ohci 0000:02:00.0: IRQ 00000080 IR
+[ 3072.439120] firewire_ohci 0000:02:00.0: IRQ 00000080 IR
+[ 3072.470386] firewire_ohci 0000:02:00.0: IRQ 00000080 IR
+[ 3072.501620] firewire_ohci 0000:02:00.0: IRQ 00000080 IR
+[ 3072.532878] firewire_ohci 0000:02:00.0: IRQ 00000080 IR
+[ 3072.564137] firewire_ohci 0000:02:00.0: IRQ 00000080 IR
+[ 3072.595372] firewire_ohci 0000:02:00.0: IRQ 00000080 IR
+[ 3072.626629] firewire_ohci 0000:02:00.0: IRQ 00000080 IR
+[ 3072.657873] firewire_ohci 0000:02:00.0: IRQ 00000080 IR
+[ 3072.689137] firewire_ohci 0000:02:00.0: IRQ 00000080 IR
+[ 3072.720373] firewire_ohci 0000:02:00.0: IRQ 00000080 IR
+[ 3072.751628] firewire_ohci 0000:02:00.0: IRQ 00000080 IR
+[ 3072.782883] firewire_ohci 0000:02:00.0: IRQ 00000080 IR
+[ 3072.814083] firewire_ohci 0000:02:00.0: IRQ 00000080 IR
+[ 3072.845379] firewire_ohci 0000:02:00.0: IRQ 00000080 IR
+[ 3072.876629] firewire_ohci 0000:02:00.0: IRQ 00000080 IR
+[ 3072.907890] firewire_ohci 0000:02:00.0: IRQ 00000080 IR
+[ 3072.939125] firewire_ohci 0000:02:00.0: IRQ 00000080 IR
+[ 3072.970382] firewire_ohci 0000:02:00.0: IRQ 00000080 IR
+[ 3073.001640] firewire_ohci 0000:02:00.0: IRQ 00000080 IR
+[ 3073.032889] firewire_ohci 0000:02:00.0: IRQ 00000080 IR
+[ 3073.064094] firewire_ohci 0000:02:00.0: IRQ 00000080 IR
+[ 3073.095385] firewire_ohci 0000:02:00.0: IRQ 00000080 IR
+[ 3073.126640] firewire_ohci 0000:02:00.0: IRQ 00000080 IR
+[ 3073.157886] firewire_ohci 0000:02:00.0: IRQ 00000080 IR
+[ 3073.163316] firewire_ohci 0000:02:00.0: IRQ 00000021 AR_resp AT_req
+[ 3073.164037] firewire_ohci 0000:02:00.0: AR spd 0 tl 2d, ffc0 -> ffc1, ack_complete, QR resp = 3fffff01
+[ 3073.164616] firewire_ohci 0000:02:00.0: AT spd 0 tl 2d, ffc1 -> ffc0, pending/cancelled, QR req, fffff0000900
+[ 3073.167216] firewire_ohci 0000:02:00.0: IRQ 00000021 AR_resp AT_req
+[ 3073.167912] firewire_ohci 0000:02:00.0: AR spd 0 tl 2e, ffc0 -> ffc1, ack_complete, QR resp = c03f3c7a
+[ 3073.168481] firewire_ohci 0000:02:00.0: AT spd 0 tl 2e, ffc1 -> ffc0, pending/cancelled, QR req, fffff0000904
 
-Thank you very much for linking those documents. I searched online for
-the documents in my attempt to understand the communication but I was
-unable to locate them. This helps a lot!
 
-> Below communication expresses:
-> 
-> ```
->  firewire_ohci: AT spd 0 tl 2a, ffc1 -> ffc0, ack_complete, QW req, fffff0000b00 = 0120d07f
->  firewire_ohci: AR spd 0 tl 2a, ffc0 -> ffc1, ack_pending , QW req, fffff0000d00 = 0c20c460
->  firewire_ohci: AT spd 0 tl 2a, ffc1 -> ffc0, ack_complete, W resp
-> ```
-> 
-> [dvgrab -> hardware]
-> 0x01: command type:    status
-> 0x20: subunit type/id: tape recorder/player
-> 0xd0: opcode:          transport state: 
-> 0x7f: operand[0]:      0x7e
-> 
-> [hardware -> dvgrab]
-> 0x0c: response: stable
-> 0x20: subunit type/id: tape recorder/player
-> 0xc4: opcode:          transport_mode:  wind
-> 0x60: operand[0]:      transport_state: stop
-> 
-> Below communication expresses:
-> 
-> ```
->  firewire_ohci: AT spd 0 tl 2d, ffc1 -> ffc0, ack_complete, QW req, fffff0000b00 = 0020c375
->  firewire_ohci: AR spd 0 tl 2d, ffc0 -> ffc1, ack_pending , QW req, fffff0000d00 = 0920c375
->  firewire_ohci: AT spd 0 tl 2d, ffc1 -> ffc0, ack_complete, W resp
-> ```
-> 
-> [dvgrab -> hardware]
-> 0x00: command type:    control
-> 0x20: subunit type/id: tape recorder/player
-> 0xc3: opcode:          play
-> 0x75: operand[0]:      playback_mode: forward
-> 
-> [hardware -> dvgrab]
-> 0x09: response:        accepted
-> 0x20: subunit type/id: tape recorder/player
-> 0xc3: opcode:          play
-> 0x75: operand[0]:      playback_mode: forward
-> 
-> 
-> I expect that if dvgrab takes the hardware to be prepared, it
-> keeps isochronous resources by operating both CHANNEL_AVAILABLE registers
-> (0xfffff0000224-0228) and BANDWIDTH_AVAILABLE register (0xfffff0000220),
-> and operate plug control registers (0xfffff0000900-0904) according to
-> IEC 61883-1. Then the hardware start transmission of isochronous
-> packets, defined in IEC 61883-1 and -2/-3/-5.
-> 
-
-Understood. Thanks for the detailed explanation!
-
-> [1] https://web.archive.org/web/20200204014929/1394ta.org/specifications/
-> 
-> 
-> Regards
-> 
-> Takashi Sakamoto
+-- Adam
 
 
 
