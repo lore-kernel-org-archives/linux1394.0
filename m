@@ -1,111 +1,168 @@
-From: Takashi Sakamoto <o-takashi@sakamocchi.jp>
-Subject: [PATCH 2/2] firewire: core: search descriptor leaf just after vendor
- directory entry in root directory
-Date: Tue, 30 Jan 2024 19:04:09 +0900
-Message-Id: <20240130100409.30128-3-o-takashi@sakamocchi.jp>
-In-Reply-To: <20240130100409.30128-1-o-takashi@sakamocchi.jp>
-References: <20240130100409.30128-1-o-takashi@sakamocchi.jp>
+Date: Sat, 27 Jan 2024 03:13:45 -0800
+From: Adam Goldman <adamg@pobox.com>
+Subject: Re: [PATCH] firewire: core: send bus reset promptly on gap count error
+Message-ID: <ZbTlaCCbpxQoqo0i@iguana.24-8.net>
+References: <Za90vAQlDhbLpY67@iguana.24-8.net>
+ <20240127083730.GA159729@workstation.local>
 MIME-Version: 1.0
-Content-Type: text/plain; charset="utf-8"
+In-Reply-To: <20240127083730.GA159729@workstation.local>
+Content-Type: text/plain; charset=us-ascii
 Content-Transfer-Encoding: 8bit
+Content-Disposition: inline
 List-Id: <linux1394-devel.lists.sourceforge.net>
-To: linux1394-devel@lists.sourceforge.net, linux-kernel@vger.kernel.org
+To: Takashi Sakamoto <o-takashi@sakamocchi.jp>
+Cc: linux1394-devel@lists.sourceforge.net, linux-kernel@vger.kernel.org
 
-It appears that Sony DVMC-DA1 has a quirk that the descriptor leaf entry
-locates just after the vendor directory entry in root directory. This is
-not conformant to the legacy layout of configuration ROM described in
-Configuration ROM for AV/C Devices 1.0 (1394 Trading Association, Dec 2000,
-TA Document 1999027).
+Hi,
 
-This commit changes current implementation to parse configuration ROM for
-device attributes so that the descriptor leaf entry can be detected for
-the vendor name.
+On Sat, Jan 27, 2024 at 05:37:30PM +0900, Takashi Sakamoto wrote:
+> On Tue, Jan 23, 2024 at 12:11:40AM -0800, Adam Goldman wrote:
+> > If we are bus manager and the bus has inconsistent gap counts, send a 
+> > bus reset immediately instead of trying to read the root node's config 
+> > ROM first. Otherwise, we could spend a lot of time trying to read the 
+> > config ROM but never succeeding.
+> > 
+> > This eliminates a 50+ second delay before the FireWire bus is usable 
+> > after a newly connected device is powered on in certain circumstances.
+> 
+> At first, would I request you to explain about the certain
+> circumstances in the patch comment? It is really helpful to understand
+> the change itself.
 
-$ config-rom-pretty-printer < Sony-DVMC-DA1.img
-               ROM header and bus information block
-               -----------------------------------------------------------------
-1024  041ee7fb  bus_info_length 4, crc_length 30, crc 59387
-1028  31333934  bus_name "1394"
-1032  e0644000  irmc 1, cmc 1, isc 1, bmc 0, cyc_clk_acc 100, max_rec 4 (32)
-1036  08004603  company_id 080046     |
-1040  0014193c  device_id 12886219068  | EUI-64 576537731003586876
+The delay occurs if a gap count inconsistency occurs, we are not the 
+root node, and we become bus manager. One scenario that causes this is 
+with a TI XIO2213B OHCI, the first time a Sony DSR-25 is powered on 
+after being connected to the FireWire cable.
 
-               root directory
-               -----------------------------------------------------------------
-1044  0006b681  directory_length 6, crc 46721
-1048  03080046  vendor
-1052  0c0083c0  node capabilities: per IEEE 1394
-1056  8d00000a  --> eui-64 leaf at 1096
-1060  d1000003  --> unit directory at 1072
-1064  c3000005  --> vendor directory at 1084
-1068  8100000a  --> descriptor leaf at 1108
+> > Link: https://sourceforge.net/p/linux1394/mailman/message/58727806/
 
-               unit directory at 1072
-               -----------------------------------------------------------------
-1072  0002cdbf  directory_length 2, crc 52671
-1076  1200a02d  specifier id
-1080  13010000  version
+This link has a longer description and kernel logs.
 
-               vendor directory at 1084
-               -----------------------------------------------------------------
-1084  00020cfe  directory_length 2, crc 3326
-1088  17fa0000  model
-1092  81000008  --> descriptor leaf at 1124
 
-               eui-64 leaf at 1096
-               -----------------------------------------------------------------
-1096  0002c66e  leaf_length 2, crc 50798
-1100  08004603  company_id 080046     |
-1104  0014193c  device_id 12886219068  | EUI-64 576537731003586876
+> > --- linux-source-6.1.orig/drivers/firewire/core-card.c	2023-09-23 02:11:13.000000000 -0700
+> > +++ linux-source-6.1/drivers/firewire/core-card.c	2024-01-22 04:23:06.000000000 -0800
+> > @@ -435,6 +435,16 @@
+> >  		 * config rom.  In either case, pick another root.
+> >  		 */
+> >  		new_root_id = local_id;
+> > +	} else if (card->gap_count == 0) {
+> > +		/* 
+> > +		 * If self IDs have inconsistent gap counts, do a
+> > +		 * bus reset ASAP. The config rom read might never
+> > +		 * complete, so don't wait for it. However, still
+> > +		 * send a PHY configuration packet prior to the bus
+> > +		 * reset, as permitted by IEEE 1394-2008 8.4.5.2.
+> > +		 */
+> > +		new_root_id = local_id;
+> > +		card->bm_retries = 0;
+> >  	} else if (!root_device_is_running) {
+> >  		/*
+> > 		 * If we haven't probed this device yet, bail out now
+> 
+> Next, after the condition branches, we can see below lines:
+> 
+> ```
+> 	/*
+> 	 * Finally, figure out if we should do a reset or not.  If we have
+> 	 * done less than 5 resets with the same physical topology and we
+> 	 * have either a new root or a new gap count setting, let's do it.
+> 	 */
+> 
+> 	if (card->bm_retries++ < 5 &&
+> 	    (card->gap_count != gap_count || new_root_id != root_id))
+> 		do_reset = true;
+> ```
+> 
+> When the value of "card->gap_count" is zero, it would hit the condition of
+> "card->gap_count != gap_count". I think the transmission of phy config
+> packet and scheduling of short bus reset would be done, regardless of the
+> change. Would I ask the main intention to the additional branch?
 
-               descriptor leaf at 1108
-               -----------------------------------------------------------------
-1108  00039e26  leaf_length 3, crc 40486
-1112  00000000  textual descriptor
-1116  00000000  minimal ASCII
-1120  536f6e79  "Sony"
+Without the additional branch, the !root_device_is_running branch will 
+be taken (because the root node's config ROM hasn't been read yet), and 
+bm_work will go to sleep. Eventually we will give up trying to read the 
+config ROM, the root_device==NULL branch will be taken, and the bus 
+reset will be done. The additional branch eliminates waiting for the 
+config ROM read when gap_count is zero.
 
-               descriptor leaf at 1124
-               -----------------------------------------------------------------
-1124  0005001d  leaf_length 5, crc 29
-1128  00000000  textual descriptor
-1132  00000000  minimal ASCII
-1136  44564d43  "DVMC"
-1140  2d444131  "-DA1"
-1144  00000000
+Here is the full sequence of events:
 
-Suggested-by: Adam Goldman <adamg@pobox.com>
-Signed-off-by: Takashi Sakamoto <o-takashi@sakamocchi.jp>
----
- drivers/firewire/core-device.c | 11 ++++++++++-
- 1 file changed, 10 insertions(+), 1 deletion(-)
+1. Bus reset occurs due to newly active device.
 
-diff --git a/drivers/firewire/core-device.c b/drivers/firewire/core-device.c
-index e4cb5106fb7d..7d3346b3a2bf 100644
---- a/drivers/firewire/core-device.c
-+++ b/drivers/firewire/core-device.c
-@@ -367,8 +367,17 @@ static ssize_t show_text_leaf(struct device *dev,
- 	for (i = 0; i < ARRAY_SIZE(directories) && !!directories[i]; ++i) {
- 		int result = fw_csr_string(directories[i], attr->key, buf, bufsize);
- 		// Detected.
--		if (result >= 0)
-+		if (result >= 0) {
- 			ret = result;
-+		} else if (i == 0 && attr->key == CSR_VENDOR) {
-+			// Sony DVMC-DA1 has configuration ROM such that the descriptor leaf entry
-+			// in the root directory follows to the directory entry for vendor ID
-+			// instead of the immediate value for vendor ID.
-+			result = fw_csr_string(directories[i], CSR_DIRECTORY | attr->key, buf,
-+					       bufsize);
-+			if (result >= 0)
-+				ret = result;
-+		}
- 	}
- 
- 	if (ret >= 0) {
--- 
-2.40.1
+2. Self identification process completes. We are not root node. Gap 
+counts are inconsistent.
 
+3. build_tree() notices the gap count error and sets gap_count to 0:
+
+> 		/*
+> 		 * If PHYs report different gap counts, set an invalid count
+> 		 * which will force a gap count reconfiguration and a reset.
+> 		 */
+> 		if (SELF_ID_GAP_COUNT(q) != gap_count)
+> 			gap_count = 0;
+
+4. bm_work() starts and makes us bus manager:
+
+> 		rcode = fw_run_transaction(card, TCODE_LOCK_COMPARE_SWAP,
+> 				irm_id, generation, SCODE_100,
+> 				CSR_REGISTER_BASE + CSR_BUS_MANAGER_ID,
+> 				transaction_data, 8);
+
+5. read_config_rom() starts reading the root node's config ROM.
+
+6. bm_work() wants to know if the root node is cycle master capable. If 
+the root node is cycle master capable, we will leave it as the root 
+node. Otherwise, we will make ourself the root node. To determine if the 
+root node is cycle master capable, we must wait until its config ROM has 
+been read:
+
+> 	} else if (!root_device_is_running) {
+> 		/*
+> 		 * If we haven't probed this device yet, bail out now
+> 		 * and let's try again once that's done.
+> 		 */
+> 		spin_unlock_irq(&card->lock);
+> 		goto out;
+
+7a. Without the patch: read_config_rom() reads the first few quadlets 
+from the config ROM. Due to the gap count inconsistency, eventually one 
+of the reads times out. When read_config_rom() fails, fw_device_init() 
+calls it again until MAX_RETRIES is reached. This takes 50+ seconds.
+
+8a. bm_work() sees that we have given up trying to read the config ROM. 
+It makes us the root node and does a bus reset:
+
+> 	if (root_device == NULL) {
+> 		/*
+> 		 * Either link_on is false, or we failed to read the
+> 		 * config rom.  In either case, pick another root.
+> 		 */
+> 		new_root_id = local_id;
+> ...
+> 	if (card->bm_retries++ < 5 &&
+> 	    (card->gap_count != gap_count || new_root_id != root_id))
+> 		do_reset = true;
+
+7b. With the patch: Because of the gap count inconsistency, bm_work() 
+does not wait for the config ROM to be read. It makes us the root node 
+and does a bus reset immediately:
+
+> 	} else if (card->gap_count == 0) {
+> 		/*
+> 		 * If self IDs have inconsistent gap counts, do a
+> 		 * bus reset ASAP. The config rom read might never
+> 		 * complete, so don't wait for it. However, still
+> 		 * send a PHY configuration packet prior to the
+> 		 * bus reset, as permitted by 1394-2008 8.4.5.2.
+> 		 */
+> 		new_root_id = local_id;
+> 		card->bm_retries = 0;
+> ...
+> 	if (card->bm_retries++ < 5 &&
+> 	    (card->gap_count != gap_count || new_root_id != root_id))
+> 		do_reset = true;
+
+-- Adam
 
 
 
