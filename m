@@ -1,47 +1,44 @@
 From: Takashi Sakamoto <o-takashi@sakamocchi.jp>
-Subject: [PATCH 1/2] firewire: core: correct documentation of fw_csr_string()
- kernel API
-Date: Tue, 30 Jan 2024 19:04:08 +0900
-Message-Id: <20240130100409.30128-2-o-takashi@sakamocchi.jp>
-In-Reply-To: <20240130100409.30128-1-o-takashi@sakamocchi.jp>
-References: <20240130100409.30128-1-o-takashi@sakamocchi.jp>
+Subject: [PATCH 0/2] firewire: core: optimization for the quirk of Sony
+ DVMC-DA1
+Date: Tue, 30 Jan 2024 19:04:07 +0900
+Message-Id: <20240130100409.30128-1-o-takashi@sakamocchi.jp>
 MIME-Version: 1.0
 Content-Type: text/plain; charset="utf-8"
 Content-Transfer-Encoding: 8bit
 List-Id: <linux1394-devel.lists.sourceforge.net>
 To: linux1394-devel@lists.sourceforge.net, linux-kernel@vger.kernel.org
-Cc: adamg@pobox.com, stable@vger.kernel.org
 
-Against its current description, the kernel API can accepts all types of
-directory entries.
+Hi,
 
-This commit corrects the documentation.
+A quirk was reported that Sony DVMC-DA1 has a quirk in its configuration
+ROM[1]. It has the legacy layout of configuration ROM[2] with the quirk
+that the descriptor leaf entry locates just after the vendor directory
+entry in its root directory. It is not the layout in the documentation
+since the usual descriptor leaf entry locates just after the vendor
+immediate entry. Current implementation of firewire-core fail to pick up
+the content of descriptor leaf for vendor name. 
 
-Cc: stable@vger.kernel.org
-Fixes: 3c2c58cb33b3 ("firewire: core: fw_csr_string addendum")
-Signed-off-by: Takashi Sakamoto <o-takashi@sakamocchi.jp>
----
- drivers/firewire/core-device.c | 7 +++----
- 1 file changed, 3 insertions(+), 4 deletions(-)
+This series of changes is to optimize for the quirk, including a slight
+correction of documentation for the relevant kernel API. The changes
+are written to be accepted to the release candidates of v6.8 so that
+they don't conflict to the changes in for-next branch[3], thus they
+do not necessarily have a good look.
 
-diff --git a/drivers/firewire/core-device.c b/drivers/firewire/core-device.c
-index 0547253d16fe..e4cb5106fb7d 100644
---- a/drivers/firewire/core-device.c
-+++ b/drivers/firewire/core-device.c
-@@ -118,10 +118,9 @@ static int textual_leaf_to_string(const u32 *block, char *buf, size_t size)
-  * @buf:	where to put the string
-  * @size:	size of @buf, in bytes
-  *
-- * The string is taken from a minimal ASCII text descriptor leaf after
-- * the immediate entry with @key.  The string is zero-terminated.
-- * An overlong string is silently truncated such that it and the
-- * zero byte fit into @size.
-+ * The string is taken from a minimal ASCII text descriptor leaf just after the entry with the
-+ * @key. The string is zero-terminated. An overlong string is silently truncated such that it
-+ * and the zero byte fit into @size.
-  *
-  * Returns strlen(buf) or a negative error code.
-  */
+[1] https://lore.kernel.org/lkml/20240126011705.GA22564@workstation.local/
+[2] Configuration ROM for AV/C Devices 1.0 (1394 Trading Association, Dec
+2000, TA Document 1999027)
+https://web.archive.org/web/20210216003030/http://1394ta.org/wp-content/uploads/2015/07/1999027.pdf
+[3] https://git.kernel.org/pub/scm/linux/kernel/git/ieee1394/linux1394.git/log/?h=for-next
+
+Takashi Sakamoto (2):
+  firewire: core: correct documentation of fw_csr_string() kernel API
+  firewire: core: search descriptor leaf just after vendor directory
+    entry in root directory
+
+ drivers/firewire/core-device.c | 18 +++++++++++++-----
+ 1 file changed, 13 insertions(+), 5 deletions(-)
+
 -- 
 2.40.1
 
