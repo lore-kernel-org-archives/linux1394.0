@@ -1,83 +1,77 @@
-Date: Wed, 20 Mar 2024 02:14:11 -0700
-From: Adam Goldman <adamg@pobox.com>
-Subject: [PATCH] firewire: core: option to log bus reset initiation
-Message-ID: <Zfqo43xhFluOgO01@iguana.24-8.net>
+Date: Mon, 18 Mar 2024 18:23:11 +0900
+From: Takashi Sakamoto <o-takashi@sakamocchi.jp>
+Subject: Re: [PATCH 1/2] firewire: Kill unnecessary buf check in
+ device_attribute.show
+Message-ID: <20240318092311.GA678645@workstation.local>
+References: <20240122053942.80648-1-lizhijian@fujitsu.com>
+ <20240122085604.GA254251@workstation.local>
+ <20240318044609.GA659599@workstation.local>
+ <625470f3-b196-43f7-9844-fa1cb6da99f8@fujitsu.com>
 MIME-Version: 1.0
+In-Reply-To: <625470f3-b196-43f7-9844-fa1cb6da99f8@fujitsu.com>
 Content-Type: text/plain; charset=us-ascii
 Content-Transfer-Encoding: 8bit
 Content-Disposition: inline
 List-Id: <linux1394-devel.lists.sourceforge.net>
-To: linux1394-devel@lists.sourceforge.net
+To: "Zhijian Li (Fujitsu)" <lizhijian@fujitsu.com>
+Cc: "linux-kernel@vger.kernel.org" <linux-kernel@vger.kernel.org>, "linux1394-devel@lists.sourceforge.net" <linux1394-devel@lists.sourceforge.net>
 
-Add a debug parameter to firewire-core, analogous to the one in 
-firewire-ohci. When this is set to 1, log when we schedule, delay, or 
-initiate a bus reset. Since FireWire bus resets can originate from any 
-node on the bus, specific logging of the resets we initiate provides 
-additional insight.
+Hi,
 
-Signed-off-by: Adam Goldman <adamg@pobox.com>
----
+On Mon, Mar 18, 2024 at 06:24:52AM +0000, Zhijian Li (Fujitsu) wrote:
+> ...
+> Sorry for the mistake. I haven't considered callers from other than sysfs.
+> I'm fine to reverting both *two*.
+> 
+> If we are interesting in the sysfs_emit conversion one, i cooked(see the attachment)
+> a patch to revert "firewire: Kill unnecessary buf check in device_attribute.show" only.
+> 
+> (Feel free to ignore it if you have had a local fix.)
+> ...
+> From 96ad3e15b86e2504f3c17fd6a10be48e5ff81cb1 Mon Sep 17 00:00:00 2001
+> From: Li Zhijian <lizhijian@fujitsu.com>
+> Date: Mon, 18 Mar 2024 14:05:32 +0800
+> Subject: [PATCH] Revert "firewire: Kill unnecessary buf check in
+>  device_attribute.show"
+> 
+> This reverts commit 4a2b06ca33763b363038d333274e212db6ff0de1.
+> 
+> The previous fix didn't consider callers from other than sysfs. Revert
+> it to fix the NULL dereference
+> 
+>  kernel:  ? sysfs_emit+0xb5/0xc0
+>  kernel:  show_immediate+0x13f/0x1d0 [firewire_core]
+>  kernel:  init_fw_attribute_group+0x81/0x150 [firewire_core]
+>  kernel:  create_units+0x119/0x160 [firewire_core]
+>  kernel:  fw_device_init+0x1a9/0x330 [firewire_core]
+>  kernel:  fw_device_workfn+0x12/0x20 [firewire_core]
+>  kernel:  process_one_work+0x16f/0x350
+>  kernel:  worker_thread+0x306/0x440
+>  kernel:  ? __pfx_worker_thread+0x10/0x10
+>  kernel:  kthread+0xf2/0x120
+>  kernel:  ? __pfx_kthread+0x10/0x10
+>  kernel:  ret_from_fork+0x47/0x70
+>  kernel:  ? __pfx_kthread+0x10/0x10
+>  kernel:  ret_from_fork_asm+0x1b/0x30
+>  kernel:  </TASK>
+>  kernel: ---[ end trace 0000000000000000 ]---
+>  kernel: ------------[ cut here ]------------
+> 
+> Fixes: 4a2b06ca3376 ("firewire: Kill unnecessary buf check in device_attribute.show")
+> Reported-by: Takashi Sakamoto <o-takashi@sakamocchi.jp>
+> Signed-off-by: Li Zhijian <lizhijian@fujitsu.com>
+> ---
+>  drivers/firewire/core-device.c | 16 ++++++++++++----
+>  1 file changed, 12 insertions(+), 4 deletions(-)
 
---- linux-6.8-rc1.orig/drivers/firewire/core.h	2024-01-21 14:11:32.000000000 -0800
-+++ linux-6.8-rc1/drivers/firewire/core.h	2024-03-10 03:56:09.000000000 -0700
-@@ -238,6 +238,10 @@
- /* OHCI-1394's default upper bound for physical DMA: 4 GB */
- #define FW_MAX_PHYSICAL_RANGE		(1ULL << 32)
- 
-+#define FW_CORE_PARAM_DEBUG_BUSRESETS	1
-+
-+extern int fw_core_param_debug;
-+
- void fw_core_handle_request(struct fw_card *card, struct fw_packet *request);
- void fw_core_handle_response(struct fw_card *card, struct fw_packet *packet);
- int fw_get_response_length(struct fw_request *request);
---- linux-6.8-rc1.orig/drivers/firewire/core-transaction.c	2024-01-21 14:11:32.000000000 -0800
-+++ linux-6.8-rc1/drivers/firewire/core-transaction.c	2024-03-12 02:08:29.000000000 -0700
-@@ -1385,5 +1385,12 @@
- 	idr_destroy(&fw_device_idr);
- }
- 
-+int fw_core_param_debug;
-+module_param_named(debug, fw_core_param_debug, int, 0644);
-+MODULE_PARM_DESC(debug, "Verbose logging (default = 0"
-+	", bus resets = "	__stringify(FW_CORE_PARAM_DEBUG_BUSRESETS)
-+	")");
-+
-+
- module_init(fw_core_init);
- module_exit(fw_core_cleanup);
---- linux-6.8-rc1.orig/drivers/firewire/core-card.c	2024-01-21 14:11:32.000000000 -0800
-+++ linux-6.8-rc1/drivers/firewire/core-card.c	2024-03-10 03:34:00.000000000 -0700
-@@ -221,11 +221,19 @@
- 	int reg = short_reset ? 5 : 1;
- 	int bit = short_reset ? PHY_BUS_SHORT_RESET : PHY_BUS_RESET;
- 
-+	if (unlikely(fw_core_param_debug & FW_CORE_PARAM_DEBUG_BUSRESETS))
-+		fw_notice(card, "initiating %s bus reset\n",
-+		          short_reset ? "short" : "long");
-+
- 	return card->driver->update_phy_reg(card, reg, 0, bit);
- }
- 
- void fw_schedule_bus_reset(struct fw_card *card, bool delayed, bool short_reset)
- {
-+	if (unlikely(fw_core_param_debug & FW_CORE_PARAM_DEBUG_BUSRESETS))
-+		fw_notice(card, "scheduling %s bus reset\n",
-+		          short_reset ? "short" : "long");
-+
- 	/* We don't try hard to sort out requests of long vs. short resets. */
- 	card->br_short = short_reset;
- 
-@@ -244,6 +252,8 @@
- 	/* Delay for 2s after last reset per IEEE 1394 clause 8.2.1. */
- 	if (card->reset_jiffies != 0 &&
- 	    time_before64(get_jiffies_64(), card->reset_jiffies + 2 * HZ)) {
-+		if (unlikely(fw_core_param_debug & FW_CORE_PARAM_DEBUG_BUSRESETS))
-+			fw_notice(card, "delaying bus reset\n");
- 		if (!queue_delayed_work(fw_workqueue, &card->br_work, 2 * HZ))
- 			fw_card_put(card);
- 		return;
+Thanks for your immediate action. I applied it to for-linus branch, and
+will send it in this week with my additional patch for notes. Let's back
+to test, hehe.
 
+
+Thanks
+
+Takashi Sakamoto
 
 
 
