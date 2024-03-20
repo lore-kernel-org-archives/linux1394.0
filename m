@@ -1,50 +1,85 @@
-Date: Wed, 20 Mar 2024 02:38:05 -0700
+Date: Wed, 20 Mar 2024 02:15:19 -0700
 From: Adam Goldman <adamg@pobox.com>
-Subject: Re: [PATCH] firewire: core: use long bus reset on gap count error
-Message-ID: <ZfqufddlPhxzcDCN@iguana.24-8.net>
-References: <ZdxH-mjmd09jmYZN@iguana.24-8.net>
- <20240228004144.GA72391@workstation.local>
+Subject: [PATCH] firewire: ohci: mask bus reset interrupts between ISR and
+ bottom half
+Message-ID: <ZfqpJ061hLtPT8XL@iguana.24-8.net>
 MIME-Version: 1.0
-In-Reply-To: <20240228004144.GA72391@workstation.local>
 Content-Type: text/plain; charset=us-ascii
 Content-Transfer-Encoding: 8bit
 Content-Disposition: inline
 List-Id: <linux1394-devel.lists.sourceforge.net>
-To: Takashi Sakamoto <o-takashi@sakamocchi.jp>
-Cc: linux1394-devel@lists.sourceforge.net, linux-kernel@vger.kernel.org
+To: linux1394-devel@lists.sourceforge.net
 
-Hi Takashi,
+In the FireWire OHCI interrupt handler, if a bus reset interrupt has 
+occurred, mask bus reset interrupts until bus_reset_work has serviced and 
+cleared the interrupt.
 
-On Wed, Feb 28, 2024 at 09:41:44AM +0900, Takashi Sakamoto wrote:
-> Additionally, for your investigation, you added the debug print to get the
-> timing of bus reset scheduling. I think it useful for this kind of issue.
-> Would I ask you to write another patch to add it? In my opinion, the case
-> of mixed versions of 1394 PHYs in the same bus has more quirks and the
-> debug print is helpful to investigate it further.
+Normally, we always leave bus reset interrupts masked. We infer the bus 
+reset from the self-ID interrupt that happens shortly thereafter. A 
+scenario where we unmask bus reset interrupts was introduced in 2008 in 
+a007bb857e0b26f5d8b73c2ff90782d9c0972620: If 
+OHCI_PARAM_DEBUG_BUSRESETS (8) is set in the debug parameter bitmask, we 
+will unmask bus reset interrupts so we can log them.
 
-I'm sorry for my delay in preparing a patch.
+irq_handler logs the bus reset interrupt. However, we can't clear the bus 
+reset event flag in irq_handler, because we won't service the event until 
+later. irq_handler exits with the event flag still set. If the 
+corresponding interrupt is still unmasked, the first bus reset will 
+usually freeze the system due to irq_handler being called again each 
+time it exits. This freeze can be reproduced by loading firewire_ohci 
+with "modprobe firewire_ohci debug=-1" (to enable all debugging output). 
+Apparently there are also some cases where bus_reset_work will get called 
+soon enough to clear the event, and operation will continue normally.
 
-I've submitted a patch to linux1394-devel to log when we schedule or 
-initiate a bus reset. This is enabled with a new parameter to the 
-firewire-core module. It provides logging similar to the debug print I 
-used to investigate the reset loop.
+This freeze was first reported a few months after a007bb85 was committed, 
+but until now it was never fixed. The debug level could safely be set 
+to -1 through sysfs after the module was loaded, but this would be 
+ineffectual in logging bus reset interrupts since they were only 
+unmasked during initialization.
 
-Also, there is already logging for bus reset interrupts in 
-firewire-ohci. This logs all bus resets and does not indicate whether we 
-initiated the reset or some other node on the bus initiated it. However, 
-the logging in firewire-ohci always froze my computer when I enabled it. 
-I've submitted a separate patch to fix the firewire-ohci logging.
+irq_handler will now leave the event flag set but mask bus reset 
+interrupts, so irq_handler won't be called again and there will be no 
+freeze. If OHCI_PARAM_DEBUG_BUSRESETS is enabled, bus_reset_work will 
+unmask the interrupt after servicing the event, so future interrupts 
+will be caught as desired.
 
-I believe both forms of logging can be useful. firewire-ohci logs all 
-bus resets, but it doesn't tell where the resets came from. firewire-core 
-only logs bus resets we initiate.
+As a side effect to this change, OHCI_PARAM_DEBUG_BUSRESETS can now be 
+enabled through sysfs in addition to during initial module loading. 
+However, when enabled through sysfs, logging of bus reset interrupts will 
+be effective only starting with the second bus reset, after 
+bus_reset_work has executed.
 
-I also considered adding an option to firewire-ohci to log PHY register 
-access. This would include writes to IBR and ISBR, so it would log when 
-we initiate resets. However, this logging would be more complicated to 
-add, so I didn't do it.
+Signed-off-by: Adam Goldman <adamg@pobox.com>
+---
 
--- Adam
+--- linux-6.8-rc1.orig/drivers/firewire/ohci.c	2024-01-21 14:11:32.000000000 -0800
++++ linux-6.8-rc1/drivers/firewire/ohci.c	2024-03-12 01:15:10.000000000 -0700
+@@ -2060,6 +2060,8 @@ static void bus_reset_work(struct work_s
+ 
+ 	ohci->generation = generation;
+ 	reg_write(ohci, OHCI1394_IntEventClear, OHCI1394_busReset);
++	if (param_debug & OHCI_PARAM_DEBUG_BUSRESETS)
++		reg_write(ohci, OHCI1394_IntMaskSet, OHCI1394_busReset);
+ 
+ 	if (ohci->quirks & QUIRK_RESET_PACKET)
+ 		ohci->request_generation = generation;
+@@ -2125,12 +2127,14 @@ static irqreturn_t irq_handler(int irq,
+ 		return IRQ_NONE;
+ 
+ 	/*
+-	 * busReset and postedWriteErr must not be cleared yet
++	 * busReset and postedWriteErr events must not be cleared yet
+ 	 * (OHCI 1.1 clauses 7.2.3.2 and 13.2.8.1)
+ 	 */
+ 	reg_write(ohci, OHCI1394_IntEventClear,
+ 		  event & ~(OHCI1394_busReset | OHCI1394_postedWriteErr));
+ 	log_irqs(ohci, event);
++	if (event & OHCI1394_busReset)
++		reg_write(ohci, OHCI1394_IntMaskClear, OHCI1394_busReset);
+ 
+ 	if (event & OHCI1394_selfIDComplete)
+ 		queue_work(selfid_workqueue, &ohci->bus_reset_work);
+
 
 
 
