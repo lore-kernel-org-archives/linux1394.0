@@ -1,8 +1,7 @@
-Date: Wed, 20 Mar 2024 02:15:19 -0700
+Date: Wed, 20 Mar 2024 02:14:11 -0700
 From: Adam Goldman <adamg@pobox.com>
-Subject: [PATCH] firewire: ohci: mask bus reset interrupts between ISR and
- bottom half
-Message-ID: <ZfqpJ061hLtPT8XL@iguana.24-8.net>
+Subject: [PATCH] firewire: core: option to log bus reset initiation
+Message-ID: <Zfqo43xhFluOgO01@iguana.24-8.net>
 MIME-Version: 1.0
 Content-Type: text/plain; charset=us-ascii
 Content-Transfer-Encoding: 8bit
@@ -10,75 +9,74 @@ Content-Disposition: inline
 List-Id: <linux1394-devel.lists.sourceforge.net>
 To: linux1394-devel@lists.sourceforge.net
 
-In the FireWire OHCI interrupt handler, if a bus reset interrupt has 
-occurred, mask bus reset interrupts until bus_reset_work has serviced and 
-cleared the interrupt.
-
-Normally, we always leave bus reset interrupts masked. We infer the bus 
-reset from the self-ID interrupt that happens shortly thereafter. A 
-scenario where we unmask bus reset interrupts was introduced in 2008 in 
-a007bb857e0b26f5d8b73c2ff90782d9c0972620: If 
-OHCI_PARAM_DEBUG_BUSRESETS (8) is set in the debug parameter bitmask, we 
-will unmask bus reset interrupts so we can log them.
-
-irq_handler logs the bus reset interrupt. However, we can't clear the bus 
-reset event flag in irq_handler, because we won't service the event until 
-later. irq_handler exits with the event flag still set. If the 
-corresponding interrupt is still unmasked, the first bus reset will 
-usually freeze the system due to irq_handler being called again each 
-time it exits. This freeze can be reproduced by loading firewire_ohci 
-with "modprobe firewire_ohci debug=-1" (to enable all debugging output). 
-Apparently there are also some cases where bus_reset_work will get called 
-soon enough to clear the event, and operation will continue normally.
-
-This freeze was first reported a few months after a007bb85 was committed, 
-but until now it was never fixed. The debug level could safely be set 
-to -1 through sysfs after the module was loaded, but this would be 
-ineffectual in logging bus reset interrupts since they were only 
-unmasked during initialization.
-
-irq_handler will now leave the event flag set but mask bus reset 
-interrupts, so irq_handler won't be called again and there will be no 
-freeze. If OHCI_PARAM_DEBUG_BUSRESETS is enabled, bus_reset_work will 
-unmask the interrupt after servicing the event, so future interrupts 
-will be caught as desired.
-
-As a side effect to this change, OHCI_PARAM_DEBUG_BUSRESETS can now be 
-enabled through sysfs in addition to during initial module loading. 
-However, when enabled through sysfs, logging of bus reset interrupts will 
-be effective only starting with the second bus reset, after 
-bus_reset_work has executed.
+Add a debug parameter to firewire-core, analogous to the one in 
+firewire-ohci. When this is set to 1, log when we schedule, delay, or 
+initiate a bus reset. Since FireWire bus resets can originate from any 
+node on the bus, specific logging of the resets we initiate provides 
+additional insight.
 
 Signed-off-by: Adam Goldman <adamg@pobox.com>
 ---
 
---- linux-6.8-rc1.orig/drivers/firewire/ohci.c	2024-01-21 14:11:32.000000000 -0800
-+++ linux-6.8-rc1/drivers/firewire/ohci.c	2024-03-12 01:15:10.000000000 -0700
-@@ -2060,6 +2060,8 @@ static void bus_reset_work(struct work_s
+--- linux-6.8-rc1.orig/drivers/firewire/core.h	2024-01-21 14:11:32.000000000 -0800
++++ linux-6.8-rc1/drivers/firewire/core.h	2024-03-10 03:56:09.000000000 -0700
+@@ -238,6 +238,10 @@
+ /* OHCI-1394's default upper bound for physical DMA: 4 GB */
+ #define FW_MAX_PHYSICAL_RANGE		(1ULL << 32)
  
- 	ohci->generation = generation;
- 	reg_write(ohci, OHCI1394_IntEventClear, OHCI1394_busReset);
-+	if (param_debug & OHCI_PARAM_DEBUG_BUSRESETS)
-+		reg_write(ohci, OHCI1394_IntMaskSet, OHCI1394_busReset);
++#define FW_CORE_PARAM_DEBUG_BUSRESETS	1
++
++extern int fw_core_param_debug;
++
+ void fw_core_handle_request(struct fw_card *card, struct fw_packet *request);
+ void fw_core_handle_response(struct fw_card *card, struct fw_packet *packet);
+ int fw_get_response_length(struct fw_request *request);
+--- linux-6.8-rc1.orig/drivers/firewire/core-transaction.c	2024-01-21 14:11:32.000000000 -0800
++++ linux-6.8-rc1/drivers/firewire/core-transaction.c	2024-03-12 02:08:29.000000000 -0700
+@@ -1385,5 +1385,12 @@
+ 	idr_destroy(&fw_device_idr);
+ }
  
- 	if (ohci->quirks & QUIRK_RESET_PACKET)
- 		ohci->request_generation = generation;
-@@ -2125,12 +2127,14 @@ static irqreturn_t irq_handler(int irq,
- 		return IRQ_NONE;
++int fw_core_param_debug;
++module_param_named(debug, fw_core_param_debug, int, 0644);
++MODULE_PARM_DESC(debug, "Verbose logging (default = 0"
++	", bus resets = "	__stringify(FW_CORE_PARAM_DEBUG_BUSRESETS)
++	")");
++
++
+ module_init(fw_core_init);
+ module_exit(fw_core_cleanup);
+--- linux-6.8-rc1.orig/drivers/firewire/core-card.c	2024-01-21 14:11:32.000000000 -0800
++++ linux-6.8-rc1/drivers/firewire/core-card.c	2024-03-10 03:34:00.000000000 -0700
+@@ -221,11 +221,19 @@
+ 	int reg = short_reset ? 5 : 1;
+ 	int bit = short_reset ? PHY_BUS_SHORT_RESET : PHY_BUS_RESET;
  
- 	/*
--	 * busReset and postedWriteErr must not be cleared yet
-+	 * busReset and postedWriteErr events must not be cleared yet
- 	 * (OHCI 1.1 clauses 7.2.3.2 and 13.2.8.1)
- 	 */
- 	reg_write(ohci, OHCI1394_IntEventClear,
- 		  event & ~(OHCI1394_busReset | OHCI1394_postedWriteErr));
- 	log_irqs(ohci, event);
-+	if (event & OHCI1394_busReset)
-+		reg_write(ohci, OHCI1394_IntMaskClear, OHCI1394_busReset);
++	if (unlikely(fw_core_param_debug & FW_CORE_PARAM_DEBUG_BUSRESETS))
++		fw_notice(card, "initiating %s bus reset\n",
++		          short_reset ? "short" : "long");
++
+ 	return card->driver->update_phy_reg(card, reg, 0, bit);
+ }
  
- 	if (event & OHCI1394_selfIDComplete)
- 		queue_work(selfid_workqueue, &ohci->bus_reset_work);
+ void fw_schedule_bus_reset(struct fw_card *card, bool delayed, bool short_reset)
+ {
++	if (unlikely(fw_core_param_debug & FW_CORE_PARAM_DEBUG_BUSRESETS))
++		fw_notice(card, "scheduling %s bus reset\n",
++		          short_reset ? "short" : "long");
++
+ 	/* We don't try hard to sort out requests of long vs. short resets. */
+ 	card->br_short = short_reset;
+ 
+@@ -244,6 +252,8 @@
+ 	/* Delay for 2s after last reset per IEEE 1394 clause 8.2.1. */
+ 	if (card->reset_jiffies != 0 &&
+ 	    time_before64(get_jiffies_64(), card->reset_jiffies + 2 * HZ)) {
++		if (unlikely(fw_core_param_debug & FW_CORE_PARAM_DEBUG_BUSRESETS))
++			fw_notice(card, "delaying bus reset\n");
+ 		if (!queue_delayed_work(fw_workqueue, &card->br_work, 2 * HZ))
+ 			fw_card_put(card);
+ 		return;
 
 
 
