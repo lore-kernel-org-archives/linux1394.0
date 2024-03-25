@@ -1,11 +1,10 @@
-Date: Mon, 25 Mar 2024 09:58:28 +0900
+Date: Mon, 25 Mar 2024 09:41:34 +0900
 From: Takashi Sakamoto <o-takashi@sakamocchi.jp>
-Subject: Re: [PATCH] firewire: ohci: mask bus reset interrupts between ISR
- and bottom half
-Message-ID: <20240325005828.GB21329@workstation.local>
-References: <ZfqpJ061hLtPT8XL@iguana.24-8.net>
+Subject: Re: [PATCH] firewire: core: option to log bus reset initiation
+Message-ID: <20240325004134.GA21329@workstation.local>
+References: <Zfqo43xhFluOgO01@iguana.24-8.net>
 MIME-Version: 1.0
-In-Reply-To: <ZfqpJ061hLtPT8XL@iguana.24-8.net>
+In-Reply-To: <Zfqo43xhFluOgO01@iguana.24-8.net>
 Content-Type: text/plain; charset=us-ascii
 Content-Transfer-Encoding: 8bit
 Content-Disposition: inline
@@ -13,101 +12,56 @@ List-Id: <linux1394-devel.lists.sourceforge.net>
 To: Adam Goldman <adamg@pobox.com>
 Cc: linux1394-devel@lists.sourceforge.net, linux-kernel@vger.kernel.org
 
-Hi,
+Hi Adam,
 
-On Wed, Mar 20, 2024 at 02:15:19AM -0700, Adam Goldman wrote:
-> In the FireWire OHCI interrupt handler, if a bus reset interrupt has 
-> occurred, mask bus reset interrupts until bus_reset_work has serviced and 
-> cleared the interrupt.
-> 
-> Normally, we always leave bus reset interrupts masked. We infer the bus 
-> reset from the self-ID interrupt that happens shortly thereafter. A 
-> scenario where we unmask bus reset interrupts was introduced in 2008 in 
-> a007bb857e0b26f5d8b73c2ff90782d9c0972620: If 
-> OHCI_PARAM_DEBUG_BUSRESETS (8) is set in the debug parameter bitmask, we 
-> will unmask bus reset interrupts so we can log them.
-> 
-> irq_handler logs the bus reset interrupt. However, we can't clear the bus 
-> reset event flag in irq_handler, because we won't service the event until 
-> later. irq_handler exits with the event flag still set. If the 
-> corresponding interrupt is still unmasked, the first bus reset will 
-> usually freeze the system due to irq_handler being called again each 
-> time it exits. This freeze can be reproduced by loading firewire_ohci 
-> with "modprobe firewire_ohci debug=-1" (to enable all debugging output). 
-> Apparently there are also some cases where bus_reset_work will get called 
-> soon enough to clear the event, and operation will continue normally.
-> 
-> This freeze was first reported a few months after a007bb85 was committed, 
-> but until now it was never fixed. The debug level could safely be set 
-> to -1 through sysfs after the module was loaded, but this would be 
-> ineffectual in logging bus reset interrupts since they were only 
-> unmasked during initialization.
-> 
-> irq_handler will now leave the event flag set but mask bus reset 
-> interrupts, so irq_handler won't be called again and there will be no 
-> freeze. If OHCI_PARAM_DEBUG_BUSRESETS is enabled, bus_reset_work will 
-> unmask the interrupt after servicing the event, so future interrupts 
-> will be caught as desired.
-> 
-> As a side effect to this change, OHCI_PARAM_DEBUG_BUSRESETS can now be 
-> enabled through sysfs in addition to during initial module loading. 
-> However, when enabled through sysfs, logging of bus reset interrupts will 
-> be effective only starting with the second bus reset, after 
-> bus_reset_work has executed.
+On Wed, Mar 20, 2024 at 02:14:11AM -0700, Adam Goldman wrote:
+> Add a debug parameter to firewire-core, analogous to the one in 
+> firewire-ohci. When this is set to 1, log when we schedule, delay, or 
+> initiate a bus reset. Since FireWire bus resets can originate from any 
+> node on the bus, specific logging of the resets we initiate provides 
+> additional insight.
 > 
 > Signed-off-by: Adam Goldman <adamg@pobox.com>
-> ---
-> 
-> --- linux-6.8-rc1.orig/drivers/firewire/ohci.c	2024-01-21 14:11:32.000000000 -0800
-> +++ linux-6.8-rc1/drivers/firewire/ohci.c	2024-03-12 01:15:10.000000000 -0700
-> @@ -2060,6 +2060,8 @@ static void bus_reset_work(struct work_s
->  
->  	ohci->generation = generation;
->  	reg_write(ohci, OHCI1394_IntEventClear, OHCI1394_busReset);
-> +	if (param_debug & OHCI_PARAM_DEBUG_BUSRESETS)
-> +		reg_write(ohci, OHCI1394_IntMaskSet, OHCI1394_busReset);
->  
->  	if (ohci->quirks & QUIRK_RESET_PACKET)
->  		ohci->request_generation = generation;
-> @@ -2125,12 +2127,14 @@ static irqreturn_t irq_handler(int irq,
->  		return IRQ_NONE;
->  
->  	/*
-> -	 * busReset and postedWriteErr must not be cleared yet
-> +	 * busReset and postedWriteErr events must not be cleared yet
->  	 * (OHCI 1.1 clauses 7.2.3.2 and 13.2.8.1)
->  	 */
->  	reg_write(ohci, OHCI1394_IntEventClear,
->  		  event & ~(OHCI1394_busReset | OHCI1394_postedWriteErr));
->  	log_irqs(ohci, event);
-> +	if (event & OHCI1394_busReset)
-> +		reg_write(ohci, OHCI1394_IntMaskClear, OHCI1394_busReset);
->  
->  	if (event & OHCI1394_selfIDComplete)
->  		queue_work(selfid_workqueue, &ohci->bus_reset_work);
 
-Thanks for the patch. I pushed topic branch[1] for it, since I'm
-considering about whether to send it to stable and longterm releases.
+Thanks for the patch. I applied it to for-next[1].
 
-I had realized that the debug=8 for firewire-ohci module provides tons
-of logs triggering by the irq handler, since the irq for bus reset is
-not unmasked, so I rely on selfID events when debugging bus-reset. I have
-few objections to the change.
+Now we have two debug parameters per module for the slightly-similar
+purpose. In my opinion, it is a pretty cumbersome to enable them when
+checking bus-reset behaviour. I think it is time to investigate the other
+way.
 
-My concern is how much invasive it is. The unmasking is kept until
-bus_reset_work() is executed in the workqueue. When considering about
-the delay of workqueue (since it is a kind of schedulable task), many
-irq events for bus reset is potentially skipped from the logging. Of
-course, it is the aim of change.
+Linux Kernel Tracepoints[2] is one of options. Roughly describing, the
+tracepoints mechanism allows users to deliver structured data from kernel
+space to user space via ring-buffer when enabling it by either sysfs or
+kernel command-line parameters. Linux kernel also has a command-line
+parameter to redirect the human-readable formatted data to kernel log[3].
+I think it is suitable in the case.
 
-Let me take more time to evaluate the change, but I'm willing to send it
-to upstream until -rc3 or -rc4, at least, if receiving no objections
-from the others.
+It requires many work to replace the existent debug parameter of
+firewire-ohci, while it is a good start to work just for bus-reset debug.
+The data structure layout should be pre-defined in each subsystem, thus we
+need to decide it. In my opinion, it would be like:
 
-[1] https://git.kernel.org/pub/scm/linux/kernel/git/ieee1394/linux1394.git/log/?h=v6.9-firewire-mask-bus-reset-event-during-handling
+```
+struct bus_reset_event {
+    enum reason {
+        Initiate,
+	Schedule,
+	Postpone,
+	Detect,
+    },
+    // We can put any other data if prefering.
+}
+```
+
+Would I ask your opinion about my idea?
 
 
-Thanks
+[1] https://git.kernel.org/pub/scm/linux/kernel/git/ieee1394/linux1394.git/log/?h=for-next
+[2] https://docs.kernel.org/trace/tracepoints.html
+[3] 'tp_printk' in kernel/trace/trace.c, 'trace_event' in kernel/trace/trace_event.c
+
+Regards
 
 Takashi Sakamoto
 
