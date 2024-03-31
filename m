@@ -1,61 +1,86 @@
 From: Takashi Sakamoto <o-takashi@sakamocchi.jp>
-Subject: [PATCH] firewire: ohci: always handle IRQ event for bus reset
-Date: Mon,  1 Apr 2024 21:11:59 +0900
-Message-ID: <20240401121200.220013-1-o-takashi@sakamocchi.jp>
+Subject: [PATCH 4/4] firewire: ohci: use pci_irq_vector() to retrieve
+ allocated interrupt line
+Date: Sun, 31 Mar 2024 22:50:37 +0900
+Message-ID: <20240331135037.191479-5-o-takashi@sakamocchi.jp>
+In-Reply-To: <20240331135037.191479-1-o-takashi@sakamocchi.jp>
+References: <20240331135037.191479-1-o-takashi@sakamocchi.jp>
 MIME-Version: 1.0
 Content-Type: text/plain; charset="utf-8"
 Content-Transfer-Encoding: 8bit
 List-Id: <linux1394-devel.lists.sourceforge.net>
 To: linux1394-devel@lists.sourceforge.net
-Cc: linux-kernel@vger.kernel.org, adamg@pobox.com
+Cc: linux-kernel@vger.kernel.org
 
-In the former commit, the spurious interrupt events are suppressed as
-possible, when masking the expected interrupts events for bus reset. The
-change was written to be less intrusive, thus it does not work at the
-first event of bus reset. However, it has few trouble to make it work at
-the first event.
-
-This commit is to mask the interrupt events as a default for the purpose.
+The pci_irq_vector() is available to retrieve the allocated interrupt line
+instead of the direct access to the member of device structure.
 
 Signed-off-by: Takashi Sakamoto <o-takashi@sakamocchi.jp>
 ---
- drivers/firewire/ohci.c | 9 ++++-----
- 1 file changed, 4 insertions(+), 5 deletions(-)
+ drivers/firewire/ohci.c | 18 +++++++++++++-----
+ 1 file changed, 13 insertions(+), 5 deletions(-)
 
 diff --git a/drivers/firewire/ohci.c b/drivers/firewire/ohci.c
-index 38d19410a2be..4e86205f81bf 100644
+index c14e6efaba36..f3b610f86aac 100644
 --- a/drivers/firewire/ohci.c
 +++ b/drivers/firewire/ohci.c
-@@ -2060,8 +2060,7 @@ static void bus_reset_work(struct work_struct *work)
+@@ -3623,7 +3623,7 @@ static int pci_probe(struct pci_dev *dev,
+ 	struct fw_ohci *ohci;
+ 	u32 bus_options, max_receive, link_speed, version;
+ 	u64 guid;
+-	int i, flags, err;
++	int i, flags, irq, err;
+ 	size_t size;
  
- 	ohci->generation = generation;
- 	reg_write(ohci, OHCI1394_IntEventClear, OHCI1394_busReset);
--	if (param_debug & OHCI_PARAM_DEBUG_BUSRESETS)
--		reg_write(ohci, OHCI1394_IntMaskSet, OHCI1394_busReset);
-+	reg_write(ohci, OHCI1394_IntMaskSet, OHCI1394_busReset);
+ 	if (dev->vendor == PCI_VENDOR_ID_PINNACLE_SYSTEMS) {
+@@ -3754,12 +3754,17 @@ static int pci_probe(struct pci_dev *dev,
+ 	err = pci_alloc_irq_vectors(dev, 1, 1, flags);
+ 	if (err < 0)
+ 		return err;
++	irq = pci_irq_vector(dev, 0);
++	if (irq < 0) {
++		err = irq;
++		goto fail_msi;
++	}
  
- 	if (ohci->quirks & QUIRK_RESET_PACKET)
- 		ohci->request_generation = generation;
-@@ -2133,6 +2132,7 @@ static irqreturn_t irq_handler(int irq, void *data)
- 	reg_write(ohci, OHCI1394_IntEventClear,
- 		  event & ~(OHCI1394_busReset | OHCI1394_postedWriteErr));
- 	log_irqs(ohci, event);
-+	// The flag is masked again at bus_reset_work() scheduled by selfID event.
- 	if (event & OHCI1394_busReset)
- 		reg_write(ohci, OHCI1394_IntMaskClear, OHCI1394_busReset);
+-	err = request_threaded_irq(dev->irq, irq_handler, NULL,
++	err = request_threaded_irq(irq, irq_handler, NULL,
+ 				   pci_dev_msi_enabled(dev) ? 0 : IRQF_SHARED, ohci_driver_name,
+ 				   ohci);
+ 	if (err < 0) {
+-		ohci_err(ohci, "failed to allocate interrupt %d\n", dev->irq);
++		ohci_err(ohci, "failed to allocate interrupt %d\n", irq);
+ 		goto fail_msi;
+ 	}
  
-@@ -2472,9 +2472,8 @@ static int ohci_enable(struct fw_card *card,
- 		OHCI1394_cycleInconsistent |
- 		OHCI1394_unrecoverableError |
- 		OHCI1394_cycleTooLong |
--		OHCI1394_masterIntEnable;
--	if (param_debug & OHCI_PARAM_DEBUG_BUSRESETS)
--		irqs |= OHCI1394_busReset;
-+		OHCI1394_masterIntEnable |
-+		OHCI1394_busReset;
- 	reg_write(ohci, OHCI1394_IntMaskSet, irqs);
+@@ -3779,7 +3784,7 @@ static int pci_probe(struct pci_dev *dev,
+ 	return 0;
  
- 	reg_write(ohci, OHCI1394_HCControlSet,
+  fail_irq:
+-	free_irq(dev->irq, ohci);
++	free_irq(irq, ohci);
+  fail_msi:
+ 	pci_free_irq_vectors(dev);
+ 
+@@ -3789,6 +3794,7 @@ static int pci_probe(struct pci_dev *dev,
+ static void pci_remove(struct pci_dev *dev)
+ {
+ 	struct fw_ohci *ohci = pci_get_drvdata(dev);
++	int irq;
+ 
+ 	/*
+ 	 * If the removal is happening from the suspend state, LPS won't be
+@@ -3808,7 +3814,9 @@ static void pci_remove(struct pci_dev *dev)
+ 
+ 	software_reset(ohci);
+ 
+-	free_irq(dev->irq, ohci);
++	irq = pci_irq_vector(dev, 0);
++	if (irq >= 0)
++		free_irq(irq, ohci);
+ 	pci_free_irq_vectors(dev);
+ 
+ 	dev_notice(&dev->dev, "removing fw-ohci device\n");
 -- 
 2.43.0
 
