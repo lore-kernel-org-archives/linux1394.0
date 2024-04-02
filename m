@@ -1,66 +1,53 @@
-Date: Thu, 4 Apr 2024 21:03:30 +0900
-From: Takashi Sakamoto <o-takashi@sakamocchi.jp>
-Subject: Re: [PATCH] firewire: Convert from tasklet to BH workqueue
-Message-ID: <20240404120330.GA303033@workstation.local>
-References: <20240403144558.13398-1-apais@linux.microsoft.com>
 MIME-Version: 1.0
-In-Reply-To: <20240403144558.13398-1-apais@linux.microsoft.com>
-Content-Type: text/plain; charset=utf-8
+Message-Id: <b260bb9c-edf8-4bfd-8a3f-2257f31bc9ee@app.fastmail.com>
+In-Reply-To: <CAFK=-gY++P_fUyEz36CE8U7qER2_ebJMTkb6-d4Ts6XpcHBzaQ@mail.gmail.com>
+References: <CAFK=-gY++P_fUyEz36CE8U7qER2_ebJMTkb6-d4Ts6XpcHBzaQ@mail.gmail.com>
+Date: Tue, 02 Apr 2024 23:32:35 +0900
+From: "Takashi Sakamoto" <o-takashi@sakamocchi.jp>
+Subject: Re: Security issue in linux/drivers/firewire/nosy.c
+Content-Type: text/plain; charset="utf-8"
 Content-Transfer-Encoding: 8bit
-Content-Disposition: inline
 List-Id: <linux1394-devel.lists.sourceforge.net>
-To: Allen Pais <apais@linux.microsoft.com>
-Cc: linux-kernel@vger.kernel.org, tj@kernel.org, keescook@chromium.org, linux1394-devel@lists.sourceforge.net
+To: Thanassis Avgerinos <thanassis.avgerinos@gmail.com>, linux1394-devel@lists.sourceforge.net
 
-Hi,
+Hi Thanassis,
 
-Thanks for the patch. The replacement of tasklet with workqueue is one
-of my TODO list, and the change would be helpful.
+Thanks for your contacting to me about the issue.
 
-On Wed, Apr 03, 2024 at 02:45:58PM +0000, Allen Pais wrote:
-> The only generic interface to execute asynchronously in the BH context is
-> tasklet; however, it's marked deprecated and has some design flaws. To
-> replace tasklets, BH workqueue support was recently added. A BH workqueue
-> behaves similarly to regular workqueues except that the queued work items
-> are executed in the BH context.
-> 
-> This patch converts drivers/firewire/* from tasklet to BH workqueue.
-> 
-> Based on the work done by Tejun Heo <tj@kernel.org>
-> Branch: https://git.kernel.org/pub/scm/linux/kernel/git/tj/wq.git disable_work-v1
-> 
-> Changes are tested by: @recallmenot
-> (https://github.com/allenpais/for-6.9-bh-conversions/issues/1)
-> 
-> Signed-off-by: Allen Pais <allen.lkml@gmail.com>
-> ---
->  drivers/firewire/ohci.c | 54 ++++++++++++++++++++---------------------
->  1 file changed, 26 insertions(+), 28 deletions(-)
+On Tue, Apr 2, 2024, at 22:56, Thanassis Avgerinos wrote:
+> Dear Sakamoto-san,
+>
+> I apologize for the email - I am sure you are very busy. Thank you for 
+> all the work to help maintain firewire in the Linux trunk.
+>
+> I will be brief to not waste your time. I am contacting you to report a 
+> possible security issue in firewire/nosy.c:L151 which reads:
+>
+> ```
+> /* FIXME: Check length <= user_length. */
+>
+> end = buffer->data + buffer->capacity;
+> length = buffer->head->length;
+>
+> if (&buffer->head->data[length] < end) {
+> if (copy_to_user(data, buffer->head->data, length))
+> return -EFAULT;
+> ```
+>
+> Note that the user-supplied length is not respected at all when reading 
+> bytes from the wire which can lead to a number of issues (including 
+> security ones such as overflows).
+>
+> I believe this is potentially serious but also quite fixable. Would you 
+> accept a patch? Should I contact the security team instead?
+>
+> Thank you for your time.
 
-However, the changes look to be too early, since some kernel APIs
-are referred from the change but locate just in Heo's tree. Thus,
-any application of the patch brings build failure, like:
-
-```
-drivers/firewire/ohci.c: In function ‘at_context_flush’:
-drivers/firewire/ohci.c:1463:9: error: implicit declaration of function ‘disable_work_sync’; did you mean ‘disable_irq_nosync’? [-Werror=implicit-function-declaration]
- 1463 |         disable_work_sync(&ctx->work);
-      |         ^~~~~~~~~~~~~~~~~
-      |         disable_irq_nosync
-drivers/firewire/ohci.c:1468:9: error: implicit declaration of function ‘enable_and_queue_work’ [-Werror=implicit-function-declaration]
- 1468 |         enable_and_queue_work(system_bh_wq, &ctx->work);
-      |         ^~~~~~~~~~~~~~~~~~~~~
-```
-
-In my humble opinion, the change proposal should be posted after merging
-Heo's work, to prevent developers and users from being puzzled.
-Furthermore, any kind of report for the performance test is preferable.
-
-Especially, in FireWire subsystem, 1394 OHCI IT/IR contexts can be
-processed by both tasklet and process (e.g. ioctl), thus the exclusive
-control of workqueue for the contexts is important between them. I wish
-it is done successfully by the new pair of enabling/disabling workqueue
-API, and need more information about it.
+I'm pleased to review your fix for the issue;) I don't mind that you post it just
+to me, since any mailing list demands you to subscribe it in advance when
+posting, and it is a bit cumbersome just to send patches. Additionally, I
+don't mind the patch format as long as it includes enough fractions to fix
+the issue. In the case, I'll revise it for the complete patches, alternatively.
 
 
 Thanks
