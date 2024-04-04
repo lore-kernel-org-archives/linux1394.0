@@ -1,81 +1,66 @@
-Date: Thu, 18 Apr 2024 17:44:46 +0900
+Date: Thu, 4 Apr 2024 21:03:30 +0900
 From: Takashi Sakamoto <o-takashi@sakamocchi.jp>
-Subject: Re: Security issue in linux/drivers/firewire/nosy.c
-Message-ID: <20240418084446.GA16391@workstation.local>
-References: <CAFK=-gY++P_fUyEz36CE8U7qER2_ebJMTkb6-d4Ts6XpcHBzaQ@mail.gmail.com>
- <b260bb9c-edf8-4bfd-8a3f-2257f31bc9ee@app.fastmail.com>
- <CAFK=-gZm4iOVJKi7_1UVx2vMwFZmKs54vbXVowbqnoAiBZfZUQ@mail.gmail.com>
+Subject: Re: [PATCH] firewire: Convert from tasklet to BH workqueue
+Message-ID: <20240404120330.GA303033@workstation.local>
+References: <20240403144558.13398-1-apais@linux.microsoft.com>
 MIME-Version: 1.0
-In-Reply-To: <CAFK=-gZm4iOVJKi7_1UVx2vMwFZmKs54vbXVowbqnoAiBZfZUQ@mail.gmail.com>
-Content-Type: text/plain; charset=us-ascii
+In-Reply-To: <20240403144558.13398-1-apais@linux.microsoft.com>
+Content-Type: text/plain; charset=utf-8
 Content-Transfer-Encoding: 8bit
 Content-Disposition: inline
 List-Id: <linux1394-devel.lists.sourceforge.net>
-To: Thanassis Avgerinos <thanassis.avgerinos@gmail.com>
-Cc: linux1394-devel@lists.sourceforge.net
+To: Allen Pais <apais@linux.microsoft.com>
+Cc: linux-kernel@vger.kernel.org, tj@kernel.org, keescook@chromium.org, linux1394-devel@lists.sourceforge.net
 
 Hi,
 
-On Wed, Apr 17, 2024 at 11:46:47AM -0400, Thanassis Avgerinos wrote:
-> Hi Takashi,
-> 
-> Apologies for the delay, and thank you for the super fast response! Please
-> find attached a possible patch for this issue. It should be
-> self-explanatory but you may have a better suggestion on how to handle it.
-> Please let me know and I'm happy to make changes as needed.
-> 
-> After this is patched, would it be possible to issue a CVE for it? Would
-> you be the best person to help me with this?
-> 
-> Best,
-> Thanassis
+Thanks for the patch. The replacement of tasklet with workqueue is one
+of my TODO list, and the change would be helpful.
 
-Thanks for the patch to fix the TODO, however would I ask you to send it
-again with your `Sign-off-by:` tag? It is mandatory in usual kernel
-development process, and I can not apply any modification about it, with
-the respect to copyright, sorry.
-
-I have a nitpick about the return value at the case that the user
-process provides the insufficient size of buffer against the data stored
-in kernel space. In the case, the typical UNIX-like kernel returns zero
-instead of -EINVAL. We should follow to the convention if we have no
-specific reason, in my opinion.
-
-> From f7ee97fabe1519225ba30fd9454344d0a75f4d94 Mon Sep 17 00:00:00 2001
-> From: Thanassis Avgerinos <thanassis.avgerinos@gmail.com>
-> Date: Wed, 17 Apr 2024 11:30:02 -0400
-> Subject: [PATCH] firewire: nosy: ensure user_length is taken into account when
->  fetching packet contents
+On Wed, Apr 03, 2024 at 02:45:58PM +0000, Allen Pais wrote:
+> The only generic interface to execute asynchronously in the BH context is
+> tasklet; however, it's marked deprecated and has some design flaws. To
+> replace tasklets, BH workqueue support was recently added. A BH workqueue
+> behaves similarly to regular workqueues except that the queued work items
+> are executed in the BH context.
 > 
-> Ensure that packet_buffer_get respects the user_length provided. If
-> the length of the head packet exceeds the user_length, packet_buffer_get
-> will now return -EINVAL to signify to the user that a larger data
-> buffer is required. Helps prevent user space overflows.
+> This patch converts drivers/firewire/* from tasklet to BH workqueue.
+> 
+> Based on the work done by Tejun Heo <tj@kernel.org>
+> Branch: https://git.kernel.org/pub/scm/linux/kernel/git/tj/wq.git disable_work-v1
+> 
+> Changes are tested by: @recallmenot
+> (https://github.com/allenpais/for-6.9-bh-conversions/issues/1)
+> 
+> Signed-off-by: Allen Pais <allen.lkml@gmail.com>
 > ---
->  drivers/firewire/nosy.c | 6 ++++--
->  1 file changed, 4 insertions(+), 2 deletions(-)
-> 
-> diff --git a/drivers/firewire/nosy.c b/drivers/firewire/nosy.c
-> index b0d671db178a..b1dccf3ba8f9 100644
-> --- a/drivers/firewire/nosy.c
-> +++ b/drivers/firewire/nosy.c
-> @@ -148,10 +148,12 @@ packet_buffer_get(struct client *client, char __user *data, size_t user_length)
->  	if (atomic_read(&buffer->size) == 0)
->  		return -ENODEV;
->  
-> -	/* FIXME: Check length <= user_length. */
-> +	length = buffer->head->length;
-> +
-> +	if (length > user_length)
-> +		return -EINVAL;
->  
->  	end = buffer->data + buffer->capacity;
-> -	length = buffer->head->length;
->  
->  	if (&buffer->head->data[length] < end) {
->  		if (copy_to_user(data, buffer->head->data, length))
-> -- 
-> 2.23.0
+>  drivers/firewire/ohci.c | 54 ++++++++++++++++++++---------------------
+>  1 file changed, 26 insertions(+), 28 deletions(-)
+
+However, the changes look to be too early, since some kernel APIs
+are referred from the change but locate just in Heo's tree. Thus,
+any application of the patch brings build failure, like:
+
+```
+drivers/firewire/ohci.c: In function ‘at_context_flush’:
+drivers/firewire/ohci.c:1463:9: error: implicit declaration of function ‘disable_work_sync’; did you mean ‘disable_irq_nosync’? [-Werror=implicit-function-declaration]
+ 1463 |         disable_work_sync(&ctx->work);
+      |         ^~~~~~~~~~~~~~~~~
+      |         disable_irq_nosync
+drivers/firewire/ohci.c:1468:9: error: implicit declaration of function ‘enable_and_queue_work’ [-Werror=implicit-function-declaration]
+ 1468 |         enable_and_queue_work(system_bh_wq, &ctx->work);
+      |         ^~~~~~~~~~~~~~~~~~~~~
+```
+
+In my humble opinion, the change proposal should be posted after merging
+Heo's work, to prevent developers and users from being puzzled.
+Furthermore, any kind of report for the performance test is preferable.
+
+Especially, in FireWire subsystem, 1394 OHCI IT/IR contexts can be
+processed by both tasklet and process (e.g. ioctl), thus the exclusive
+control of workqueue for the contexts is important between them. I wish
+it is done successfully by the new pair of enabling/disabling workqueue
+API, and need more information about it.
 
 
 Thanks
