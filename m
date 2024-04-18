@@ -1,12 +1,15 @@
 From: Takashi Sakamoto <o-takashi@sakamocchi.jp>
-Subject: [RFC PATCH 03/13] firewire: ohci: replace local macros with common
- inline functions for asynchronous packet header
-Date: Thu, 18 Apr 2024 18:22:53 +0900
-Message-ID: <20240418092303.19725-4-o-takashi@sakamocchi.jp>
-In-Reply-To: <20240418092303.19725-3-o-takashi@sakamocchi.jp>
+Subject: [RFC PATCH 06/13] firewire: core: obsolete tcode check macros with
+ inline functions
+Date: Thu, 18 Apr 2024 18:22:56 +0900
+Message-ID: <20240418092303.19725-7-o-takashi@sakamocchi.jp>
+In-Reply-To: <20240418092303.19725-6-o-takashi@sakamocchi.jp>
 References: <20240418092303.19725-1-o-takashi@sakamocchi.jp>
  <20240418092303.19725-2-o-takashi@sakamocchi.jp>
  <20240418092303.19725-3-o-takashi@sakamocchi.jp>
+ <20240418092303.19725-4-o-takashi@sakamocchi.jp>
+ <20240418092303.19725-5-o-takashi@sakamocchi.jp>
+ <20240418092303.19725-6-o-takashi@sakamocchi.jp>
 MIME-Version: 1.0
 Content-Type: text/plain; charset="utf-8"
 Content-Transfer-Encoding: 8bit
@@ -14,85 +17,101 @@ List-Id: <linux1394-devel.lists.sourceforge.net>
 To: linux1394-devel@lists.sourceforge.net
 Cc: linux-kernel@vger.kernel.org
 
-This commit uses the common inline functions to serialize and deserialize
-header for asynchronous packet.
+This commit declares the helper functions to check tcode to obsolete
+the functional macros.
 
 Signed-off-by: Takashi Sakamoto <o-takashi@sakamocchi.jp>
 ---
- drivers/firewire/ohci.c | 24 ++++++++----------------
- 1 file changed, 8 insertions(+), 16 deletions(-)
+ drivers/firewire/core-transaction.c |  4 ++--
+ drivers/firewire/core.h             | 21 ++++++++++++++-------
+ drivers/firewire/ohci.c             |  6 +++---
+ 3 files changed, 19 insertions(+), 12 deletions(-)
 
+diff --git a/drivers/firewire/core-transaction.c b/drivers/firewire/core-transaction.c
+index 01ce07f87452..24febc23c0c4 100644
+--- a/drivers/firewire/core-transaction.c
++++ b/drivers/firewire/core-transaction.c
+@@ -972,7 +972,7 @@ void fw_core_handle_request(struct fw_card *card, struct fw_packet *p)
+ 	if (p->ack != ACK_PENDING && p->ack != ACK_COMPLETE)
+ 		return;
+ 
+-	if (TCODE_IS_LINK_INTERNAL(async_header_get_tcode(p->header))) {
++	if (tcode_is_link_internal(async_header_get_tcode(p->header))) {
+ 		fw_cdev_handle_phy_packet(card, p);
+ 		return;
+ 	}
+@@ -1109,7 +1109,7 @@ static void handle_topology_map(struct fw_card *card, struct fw_request *request
+ {
+ 	int start;
+ 
+-	if (!TCODE_IS_READ_REQUEST(tcode)) {
++	if (!tcode_is_read_request(tcode)) {
+ 		fw_send_response(card, request, RCODE_TYPE_ERROR);
+ 		return;
+ 	}
+diff --git a/drivers/firewire/core.h b/drivers/firewire/core.h
+index 95c10f3d2282..7c36d2628e37 100644
+--- a/drivers/firewire/core.h
++++ b/drivers/firewire/core.h
+@@ -225,13 +225,20 @@ static inline bool is_next_generation(int new_generation, int old_generation)
+ 
+ #define TCODE_LINK_INTERNAL		0xe
+ 
+-#define TCODE_IS_READ_REQUEST(tcode)	(((tcode) & ~1) == 4)
+-#define TCODE_IS_BLOCK_PACKET(tcode)	(((tcode) &  1) != 0)
+-#define TCODE_IS_LINK_INTERNAL(tcode)	((tcode) == TCODE_LINK_INTERNAL)
+-#define TCODE_IS_REQUEST(tcode)		(((tcode) &  2) == 0)
+-#define TCODE_IS_RESPONSE(tcode)	(((tcode) &  2) != 0)
+-#define TCODE_HAS_REQUEST_DATA(tcode)	(((tcode) & 12) != 4)
+-#define TCODE_HAS_RESPONSE_DATA(tcode)	(((tcode) & 12) != 0)
++static inline bool tcode_is_read_request(unsigned int tcode)
++{
++	return (tcode & ~1u) == 4u;
++}
++
++static inline bool tcode_is_block_packet(unsigned int tcode)
++{
++	return (tcode & 1u) != 0u;
++}
++
++static inline bool tcode_is_link_internal(unsigned int tcode)
++{
++	return (tcode == TCODE_LINK_INTERNAL);
++}
+ 
+ #define LOCAL_BUS 0xffc0
+ 
 diff --git a/drivers/firewire/ohci.c b/drivers/firewire/ohci.c
-index 38d19410a2be..5254cf5c2e58 100644
+index 85223a1c90a1..77f098fb9484 100644
 --- a/drivers/firewire/ohci.c
 +++ b/drivers/firewire/ohci.c
-@@ -40,6 +40,7 @@
+@@ -1382,7 +1382,7 @@ static int at_context_queue_packet(struct context *ctx,
+ 					(packet->header[0] & 0xffff0000));
+ 		header[2] = cpu_to_le32(packet->header[2]);
  
- #include "core.h"
- #include "ohci.h"
-+#include "packet-header-definitions.h"
- 
- #define ohci_info(ohci, f, args...)	dev_info(ohci->card.device, f, ##args)
- #define ohci_notice(ohci, f, args...)	dev_notice(ohci->card.device, f, ##args)
-@@ -1550,21 +1551,15 @@ static int handle_at_packet(struct context *context,
- 	return 1;
- }
- 
--#define HEADER_GET_DESTINATION(q)	(((q) >> 16) & 0xffff)
--#define HEADER_GET_TCODE(q)		(((q) >> 4) & 0x0f)
--#define HEADER_GET_OFFSET_HIGH(q)	(((q) >> 0) & 0xffff)
--#define HEADER_GET_DATA_LENGTH(q)	(((q) >> 16) & 0xffff)
--#define HEADER_GET_EXTENDED_TCODE(q)	(((q) >> 0) & 0xffff)
--
- static void handle_local_rom(struct fw_ohci *ohci,
- 			     struct fw_packet *packet, u32 csr)
- {
- 	struct fw_packet response;
+-		if (TCODE_IS_BLOCK_PACKET(tcode))
++		if (tcode_is_block_packet(tcode))
+ 			header[3] = cpu_to_le32(packet->header[3]);
+ 		else
+ 			header[3] = (__force __le32) packet->header[3];
+@@ -1568,7 +1568,7 @@ static void handle_local_rom(struct fw_ohci *ohci,
  	int tcode, length, i;
  
--	tcode = HEADER_GET_TCODE(packet->header[0]);
-+	tcode = async_header_get_tcode(packet->header);
- 	if (TCODE_IS_BLOCK_PACKET(tcode))
--		length = HEADER_GET_DATA_LENGTH(packet->header[3]);
-+		length = async_header_get_data_length(packet->header);
+ 	tcode = async_header_get_tcode(packet->header);
+-	if (TCODE_IS_BLOCK_PACKET(tcode))
++	if (tcode_is_block_packet(tcode))
+ 		length = async_header_get_data_length(packet->header);
  	else
  		length = 4;
- 
-@@ -1591,10 +1586,10 @@ static void handle_local_lock(struct fw_ohci *ohci,
- 	__be32 *payload, lock_old;
- 	u32 lock_arg, lock_data;
- 
--	tcode = HEADER_GET_TCODE(packet->header[0]);
--	length = HEADER_GET_DATA_LENGTH(packet->header[3]);
-+	tcode = async_header_get_tcode(packet->header);
-+	length = async_header_get_data_length(packet->header);
- 	payload = packet->payload;
--	ext_tcode = HEADER_GET_EXTENDED_TCODE(packet->header[3]);
-+	ext_tcode = async_header_get_extended_tcode(packet->header);
- 
- 	if (tcode == TCODE_LOCK_REQUEST &&
- 	    ext_tcode == EXTCODE_COMPARE_SWAP && length == 8) {
-@@ -1640,10 +1635,7 @@ static void handle_local_request(struct context *ctx, struct fw_packet *packet)
- 		packet->callback(packet, &ctx->ohci->card, packet->ack);
- 	}
- 
--	offset =
--		((unsigned long long)
--		 HEADER_GET_OFFSET_HIGH(packet->header[1]) << 32) |
--		packet->header[2];
-+	offset = async_header_get_offset(packet->header);
- 	csr = offset - CSR_REGISTER_BASE;
- 
- 	/* Handle config rom reads. */
-@@ -1679,7 +1671,7 @@ static void at_context_transmit(struct context *ctx, struct fw_packet *packet)
- 
- 	spin_lock_irqsave(&ctx->ohci->lock, flags);
- 
--	if (HEADER_GET_DESTINATION(packet->header[0]) == ctx->ohci->node_id &&
-+	if (async_header_get_destination(packet->header) == ctx->ohci->node_id &&
- 	    ctx->ohci->generation == packet->generation) {
- 		spin_unlock_irqrestore(&ctx->ohci->lock, flags);
- 
+@@ -1577,7 +1577,7 @@ static void handle_local_rom(struct fw_ohci *ohci,
+ 	if (i + length > CONFIG_ROM_SIZE) {
+ 		fw_fill_response(&response, packet->header,
+ 				 RCODE_ADDRESS_ERROR, NULL, 0);
+-	} else if (!TCODE_IS_READ_REQUEST(tcode)) {
++	} else if (!tcode_is_read_request(tcode)) {
+ 		fw_fill_response(&response, packet->header,
+ 				 RCODE_TYPE_ERROR, NULL, 0);
+ 	} else {
 -- 
 2.43.0
 
