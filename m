@@ -1,9 +1,9 @@
 From: Takashi Sakamoto <o-takashi@sakamocchi.jp>
-Subject: [RFC PATCH 13/13] firewire: core: add tracepoints events for
- asynchronous outbound response
-Date: Thu, 18 Apr 2024 18:23:03 +0900
-Message-ID: <20240418092303.19725-14-o-takashi@sakamocchi.jp>
-In-Reply-To: <20240418092303.19725-13-o-takashi@sakamocchi.jp>
+Subject: [RFC PATCH 09/13] firewire: core: add support for Linux kernel
+ tracepoints
+Date: Thu, 18 Apr 2024 18:22:59 +0900
+Message-ID: <20240418092303.19725-10-o-takashi@sakamocchi.jp>
+In-Reply-To: <20240418092303.19725-9-o-takashi@sakamocchi.jp>
 References: <20240418092303.19725-1-o-takashi@sakamocchi.jp>
  <20240418092303.19725-2-o-takashi@sakamocchi.jp>
  <20240418092303.19725-3-o-takashi@sakamocchi.jp>
@@ -13,10 +13,6 @@ References: <20240418092303.19725-1-o-takashi@sakamocchi.jp>
  <20240418092303.19725-7-o-takashi@sakamocchi.jp>
  <20240418092303.19725-8-o-takashi@sakamocchi.jp>
  <20240418092303.19725-9-o-takashi@sakamocchi.jp>
- <20240418092303.19725-10-o-takashi@sakamocchi.jp>
- <20240418092303.19725-11-o-takashi@sakamocchi.jp>
- <20240418092303.19725-12-o-takashi@sakamocchi.jp>
- <20240418092303.19725-13-o-takashi@sakamocchi.jp>
 MIME-Version: 1.0
 Content-Type: text/plain; charset="utf-8"
 Content-Transfer-Encoding: 8bit
@@ -24,146 +20,75 @@ List-Id: <linux1394-devel.lists.sourceforge.net>
 To: linux1394-devel@lists.sourceforge.net
 Cc: linux-kernel@vger.kernel.org
 
-In a view of core transaction service, the asynchronous outbound response
-consists of two stages; initiation and completion.
+The Linux Kernel Tracepoints framework is enough useful to trace
+packet data inbound to and outbound from core.
 
-This commit adds a pair of events for the asynchronous outbound response.
+This commit adds firewire subsystem to use the framework.
 
 Signed-off-by: Takashi Sakamoto <o-takashi@sakamocchi.jp>
 ---
- drivers/firewire/core-transaction.c | 21 ++++++---
- drivers/firewire/trace.h            | 68 +++++++++++++++++++++++++++++
- 2 files changed, 82 insertions(+), 7 deletions(-)
+ drivers/firewire/Makefile |  5 ++++-
+ drivers/firewire/trace.c  |  5 +++++
+ drivers/firewire/trace.h  | 17 +++++++++++++++++
+ 3 files changed, 26 insertions(+), 1 deletion(-)
+ create mode 100644 drivers/firewire/trace.c
+ create mode 100644 drivers/firewire/trace.h
 
-diff --git a/drivers/firewire/core-transaction.c b/drivers/firewire/core-transaction.c
-index 1b972e95fe36..c963832d9824 100644
---- a/drivers/firewire/core-transaction.c
-+++ b/drivers/firewire/core-transaction.c
-@@ -667,6 +667,8 @@ static void free_response_callback(struct fw_packet *packet,
- {
- 	struct fw_request *request = container_of(packet, struct fw_request, response);
+diff --git a/drivers/firewire/Makefile b/drivers/firewire/Makefile
+index bbde29a0fba6..92376e045805 100644
+--- a/drivers/firewire/Makefile
++++ b/drivers/firewire/Makefile
+@@ -3,12 +3,15 @@
+ # Makefile for the Linux IEEE 1394 implementation
+ #
  
-+	trace_async_response_outbound_complete(card, request, packet);
+-firewire-core-y += core-card.o core-cdev.o core-device.o \
++firewire-core-y += trace.o core-card.o core-cdev.o core-device.o \
+                    core-iso.o core-topology.o core-transaction.o
+ firewire-ohci-y += ohci.o
+ firewire-sbp2-y += sbp2.o
+ firewire-net-y  += net.o
+ 
++# Let "include/trace/define_trace.h" find the header.
++CFLAGS_trace.o := -I$(src)
 +
- 	// Decrease the reference count since not at in-flight.
- 	fw_request_put(request);
- 
-@@ -849,6 +851,9 @@ static struct fw_request *allocate_request(struct fw_card *card,
- void fw_send_response(struct fw_card *card,
- 		      struct fw_request *request, int rcode)
- {
-+	u32 *data = NULL;
-+	unsigned int data_length = 0;
+ obj-$(CONFIG_FIREWIRE)      += firewire-core.o
+ obj-$(CONFIG_FIREWIRE_OHCI) += firewire-ohci.o
+ obj-$(CONFIG_FIREWIRE_SBP2) += firewire-sbp2.o
+diff --git a/drivers/firewire/trace.c b/drivers/firewire/trace.c
+new file mode 100644
+index 000000000000..ffe427764a90
+--- /dev/null
++++ b/drivers/firewire/trace.c
+@@ -0,0 +1,5 @@
++// SPDX-License-Identifier: GPL-2.0-or-later
++// Copyright (c) 2024 Takashi Sakamoto
 +
- 	/* unified transaction or broadcast transaction: don't respond */
- 	if (request->ack != ACK_PENDING ||
- 	    HEADER_DESTINATION_IS_BROADCAST(request->request_header)) {
-@@ -856,17 +861,19 @@ void fw_send_response(struct fw_card *card,
- 		return;
- 	}
- 
--	if (rcode == RCODE_COMPLETE)
--		fw_fill_response(&request->response, request->request_header,
--				 rcode, request->data,
--				 fw_get_response_length(request));
--	else
--		fw_fill_response(&request->response, request->request_header,
--				 rcode, NULL, 0);
-+	if (rcode == RCODE_COMPLETE) {
-+		data = request->data;
-+		data_length = fw_get_response_length(request);
-+	}
-+
-+	fw_fill_response(&request->response, request->request_header, rcode, data, data_length);
- 
- 	// Increase the reference count so that the object is kept during in-flight.
- 	fw_request_get(request);
- 
-+	trace_async_response_outbound_initiate(card, request, &request->response, data,
-+					       data ? data_length / 4 : 0);
-+
- 	card->driver->send_response(card, &request->response);
- }
- EXPORT_SYMBOL(fw_send_response);
++#define CREATE_TRACE_POINTS
++#include "trace.h"
 diff --git a/drivers/firewire/trace.h b/drivers/firewire/trace.h
-index ba09eb720933..0109a70d3b02 100644
---- a/drivers/firewire/trace.h
+new file mode 100644
+index 000000000000..d36a10460301
+--- /dev/null
 +++ b/drivers/firewire/trace.h
-@@ -190,6 +190,74 @@ TRACE_EVENT(async_request_inbound,
- 	)
- )
- 
-+TRACE_EVENT(async_response_outbound_initiate,
-+	TP_PROTO(const struct fw_card *card, const struct fw_request *request,
-+		 const struct fw_packet *packet, const u32 *data, unsigned int data_count),
-+	TP_ARGS(card, request, packet, data, data_count),
-+	TP_STRUCT__entry(
-+		__field(u64, transaction)
-+		__field(u8, scode)
-+		__field(u8, generation)
-+		__field(u16, destination)
-+		__field(u8, tlabel)
-+		__field(u8, retry)
-+		__field(u8, tcode)
-+		__field(u8, priority)
-+		__field(u16, source)
-+		__field(u8, rcode)
-+		__dynamic_array(u32, data, data_count)
-+	),
-+	TP_fast_assign(
-+		__entry->transaction = (u64)request;
-+		__entry->scode = packet->speed;
-+		__entry->generation = packet->generation;
-+		__entry->destination = async_header_get_destination(packet->header);
-+		__entry->tlabel = async_header_get_tlabel(packet->header);
-+		__entry->retry = async_header_get_retry(packet->header);
-+		__entry->tcode = async_header_get_tcode(packet->header);
-+		__entry->priority = async_header_get_priority(packet->header);
-+		__entry->source = async_header_get_source(packet->header);
-+		__entry->rcode = async_header_get_rcode(packet->header);
-+		memcpy(__get_dynamic_array(data), data, __get_dynamic_array_len(data));
-+	),
-+	TP_printk(
-+		"transaction=0x%llx scode=%u generation=%u dst_id=0x%04x tlabel=%u retry=%u tcode=%u priority=%u src_id=0x%04x rcode=%u data=%s",
-+		__entry->transaction,
-+		__entry->scode,
-+		__entry->generation,
-+		__entry->destination,
-+		__entry->tlabel,
-+		__entry->retry,
-+		__entry->tcode,
-+		__entry->priority,
-+		__entry->source,
-+		__entry->rcode,
-+		__print_array(__get_dynamic_array(data), __get_dynamic_array_len(data), sizeof(u32))
-+	)
-+)
+@@ -0,0 +1,17 @@
++// SPDX-License-Identifier: GPL-2.0-or-later
++// Copyright (c) 2024 Takashi Sakamoto
 +
-+TRACE_EVENT(async_response_outbound_complete,
-+	TP_PROTO(const struct fw_card *card, const struct fw_request *request,
-+		 const struct fw_packet *packet),
-+	TP_ARGS(card, request, packet),
-+	TP_STRUCT__entry(
-+		__field(u64, transaction)
-+		__field(u8, ack)
-+		__field(u16, timestamp)
-+	),
-+	TP_fast_assign(
-+		__entry->transaction = (u64)request;
-+		__entry->ack = packet->ack;
-+		__entry->timestamp = packet->timestamp;
-+	),
-+	TP_printk(
-+		"transaction=0x%llx ack=%u timestamp=0x%04x",
-+		__entry->transaction,
-+		__entry->ack,
-+		__entry->timestamp
-+	)
-+)
++#define TRACE_SYSTEM	firewire
 +
- #endif // _FIREWIRE_TRACE_EVENT_H
- 
- #define TRACE_INCLUDE_PATH	.
++#if !defined(_FIREWIRE_TRACE_EVENT_H) || defined(TRACE_HEADER_MULTI_READ)
++#define _FIREWIRE_TRACE_EVENT_H
++
++#include <linux/tracepoint.h>
++
++// Placeholder for future use.
++
++#endif // _FIREWIRE_TRACE_EVENT_H
++
++#define TRACE_INCLUDE_PATH	.
++#define TRACE_INCLUDE_FILE	trace
++#include <trace/define_trace.h>
 -- 
 2.43.0
 
