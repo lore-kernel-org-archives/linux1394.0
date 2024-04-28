@@ -1,79 +1,176 @@
-Date: Mon, 29 Apr 2024 10:05:58 +0900
 From: Takashi Sakamoto <o-takashi@sakamocchi.jp>
-Subject: Re: Fwd: Requested configuration data - Re: Is there support for the
- Tascam DM-4800 / IF-FW DM Version 2 or could you guide me to try
- making it?
-Message-ID: <20240429010558.GA494058@workstation.local>
-References: <206e7a47-ba27-a2b4-3611-2d548dff5995@jsigle.com>
- <5d60e9a5-b594-5edd-19c2-e38ea210eeaa@jsigle.com>
+Subject: [PATCH 7/8] firewire: core: add common macro to serialize/deserialize
+ isochronous packet header
+Date: Sun, 28 Apr 2024 16:13:45 +0900
+Message-ID: <20240428071347.409202-8-o-takashi@sakamocchi.jp>
+In-Reply-To: <20240428071347.409202-1-o-takashi@sakamocchi.jp>
+References: <20240428071347.409202-1-o-takashi@sakamocchi.jp>
 MIME-Version: 1.0
-In-Reply-To: <5d60e9a5-b594-5edd-19c2-e38ea210eeaa@jsigle.com>
-Content-Type: text/plain; charset=us-ascii
+Content-Type: text/plain; charset="utf-8"
 Content-Transfer-Encoding: 8bit
-Content-Disposition: inline
 List-Id: <linux1394-devel.lists.sourceforge.net>
-To: "Joerg M. Sigle" <joerg.sigle@jsigle.com>
-Cc: linux1394-devel@lists.sourceforge.net, ffado-devel@lists.sourceforge.net
+To: linux1394-devel@lists.sourceforge.net
+Cc: linux-kernel@vger.kernel.org
 
-Hi,
+The packet for Asynchronous Streaming Packet includes the same header
+fields as the isochronous packet has. It is helpful to have some helper
+functions to serialize/deserialize them.
 
-On Sun, Apr 28, 2024 at 05:22:29PM +0200, Joerg M. Sigle wrote:
-> > 1. The image of configuration ROM
-> > ... 
-> Please see the attachment.
+This commit adds such helper functions with their test.
+
+Signed-off-by: Takashi Sakamoto <o-takashi@sakamocchi.jp>
+---
+ drivers/firewire/packet-header-definitions.h | 66 ++++++++++++++++++++
+ drivers/firewire/packet-serdes-test.c        | 44 +++++++++++++
+ 2 files changed, 110 insertions(+)
+
+diff --git a/drivers/firewire/packet-header-definitions.h b/drivers/firewire/packet-header-definitions.h
+index 83e550427706..ab9d0fa790d4 100644
+--- a/drivers/firewire/packet-header-definitions.h
++++ b/drivers/firewire/packet-header-definitions.h
+@@ -165,4 +165,70 @@ static inline void async_header_set_extended_tcode(u32 header[ASYNC_HEADER_QUADL
+ 	header[3] |= (((u32)extended_tcode) << ASYNC_HEADER_Q3_EXTENDED_TCODE_SHIFT) & ASYNC_HEADER_Q3_EXTENDED_TCODE_MASK;
+ }
  
-Okay. I made a PR to systemd project according to the content of image.
-
-https://github.com/systemd/systemd/pull/32542
-
-When you put the entry in your system following to 'man hwdb' (e.g. under
-/etc directory), restart udev daemon, and logout/login, the access
-permission to '/dev/fw1' is configured to what we expect automatically,
-independent of the installation of libffado2 rule. (requiring systemd v249
-or later).
-
-If you agree with CC0 for the copyright of image, I would like to push
-it to my collection, Just for safe, Do you mind it?
-
-https://github.com/takaswie/am-config-roms/
-
-> > 2. General section information in Wavefront DiceII ASIC
-> > ...
-> > $ firewire-request /dev/fw1 read 0xffffe0000000 0x28
-> 
-> root@think3  So Apr 28  14:56:23  /usr/src/ffado/linux-firewire-utils-0.5.1
-> # firewire-request /dev/fw1 read 0xffffe0000000 0x28
-> result: 000: 00 00 00 0a 00 00 00 82 00 00 00 8c 00 00 00 8e ................
-> result: 010: 00 00 01 1a 00 00 01 1a 00 00 00 00 00 00 00 00 ................
-> result: 020: 00 00 00 00 00 00 00 00                         ........
++#define ISOC_HEADER_DATA_LENGTH_SHIFT		16
++#define ISOC_HEADER_DATA_LENGTH_MASK		0xffff0000
++#define ISOC_HEADER_TAG_SHIFT			14
++#define ISOC_HEADER_TAG_MASK			0x0000c000
++#define ISOC_HEADER_CHANNEL_SHIFT		8
++#define ISOC_HEADER_CHANNEL_MASK		0x00003f00
++#define ISOC_HEADER_TCODE_SHIFT			4
++#define ISOC_HEADER_TCODE_MASK			0x000000f0
++#define ISOC_HEADER_SY_SHIFT			0
++#define ISOC_HEADER_SY_MASK			0x0000000f
++
++static inline unsigned int isoc_header_get_data_length(u32 header)
++{
++	return (header & ISOC_HEADER_DATA_LENGTH_MASK) >> ISOC_HEADER_DATA_LENGTH_SHIFT;
++}
++
++static inline unsigned int isoc_header_get_tag(u32 header)
++{
++	return (header & ISOC_HEADER_TAG_MASK) >> ISOC_HEADER_TAG_SHIFT;
++}
++
++static inline unsigned int isoc_header_get_channel(u32 header)
++{
++	return (header & ISOC_HEADER_CHANNEL_MASK) >> ISOC_HEADER_CHANNEL_SHIFT;
++}
++
++static inline unsigned int isoc_header_get_tcode(u32 header)
++{
++	return (header & ISOC_HEADER_TCODE_MASK) >> ISOC_HEADER_TCODE_SHIFT;
++}
++
++static inline unsigned int isoc_header_get_sy(u32 header)
++{
++	return (header & ISOC_HEADER_SY_MASK) >> ISOC_HEADER_SY_SHIFT;
++}
++
++static inline void isoc_header_set_data_length(u32 *header, unsigned int data_length)
++{
++	*header &= ~ISOC_HEADER_DATA_LENGTH_MASK;
++	*header |= (((u32)data_length) << ISOC_HEADER_DATA_LENGTH_SHIFT) & ISOC_HEADER_DATA_LENGTH_MASK;
++}
++
++static inline void isoc_header_set_tag(u32 *header, unsigned int tag)
++{
++	*header &= ~ISOC_HEADER_TAG_MASK;
++	*header |= (((u32)tag) << ISOC_HEADER_TAG_SHIFT) & ISOC_HEADER_TAG_MASK;
++}
++
++static inline void isoc_header_set_channel(u32 *header, unsigned int channel)
++{
++	*header &= ~ISOC_HEADER_CHANNEL_MASK;
++	*header |= (((u32)channel) << ISOC_HEADER_CHANNEL_SHIFT) & ISOC_HEADER_CHANNEL_MASK;
++}
++
++static inline void isoc_header_set_tcode(u32 *header, unsigned int tcode)
++{
++	*header &= ~ISOC_HEADER_TCODE_MASK;
++	*header |= (((u32)tcode) << ISOC_HEADER_TCODE_SHIFT) & ISOC_HEADER_TCODE_MASK;
++}
++
++static inline void isoc_header_set_sy(u32 *header, unsigned int sy)
++{
++	*header &= ~ISOC_HEADER_SY_MASK;
++	*header |= (((u32)sy) << ISOC_HEADER_SY_SHIFT) & ISOC_HEADER_SY_MASK;
++}
++
+ #endif // _FIREWIRE_PACKET_HEADER_DEFINITIONS_H
+diff --git a/drivers/firewire/packet-serdes-test.c b/drivers/firewire/packet-serdes-test.c
+index 299e9f908463..f93c966e794d 100644
+--- a/drivers/firewire/packet-serdes-test.c
++++ b/drivers/firewire/packet-serdes-test.c
+@@ -167,6 +167,26 @@ static void deserialize_async_header_block_response(const u32 header[ASYNC_HEADE
+ 	*extended_tcode = async_header_get_extended_tcode(header);
+ }
  
-Good. The general section consists of the following information:
++static void serialize_isoc_header(u32 *header, unsigned int data_length, unsigned int tag,
++				  unsigned int channel, unsigned int tcode, unsigned int sy)
++{
++	isoc_header_set_data_length(header, data_length);
++	isoc_header_set_tag(header, tag);
++	isoc_header_set_channel(header, channel);
++	isoc_header_set_tcode(header, tcode);
++	isoc_header_set_sy(header, sy);
++}
++
++static void deserialize_isoc_header(u32 header, unsigned int *data_length, unsigned int *tag,
++				    unsigned int *channel, unsigned int *tcode, unsigned int *sy)
++{
++	*data_length = isoc_header_get_data_length(header);
++	*tag = isoc_header_get_tag(header);
++	*channel = isoc_header_get_channel(header);
++	*tcode = isoc_header_get_tcode(header);
++	*sy = isoc_header_get_sy(header);
++}
++
+ static void test_async_header_write_quadlet_request(struct kunit *test)
+ {
+ 	static const u32 expected[ASYNC_HEADER_QUADLET_COUNT] = {
+@@ -515,6 +535,29 @@ static void test_async_header_lock_response(struct kunit *test)
+ 	KUNIT_EXPECT_MEMEQ(test, header, expected, sizeof(expected));
+ }
+ 
++static void test_isoc_header(struct kunit *test)
++{
++	const u32 expected = 0x00d08dec;
++	u32 header = 0;
++
++	unsigned int data_length;
++	unsigned int tag;
++	unsigned int channel;
++	unsigned int tcode;
++	unsigned int sy;
++
++	deserialize_isoc_header(expected, &data_length, &tag, &channel, &tcode, &sy);
++
++	KUNIT_EXPECT_EQ(test, 0xd0, data_length);
++	KUNIT_EXPECT_EQ(test, 0x02, tag);
++	KUNIT_EXPECT_EQ(test, 0x0d, channel);
++	KUNIT_EXPECT_EQ(test, 0x0e, tcode);
++	KUNIT_EXPECT_EQ(test, 0x0c, sy);
++
++	serialize_isoc_header(&header, data_length, tag, channel, tcode, sy);
++
++	KUNIT_EXPECT_EQ(test, header, expected);
++}
+ 
+ static struct kunit_case packet_serdes_test_cases[] = {
+ 	KUNIT_CASE(test_async_header_write_quadlet_request),
+@@ -526,6 +569,7 @@ static struct kunit_case packet_serdes_test_cases[] = {
+ 	KUNIT_CASE(test_async_header_read_block_response),
+ 	KUNIT_CASE(test_async_header_lock_request),
+ 	KUNIT_CASE(test_async_header_lock_response),
++	KUNIT_CASE(test_isoc_header),
+ 	{}
+ };
+ 
+-- 
+2.43.0
 
-000: 00 00 00 0a 00 00 00 82: global section    offset 0x28,  size 0x208
-008: 00 00 00 8c 00 00 00 8e: tx stream section offset 0x230, size 0x238
-010: 00 00 01 1a 00 00 01 1a: rx stream section offset 0x468, size 0x468
-018: 00 00 00 00 00 00 00 00: extended status of sync is not supported.
-020: 00 00 00 00 00 00 00 00: reserved fields.
-
-You can retrieve the content of each section by read access to the
-offset plus 0xffffe0000000 and the size. For example of tx stream
-section:
-
-$ firewire-request /dev/fw1 read 0xffffe0000230 0x238
-
-The tx/rx sections tell software about the stream formats and
-configurations.
-
-Well, my concern is the spontaneous change of these two sections by
-mixer settings of tx/rx channels. As I mentioned, your device has
-two modes (16 channels and 32 channels) per each, at least according to
-the manual. The description in the manual reminds me that these two
-sections have a quirk which I do not expect for Dice devices.
-
-
-Thanks
-
-Takashi Sakamoto
 
 
 
