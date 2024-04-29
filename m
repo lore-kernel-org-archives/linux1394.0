@@ -1,8 +1,9 @@
 From: Takashi Sakamoto <o-takashi@sakamocchi.jp>
-Subject: [PATCH 0/5] firewire: add tracepoints events for asynchronous
- transaction
-Date: Mon, 29 Apr 2024 13:32:13 +0900
-Message-ID: <20240429043218.609398-1-o-takashi@sakamocchi.jp>
+Subject: [PATCH 1/5] firewire: core: add support for Linux kernel tracepoints
+Date: Mon, 29 Apr 2024 13:32:14 +0900
+Message-ID: <20240429043218.609398-2-o-takashi@sakamocchi.jp>
+In-Reply-To: <20240429043218.609398-1-o-takashi@sakamocchi.jp>
+References: <20240429043218.609398-1-o-takashi@sakamocchi.jp>
 MIME-Version: 1.0
 Content-Type: text/plain; charset="utf-8"
 Content-Transfer-Encoding: 8bit
@@ -10,62 +11,65 @@ List-Id: <linux1394-devel.lists.sourceforge.net>
 To: linux1394-devel@lists.sourceforge.net
 Cc: linux-kernel@vger.kernel.org
 
-Hi,
+The Linux Kernel Tracepoints framework is enough useful to trace
+packet data inbound to and outbound from core.
 
-The series of changes in this patchse is to revise the previous RFC:
-https://lore.kernel.org/lkml/20240418092303.19725-1-o-takashi@sakamocchi.jp/
+This commit adds firewire subsystem to use the framework.
 
-In a view of IEEE 1394 bus, the main function of kernel core is to
-provide transaction service to the bus. It is helpful to have some
-mechanisms to trace any action of the service.
-
-This series of changes adds some tracepoints events for the purpose.
-It adds the following tracepoints events via 'firewire' subsystem:
-
-* For outbound transactions (e.g. initiated by user process)
-    * async_request_outbound_initiate
-    * async_request_outbound_complete
-    * async_response_inbound
-* For inbound transactions (e.g. initiated by the other nodes in the bus)
-    * async_request_inbound
-    * async_response_outbound_initiate
-    * async_response_outbound_complete
-
-When probing these tracepoints events, the content of 'struct fw_packet'
-passed between the core function and 1394 OHCI driver is recorded with
-the fields of header and packet data. For example of the outbound
-split transaction:
-
-async_request_outbound_initiate: \
-    transaction=0xffff955fc6a07b30 generation=5 scode=2 dst_id=0xffc0 \
-    tlabel=18 tcode=9 src_id=0xffc1 offset=0xfffff0000984 \
-    header={0xffc04990,0xffc1ffff,0xf0000984,0x80002} data={0x81,0x80}
-async_request_outbound_complete: \
-    transaction=0xffff955fc6a07b30 generation=5 scode=2 status=2 \
-    timestamp=0xeabf
-async_response_inbound: \
-    transaction=0xffff955fc6a07b30 generation=5 scode=2 status=1 \
-    timestamp=0xeac2 dst_id=0xffc1 tlabel=18 tcode=11 src_id=0xffc0 \
-    rcode=0 header={0xffc149b0,0xffc00000,0x0,0x40002} data={0x81}
-
-Takashi Sakamoto (5):
-  firewire: core: add support for Linux kernel tracepoints
-  firewire: core: add tracepoints events for asynchronous outbound
-    request
-  firewire: core: add tracepoints event for asynchronous inbound
-    response
-  firewire: core: add tracepoint event for asynchronous inbound request
-  firewire: core: add tracepoints events for asynchronous outbound
-    response
-
- drivers/firewire/Makefile           |   2 +-
- drivers/firewire/core-trace.c       |   5 +
- drivers/firewire/core-transaction.c |  93 +++++++-----
- include/trace/events/firewire.h     | 211 ++++++++++++++++++++++++++++
- 4 files changed, 276 insertions(+), 35 deletions(-)
+Signed-off-by: Takashi Sakamoto <o-takashi@sakamocchi.jp>
+---
+ drivers/firewire/Makefile       |  2 +-
+ drivers/firewire/core-trace.c   |  5 +++++
+ include/trace/events/firewire.h | 15 +++++++++++++++
+ 3 files changed, 21 insertions(+), 1 deletion(-)
  create mode 100644 drivers/firewire/core-trace.c
  create mode 100644 include/trace/events/firewire.h
 
+diff --git a/drivers/firewire/Makefile b/drivers/firewire/Makefile
+index bbde29a0fba6..013e1f2641bd 100644
+--- a/drivers/firewire/Makefile
++++ b/drivers/firewire/Makefile
+@@ -3,7 +3,7 @@
+ # Makefile for the Linux IEEE 1394 implementation
+ #
+ 
+-firewire-core-y += core-card.o core-cdev.o core-device.o \
++firewire-core-y += core-trace.o core-card.o core-cdev.o core-device.o \
+                    core-iso.o core-topology.o core-transaction.o
+ firewire-ohci-y += ohci.o
+ firewire-sbp2-y += sbp2.o
+diff --git a/drivers/firewire/core-trace.c b/drivers/firewire/core-trace.c
+new file mode 100644
+index 000000000000..96cbd9d384dc
+--- /dev/null
++++ b/drivers/firewire/core-trace.c
+@@ -0,0 +1,5 @@
++// SPDX-License-Identifier: GPL-2.0-or-later
++// Copyright (c) 2024 Takashi Sakamoto
++
++#define CREATE_TRACE_POINTS
++#include <trace/events/firewire.h>
+diff --git a/include/trace/events/firewire.h b/include/trace/events/firewire.h
+new file mode 100644
+index 000000000000..bc55eaabf695
+--- /dev/null
++++ b/include/trace/events/firewire.h
+@@ -0,0 +1,15 @@
++// SPDX-License-Identifier: GPL-2.0-or-later
++// Copyright (c) 2024 Takashi Sakamoto
++
++#define TRACE_SYSTEM	firewire
++
++#if !defined(_FIREWIRE_TRACE_EVENT_H) || defined(TRACE_HEADER_MULTI_READ)
++#define _FIREWIRE_TRACE_EVENT_H
++
++#include <linux/tracepoint.h>
++
++// Placeholder for future use.
++
++#endif // _FIREWIRE_TRACE_EVENT_H
++
++#include <trace/define_trace.h>
 -- 
 2.43.0
 
