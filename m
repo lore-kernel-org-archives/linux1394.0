@@ -1,37 +1,71 @@
-Date: Mon, 29 Apr 2024 18:42:21 +0900
 From: Takashi Sakamoto <o-takashi@sakamocchi.jp>
-Subject: Re: Security issue in linux/drivers/firewire/nosy.c
-Message-ID: <20240429094221.GC709071@workstation.local>
-References: <CAFK=-gY++P_fUyEz36CE8U7qER2_ebJMTkb6-d4Ts6XpcHBzaQ@mail.gmail.com>
- <b260bb9c-edf8-4bfd-8a3f-2257f31bc9ee@app.fastmail.com>
- <CAFK=-gZm4iOVJKi7_1UVx2vMwFZmKs54vbXVowbqnoAiBZfZUQ@mail.gmail.com>
- <20240418084446.GA16391@workstation.local>
- <CAFK=-ga9SgK_GV_2f5Qvo+7MibJFtJy=kjWPu2rRynx1jn3QWQ@mail.gmail.com>
- <CAFK=-gaim8OL6mzJAnU9CBcweY7H+YRebfVCO1vz6iZhERh3vg@mail.gmail.com>
+Subject: [PATCH] firewire: ohci: fulfill timestamp for some local asynchronous
+ transaction
+Date: Mon, 29 Apr 2024 17:47:08 +0900
+Message-ID: <20240429084709.707473-1-o-takashi@sakamocchi.jp>
 MIME-Version: 1.0
-In-Reply-To: <CAFK=-gaim8OL6mzJAnU9CBcweY7H+YRebfVCO1vz6iZhERh3vg@mail.gmail.com>
-Content-Type: text/plain; charset=us-ascii
+Content-Type: text/plain; charset="utf-8"
 Content-Transfer-Encoding: 8bit
-Content-Disposition: inline
 List-Id: <linux1394-devel.lists.sourceforge.net>
-To: Thanassis Avgerinos <thanassis.avgerinos@gmail.com>
-Cc: linux1394-devel@lists.sourceforge.net
+To: linux1394-devel@lists.sourceforge.net
+Cc: stable@vger.kernel.org
 
-Hi,
+1394 OHCI driver generates packet data for the response subaction to the
+request subaction to some local registers. In the case, the driver should
+assign timestamp to them by itself.
 
-On Thu, Apr 18, 2024 at 11:18:08AM -0400, Thanassis Avgerinos wrote:
-> Resending as I forgot to reply-all.
-> 
-> Best,
-> Thanassis
+This commit fulfills the timestamp for the subaction.
 
-I'm sorry for my late reply. I applied the patch to for-linus branch.
-I'll send it as the part of fixes for v6.9-rc7 in this weekend.
+Cc: stable@vger.kernel.org
+Fixes: dcadfd7f7c74 ("firewire: core: use union for callback of transaction completion")
+Signed-off-by: Takashi Sakamoto <o-takashi@sakamocchi.jp>
+---
+ drivers/firewire/ohci.c | 8 ++++++--
+ 1 file changed, 6 insertions(+), 2 deletions(-)
 
+diff --git a/drivers/firewire/ohci.c b/drivers/firewire/ohci.c
+index 38d19410a2be..b9ae0340b8a7 100644
+--- a/drivers/firewire/ohci.c
++++ b/drivers/firewire/ohci.c
+@@ -1556,6 +1556,8 @@ static int handle_at_packet(struct context *context,
+ #define HEADER_GET_DATA_LENGTH(q)	(((q) >> 16) & 0xffff)
+ #define HEADER_GET_EXTENDED_TCODE(q)	(((q) >> 0) & 0xffff)
+ 
++static u32 get_cycle_time(struct fw_ohci *ohci);
++
+ static void handle_local_rom(struct fw_ohci *ohci,
+ 			     struct fw_packet *packet, u32 csr)
+ {
+@@ -1580,6 +1582,8 @@ static void handle_local_rom(struct fw_ohci *ohci,
+ 				 (void *) ohci->config_rom + i, length);
+ 	}
+ 
++	// Timestamping on behalf of the hardware.
++	response.timestamp = cycle_time_to_ohci_tstamp(get_cycle_time(ohci));
+ 	fw_core_handle_response(&ohci->card, &response);
+ }
+ 
+@@ -1628,6 +1632,8 @@ static void handle_local_lock(struct fw_ohci *ohci,
+ 	fw_fill_response(&response, packet->header, RCODE_BUSY, NULL, 0);
+ 
+  out:
++	// Timestamping on behalf of the hardware.
++	response.timestamp = cycle_time_to_ohci_tstamp(get_cycle_time(ohci));
+ 	fw_core_handle_response(&ohci->card, &response);
+ }
+ 
+@@ -1670,8 +1676,6 @@ static void handle_local_request(struct context *ctx, struct fw_packet *packet)
+ 	}
+ }
+ 
+-static u32 get_cycle_time(struct fw_ohci *ohci);
+-
+ static void at_context_transmit(struct context *ctx, struct fw_packet *packet)
+ {
+ 	unsigned long flags;
+-- 
+2.43.0
 
-Thanks
-
-Takashi Sakamoto
 
 
 
