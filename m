@@ -1,37 +1,35 @@
-Date: Tue, 30 Apr 2024 07:59:31 +0900
+Date: Mon, 29 Apr 2024 18:42:21 +0900
 From: Takashi Sakamoto <o-takashi@sakamocchi.jp>
-Subject: Re: [PATCH] firewire: ohci: fulfill timestamp for some local
- asynchronous transaction
-Message-ID: <20240429225931.GA714896@workstation.local>
-References: <20240429084709.707473-1-o-takashi@sakamocchi.jp>
+Subject: Re: Security issue in linux/drivers/firewire/nosy.c
+Message-ID: <20240429094221.GC709071@workstation.local>
+References: <CAFK=-gY++P_fUyEz36CE8U7qER2_ebJMTkb6-d4Ts6XpcHBzaQ@mail.gmail.com>
+ <b260bb9c-edf8-4bfd-8a3f-2257f31bc9ee@app.fastmail.com>
+ <CAFK=-gZm4iOVJKi7_1UVx2vMwFZmKs54vbXVowbqnoAiBZfZUQ@mail.gmail.com>
+ <20240418084446.GA16391@workstation.local>
+ <CAFK=-ga9SgK_GV_2f5Qvo+7MibJFtJy=kjWPu2rRynx1jn3QWQ@mail.gmail.com>
+ <CAFK=-gaim8OL6mzJAnU9CBcweY7H+YRebfVCO1vz6iZhERh3vg@mail.gmail.com>
 MIME-Version: 1.0
-In-Reply-To: <20240429084709.707473-1-o-takashi@sakamocchi.jp>
+In-Reply-To: <CAFK=-gaim8OL6mzJAnU9CBcweY7H+YRebfVCO1vz6iZhERh3vg@mail.gmail.com>
 Content-Type: text/plain; charset=us-ascii
 Content-Transfer-Encoding: 8bit
 Content-Disposition: inline
 List-Id: <linux1394-devel.lists.sourceforge.net>
-To: linux1394-devel@lists.sourceforge.net
-Cc: stable@vger.kernel.org
+To: Thanassis Avgerinos <thanassis.avgerinos@gmail.com>
+Cc: linux1394-devel@lists.sourceforge.net
 
-On Mon, Apr 29, 2024 at 05:47:08PM +0900, Takashi Sakamoto wrote:
-> 1394 OHCI driver generates packet data for the response subaction to the
-> request subaction to some local registers. In the case, the driver should
-> assign timestamp to them by itself.
+Hi,
+
+On Thu, Apr 18, 2024 at 11:18:08AM -0400, Thanassis Avgerinos wrote:
+> Resending as I forgot to reply-all.
 > 
-> This commit fulfills the timestamp for the subaction.
-> 
-> Cc: stable@vger.kernel.org
-> Fixes: dcadfd7f7c74 ("firewire: core: use union for callback of transaction completion")
-> Signed-off-by: Takashi Sakamoto <o-takashi@sakamocchi.jp>
-> ---
->  drivers/firewire/ohci.c | 8 ++++++--
->  1 file changed, 6 insertions(+), 2 deletions(-)
+> Best,
+> Thanassis
 
-Applied to for-linus branch. I'll send it to mainline as the fix for
-v6.9-rc7 kernel.
+I'm sorry for my late reply. I applied the patch to for-linus branch.
+I'll send it as the part of fixes for v6.9-rc7 in this weekend.
 
 
-Regards
+Thanks
 
 Takashi Sakamoto
 
