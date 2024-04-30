@@ -1,45 +1,47 @@
+Date: Tue, 30 Apr 2024 22:11:00 +0900
 From: Takashi Sakamoto <o-takashi@sakamocchi.jp>
-Subject: [PATCH 0/5] firewire: core/ohci: add tracepoints events for bus-reset
-Date: Wed,  1 May 2024 16:32:33 +0900
-Message-ID: <20240501073238.72769-1-o-takashi@sakamocchi.jp>
+Subject: Re: [PATCH 0/2] firewire: core/cdev: add tracepoints events for
+ asynchronous phy packet
+Message-ID: <20240430131100.GA7699@workstation.local>
+References: <20240430001404.734657-1-o-takashi@sakamocchi.jp>
 MIME-Version: 1.0
-Content-Type: text/plain; charset="utf-8"
+In-Reply-To: <20240430001404.734657-1-o-takashi@sakamocchi.jp>
+Content-Type: text/plain; charset=us-ascii
 Content-Transfer-Encoding: 8bit
+Content-Disposition: inline
 List-Id: <linux1394-devel.lists.sourceforge.net>
 To: linux1394-devel@lists.sourceforge.net
-Cc: linux-kernel@vger.kernel.org, adamg@pobox.com
+Cc: linux-kernel@vger.kernel.org
 
-Hi,
+On Tue, Apr 30, 2024 at 09:14:02AM +0900, Takashi Sakamoto wrote:
+> Hi,
+> 
+> In IEEE 1394 bus, the type of asynchronous packet without any offset to
+> node address space is called as phy packet. The destination of packet is
+> IEEE 1394 phy itself. This type of packet is used for several purposes,
+> mainly for selfID at the state of bus reset, to force selection of root
+> node, and to adjust gap count.
+> 
+> This series of changes is to add tracepoints events for this kind of
+> asynchronous packets.
+> 
+> Takashi Sakamoto (2):
+>   firewire: core/cdev: add tracepoints events for asynchronous phy
+>     packet
+>   firewire: core: add tracepoints event for asynchronous inbound phy
+>     packet
+> 
+>  drivers/firewire/core-cdev.c        |  7 +++
+>  drivers/firewire/core-transaction.c |  8 +++
+>  include/trace/events/firewire.h     | 78 +++++++++++++++++++++++++++++
+>  3 files changed, 93 insertions(+)
 
-IEEE 1394 bus is under bus-reset state when the physical state of bus is
-changed; e.g. bus topology change by adding new nodes in the bus. It is
-important to handle the state appropriately for the maintenance of bus.
+Applied to for-next branch.
 
-This series of change adds some tracepoints events to trace the events
-related to bus-reset. Some kernel log messages are obsoleted and
-deleted. It also includes for 1394 OHCI driver so that bus-reset IRQ
-event is recorded as much as possible, and obsoletes bus-resets bit
-from debug parameter successfully.
 
-Takashi Sakamoto (5):
-  firewire: ohci: add bus-reset event for initial set of handled irq
-  firewire: ohci: obsolete OHCI_PARAM_DEBUG_BUSRESETS from debug module
-    parameter
-  firewire: core: add tracepoints events for initiating bus reset
-  Revert "firewire: core: option to log bus reset initiation"
-  firewire: core: add tracepoint event for handling bus reset
+Regards
 
- drivers/firewire/core-card.c        | 13 +++---
- drivers/firewire/core-topology.c    |  3 ++
- drivers/firewire/core-transaction.c |  7 ----
- drivers/firewire/core.h             |  4 --
- drivers/firewire/ohci.c             | 18 +++------
- include/trace/events/firewire.h     | 61 ++++++++++++++++++++++++++++-
- 6 files changed, 73 insertions(+), 33 deletions(-)
-
--- 
-2.43.0
-
+Takashi Sakamoto
 
 
 
