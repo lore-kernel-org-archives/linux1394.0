@@ -1,8 +1,8 @@
 From: Takashi Sakamoto <o-takashi@sakamocchi.jp>
-Subject: [PATCH 4/5] Revert "firewire: core: option to log bus reset
- initiation"
-Date: Wed,  1 May 2024 16:32:37 +0900
-Message-ID: <20240501073238.72769-5-o-takashi@sakamocchi.jp>
+Subject: [PATCH 1/5] firewire: ohci: add bus-reset event for initial set of
+ handled irq
+Date: Wed,  1 May 2024 16:32:34 +0900
+Message-ID: <20240501073238.72769-2-o-takashi@sakamocchi.jp>
 In-Reply-To: <20240501073238.72769-1-o-takashi@sakamocchi.jp>
 References: <20240501073238.72769-1-o-takashi@sakamocchi.jp>
 MIME-Version: 1.0
@@ -12,85 +12,64 @@ List-Id: <linux1394-devel.lists.sourceforge.net>
 To: linux1394-devel@lists.sourceforge.net
 Cc: linux-kernel@vger.kernel.org, adamg@pobox.com
 
-This reverts commit 6732491243045f5a7e1995b4be5f3c964b579ebd.
+In the former commits, the spurious interrupt events are suppressed as
+possible, by unset bus-reset event from the set of handled irq. The change
+was written with the less-intrusive style, thus it firstly works at the
+second time to handle the event. But it is slightly inconvenient.
 
-The former commit adds some alternative tracepoints events to replace the
-reverted kernel log messages.
+This commit adds the event for the initial set of irq to handle. As a
+result, the event can be handled even if it is the first time. The change
+has a benefit that the OHCI_PARAM_DEBUG_BUSRESETS bit in debug module
+parameter is always effective.
 
 Signed-off-by: Takashi Sakamoto <o-takashi@sakamocchi.jp>
 ---
- drivers/firewire/core-card.c        | 10 ----------
- drivers/firewire/core-transaction.c |  7 -------
- drivers/firewire/core.h             |  4 ----
- 3 files changed, 21 deletions(-)
+ drivers/firewire/ohci.c | 11 +++++------
+ 1 file changed, 5 insertions(+), 6 deletions(-)
 
-diff --git a/drivers/firewire/core-card.c b/drivers/firewire/core-card.c
-index 5d43acf45a7d..127d87e3a153 100644
---- a/drivers/firewire/core-card.c
-+++ b/drivers/firewire/core-card.c
-@@ -224,10 +224,6 @@ static int reset_bus(struct fw_card *card, bool short_reset)
+diff --git a/drivers/firewire/ohci.c b/drivers/firewire/ohci.c
+index 6116153f0ce6..d69629d8ba71 100644
+--- a/drivers/firewire/ohci.c
++++ b/drivers/firewire/ohci.c
+@@ -394,7 +394,7 @@ MODULE_PARM_DESC(quirks, "Chip quirks (default = 0"
+ #define OHCI_PARAM_DEBUG_AT_AR		1
+ #define OHCI_PARAM_DEBUG_SELFIDS	2
+ #define OHCI_PARAM_DEBUG_IRQS		4
+-#define OHCI_PARAM_DEBUG_BUSRESETS	8 /* only effective before chip init */
++#define OHCI_PARAM_DEBUG_BUSRESETS	8
  
- 	trace_bus_reset_initiate(card->generation, short_reset);
+ static int param_debug;
+ module_param_named(debug, param_debug, int, 0644);
+@@ -2062,8 +2062,7 @@ static void bus_reset_work(struct work_struct *work)
  
--	if (unlikely(fw_core_param_debug & FW_CORE_PARAM_DEBUG_BUSRESETS))
--		fw_notice(card, "initiating %s bus reset\n",
--		          short_reset ? "short" : "long");
--
- 	return card->driver->update_phy_reg(card, reg, 0, bit);
- }
+ 	ohci->generation = generation;
+ 	reg_write(ohci, OHCI1394_IntEventClear, OHCI1394_busReset);
+-	if (param_debug & OHCI_PARAM_DEBUG_BUSRESETS)
+-		reg_write(ohci, OHCI1394_IntMaskSet, OHCI1394_busReset);
++	reg_write(ohci, OHCI1394_IntMaskSet, OHCI1394_busReset);
  
-@@ -235,10 +231,6 @@ void fw_schedule_bus_reset(struct fw_card *card, bool delayed, bool short_reset)
- {
- 	trace_bus_reset_schedule(card->generation, short_reset);
+ 	if (ohci->quirks & QUIRK_RESET_PACKET)
+ 		ohci->request_generation = generation;
+@@ -2135,6 +2134,7 @@ static irqreturn_t irq_handler(int irq, void *data)
+ 	reg_write(ohci, OHCI1394_IntEventClear,
+ 		  event & ~(OHCI1394_busReset | OHCI1394_postedWriteErr));
+ 	log_irqs(ohci, event);
++	// The flag is masked again at bus_reset_work() scheduled by selfID event.
+ 	if (event & OHCI1394_busReset)
+ 		reg_write(ohci, OHCI1394_IntMaskClear, OHCI1394_busReset);
  
--	if (unlikely(fw_core_param_debug & FW_CORE_PARAM_DEBUG_BUSRESETS))
--		fw_notice(card, "scheduling %s bus reset\n",
--		          short_reset ? "short" : "long");
--
- 	/* We don't try hard to sort out requests of long vs. short resets. */
- 	card->br_short = short_reset;
+@@ -2474,9 +2474,8 @@ static int ohci_enable(struct fw_card *card,
+ 		OHCI1394_cycleInconsistent |
+ 		OHCI1394_unrecoverableError |
+ 		OHCI1394_cycleTooLong |
+-		OHCI1394_masterIntEnable;
+-	if (param_debug & OHCI_PARAM_DEBUG_BUSRESETS)
+-		irqs |= OHCI1394_busReset;
++		OHCI1394_masterIntEnable |
++		OHCI1394_busReset;
+ 	reg_write(ohci, OHCI1394_IntMaskSet, irqs);
  
-@@ -259,8 +251,6 @@ static void br_work(struct work_struct *work)
- 	    time_before64(get_jiffies_64(), card->reset_jiffies + 2 * HZ)) {
- 		trace_bus_reset_postpone(card->generation, card->br_short);
- 
--		if (unlikely(fw_core_param_debug & FW_CORE_PARAM_DEBUG_BUSRESETS))
--			fw_notice(card, "delaying bus reset\n");
- 		if (!queue_delayed_work(fw_workqueue, &card->br_work, 2 * HZ))
- 			fw_card_put(card);
- 		return;
-diff --git a/drivers/firewire/core-transaction.c b/drivers/firewire/core-transaction.c
-index d3eefbf23663..571fdff65c2b 100644
---- a/drivers/firewire/core-transaction.c
-+++ b/drivers/firewire/core-transaction.c
-@@ -1390,12 +1390,5 @@ static void __exit fw_core_cleanup(void)
- 	idr_destroy(&fw_device_idr);
- }
- 
--int fw_core_param_debug;
--module_param_named(debug, fw_core_param_debug, int, 0644);
--MODULE_PARM_DESC(debug, "Verbose logging (default = 0"
--	", bus resets = "	__stringify(FW_CORE_PARAM_DEBUG_BUSRESETS)
--	")");
--
--
- module_init(fw_core_init);
- module_exit(fw_core_cleanup);
-diff --git a/drivers/firewire/core.h b/drivers/firewire/core.h
-index 5097c7a270b4..7c36d2628e37 100644
---- a/drivers/firewire/core.h
-+++ b/drivers/firewire/core.h
-@@ -245,10 +245,6 @@ static inline bool tcode_is_link_internal(unsigned int tcode)
- /* OHCI-1394's default upper bound for physical DMA: 4 GB */
- #define FW_MAX_PHYSICAL_RANGE		(1ULL << 32)
- 
--#define FW_CORE_PARAM_DEBUG_BUSRESETS	1
--
--extern int fw_core_param_debug;
--
- void fw_core_handle_request(struct fw_card *card, struct fw_packet *request);
- void fw_core_handle_response(struct fw_card *card, struct fw_packet *packet);
- int fw_get_response_length(struct fw_request *request);
+ 	reg_write(ohci, OHCI1394_HCControlSet,
 -- 
 2.43.0
 
