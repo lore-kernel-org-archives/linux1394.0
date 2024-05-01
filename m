@@ -1,10 +1,7 @@
 From: Takashi Sakamoto <o-takashi@sakamocchi.jp>
-Subject: [PATCH 2/5] firewire: ohci: obsolete OHCI_PARAM_DEBUG_BUSRESETS from
- debug module parameter
-Date: Wed,  1 May 2024 16:32:35 +0900
-Message-ID: <20240501073238.72769-3-o-takashi@sakamocchi.jp>
-In-Reply-To: <20240501073238.72769-1-o-takashi@sakamocchi.jp>
-References: <20240501073238.72769-1-o-takashi@sakamocchi.jp>
+Subject: [PATCH 0/5] firewire: core/ohci: add tracepoints events for bus-reset
+Date: Wed,  1 May 2024 16:32:33 +0900
+Message-ID: <20240501073238.72769-1-o-takashi@sakamocchi.jp>
 MIME-Version: 1.0
 Content-Type: text/plain; charset="utf-8"
 Content-Transfer-Encoding: 8bit
@@ -12,54 +9,34 @@ List-Id: <linux1394-devel.lists.sourceforge.net>
 To: linux1394-devel@lists.sourceforge.net
 Cc: linux-kernel@vger.kernel.org, adamg@pobox.com
 
-The OHCI_PARAM_DEBUG_BUSRESETS bit of debug module parameter was added at
-a commit a007bb857e0b ("firewire: fw-ohci: conditionally log busReset
-interrupts").
+Hi,
 
-At the former commit, the bit becomes less meaningful, just to skip
-logging.
+IEEE 1394 bus is under bus-reset state when the physical state of bus is
+changed; e.g. bus topology change by adding new nodes in the bus. It is
+important to handle the state appropriately for the maintenance of bus.
 
-This commit obsoletes it.
+This series of change adds some tracepoints events to trace the events
+related to bus-reset. Some kernel log messages are obsoleted and
+deleted. It also includes for 1394 OHCI driver so that bus-reset IRQ
+event is recorded as much as possible, and obsoletes bus-resets bit
+from debug parameter successfully.
 
-Signed-off-by: Takashi Sakamoto <o-takashi@sakamocchi.jp>
----
- drivers/firewire/ohci.c | 9 +--------
- 1 file changed, 1 insertion(+), 8 deletions(-)
+Takashi Sakamoto (5):
+  firewire: ohci: add bus-reset event for initial set of handled irq
+  firewire: ohci: obsolete OHCI_PARAM_DEBUG_BUSRESETS from debug module
+    parameter
+  firewire: core: add tracepoints events for initiating bus reset
+  Revert "firewire: core: option to log bus reset initiation"
+  firewire: core: add tracepoint event for handling bus reset
 
-diff --git a/drivers/firewire/ohci.c b/drivers/firewire/ohci.c
-index d69629d8ba71..93dca3216e45 100644
---- a/drivers/firewire/ohci.c
-+++ b/drivers/firewire/ohci.c
-@@ -394,7 +394,6 @@ MODULE_PARM_DESC(quirks, "Chip quirks (default = 0"
- #define OHCI_PARAM_DEBUG_AT_AR		1
- #define OHCI_PARAM_DEBUG_SELFIDS	2
- #define OHCI_PARAM_DEBUG_IRQS		4
--#define OHCI_PARAM_DEBUG_BUSRESETS	8
- 
- static int param_debug;
- module_param_named(debug, param_debug, int, 0644);
-@@ -402,7 +401,6 @@ MODULE_PARM_DESC(debug, "Verbose logging (default = 0"
- 	", AT/AR events = "	__stringify(OHCI_PARAM_DEBUG_AT_AR)
- 	", self-IDs = "		__stringify(OHCI_PARAM_DEBUG_SELFIDS)
- 	", IRQs = "		__stringify(OHCI_PARAM_DEBUG_IRQS)
--	", busReset events = "	__stringify(OHCI_PARAM_DEBUG_BUSRESETS)
- 	", or a combination, or all = -1)");
- 
- static bool param_remote_dma;
-@@ -411,12 +409,7 @@ MODULE_PARM_DESC(remote_dma, "Enable unfiltered remote DMA (default = N)");
- 
- static void log_irqs(struct fw_ohci *ohci, u32 evt)
- {
--	if (likely(!(param_debug &
--			(OHCI_PARAM_DEBUG_IRQS | OHCI_PARAM_DEBUG_BUSRESETS))))
--		return;
--
--	if (!(param_debug & OHCI_PARAM_DEBUG_IRQS) &&
--	    !(evt & OHCI1394_busReset))
-+	if (likely(!(param_debug & OHCI_PARAM_DEBUG_IRQS)))
- 		return;
- 
- 	ohci_notice(ohci, "IRQ %08x%s%s%s%s%s%s%s%s%s%s%s%s%s%s%s\n", evt,
+ drivers/firewire/core-card.c        | 13 +++---
+ drivers/firewire/core-topology.c    |  3 ++
+ drivers/firewire/core-transaction.c |  7 ----
+ drivers/firewire/core.h             |  4 --
+ drivers/firewire/ohci.c             | 18 +++------
+ include/trace/events/firewire.h     | 61 ++++++++++++++++++++++++++++-
+ 6 files changed, 73 insertions(+), 33 deletions(-)
+
 -- 
 2.43.0
 
