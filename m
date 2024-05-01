@@ -1,8 +1,8 @@
 From: Takashi Sakamoto <o-takashi@sakamocchi.jp>
-Subject: [PATCH 5/5] firewire: core: add tracepoint event for handling bus
- reset
-Date: Wed,  1 May 2024 16:32:38 +0900
-Message-ID: <20240501073238.72769-6-o-takashi@sakamocchi.jp>
+Subject: [PATCH 4/5] Revert "firewire: core: option to log bus reset
+ initiation"
+Date: Wed,  1 May 2024 16:32:37 +0900
+Message-ID: <20240501073238.72769-5-o-takashi@sakamocchi.jp>
 In-Reply-To: <20240501073238.72769-1-o-takashi@sakamocchi.jp>
 References: <20240501073238.72769-1-o-takashi@sakamocchi.jp>
 MIME-Version: 1.0
@@ -12,85 +12,85 @@ List-Id: <linux1394-devel.lists.sourceforge.net>
 To: linux1394-devel@lists.sourceforge.net
 Cc: linux-kernel@vger.kernel.org, adamg@pobox.com
 
-The core function expects hardware drivers to call
-fw_core_handle_bus_reset() when changing bus topology. The 1394 OHCI
-driver calls it when handling selfID event as a result of any bus-reset.
+This reverts commit 6732491243045f5a7e1995b4be5f3c964b579ebd.
 
-This commit adds a tracepoints event for it.
+The former commit adds some alternative tracepoints events to replace the
+reverted kernel log messages.
 
 Signed-off-by: Takashi Sakamoto <o-takashi@sakamocchi.jp>
 ---
- drivers/firewire/core-topology.c |  3 +++
- include/trace/events/firewire.h  | 28 +++++++++++++++++++++++++++-
- 2 files changed, 30 insertions(+), 1 deletion(-)
+ drivers/firewire/core-card.c        | 10 ----------
+ drivers/firewire/core-transaction.c |  7 -------
+ drivers/firewire/core.h             |  4 ----
+ 3 files changed, 21 deletions(-)
 
-diff --git a/drivers/firewire/core-topology.c b/drivers/firewire/core-topology.c
-index f40c81534381..837cc44d8d9f 100644
---- a/drivers/firewire/core-topology.c
-+++ b/drivers/firewire/core-topology.c
-@@ -20,6 +20,7 @@
- #include <asm/byteorder.h>
+diff --git a/drivers/firewire/core-card.c b/drivers/firewire/core-card.c
+index 5d43acf45a7d..127d87e3a153 100644
+--- a/drivers/firewire/core-card.c
++++ b/drivers/firewire/core-card.c
+@@ -224,10 +224,6 @@ static int reset_bus(struct fw_card *card, bool short_reset)
  
- #include "core.h"
-+#include <trace/events/firewire.h>
+ 	trace_bus_reset_initiate(card->generation, short_reset);
  
- #define SELF_ID_PHY_ID(q)		(((q) >> 24) & 0x3f)
- #define SELF_ID_EXTENDED(q)		(((q) >> 23) & 0x01)
-@@ -507,6 +508,8 @@ void fw_core_handle_bus_reset(struct fw_card *card, int node_id, int generation,
- 	struct fw_node *local_node;
- 	unsigned long flags;
+-	if (unlikely(fw_core_param_debug & FW_CORE_PARAM_DEBUG_BUSRESETS))
+-		fw_notice(card, "initiating %s bus reset\n",
+-		          short_reset ? "short" : "long");
+-
+ 	return card->driver->update_phy_reg(card, reg, 0, bit);
+ }
  
-+	trace_bus_reset_handle(generation, node_id, bm_abdicate, self_ids, self_id_count);
-+
- 	spin_lock_irqsave(&card->lock, flags);
+@@ -235,10 +231,6 @@ void fw_schedule_bus_reset(struct fw_card *card, bool delayed, bool short_reset)
+ {
+ 	trace_bus_reset_schedule(card->generation, short_reset);
  
- 	/*
-diff --git a/include/trace/events/firewire.h b/include/trace/events/firewire.h
-index 92bcbe69bb42..4163959be57a 100644
---- a/include/trace/events/firewire.h
-+++ b/include/trace/events/firewire.h
-@@ -204,7 +204,6 @@ DEFINE_EVENT(async_outbound_complete_template, async_response_outbound_complete,
- #undef ASYNC_HEADER_GET_SOURCE
- #undef ASYNC_HEADER_GET_OFFSET
- #undef ASYNC_HEADER_GET_RCODE
--#undef QUADLET_SIZE
+-	if (unlikely(fw_core_param_debug & FW_CORE_PARAM_DEBUG_BUSRESETS))
+-		fw_notice(card, "scheduling %s bus reset\n",
+-		          short_reset ? "short" : "long");
+-
+ 	/* We don't try hard to sort out requests of long vs. short resets. */
+ 	card->br_short = short_reset;
  
- TRACE_EVENT(async_phy_outbound_initiate,
- 	TP_PROTO(u64 packet, unsigned int generation, u32 first_quadlet, u32 second_quadlet),
-@@ -317,6 +316,33 @@ DEFINE_EVENT(bus_reset_arrange_template, bus_reset_postpone,
- 	TP_ARGS(generation, short_reset)
- );
+@@ -259,8 +251,6 @@ static void br_work(struct work_struct *work)
+ 	    time_before64(get_jiffies_64(), card->reset_jiffies + 2 * HZ)) {
+ 		trace_bus_reset_postpone(card->generation, card->br_short);
  
-+TRACE_EVENT(bus_reset_handle,
-+	TP_PROTO(unsigned int generation, unsigned int node_id, bool bm_abdicate, u32 *self_ids, unsigned int self_id_count),
-+	TP_ARGS(generation, node_id, bm_abdicate, self_ids, self_id_count),
-+	TP_STRUCT__entry(
-+		__field(u8, generation)
-+		__field(u8, node_id)
-+		__field(bool, bm_abdicate)
-+		__dynamic_array(u32, self_ids, self_id_count)
-+	),
-+	TP_fast_assign(
-+		__entry->generation = generation;
-+		__entry->node_id = node_id;
-+		__entry->bm_abdicate = bm_abdicate;
-+		memcpy(__get_dynamic_array(self_ids), self_ids, __get_dynamic_array_len(self_ids));
-+	),
-+	TP_printk(
-+		"generation=%u node_id=0x%04x bm_abdicate=%s self_ids=%s",
-+		__entry->generation,
-+		__entry->node_id,
-+		__entry->bm_abdicate ? "true" : "false",
-+		__print_array(__get_dynamic_array(self_ids),
-+			      __get_dynamic_array_len(self_ids) / QUADLET_SIZE, QUADLET_SIZE)
-+	)
-+);
-+
-+#undef QUADLET_SIZE
-+
- #endif // _FIREWIRE_TRACE_EVENT_H
+-		if (unlikely(fw_core_param_debug & FW_CORE_PARAM_DEBUG_BUSRESETS))
+-			fw_notice(card, "delaying bus reset\n");
+ 		if (!queue_delayed_work(fw_workqueue, &card->br_work, 2 * HZ))
+ 			fw_card_put(card);
+ 		return;
+diff --git a/drivers/firewire/core-transaction.c b/drivers/firewire/core-transaction.c
+index d3eefbf23663..571fdff65c2b 100644
+--- a/drivers/firewire/core-transaction.c
++++ b/drivers/firewire/core-transaction.c
+@@ -1390,12 +1390,5 @@ static void __exit fw_core_cleanup(void)
+ 	idr_destroy(&fw_device_idr);
+ }
  
- #include <trace/define_trace.h>
+-int fw_core_param_debug;
+-module_param_named(debug, fw_core_param_debug, int, 0644);
+-MODULE_PARM_DESC(debug, "Verbose logging (default = 0"
+-	", bus resets = "	__stringify(FW_CORE_PARAM_DEBUG_BUSRESETS)
+-	")");
+-
+-
+ module_init(fw_core_init);
+ module_exit(fw_core_cleanup);
+diff --git a/drivers/firewire/core.h b/drivers/firewire/core.h
+index 5097c7a270b4..7c36d2628e37 100644
+--- a/drivers/firewire/core.h
++++ b/drivers/firewire/core.h
+@@ -245,10 +245,6 @@ static inline bool tcode_is_link_internal(unsigned int tcode)
+ /* OHCI-1394's default upper bound for physical DMA: 4 GB */
+ #define FW_MAX_PHYSICAL_RANGE		(1ULL << 32)
+ 
+-#define FW_CORE_PARAM_DEBUG_BUSRESETS	1
+-
+-extern int fw_core_param_debug;
+-
+ void fw_core_handle_request(struct fw_card *card, struct fw_packet *request);
+ void fw_core_handle_response(struct fw_card *card, struct fw_packet *packet);
+ int fw_get_response_length(struct fw_request *request);
 -- 
 2.43.0
 
