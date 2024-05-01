@@ -1,59 +1,71 @@
-Date: Thu, 2 May 2024 21:06:57 +0900
+Date: Thu, 2 May 2024 08:19:31 +0900
 From: Takashi Sakamoto <o-takashi@sakamocchi.jp>
-Subject: [GIT PULL] firewire: fixes for v6.9-rc6
-Message-ID: <20240502120657.GA121265@workstation.local>
+Subject: Re: [PATCH] firewire: ohci: mask bus reset interrupts between ISR
+ and bottom half
+Message-ID: <20240501231931.GB106963@workstation.local>
+References: <ZfqpJ061hLtPT8XL@iguana.24-8.net>
+ <20240325005828.GB21329@workstation.local>
+ <20240401121800.GA220025@workstation.local>
+ <ZjIp68AqHhegFmDv@iguana.24-8.net>
 MIME-Version: 1.0
+In-Reply-To: <ZjIp68AqHhegFmDv@iguana.24-8.net>
 Content-Type: text/plain; charset=us-ascii
 Content-Transfer-Encoding: 8bit
 Content-Disposition: inline
 List-Id: <linux1394-devel.lists.sourceforge.net>
-To: torvalds@linux-foundation.org
-Cc: linux-kernel@vger.kernel.org, linux1394-devel@lists.sourceforge.net
+To: Adam Goldman <adamg@pobox.com>
+Cc: linux1394-devel@lists.sourceforge.net, linux-kernel@vger.kernel.org
 
-Hi Linus,
+Hi Adam,
 
-The following changes since commit e67572cd2204894179d89bd7b984072f19313b03:
+On Wed, May 01, 2024 at 04:39:23AM -0700, Adam Goldman wrote:
+> Hi Takashi,
+> 
+> On Mon, Apr 01, 2024 at 09:18:00PM +0900, Takashi Sakamoto wrote:
+> > I sent an additional patch[1] to handle the bus-reset event at the first
+> > time. I'd like you to review and test it as well, especially under your
+> > environment in which 1394:1995 and 1394a phys exist.
+> > 
+> > [1] https://lore.kernel.org/lkml/20240401121200.220013-1-o-takashi@sakamocchi.jp/
+> 
+> I'm sorry for another very late reply.
+> 
+> Now that we eliminated the IRQ storm, it makes sense to always enable 
+> the bus-reset interrupt at startup. I tested your patch with various 
+> devices, with a FW800 repeater, with a FW400 hub, without a hub, etc. 
+> Everything works OK. However, I only tested with XIO2213B OHCI.
+> 
+> -- Adam
 
-  Linux 6.9-rc6 (2024-04-28 13:47:24 -0700)
+Thanks for your test. The content of patch is equivalent to the first
+one in the candidate series[1], so I appended Tested-by tag when
+applying to for-next branch.
 
-are available in the Git repository at:
+The for-next branch includes the commits to provide the following
+tracepoints events:
 
-  git://git.kernel.org/pub/scm/linux/kernel/git/ieee1394/linux1394.git tags/firewire-fixes-6.9-rc6
+* firewire:async_request_outbound_initiate
+* firewire:async_request_outbound_complete
+* firewire:async_response_inbound
+* firewire:async_request_inbound
+* firewire:async_response_outbound_initiate
+* firewire:async_response_outbound_complete
+* firewire:async_phy_outbound_initiate
+* firewire:async_phy_outbound_complete
+* firewire:async_phy_inbound
+* firewire:bus_reset_initiate
+* firewire:bus_reset_schedule
+* firewire:bus_reset_postpone
+* firewire:bus_reset_handle
 
-for you to fetch changes up to 09773bf55aeabe3fd61745d900798dc1272c778a:
+All of them are used to trace the action of firewire core function,
+instead of 1394 OHCI driver. I think they are helpful to debug the kind
+of issue which we handled for v6.8 kernel.
 
-  firewire: ohci: fulfill timestamp for some local asynchronous transaction (2024-04-29 18:41:00 +0900)
-
-----------------------------------------------------------------
-firewire: fixes for v6.9-rc6
-
-The following two driver fixes:
-
-* The firewire-ohci driver for 1394 OHCI hardware does not fill time stamp
-  for response packet when handling asynchronous transaction to local
-  destination. This brings an inconvenience that the response packet is not
-  equivalent between the transaction to local and remote. It is fixed by
-  fulfilling the time stamp with hardware time. The fix should be
-  applied to Linux kernel v6.5 or later as well.
-
-* The nosy driver for Texas Instruments TSB12LV21A (PCILynx) has
-  long-standing issue about the behaviour when user space application
-  passes less size of buffer than expected. It is fixed by returning zero
-  according to the convention of UNIX-like systems.
-
-----------------------------------------------------------------
-Takashi Sakamoto (1):
-      firewire: ohci: fulfill timestamp for some local asynchronous transaction
-
-Thanassis Avgerinos (1):
-      firewire: nosy: ensure user_length is taken into account when fetching packet contents
-
- drivers/firewire/nosy.c | 6 ++++--
- drivers/firewire/ohci.c | 8 ++++++--
- 2 files changed, 10 insertions(+), 4 deletions(-)
+[1] https://lore.kernel.org/lkml/20240501073238.72769-1-o-takashi@sakamocchi.jp/
 
 
-Regards
+Thanks
 
 Takashi Sakamoto
 
