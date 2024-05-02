@@ -1,41 +1,56 @@
-Date: Thu, 2 May 2024 21:13:27 +0900
+Date: Thu, 2 May 2024 21:06:57 +0900
 From: Takashi Sakamoto <o-takashi@sakamocchi.jp>
-Subject: Re: Security issue in linux/drivers/firewire/nosy.c
-Message-ID: <20240502121327.GB121265@workstation.local>
-References: <CAFK=-gY++P_fUyEz36CE8U7qER2_ebJMTkb6-d4Ts6XpcHBzaQ@mail.gmail.com>
- <b260bb9c-edf8-4bfd-8a3f-2257f31bc9ee@app.fastmail.com>
- <CAFK=-gZm4iOVJKi7_1UVx2vMwFZmKs54vbXVowbqnoAiBZfZUQ@mail.gmail.com>
- <20240418084446.GA16391@workstation.local>
- <CAFK=-ga9SgK_GV_2f5Qvo+7MibJFtJy=kjWPu2rRynx1jn3QWQ@mail.gmail.com>
- <CAFK=-gaim8OL6mzJAnU9CBcweY7H+YRebfVCO1vz6iZhERh3vg@mail.gmail.com>
- <20240429094221.GC709071@workstation.local>
- <CAFK=-gap9RTG-5yJit8CFTHh4TV1Zk3svXEa-78c4zjnWvyN7w@mail.gmail.com>
+Subject: [GIT PULL] firewire: fixes for v6.9-rc6
+Message-ID: <20240502120657.GA121265@workstation.local>
 MIME-Version: 1.0
-In-Reply-To: <CAFK=-gap9RTG-5yJit8CFTHh4TV1Zk3svXEa-78c4zjnWvyN7w@mail.gmail.com>
 Content-Type: text/plain; charset=us-ascii
 Content-Transfer-Encoding: 8bit
 Content-Disposition: inline
 List-Id: <linux1394-devel.lists.sourceforge.net>
-To: Thanassis Avgerinos <thanassis.avgerinos@gmail.com>
-Cc: linux1394-devel@lists.sourceforge.net
+To: torvalds@linux-foundation.org
+Cc: linux-kernel@vger.kernel.org, linux1394-devel@lists.sourceforge.net
 
-Hi,
+Hi Linus,
 
-On Wed, May 01, 2024 at 11:17:44AM -0400, Thanassis Avgerinos wrote:
-> Perfect, thank you for the update and getting the fix in Takashi!
-> 
-> Who would be the right person to contact to get a CVE number for this issue
-> and track remediation downstream?
+The following changes since commit e67572cd2204894179d89bd7b984072f19313b03:
 
-I'm sorry but I scarcely know the CVE process in kernel development. I
-think that the entry point is to refer to documentation about it[1],
-recently added to kernel tree.
+  Linux 6.9-rc6 (2024-04-28 13:47:24 -0700)
 
-Jonathan Corbet wrote an article about the kernel CNA[2]. It would be a
-good resource to you.
+are available in the Git repository at:
 
-[1] https://docs.kernel.org/process/cve.html
-[2] https://lwn.net/Articles/961978/
+  git://git.kernel.org/pub/scm/linux/kernel/git/ieee1394/linux1394.git tags/firewire-fixes-6.9-rc6
+
+for you to fetch changes up to 09773bf55aeabe3fd61745d900798dc1272c778a:
+
+  firewire: ohci: fulfill timestamp for some local asynchronous transaction (2024-04-29 18:41:00 +0900)
+
+----------------------------------------------------------------
+firewire: fixes for v6.9-rc6
+
+The following two driver fixes:
+
+* The firewire-ohci driver for 1394 OHCI hardware does not fill time stamp
+  for response packet when handling asynchronous transaction to local
+  destination. This brings an inconvenience that the response packet is not
+  equivalent between the transaction to local and remote. It is fixed by
+  fulfilling the time stamp with hardware time. The fix should be
+  applied to Linux kernel v6.5 or later as well.
+
+* The nosy driver for Texas Instruments TSB12LV21A (PCILynx) has
+  long-standing issue about the behaviour when user space application
+  passes less size of buffer than expected. It is fixed by returning zero
+  according to the convention of UNIX-like systems.
+
+----------------------------------------------------------------
+Takashi Sakamoto (1):
+      firewire: ohci: fulfill timestamp for some local asynchronous transaction
+
+Thanassis Avgerinos (1):
+      firewire: nosy: ensure user_length is taken into account when fetching packet contents
+
+ drivers/firewire/nosy.c | 6 ++++--
+ drivers/firewire/ohci.c | 8 ++++++--
+ 2 files changed, 10 insertions(+), 4 deletions(-)
 
 
 Regards
