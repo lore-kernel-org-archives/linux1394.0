@@ -1,10 +1,8 @@
 From: Takashi Sakamoto <o-takashi@sakamocchi.jp>
-Subject: [PATCH] firewire: core: remove flag and width from u64 formats of
- tracepoints events
-Date: Mon,  6 May 2024 17:21:54 +0900
-Message-ID: <20240506082154.396077-2-o-takashi@sakamocchi.jp>
-In-Reply-To: <20240506082154.396077-1-o-takashi@sakamocchi.jp>
-References: <20240506082154.396077-1-o-takashi@sakamocchi.jp>
+Subject: [PATCH] firewire: core: fix type of timestamp for
+ async_inbound_template tracepoints events
+Date: Mon,  6 May 2024 17:21:53 +0900
+Message-ID: <20240506082154.396077-1-o-takashi@sakamocchi.jp>
 MIME-Version: 1.0
 Content-Type: text/plain; charset="utf-8"
 Content-Transfer-Encoding: 8bit
@@ -12,48 +10,26 @@ List-Id: <linux1394-devel.lists.sourceforge.net>
 To: linux1394-devel@lists.sourceforge.net
 Cc: linux-kernel@vger.kernel.org
 
-The pointer to fw_packet structure is passed to ring buffer of tracepoints
-framework as the value of u64 type. '0x%016llx' is used for the print
-format of value, while the flag and width are useless in the case.
-
-This commit removes them.
+The type of time stamp should be u16, instead of u8.
 
 Signed-off-by: Takashi Sakamoto <o-takashi@sakamocchi.jp>
 ---
- include/trace/events/firewire.h | 6 +++---
- 1 file changed, 3 insertions(+), 3 deletions(-)
+ include/trace/events/firewire.h | 2 +-
+ 1 file changed, 1 insertion(+), 1 deletion(-)
 
 diff --git a/include/trace/events/firewire.h b/include/trace/events/firewire.h
-index 4163959be57a..cd6931b134ee 100644
+index cd6931b134ee..d695a560673f 100644
 --- a/include/trace/events/firewire.h
 +++ b/include/trace/events/firewire.h
-@@ -221,7 +221,7 @@ TRACE_EVENT(async_phy_outbound_initiate,
- 		__entry->second_quadlet = second_quadlet
+@@ -106,7 +106,7 @@ DECLARE_EVENT_CLASS(async_inbound_template,
+ 		__field(u8, generation)
+ 		__field(u8, scode)
+ 		__field(u8, status)
+-		__field(u8, timestamp)
++		__field(u16, timestamp)
+ 		__array(u32, header, ASYNC_HEADER_QUADLET_COUNT)
+ 		__dynamic_array(u32, data, data_count)
  	),
- 	TP_printk(
--		"packet=0x%016llx generation=%u first_quadlet=0x%08x second_quadlet=0x%08x",
-+		"packet=0x%llx generation=%u first_quadlet=0x%08x second_quadlet=0x%08x",
- 		__entry->packet,
- 		__entry->generation,
- 		__entry->first_quadlet,
-@@ -245,7 +245,7 @@ TRACE_EVENT(async_phy_outbound_complete,
- 		__entry->timestamp = timestamp;
- 	),
- 	TP_printk(
--		"packet=0x%016llx generation=%u status=%u timestamp=0x%04x",
-+		"packet=0x%llx generation=%u status=%u timestamp=0x%04x",
- 		__entry->packet,
- 		__entry->generation,
- 		__entry->status,
-@@ -273,7 +273,7 @@ TRACE_EVENT(async_phy_inbound,
- 		__entry->second_quadlet = second_quadlet
- 	),
- 	TP_printk(
--		"packet=0x%016llx generation=%u status=%u timestamp=0x%04x first_quadlet=0x%08x second_quadlet=0x%08x",
-+		"packet=0x%llx generation=%u status=%u timestamp=0x%04x first_quadlet=0x%08x second_quadlet=0x%08x",
- 		__entry->packet,
- 		__entry->generation,
- 		__entry->status,
 -- 
 2.43.0
 
