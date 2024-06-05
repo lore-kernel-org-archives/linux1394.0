@@ -1,7 +1,10 @@
 From: Takashi Sakamoto <o-takashi@sakamocchi.jp>
-Subject: [PATCH 00/11] firewire: add tracepoints events for self ID sequence
-Date: Thu,  6 Jun 2024 08:51:44 +0900
-Message-ID: <20240605235155.116468-1-o-takashi@sakamocchi.jp>
+Subject: [PATCH 10/11] firewire: core: arrangement header inclusion for
+ tracepoints events
+Date: Thu,  6 Jun 2024 08:51:54 +0900
+Message-ID: <20240605235155.116468-11-o-takashi@sakamocchi.jp>
+In-Reply-To: <20240605235155.116468-1-o-takashi@sakamocchi.jp>
+References: <20240605235155.116468-1-o-takashi@sakamocchi.jp>
 MIME-Version: 1.0
 Content-Type: text/plain; charset="utf-8"
 Content-Transfer-Encoding: 8bit
@@ -9,56 +12,72 @@ List-Id: <linux1394-devel.lists.sourceforge.net>
 To: linux1394-devel@lists.sourceforge.net
 Cc: linux-kernel@vger.kernel.org
 
-Hi,
+It is a bit inconvenient to put the relative path to local header from
+tree-wide header.
 
-In core function, the enumeration of self ID sequences is the first step
-to build bus topology for the current generation. Currently, 1394 OHCI
-driver has a module option to dump the content of self ID sequence, while
-it is implemented by printk. My recent work is going to replace such
-logging with tracepoints events, and this series of changes is for the
-self ID sequence.
+This commit delegates the selection to include headers into users.
 
-The content of self ID sequence is delivered by a kind of phy packet,
-and its serialization and deserialization codes exist in both core function
-and 1394 OHCI driver. They include some redundancies, and the series of
-changes includes some inline helper functions to replace them.
+Signed-off-by: Takashi Sakamoto <o-takashi@sakamocchi.jp>
+---
+ drivers/firewire/core-trace.c                | 3 +++
+ drivers/firewire/core-transaction.c          | 2 +-
+ drivers/firewire/packet-header-definitions.h | 2 ++
+ include/trace/events/firewire.h              | 2 +-
+ 4 files changed, 7 insertions(+), 2 deletions(-)
 
-In the series of changes, some KUnit tests are added to check behaviour
-of the enumeration and the helper functions.
-
-Takashi Sakamoto (11):
-  firewire: core: add enumerator of self ID sequences and its KUnit test
-  firewire: core: add helper function to handle port status from self ID
-    sequence and its KUnit test
-  firewire: core: minor code refactoring for topology builder
-  firewire: ohci: minor code refactoring for self ID logging
-  firewire: core: use helper functions for self ID sequence
-  firewire: ohci: use helper functions for self ID sequence
-  firewire: core: add common inline functions to serialize/deserialize
-    self ID packet
-  firewire: core: use helper inline functions to deserialize self ID
-    packet
-  firewire: ohci: use helper inline functions to serialize/deserialize
-    self ID packet
-  firewire: core: arrangement header inclusion for tracepoints events
-  firewire: core: add tracepoints event for self_id_sequence
-
- drivers/firewire/.kunitconfig                 |   1 +
- drivers/firewire/Kconfig                      |  15 ++
- drivers/firewire/Makefile                     |   1 +
- drivers/firewire/core-topology.c              | 219 ++++++---------
- drivers/firewire/core-trace.c                 |  18 ++
- drivers/firewire/core-transaction.c           |   2 +-
- drivers/firewire/ohci.c                       | 148 ++++++----
- drivers/firewire/packet-header-definitions.h  |   2 +
- drivers/firewire/packet-serdes-test.c         | 255 ++++++++++++++++++
- drivers/firewire/phy-packet-definitions.h     | 247 +++++++++++++++++
- .../firewire/self-id-sequence-helper-test.c   | 152 +++++++++++
- include/trace/events/firewire.h               |  61 ++++-
- 12 files changed, 935 insertions(+), 186 deletions(-)
- create mode 100644 drivers/firewire/phy-packet-definitions.h
- create mode 100644 drivers/firewire/self-id-sequence-helper-test.c
-
+diff --git a/drivers/firewire/core-trace.c b/drivers/firewire/core-trace.c
+index 96cbd9d384dc..7cbf850f3719 100644
+--- a/drivers/firewire/core-trace.c
++++ b/drivers/firewire/core-trace.c
+@@ -1,5 +1,8 @@
+ // SPDX-License-Identifier: GPL-2.0-or-later
+ // Copyright (c) 2024 Takashi Sakamoto
+ 
++#include <linux/types.h>
++#include "packet-header-definitions.h"
++
+ #define CREATE_TRACE_POINTS
+ #include <trace/events/firewire.h>
+diff --git a/drivers/firewire/core-transaction.c b/drivers/firewire/core-transaction.c
+index 571fdff65c2b..6868ff17dc10 100644
+--- a/drivers/firewire/core-transaction.c
++++ b/drivers/firewire/core-transaction.c
+@@ -29,8 +29,8 @@
+ #include <asm/byteorder.h>
+ 
+ #include "core.h"
+-#include <trace/events/firewire.h>
+ #include "packet-header-definitions.h"
++#include <trace/events/firewire.h>
+ 
+ #define HEADER_DESTINATION_IS_BROADCAST(header) \
+ 	((async_header_get_destination(header) & 0x3f) == 0x3f)
+diff --git a/drivers/firewire/packet-header-definitions.h b/drivers/firewire/packet-header-definitions.h
+index ab9d0fa790d4..87a5a31845c3 100644
+--- a/drivers/firewire/packet-header-definitions.h
++++ b/drivers/firewire/packet-header-definitions.h
+@@ -7,6 +7,8 @@
+ #ifndef _FIREWIRE_PACKET_HEADER_DEFINITIONS_H
+ #define _FIREWIRE_PACKET_HEADER_DEFINITIONS_H
+ 
++#include <linux/types.h>
++
+ #define ASYNC_HEADER_QUADLET_COUNT		4
+ 
+ #define ASYNC_HEADER_Q0_DESTINATION_SHIFT	16
+diff --git a/include/trace/events/firewire.h b/include/trace/events/firewire.h
+index d695a560673f..1f4ef0ed65bc 100644
+--- a/include/trace/events/firewire.h
++++ b/include/trace/events/firewire.h
+@@ -11,7 +11,7 @@
+ 
+ #include <linux/firewire-constants.h>
+ 
+-#include "../../../drivers/firewire/packet-header-definitions.h"
++// Some macros are defined in 'drivers/firewire/packet-header-definitions.h'.
+ 
+ // The content of TP_printk field is preprocessed, then put to the module binary.
+ #define ASYNC_HEADER_GET_DESTINATION(header)	\
 -- 
 2.43.0
 
