@@ -1,8 +1,8 @@
 From: Takashi Sakamoto <o-takashi@sakamocchi.jp>
-Subject: [PATCH 04/11] firewire: ohci: minor code refactoring for self ID
- logging
-Date: Thu,  6 Jun 2024 08:51:48 +0900
-Message-ID: <20240605235155.116468-5-o-takashi@sakamocchi.jp>
+Subject: [PATCH 03/11] firewire: core: minor code refactoring for topology
+ builder
+Date: Thu,  6 Jun 2024 08:51:47 +0900
+Message-ID: <20240605235155.116468-4-o-takashi@sakamocchi.jp>
 In-Reply-To: <20240605235155.116468-1-o-takashi@sakamocchi.jp>
 References: <20240605235155.116468-1-o-takashi@sakamocchi.jp>
 MIME-Version: 1.0
@@ -12,83 +12,80 @@ List-Id: <linux1394-devel.lists.sourceforge.net>
 To: linux1394-devel@lists.sourceforge.net
 Cc: linux-kernel@vger.kernel.org
 
-Current implementation to log self ID sequence has the rest to be
-refactored; e.g. moving translation-unit level variables to the
-dependent block.
+Current implementation to build tree according to self ID sequences has
+the rest to be refactored; e.g. putting local variables into block.
 
 This commit is for the purpose.
 
 Signed-off-by: Takashi Sakamoto <o-takashi@sakamocchi.jp>
 ---
- drivers/firewire/ohci.c | 36 ++++++++++++++++++++++--------------
- 1 file changed, 22 insertions(+), 14 deletions(-)
+ drivers/firewire/core-topology.c | 25 ++++++++++++++-----------
+ 1 file changed, 14 insertions(+), 11 deletions(-)
 
-diff --git a/drivers/firewire/ohci.c b/drivers/firewire/ohci.c
-index f6de0b3a9a55..0ef76cf7b328 100644
---- a/drivers/firewire/ohci.c
-+++ b/drivers/firewire/ohci.c
-@@ -437,22 +437,21 @@ static void log_irqs(struct fw_ohci *ohci, u32 evt)
- 						? " ?"			: "");
- }
+diff --git a/drivers/firewire/core-topology.c b/drivers/firewire/core-topology.c
+index 837cc44d8d9f..6a039293ee63 100644
+--- a/drivers/firewire/core-topology.c
++++ b/drivers/firewire/core-topology.c
+@@ -38,14 +38,11 @@
+ #define SELFID_PORT_NCONN	0x1
+ #define SELFID_PORT_NONE	0x0
  
--static const char *speed[] = {
--	[0] = "S100", [1] = "S200", [2] = "S400",    [3] = "beta",
--};
--static const char *power[] = {
--	[0] = "+0W",  [1] = "+15W", [2] = "+30W",    [3] = "+45W",
--	[4] = "-3W",  [5] = " ?W",  [6] = "-3..-6W", [7] = "-3..-10W",
--};
--static const char port[] = { '.', '-', 'p', 'c', };
+-static u32 *count_ports(u32 *sid, int *total_port_count, int *child_port_count)
++static const u32 *count_ports(const u32 *sid, int *total_port_count, int *child_port_count)
+ {
+ 	u32 q;
+ 	int port_type, shift, seq;
+ 
+-	*total_port_count = 0;
+-	*child_port_count = 0;
 -
--static char _p(u32 *s, int shift)
-+static unsigned int _p(u32 *s, int shift)
- {
--	return port[*s >> shift & 3];
-+	return *s >> shift & 3;
+ 	shift = 6;
+ 	q = *sid;
+ 	seq = 0;
+@@ -89,7 +86,7 @@ static u32 *count_ports(u32 *sid, int *total_port_count, int *child_port_count)
+ 	}
  }
  
- static void log_selfids(struct fw_ohci *ohci, int generation, int self_id_count)
+-static int get_port_type(u32 *sid, int port_index)
++static int get_port_type(const u32 *sid, int port_index)
  {
-+	static const char *const speed[] = {
-+		[0] = "S100", [1] = "S200", [2] = "S400",    [3] = "beta",
-+	};
-+	static const char *const power[] = {
-+		[0] = "+0W",  [1] = "+15W", [2] = "+30W",    [3] = "+45W",
-+		[4] = "-3W",  [5] = " ?W",  [6] = "-3..-6W", [7] = "-3..-10W",
-+	};
-+	static const char port[] = { '.', '-', 'p', 'c', };
- 	u32 *s;
+ 	int index, shift;
  
- 	if (likely(!(param_debug & OHCI_PARAM_DEBUG_SELFIDS)))
-@@ -465,7 +464,10 @@ static void log_selfids(struct fw_ohci *ohci, int generation, int self_id_count)
- 		if ((*s & 1 << 23) == 0)
- 			ohci_notice(ohci,
- 			    "selfID 0: %08x, phy %d [%c%c%c] %s gc=%d %s %s%s%s\n",
--			    *s, *s >> 24 & 63, _p(s, 6), _p(s, 4), _p(s, 2),
-+			    *s, *s >> 24 & 63,
-+			    port[_p(s, 6)],
-+			    port[_p(s, 4)],
-+			    port[_p(s, 2)],
- 			    speed[*s >> 14 & 3], *s >> 16 & 63,
- 			    power[*s >> 8 & 7], *s >> 22 & 1 ? "L" : "",
- 			    *s >> 11 & 1 ? "c" : "", *s & 2 ? "i" : "");
-@@ -473,8 +475,14 @@ static void log_selfids(struct fw_ohci *ohci, int generation, int self_id_count)
- 			ohci_notice(ohci,
- 			    "selfID n: %08x, phy %d [%c%c%c%c%c%c%c%c]\n",
- 			    *s, *s >> 24 & 63,
--			    _p(s, 16), _p(s, 14), _p(s, 12), _p(s, 10),
--			    _p(s,  8), _p(s,  6), _p(s,  4), _p(s,  2));
-+			    port[_p(s, 16)],
-+			    port[_p(s, 14)],
-+			    port[_p(s, 12)],
-+			    port[_p(s, 10)],
-+			    port[_p(s,  8)],
-+			    port[_p(s,  6)],
-+			    port[_p(s,  4)],
-+			    port[_p(s,  2)]);
- }
+@@ -169,13 +166,12 @@ static inline struct fw_node *fw_node(struct list_head *l)
+  * internally consistent.  On success this function returns the
+  * fw_node corresponding to the local card otherwise NULL.
+  */
+-static struct fw_node *build_tree(struct fw_card *card,
+-				  u32 *sid, int self_id_count)
++static struct fw_node *build_tree(struct fw_card *card, const u32 *sid, int self_id_count)
+ {
+ 	struct fw_node *node, *child, *local_node, *irm_node;
+-	struct list_head stack, *h;
+-	u32 *next_sid, *end, q;
+-	int i, port_count, child_port_count, phy_id, parent_count, stack_depth;
++	struct list_head stack;
++	const u32 *end;
++	int phy_id, stack_depth;
+ 	int gap_count;
+ 	bool beta_repeaters_present;
  
- static const char *evts[] = {
+@@ -190,8 +186,15 @@ static struct fw_node *build_tree(struct fw_card *card,
+ 	beta_repeaters_present = false;
+ 
+ 	while (sid < end) {
+-		next_sid = count_ports(sid, &port_count, &child_port_count);
++		int port_count = 0;
++		int child_port_count = 0;
++		int parent_count = 0;
++		const u32 *next_sid;
++		u32 q;
++		struct list_head *h;
++		int i;
+ 
++		next_sid = count_ports(sid, &port_count, &child_port_count);
+ 		if (next_sid == NULL) {
+ 			fw_err(card, "inconsistent extended self IDs\n");
+ 			return NULL;
 -- 
 2.43.0
 
