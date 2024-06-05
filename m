@@ -1,8 +1,8 @@
 From: Takashi Sakamoto <o-takashi@sakamocchi.jp>
-Subject: [PATCH 09/11] firewire: ohci: use helper inline functions to
- serialize/deserialize self ID packet
-Date: Thu,  6 Jun 2024 08:51:53 +0900
-Message-ID: <20240605235155.116468-10-o-takashi@sakamocchi.jp>
+Subject: [PATCH 11/11] firewire: core: add tracepoints event for
+ self_id_sequence
+Date: Thu,  6 Jun 2024 08:51:55 +0900
+Message-ID: <20240605235155.116468-12-o-takashi@sakamocchi.jp>
 In-Reply-To: <20240605235155.116468-1-o-takashi@sakamocchi.jp>
 References: <20240605235155.116468-1-o-takashi@sakamocchi.jp>
 MIME-Version: 1.0
@@ -12,166 +12,151 @@ List-Id: <linux1394-devel.lists.sourceforge.net>
 To: linux1394-devel@lists.sourceforge.net
 Cc: linux-kernel@vger.kernel.org
 
-This commit replaces the existing implementation with the helper
-functions for self ID packet.
+It is helpful to trace the content of self ID sequence when the core
+function building bus topology.
+
+This commit adds a tracepoints event fot the purpose. It seems not to
+achieve printing variable length of array in print time without any
+storage, thus the structure of event includes a superfluous array to store
+the state of port. Additionally, there is no helper function to print
+symbol array, thus the state of port is printed as raw value.
 
 Signed-off-by: Takashi Sakamoto <o-takashi@sakamocchi.jp>
 ---
- drivers/firewire/ohci.c | 69 +++++++++++++++++++++++++++--------------
- 1 file changed, 45 insertions(+), 24 deletions(-)
+ drivers/firewire/core-topology.c |  7 ++--
+ drivers/firewire/core-trace.c    | 15 ++++++++
+ include/trace/events/firewire.h  | 59 ++++++++++++++++++++++++++++++++
+ 3 files changed, 79 insertions(+), 2 deletions(-)
 
-diff --git a/drivers/firewire/ohci.c b/drivers/firewire/ohci.c
-index 342407d8bc9b..1f6097a6366c 100644
---- a/drivers/firewire/ohci.c
-+++ b/drivers/firewire/ohci.c
-@@ -477,7 +477,7 @@ static void log_selfids(struct fw_ohci *ohci, int generation, int self_id_count)
- 		ohci_notice(ohci,
- 		    "selfID 0: %08x, phy %d [%c%c%c] %s gc=%d %s %s%s%s\n",
- 		    *s,
--		    *s >> 24 & 63,
-+		    phy_packet_self_id_get_phy_id(*s),
- 		    port[self_id_sequence_get_port_status(s, quadlet_count, 0)],
- 		    port[self_id_sequence_get_port_status(s, quadlet_count, 1)],
- 		    port[self_id_sequence_get_port_status(s, quadlet_count, 2)],
-@@ -490,7 +490,7 @@ static void log_selfids(struct fw_ohci *ohci, int generation, int self_id_count)
- 			ohci_notice(ohci,
- 			    "selfID n: %08x, phy %d [%c%c%c%c%c%c%c%c]\n",
- 			    s[i],
--			    s[i] >> 24 & 63,
-+			    phy_packet_self_id_get_phy_id(s[i]),
- 			    port[self_id_sequence_get_port_status(s, quadlet_count, port_index)],
- 			    port[self_id_sequence_get_port_status(s, quadlet_count, port_index + 1)],
- 			    port[self_id_sequence_get_port_status(s, quadlet_count, port_index + 2)],
-@@ -1846,7 +1846,8 @@ static u32 update_bus_time(struct fw_ohci *ohci)
- 	return ohci->bus_time | cycle_time_seconds;
- }
- 
--static int get_status_for_port(struct fw_ohci *ohci, int port_index)
-+static int get_status_for_port(struct fw_ohci *ohci, int port_index,
-+			       enum phy_packet_self_id_port_status *status)
- {
- 	int reg;
- 
-@@ -1860,33 +1861,44 @@ static int get_status_for_port(struct fw_ohci *ohci, int port_index)
- 
- 	switch (reg & 0x0f) {
- 	case 0x06:
--		return 2;	/* is child node (connected to parent node) */
-+		// is child node (connected to parent node)
-+		*status = PHY_PACKET_SELF_ID_PORT_STATUS_PARENT;
-+		break;
- 	case 0x0e:
--		return 3;	/* is parent node (connected to child node) */
-+		// is parent node (connected to child node)
-+		*status = PHY_PACKET_SELF_ID_PORT_STATUS_CHILD;
-+		break;
-+	default:
-+		// not connected
-+		*status = PHY_PACKET_SELF_ID_PORT_STATUS_NCONN;
-+		break;
- 	}
--	return 1;		/* not connected */
-+
-+	return 0;
- }
- 
- static int get_self_id_pos(struct fw_ohci *ohci, u32 self_id,
- 	int self_id_count)
- {
-+	unsigned int left_phy_id = phy_packet_self_id_get_phy_id(self_id);
- 	int i;
--	u32 entry;
- 
- 	for (i = 0; i < self_id_count; i++) {
--		entry = ohci->self_id_buffer[i];
--		if ((self_id & 0xff000000) == (entry & 0xff000000))
-+		u32 entry = ohci->self_id_buffer[i];
-+		unsigned int right_phy_id = phy_packet_self_id_get_phy_id(entry);
-+
-+		if (left_phy_id == right_phy_id)
- 			return -1;
--		if ((self_id & 0xff000000) < (entry & 0xff000000))
-+		if (left_phy_id < right_phy_id)
- 			return i;
- 	}
- 	return i;
- }
- 
--static int initiated_reset(struct fw_ohci *ohci)
-+static bool initiated_reset(struct fw_ohci *ohci)
- {
- 	int reg;
--	int ret = 0;
-+	int ret = false;
- 
- 	mutex_lock(&ohci->phy_reg_mutex);
- 	reg = write_phy_reg(ohci, 7, 0xe0); /* Select page 7 */
-@@ -1899,7 +1911,7 @@ static int initiated_reset(struct fw_ohci *ohci)
- 			if (reg >= 0) {
- 				if ((reg & 0x08) == 0x08) {
- 					/* bit 3 indicates "initiated reset" */
--					ret = 0x2;
-+					ret = true;
- 				}
- 			}
- 		}
-@@ -1915,9 +1927,14 @@ static int initiated_reset(struct fw_ohci *ohci)
+diff --git a/drivers/firewire/core-topology.c b/drivers/firewire/core-topology.c
+index 6ec100e17500..4a0b273392ab 100644
+--- a/drivers/firewire/core-topology.c
++++ b/drivers/firewire/core-topology.c
+@@ -95,7 +95,8 @@ static inline struct fw_node *fw_node(struct list_head *l)
+  * internally consistent.  On success this function returns the
+  * fw_node corresponding to the local card otherwise NULL.
   */
- static int find_and_insert_self_id(struct fw_ohci *ohci, int self_id_count)
+-static struct fw_node *build_tree(struct fw_card *card, const u32 *sid, int self_id_count)
++static struct fw_node *build_tree(struct fw_card *card, const u32 *sid, int self_id_count,
++				  unsigned int generation)
  {
--	int reg, i, pos, status;
--	/* link active 1, speed 3, bridge 0, contender 1, more packets 0 */
--	u32 self_id = 0x8040c800;
-+	int reg, i, pos;
-+	u32 self_id = 0;
+ 	struct self_id_sequence_enumerator enumerator = {
+ 		.cursor = sid,
+@@ -139,6 +140,8 @@ static struct fw_node *build_tree(struct fw_card *card, const u32 *sid, int self
+ 		}
+ 
+ 		port_capacity = self_id_sequence_get_port_capacity(quadlet_count);
++		trace_self_id_sequence(self_id_sequence, quadlet_count, generation);
 +
-+	// link active 1, speed 3, bridge 0, contender 1, more packets 0.
-+	phy_packet_set_packet_identifier(&self_id, PHY_PACKET_PACKET_IDENTIFIER_SELF_ID);
-+	phy_packet_self_id_zero_set_link_active(&self_id, true);
-+	phy_packet_self_id_zero_set_scode(&self_id, SCODE_800);
-+	phy_packet_self_id_zero_set_contender(&self_id, true);
+ 		for (port_index = 0; port_index < port_capacity; ++port_index) {
+ 			port_status = self_id_sequence_get_port_status(self_id_sequence, quadlet_count,
+ 								       port_index);
+@@ -482,7 +485,7 @@ void fw_core_handle_bus_reset(struct fw_card *card, int node_id, int generation,
+ 	card->bm_abdicate = bm_abdicate;
+ 	fw_schedule_bm_work(card, 0);
  
- 	reg = reg_read(ohci, OHCI1394_NodeID);
- 	if (!(reg & OHCI1394_NodeID_idValid)) {
-@@ -1925,26 +1942,30 @@ static int find_and_insert_self_id(struct fw_ohci *ohci, int self_id_count)
- 			    "node ID not valid, new bus reset in progress\n");
- 		return -EBUSY;
- 	}
--	self_id |= ((reg & 0x3f) << 24); /* phy ID */
-+	phy_packet_self_id_set_phy_id(&self_id, reg & 0x3f);
+-	local_node = build_tree(card, self_ids, self_id_count);
++	local_node = build_tree(card, self_ids, self_id_count, generation);
  
- 	reg = ohci_read_phy_reg(&ohci->card, 4);
- 	if (reg < 0)
- 		return reg;
--	self_id |= ((reg & 0x07) << 8); /* power class */
-+	phy_packet_self_id_zero_set_power_class(&self_id, reg & 0x07);
+ 	update_topology_map(card, self_ids, self_id_count);
  
- 	reg = ohci_read_phy_reg(&ohci->card, 1);
- 	if (reg < 0)
- 		return reg;
--	self_id |= ((reg & 0x3f) << 16); /* gap count */
-+	phy_packet_self_id_zero_set_gap_count(&self_id, reg & 0x3f);
+diff --git a/drivers/firewire/core-trace.c b/drivers/firewire/core-trace.c
+index 7cbf850f3719..c9bc4990d66e 100644
+--- a/drivers/firewire/core-trace.c
++++ b/drivers/firewire/core-trace.c
+@@ -2,7 +2,22 @@
+ // Copyright (c) 2024 Takashi Sakamoto
  
- 	for (i = 0; i < 3; i++) {
--		status = get_status_for_port(ohci, i);
--		if (status < 0)
--			return status;
--		self_id |= ((status & 0x3) << (6 - (i * 2)));
-+		enum phy_packet_self_id_port_status status;
-+		int err;
+ #include <linux/types.h>
++#include <linux/err.h>
+ #include "packet-header-definitions.h"
++#include "phy-packet-definitions.h"
+ 
+ #define CREATE_TRACE_POINTS
+ #include <trace/events/firewire.h>
 +
-+		err = get_status_for_port(ohci, i, &status);
-+		if (err < 0)
-+			return err;
++#ifdef TRACEPOINTS_ENABLED
++void copy_port_status(u8 *port_status, unsigned int port_capacity,
++		      const u32 *self_id_sequence, unsigned int quadlet_count)
++{
++	unsigned int port_index;
 +
-+		self_id_sequence_set_port_status(&self_id, 1, i, status);
- 	}
++	for (port_index = 0; port_index < port_capacity; ++port_index) {
++		port_status[port_index] =
++			self_id_sequence_get_port_status(self_id_sequence, quadlet_count, port_index);
++	}
++}
++#endif
+diff --git a/include/trace/events/firewire.h b/include/trace/events/firewire.h
+index 1f4ef0ed65bc..4761b700ff84 100644
+--- a/include/trace/events/firewire.h
++++ b/include/trace/events/firewire.h
+@@ -341,6 +341,65 @@ TRACE_EVENT(bus_reset_handle,
+ 	)
+ );
  
--	self_id |= initiated_reset(ohci);
-+	phy_packet_self_id_zero_set_initiated_reset(&self_id, initiated_reset(ohci));
++// Some macros are defined in 'drivers/firewire/phy-packet-definitions.h'.
++
++// The content of TP_printk field is preprocessed, then put to the module binary.
++
++#define PHY_PACKET_SELF_ID_GET_PHY_ID(quads)		\
++	((((const u32 *)quads)[0] & SELF_ID_PHY_ID_MASK) >> SELF_ID_PHY_ID_SHIFT)
++
++#define PHY_PACKET_SELF_ID_GET_LINK_ACTIVE(quads)	\
++	((((const u32 *)quads)[0] & SELF_ID_ZERO_LINK_ACTIVE_MASK) >> SELF_ID_ZERO_LINK_ACTIVE_SHIFT)
++
++#define PHY_PACKET_SELF_ID_GET_GAP_COUNT(quads)		\
++	((((const u32 *)quads)[0] & SELF_ID_ZERO_GAP_COUNT_MASK) >> SELF_ID_ZERO_GAP_COUNT_SHIFT)
++
++#define PHY_PACKET_SELF_ID_GET_SCODE(quads)		\
++	((((const u32 *)quads)[0] & SELF_ID_ZERO_SCODE_MASK) >> SELF_ID_ZERO_SCODE_SHIFT)
++
++#define PHY_PACKET_SELF_ID_GET_CONTENDER(quads)		\
++	((((const u32 *)quads)[0] & SELF_ID_ZERO_CONTENDER_MASK) >> SELF_ID_ZERO_CONTENDER_SHIFT)
++
++#define PHY_PACKET_SELF_ID_GET_POWER_CLASS(quads)	\
++	((((const u32 *)quads)[0] & SELF_ID_ZERO_POWER_CLASS_MASK) >> SELF_ID_ZERO_POWER_CLASS_SHIFT)
++
++#define PHY_PACKET_SELF_ID_GET_INITIATED_RESET(quads)	\
++	((((const u32 *)quads)[0] & SELF_ID_ZERO_INITIATED_RESET_MASK) >> SELF_ID_ZERO_INITIATED_RESET_SHIFT)
++
++void copy_port_status(u8 *port_status, unsigned int port_capacity, const u32 *self_id_sequence,
++		      unsigned int quadlet_count);
++
++TRACE_EVENT(self_id_sequence,
++	TP_PROTO(const u32 *self_id_sequence, unsigned int quadlet_count, unsigned int generation),
++	TP_ARGS(self_id_sequence, quadlet_count, generation),
++	TP_STRUCT__entry(
++		__field(u8, generation)
++		__dynamic_array(u8, port_status, self_id_sequence_get_port_capacity(quadlet_count))
++		__dynamic_array(u32, self_id_sequence, quadlet_count)
++	),
++	TP_fast_assign(
++		__entry->generation = generation;
++		copy_port_status(__get_dynamic_array(port_status), __get_dynamic_array_len(port_status),
++				 self_id_sequence, quadlet_count);
++		memcpy(__get_dynamic_array(self_id_sequence), self_id_sequence,
++					   __get_dynamic_array_len(self_id_sequence));
++	),
++	TP_printk(
++		"generation=%u phy_id=0x%02x link_active=%s gap_count=%u scode=%u contender=%s power_class=%u initiated_reset=%s port_status=%s self_id_sequence=%s",
++		__entry->generation,
++		PHY_PACKET_SELF_ID_GET_PHY_ID(__get_dynamic_array(self_id_sequence)),
++		PHY_PACKET_SELF_ID_GET_LINK_ACTIVE(__get_dynamic_array(self_id_sequence)) ? "true" : "false",
++		PHY_PACKET_SELF_ID_GET_GAP_COUNT(__get_dynamic_array(self_id_sequence)),
++		PHY_PACKET_SELF_ID_GET_SCODE(__get_dynamic_array(self_id_sequence)),
++		PHY_PACKET_SELF_ID_GET_CONTENDER(__get_dynamic_array(self_id_sequence)) ? "true" : "false",
++		PHY_PACKET_SELF_ID_GET_POWER_CLASS(__get_dynamic_array(self_id_sequence)),
++		PHY_PACKET_SELF_ID_GET_INITIATED_RESET(__get_dynamic_array(self_id_sequence)) ? "true" : "false",
++		__print_array(__get_dynamic_array(port_status), __get_dynamic_array_len(port_status), 1),
++		__print_array(__get_dynamic_array(self_id_sequence),
++			      __get_dynamic_array_len(self_id_sequence) / QUADLET_SIZE, QUADLET_SIZE)
++	)
++);
++
+ #undef QUADLET_SIZE
  
- 	pos = get_self_id_pos(ohci, self_id, self_id_count);
- 	if (pos >= 0) {
+ #endif // _FIREWIRE_TRACE_EVENT_H
 -- 
 2.43.0
 
