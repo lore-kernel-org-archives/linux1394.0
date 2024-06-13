@@ -1,8 +1,8 @@
 From: Takashi Sakamoto <o-takashi@sakamocchi.jp>
-Subject: [PATCH 3/8] firewire: core: record card index in tracepoinrts events
- derived from async_inbound_template
-Date: Thu, 13 Jun 2024 22:14:35 +0900
-Message-ID: <20240613131440.431766-4-o-takashi@sakamocchi.jp>
+Subject: [PATCH 1/8] firewire: core: record card index in tracepoinrts events
+ derived from async_outbound_complete_template
+Date: Thu, 13 Jun 2024 22:14:33 +0900
+Message-ID: <20240613131440.431766-2-o-takashi@sakamocchi.jp>
 In-Reply-To: <20240613131440.431766-1-o-takashi@sakamocchi.jp>
 References: <20240613131440.431766-1-o-takashi@sakamocchi.jp>
 MIME-Version: 1.0
@@ -20,55 +20,53 @@ of host controller in use, and prints it.
 
 Signed-off-by: Takashi Sakamoto <o-takashi@sakamocchi.jp>
 ---
- drivers/firewire/core-transaction.c |  8 ++++----
- include/trace/events/firewire.h     | 20 ++++++++++++--------
- 2 files changed, 16 insertions(+), 12 deletions(-)
+ drivers/firewire/core-transaction.c |  6 +++---
+ include/trace/events/firewire.h     | 17 ++++++++++-------
+ 2 files changed, 13 insertions(+), 10 deletions(-)
 
 diff --git a/drivers/firewire/core-transaction.c b/drivers/firewire/core-transaction.c
-index 3f9361d15607..3503c238f8ae 100644
+index 571fdff65c2b..de75e758fd07 100644
 --- a/drivers/firewire/core-transaction.c
 +++ b/drivers/firewire/core-transaction.c
-@@ -1009,8 +1009,8 @@ void fw_core_handle_request(struct fw_card *card, struct fw_packet *p)
- 		return;
- 	}
+@@ -174,8 +174,8 @@ static void transmit_complete_callback(struct fw_packet *packet,
+ 	struct fw_transaction *t =
+ 	    container_of(packet, struct fw_transaction, packet);
  
--	trace_async_request_inbound((uintptr_t)request, p->generation, p->speed, p->ack,
--				    p->timestamp, p->header, request->data,
-+	trace_async_request_inbound((uintptr_t)request, card->index, p->generation, p->speed,
-+				    p->ack, p->timestamp, p->header, request->data,
- 				    tcode_is_read_request(tcode) ? 0 : request->length / 4);
+-	trace_async_request_outbound_complete((uintptr_t)t, packet->generation, packet->speed,
+-					      status, packet->timestamp);
++	trace_async_request_outbound_complete((uintptr_t)t, card->index, packet->generation,
++					      packet->speed, status, packet->timestamp);
  
- 	offset = async_header_get_offset(p->header);
-@@ -1080,8 +1080,8 @@ void fw_core_handle_response(struct fw_card *card, struct fw_packet *p)
- 	}
- 	spin_unlock_irqrestore(&card->lock, flags);
+ 	switch (status) {
+ 	case ACK_COMPLETE:
+@@ -674,7 +674,7 @@ static void free_response_callback(struct fw_packet *packet,
+ {
+ 	struct fw_request *request = container_of(packet, struct fw_request, response);
  
--	trace_async_response_inbound((uintptr_t)t, p->generation, p->speed, p->ack, p->timestamp,
--				     p->header, data, data_length / 4);
-+	trace_async_response_inbound((uintptr_t)t, card->index, p->generation, p->speed, p->ack,
-+				     p->timestamp, p->header, data, data_length / 4);
+-	trace_async_response_outbound_complete((uintptr_t)request, packet->generation,
++	trace_async_response_outbound_complete((uintptr_t)request, card->index, packet->generation,
+ 					       packet->speed, status, packet->timestamp);
  
- 	if (!t) {
-  timed_out:
+ 	// Decrease the reference count since not at in-flight.
 diff --git a/include/trace/events/firewire.h b/include/trace/events/firewire.h
-index a3d9916cbad1..b72f613cfa02 100644
+index d695a560673f..ca6ea9bd1eba 100644
 --- a/include/trace/events/firewire.h
 +++ b/include/trace/events/firewire.h
-@@ -105,10 +105,11 @@ DECLARE_EVENT_CLASS(async_outbound_complete_template,
+@@ -71,10 +71,11 @@ DECLARE_EVENT_CLASS(async_outbound_initiate_template,
  
  // The value of status is one of ack codes and rcodes specific to Linux FireWire subsystem.
- DECLARE_EVENT_CLASS(async_inbound_template,
--	TP_PROTO(u64 transaction, unsigned int generation, unsigned int scode, unsigned int status, unsigned int timestamp, const u32 *header, const u32 *data, unsigned int data_count),
--	TP_ARGS(transaction, generation, scode, status, timestamp, header, data, data_count),
-+	TP_PROTO(u64 transaction, unsigned int card_index, unsigned int generation, unsigned int scode, unsigned int status, unsigned int timestamp, const u32 *header, const u32 *data, unsigned int data_count),
-+	TP_ARGS(transaction, card_index, generation, scode, status, timestamp, header, data, data_count),
+ DECLARE_EVENT_CLASS(async_outbound_complete_template,
+-	TP_PROTO(u64 transaction, unsigned int generation, unsigned int scode, unsigned int status, unsigned int timestamp),
+-	TP_ARGS(transaction, generation, scode, status, timestamp),
++	TP_PROTO(u64 transaction, unsigned int card_index, unsigned int generation, unsigned int scode, unsigned int status, unsigned int timestamp),
++	TP_ARGS(transaction, card_index, generation, scode, status, timestamp),
  	TP_STRUCT__entry(
  		__field(u64, transaction)
 +		__field(u8, card_index)
  		__field(u8, generation)
  		__field(u8, scode)
  		__field(u8, status)
-@@ -118,6 +119,7 @@ DECLARE_EVENT_CLASS(async_inbound_template,
+@@ -82,14 +83,16 @@ DECLARE_EVENT_CLASS(async_outbound_complete_template,
  	),
  	TP_fast_assign(
  		__entry->transaction = transaction;
@@ -76,40 +74,38 @@ index a3d9916cbad1..b72f613cfa02 100644
  		__entry->generation = generation;
  		__entry->scode = scode;
  		__entry->status = status;
-@@ -127,8 +129,9 @@ DECLARE_EVENT_CLASS(async_inbound_template,
+ 		__entry->timestamp = timestamp;
  	),
- 	// This format is for the response subaction.
  	TP_printk(
--		"transaction=0x%llx generation=%u scode=%u status=%u timestamp=0x%04x dst_id=0x%04x tlabel=%u tcode=%u src_id=0x%04x rcode=%u header=%s data=%s",
-+		"transaction=0x%llx card_index=%u generation=%u scode=%u status=%u timestamp=0x%04x dst_id=0x%04x tlabel=%u tcode=%u src_id=0x%04x rcode=%u header=%s data=%s",
+-		"transaction=0x%llx generation=%u scode=%u status=%u timestamp=0x%04x",
++		"transaction=0x%llx card_index=%u generation=%u scode=%u status=%u timestamp=0x%04x",
  		__entry->transaction,
 +		__entry->card_index,
  		__entry->generation,
  		__entry->scode,
  		__entry->status,
-@@ -155,16 +158,17 @@ DEFINE_EVENT(async_outbound_complete_template, async_request_outbound_complete,
+@@ -144,8 +147,8 @@ DEFINE_EVENT(async_outbound_initiate_template, async_request_outbound_initiate,
+ );
+ 
+ DEFINE_EVENT(async_outbound_complete_template, async_request_outbound_complete,
+-	TP_PROTO(u64 transaction, unsigned int generation, unsigned int scode, unsigned int status, unsigned int timestamp),
+-	TP_ARGS(transaction, generation, scode, status, timestamp)
++	TP_PROTO(u64 transaction, unsigned int card_index, unsigned int generation, unsigned int scode, unsigned int status, unsigned int timestamp),
++	TP_ARGS(transaction, card_index, generation, scode, status, timestamp)
  );
  
  DEFINE_EVENT(async_inbound_template, async_response_inbound,
--	TP_PROTO(u64 transaction, unsigned int generation, unsigned int scode, unsigned int status, unsigned int timestamp, const u32 *header, const u32 *data, unsigned int data_count),
--	TP_ARGS(transaction, generation, scode, status, timestamp, header, data, data_count)
-+	TP_PROTO(u64 transaction, unsigned int card_index, unsigned int generation, unsigned int scode, unsigned int status, unsigned int timestamp, const u32 *header, const u32 *data, unsigned int data_count),
-+	TP_ARGS(transaction, card_index, generation, scode, status, timestamp, header, data, data_count)
+@@ -194,8 +197,8 @@ DEFINE_EVENT_PRINT(async_outbound_initiate_template, async_response_outbound_ini
  );
  
- DEFINE_EVENT_PRINT(async_inbound_template, async_request_inbound,
--	TP_PROTO(u64 transaction, unsigned int generation, unsigned int scode, unsigned int status, unsigned int timestamp, const u32 *header, const u32 *data, unsigned int data_count),
--	TP_ARGS(transaction, generation, scode, status, timestamp, header, data, data_count),
-+	TP_PROTO(u64 transaction, unsigned int card_index, unsigned int generation, unsigned int scode, unsigned int status, unsigned int timestamp, const u32 *header, const u32 *data, unsigned int data_count),
-+	TP_ARGS(transaction, card_index, generation, scode, status, timestamp, header, data, data_count),
- 	TP_printk(
--		"transaction=0x%llx generation=%u scode=%u status=%u timestamp=0x%04x dst_id=0x%04x tlabel=%u tcode=%u src_id=0x%04x offset=0x%012llx header=%s data=%s",
-+		"transaction=0x%llx card_index=%u generation=%u scode=%u status=%u timestamp=0x%04x dst_id=0x%04x tlabel=%u tcode=%u src_id=0x%04x offset=0x%012llx header=%s data=%s",
- 		__entry->transaction,
-+		__entry->card_index,
- 		__entry->generation,
- 		__entry->scode,
- 		__entry->status,
+ DEFINE_EVENT(async_outbound_complete_template, async_response_outbound_complete,
+-	TP_PROTO(u64 transaction, unsigned int generation, unsigned int scode, unsigned int status, unsigned int timestamp),
+-	TP_ARGS(transaction, generation, scode, status, timestamp)
++	TP_PROTO(u64 transaction, unsigned int card_index, unsigned int generation, unsigned int scode, unsigned int status, unsigned int timestamp),
++	TP_ARGS(transaction, card_index, generation, scode, status, timestamp)
+ );
+ 
+ #undef ASYNC_HEADER_GET_DESTINATION
 -- 
 2.43.0
 
