@@ -1,8 +1,8 @@
 From: Takashi Sakamoto <o-takashi@sakamocchi.jp>
-Subject: [PATCH 8/8] firewire: core: record card index in bus_reset_handle
+Subject: [PATCH 6/8] firewire: core: record card index in async_phy_inbound
  tracepoints event
-Date: Thu, 13 Jun 2024 22:14:40 +0900
-Message-ID: <20240613131440.431766-9-o-takashi@sakamocchi.jp>
+Date: Thu, 13 Jun 2024 22:14:38 +0900
+Message-ID: <20240613131440.431766-7-o-takashi@sakamocchi.jp>
 In-Reply-To: <20240613131440.431766-1-o-takashi@sakamocchi.jp>
 References: <20240613131440.431766-1-o-takashi@sakamocchi.jp>
 MIME-Version: 1.0
@@ -12,66 +12,61 @@ List-Id: <linux1394-devel.lists.sourceforge.net>
 To: linux1394-devel@lists.sourceforge.net
 Cc: linux-kernel@vger.kernel.org
 
-The bus reset event occurs in the bus managed by one of 1394 OHCI
-controller in Linu system, however the existing tracepoints events has
-the lack of data about it to distinguish the issued hardware from the
-others.
+The asynchronous transmission of phy packet is initiated on one of 1394
+OHCI controller, however the existing tracepoints events has the lack of
+data about it.
 
 This commit adds card_index member into event structure to store the index
 of host controller in use, and prints it.
 
 Signed-off-by: Takashi Sakamoto <o-takashi@sakamocchi.jp>
 ---
- drivers/firewire/core-topology.c | 2 +-
- include/trace/events/firewire.h  | 9 ++++++---
- 2 files changed, 7 insertions(+), 4 deletions(-)
+ drivers/firewire/core-transaction.c | 2 +-
+ include/trace/events/firewire.h     | 8 +++++---
+ 2 files changed, 6 insertions(+), 4 deletions(-)
 
-diff --git a/drivers/firewire/core-topology.c b/drivers/firewire/core-topology.c
-index 837cc44d8d9f..8107eebd4296 100644
---- a/drivers/firewire/core-topology.c
-+++ b/drivers/firewire/core-topology.c
-@@ -508,7 +508,7 @@ void fw_core_handle_bus_reset(struct fw_card *card, int node_id, int generation,
- 	struct fw_node *local_node;
- 	unsigned long flags;
+diff --git a/drivers/firewire/core-transaction.c b/drivers/firewire/core-transaction.c
+index bd5a467cfd60..76ab6a209768 100644
+--- a/drivers/firewire/core-transaction.c
++++ b/drivers/firewire/core-transaction.c
+@@ -997,7 +997,7 @@ void fw_core_handle_request(struct fw_card *card, struct fw_packet *p)
  
--	trace_bus_reset_handle(generation, node_id, bm_abdicate, self_ids, self_id_count);
-+	trace_bus_reset_handle(card->index, generation, node_id, bm_abdicate, self_ids, self_id_count);
- 
- 	spin_lock_irqsave(&card->lock, flags);
- 
+ 	tcode = async_header_get_tcode(p->header);
+ 	if (tcode_is_link_internal(tcode)) {
+-		trace_async_phy_inbound((uintptr_t)p, p->generation, p->ack, p->timestamp,
++		trace_async_phy_inbound((uintptr_t)p, card->index, p->generation, p->ack, p->timestamp,
+ 					 p->header[1], p->header[2]);
+ 		fw_cdev_handle_phy_packet(card, p);
+ 		return;
 diff --git a/include/trace/events/firewire.h b/include/trace/events/firewire.h
-index e6485051f546..5ccc0d91b220 100644
+index 61c7a2461fbc..e5524fc71880 100644
 --- a/include/trace/events/firewire.h
 +++ b/include/trace/events/firewire.h
-@@ -339,22 +339,25 @@ DEFINE_EVENT(bus_reset_arrange_template, bus_reset_postpone,
+@@ -271,10 +271,11 @@ TRACE_EVENT(async_phy_outbound_complete,
  );
  
- TRACE_EVENT(bus_reset_handle,
--	TP_PROTO(unsigned int generation, unsigned int node_id, bool bm_abdicate, u32 *self_ids, unsigned int self_id_count),
--	TP_ARGS(generation, node_id, bm_abdicate, self_ids, self_id_count),
-+	TP_PROTO(unsigned int card_index, unsigned int generation, unsigned int node_id, bool bm_abdicate, u32 *self_ids, unsigned int self_id_count),
-+	TP_ARGS(card_index, generation, node_id, bm_abdicate, self_ids, self_id_count),
+ TRACE_EVENT(async_phy_inbound,
+-	TP_PROTO(u64 packet, unsigned int generation, unsigned int status, unsigned int timestamp, u32 first_quadlet, u32 second_quadlet),
+-	TP_ARGS(packet, generation, status, timestamp, first_quadlet, second_quadlet),
++	TP_PROTO(u64 packet, unsigned int card_index, unsigned int generation, unsigned int status, unsigned int timestamp, u32 first_quadlet, u32 second_quadlet),
++	TP_ARGS(packet, card_index, generation, status, timestamp, first_quadlet, second_quadlet),
  	TP_STRUCT__entry(
+ 		__field(u64, packet)
 +		__field(u8, card_index)
  		__field(u8, generation)
- 		__field(u8, node_id)
- 		__field(bool, bm_abdicate)
- 		__dynamic_array(u32, self_ids, self_id_count)
- 	),
- 	TP_fast_assign(
-+		__entry->card_index = card_index;
- 		__entry->generation = generation;
- 		__entry->node_id = node_id;
- 		__entry->bm_abdicate = bm_abdicate;
- 		memcpy(__get_dynamic_array(self_ids), self_ids, __get_dynamic_array_len(self_ids));
+ 		__field(u8, status)
+ 		__field(u16, timestamp)
+@@ -290,8 +291,9 @@ TRACE_EVENT(async_phy_inbound,
+ 		__entry->second_quadlet = second_quadlet
  	),
  	TP_printk(
--		"generation=%u node_id=0x%04x bm_abdicate=%s self_ids=%s",
-+		"card_index=%u generation=%u node_id=0x%04x bm_abdicate=%s self_ids=%s",
+-		"packet=0x%llx generation=%u status=%u timestamp=0x%04x first_quadlet=0x%08x second_quadlet=0x%08x",
++		"packet=0x%llx card_index=%u generation=%u status=%u timestamp=0x%04x first_quadlet=0x%08x second_quadlet=0x%08x",
+ 		__entry->packet,
 +		__entry->card_index,
  		__entry->generation,
- 		__entry->node_id,
- 		__entry->bm_abdicate ? "true" : "false",
+ 		__entry->status,
+ 		__entry->timestamp,
 -- 
 2.43.0
 
