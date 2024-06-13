@@ -1,8 +1,8 @@
 From: Takashi Sakamoto <o-takashi@sakamocchi.jp>
-Subject: [PATCH 6/8] firewire: core: record card index in async_phy_inbound
- tracepoints event
-Date: Thu, 13 Jun 2024 22:14:38 +0900
-Message-ID: <20240613131440.431766-7-o-takashi@sakamocchi.jp>
+Subject: [PATCH 7/8] firewire: core: record card index in tracepoinrts events
+ derived from bus_reset_arrange_template
+Date: Thu, 13 Jun 2024 22:14:39 +0900
+Message-ID: <20240613131440.431766-8-o-takashi@sakamocchi.jp>
 In-Reply-To: <20240613131440.431766-1-o-takashi@sakamocchi.jp>
 References: <20240613131440.431766-1-o-takashi@sakamocchi.jp>
 MIME-Version: 1.0
@@ -21,52 +21,93 @@ of host controller in use, and prints it.
 
 Signed-off-by: Takashi Sakamoto <o-takashi@sakamocchi.jp>
 ---
- drivers/firewire/core-transaction.c | 2 +-
- include/trace/events/firewire.h     | 8 +++++---
- 2 files changed, 6 insertions(+), 4 deletions(-)
+ drivers/firewire/core-card.c    |  6 +++---
+ include/trace/events/firewire.h | 21 ++++++++++++---------
+ 2 files changed, 15 insertions(+), 12 deletions(-)
 
-diff --git a/drivers/firewire/core-transaction.c b/drivers/firewire/core-transaction.c
-index bd5a467cfd60..76ab6a209768 100644
---- a/drivers/firewire/core-transaction.c
-+++ b/drivers/firewire/core-transaction.c
-@@ -997,7 +997,7 @@ void fw_core_handle_request(struct fw_card *card, struct fw_packet *p)
+diff --git a/drivers/firewire/core-card.c b/drivers/firewire/core-card.c
+index 127d87e3a153..f8b99dd6cd82 100644
+--- a/drivers/firewire/core-card.c
++++ b/drivers/firewire/core-card.c
+@@ -222,14 +222,14 @@ static int reset_bus(struct fw_card *card, bool short_reset)
+ 	int reg = short_reset ? 5 : 1;
+ 	int bit = short_reset ? PHY_BUS_SHORT_RESET : PHY_BUS_RESET;
  
- 	tcode = async_header_get_tcode(p->header);
- 	if (tcode_is_link_internal(tcode)) {
--		trace_async_phy_inbound((uintptr_t)p, p->generation, p->ack, p->timestamp,
-+		trace_async_phy_inbound((uintptr_t)p, card->index, p->generation, p->ack, p->timestamp,
- 					 p->header[1], p->header[2]);
- 		fw_cdev_handle_phy_packet(card, p);
- 		return;
+-	trace_bus_reset_initiate(card->generation, short_reset);
++	trace_bus_reset_initiate(card->index, card->generation, short_reset);
+ 
+ 	return card->driver->update_phy_reg(card, reg, 0, bit);
+ }
+ 
+ void fw_schedule_bus_reset(struct fw_card *card, bool delayed, bool short_reset)
+ {
+-	trace_bus_reset_schedule(card->generation, short_reset);
++	trace_bus_reset_schedule(card->index, card->generation, short_reset);
+ 
+ 	/* We don't try hard to sort out requests of long vs. short resets. */
+ 	card->br_short = short_reset;
+@@ -249,7 +249,7 @@ static void br_work(struct work_struct *work)
+ 	/* Delay for 2s after last reset per IEEE 1394 clause 8.2.1. */
+ 	if (card->reset_jiffies != 0 &&
+ 	    time_before64(get_jiffies_64(), card->reset_jiffies + 2 * HZ)) {
+-		trace_bus_reset_postpone(card->generation, card->br_short);
++		trace_bus_reset_postpone(card->index, card->generation, card->br_short);
+ 
+ 		if (!queue_delayed_work(fw_workqueue, &card->br_work, 2 * HZ))
+ 			fw_card_put(card);
 diff --git a/include/trace/events/firewire.h b/include/trace/events/firewire.h
-index 61c7a2461fbc..e5524fc71880 100644
+index e5524fc71880..e6485051f546 100644
 --- a/include/trace/events/firewire.h
 +++ b/include/trace/events/firewire.h
-@@ -271,10 +271,11 @@ TRACE_EVENT(async_phy_outbound_complete,
+@@ -303,36 +303,39 @@ TRACE_EVENT(async_phy_inbound,
  );
  
- TRACE_EVENT(async_phy_inbound,
--	TP_PROTO(u64 packet, unsigned int generation, unsigned int status, unsigned int timestamp, u32 first_quadlet, u32 second_quadlet),
--	TP_ARGS(packet, generation, status, timestamp, first_quadlet, second_quadlet),
-+	TP_PROTO(u64 packet, unsigned int card_index, unsigned int generation, unsigned int status, unsigned int timestamp, u32 first_quadlet, u32 second_quadlet),
-+	TP_ARGS(packet, card_index, generation, status, timestamp, first_quadlet, second_quadlet),
+ DECLARE_EVENT_CLASS(bus_reset_arrange_template,
+-	TP_PROTO(unsigned int generation, bool short_reset),
+-	TP_ARGS(generation, short_reset),
++	TP_PROTO(unsigned int card_index, unsigned int generation, bool short_reset),
++	TP_ARGS(card_index, generation, short_reset),
  	TP_STRUCT__entry(
- 		__field(u64, packet)
 +		__field(u8, card_index)
  		__field(u8, generation)
- 		__field(u8, status)
- 		__field(u16, timestamp)
-@@ -290,8 +291,9 @@ TRACE_EVENT(async_phy_inbound,
- 		__entry->second_quadlet = second_quadlet
+ 		__field(bool, short_reset)
+ 	),
+ 	TP_fast_assign(
++		__entry->card_index = card_index;
+ 		__entry->generation = generation;
+ 		__entry->short_reset = short_reset;
  	),
  	TP_printk(
--		"packet=0x%llx generation=%u status=%u timestamp=0x%04x first_quadlet=0x%08x second_quadlet=0x%08x",
-+		"packet=0x%llx card_index=%u generation=%u status=%u timestamp=0x%04x first_quadlet=0x%08x second_quadlet=0x%08x",
- 		__entry->packet,
+-		"generation=%u short_reset=%s",
++		"card_index=%u generation=%u short_reset=%s",
 +		__entry->card_index,
  		__entry->generation,
- 		__entry->status,
- 		__entry->timestamp,
+ 		__entry->short_reset ? "true" : "false"
+ 	)
+ );
+ 
+ DEFINE_EVENT(bus_reset_arrange_template, bus_reset_initiate,
+-	TP_PROTO(unsigned int generation, bool short_reset),
+-	TP_ARGS(generation, short_reset)
++	TP_PROTO(unsigned int card_index, unsigned int generation, bool short_reset),
++	TP_ARGS(card_index, generation, short_reset)
+ );
+ 
+ DEFINE_EVENT(bus_reset_arrange_template, bus_reset_schedule,
+-	TP_PROTO(unsigned int generation, bool short_reset),
+-	TP_ARGS(generation, short_reset)
++	TP_PROTO(unsigned int card_index, unsigned int generation, bool short_reset),
++	TP_ARGS(card_index, generation, short_reset)
+ );
+ 
+ DEFINE_EVENT(bus_reset_arrange_template, bus_reset_postpone,
+-	TP_PROTO(unsigned int generation, bool short_reset),
+-	TP_ARGS(generation, short_reset)
++	TP_PROTO(unsigned int card_index, unsigned int generation, bool short_reset),
++	TP_ARGS(card_index, generation, short_reset)
+ );
+ 
+ TRACE_EVENT(bus_reset_handle,
 -- 
 2.43.0
 
