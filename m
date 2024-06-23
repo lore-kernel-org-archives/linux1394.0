@@ -1,8 +1,8 @@
 From: Takashi Sakamoto <o-takashi@sakamocchi.jp>
-Subject: [PATCH 2/7] firewire: core: add tracepoints events for setting
- channels of multichannel context
-Date: Mon, 24 Jun 2024 07:08:53 +0900
-Message-ID: <20240623220859.851685-3-o-takashi@sakamocchi.jp>
+Subject: [PATCH 4/7] firewire: core: add tracepoints events for flushing of
+ isochronous context
+Date: Mon, 24 Jun 2024 07:08:55 +0900
+Message-ID: <20240623220859.851685-5-o-takashi@sakamocchi.jp>
 In-Reply-To: <20240623220859.851685-1-o-takashi@sakamocchi.jp>
 References: <20240623220859.851685-1-o-takashi@sakamocchi.jp>
 MIME-Version: 1.0
@@ -12,58 +12,75 @@ List-Id: <linux1394-devel.lists.sourceforge.net>
 To: linux1394-devel@lists.sourceforge.net
 Cc: linux-kernel@vger.kernel.org
 
-It is helpful to trace the channel setting for the multichannel isochronous
-context when the core function is requested it by both in-kernel unit
-drivers and userspace applications.
+It is helpful to trace the flushing of isochronous context when the core
+function is requested them by both in-kernel unit drivers and userspace
+applications.
 
 This commit adds some tracepoints events for the aim.
 
 Signed-off-by: Takashi Sakamoto <o-takashi@sakamocchi.jp>
 ---
- drivers/firewire/core-iso.c     |  2 ++
- include/trace/events/firewire.h | 21 +++++++++++++++++++++
- 2 files changed, 23 insertions(+)
+ drivers/firewire/core-iso.c     |  4 ++++
+ include/trace/events/firewire.h | 36 +++++++++++++++++++++++++++++++++
+ 2 files changed, 40 insertions(+)
 
 diff --git a/drivers/firewire/core-iso.c b/drivers/firewire/core-iso.c
-index ddb999297c72..7ec84de846e6 100644
+index 49feb4c28224..5bad23fcce0c 100644
 --- a/drivers/firewire/core-iso.c
 +++ b/drivers/firewire/core-iso.c
-@@ -177,6 +177,8 @@ EXPORT_SYMBOL(fw_iso_context_start);
+@@ -197,6 +197,10 @@ EXPORT_SYMBOL(fw_iso_context_queue);
  
- int fw_iso_context_set_channels(struct fw_iso_context *ctx, u64 *channels)
+ void fw_iso_context_queue_flush(struct fw_iso_context *ctx)
  {
-+	trace_isoc_inbound_multiple_channels(ctx, *channels);
++	trace_isoc_outbound_flush(ctx);
++	trace_isoc_inbound_single_flush(ctx);
++	trace_isoc_inbound_multiple_flush(ctx);
 +
- 	return ctx->card->driver->set_iso_channels(ctx, channels);
+ 	ctx->card->driver->flush_queue_iso(ctx);
  }
- 
+ EXPORT_SYMBOL(fw_iso_context_queue_flush);
 diff --git a/include/trace/events/firewire.h b/include/trace/events/firewire.h
-index 0cca1ef841f3..0334e02f9d94 100644
+index c984b7d6380f..b404e6324671 100644
 --- a/include/trace/events/firewire.h
 +++ b/include/trace/events/firewire.h
-@@ -541,6 +541,27 @@ DEFINE_EVENT_CONDITION(isoc_destroy_template, isoc_inbound_multiple_destroy,
+@@ -670,6 +670,42 @@ DEFINE_EVENT_CONDITION(isoc_stop_template, isoc_inbound_multiple_stop,
  	TP_CONDITION(ctx->type == FW_ISO_CONTEXT_RECEIVE_MULTICHANNEL)
  );
  
-+TRACE_EVENT(isoc_inbound_multiple_channels,
-+	TP_PROTO(const struct fw_iso_context *ctx, u64 channels),
-+	TP_ARGS(ctx, channels),
++DECLARE_EVENT_CLASS(isoc_flush_template,
++	TP_PROTO(const struct fw_iso_context *ctx),
++	TP_ARGS(ctx),
 +	TP_STRUCT__entry(
 +		__field(u64, context)
 +		__field(u8, card_index)
-+		__field(u64, channels)
 +	),
 +	TP_fast_assign(
 +		__entry->context = (uintptr_t)ctx;
 +		__entry->card_index = ctx->card->index;
-+		__entry->channels = channels;
 +	),
 +	TP_printk(
-+		"context=0x%llx card_index=%u channels=0x%016llx",
++		"context=0x%llx card_index=%u",
 +		__entry->context,
-+		__entry->card_index,
-+		__entry->channels
++		__entry->card_index
 +	)
++);
++
++DEFINE_EVENT_CONDITION(isoc_flush_template, isoc_outbound_flush,
++	TP_PROTO(const struct fw_iso_context *ctx),
++	TP_ARGS(ctx),
++	TP_CONDITION(ctx->type == FW_ISO_CONTEXT_TRANSMIT)
++);
++
++DEFINE_EVENT_CONDITION(isoc_flush_template, isoc_inbound_single_flush,
++	TP_PROTO(const struct fw_iso_context *ctx),
++	TP_ARGS(ctx),
++	TP_CONDITION(ctx->type == FW_ISO_CONTEXT_RECEIVE)
++);
++
++DEFINE_EVENT_CONDITION(isoc_flush_template, isoc_inbound_multiple_flush,
++	TP_PROTO(const struct fw_iso_context *ctx),
++	TP_ARGS(ctx),
++	TP_CONDITION(ctx->type == FW_ISO_CONTEXT_RECEIVE_MULTICHANNEL)
 +);
 +
  #undef QUADLET_SIZE
