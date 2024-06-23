@@ -1,8 +1,8 @@
 From: Takashi Sakamoto <o-takashi@sakamocchi.jp>
-Subject: [PATCH 6/7] firewire: core: add tracepoints events for queueing
- packets of isochronous context
-Date: Mon, 24 Jun 2024 07:08:57 +0900
-Message-ID: <20240623220859.851685-7-o-takashi@sakamocchi.jp>
+Subject: [PATCH 5/7] firewire: core: add tracepoints events for flushing
+ completions of isochronous context
+Date: Mon, 24 Jun 2024 07:08:56 +0900
+Message-ID: <20240623220859.851685-6-o-takashi@sakamocchi.jp>
 In-Reply-To: <20240623220859.851685-1-o-takashi@sakamocchi.jp>
 References: <20240623220859.851685-1-o-takashi@sakamocchi.jp>
 MIME-Version: 1.0
@@ -12,7 +12,7 @@ List-Id: <linux1394-devel.lists.sourceforge.net>
 To: linux1394-devel@lists.sourceforge.net
 Cc: linux-kernel@vger.kernel.org
 
-It is helpful to trace the queueing packets of isochronous context when
+It is helpful to trace the flushing completions of isochronous context when
 the core function is requested them by both in-kernel unit drivers and
 userspace applications.
 
@@ -20,111 +20,82 @@ This commit adds some tracepoints events for the aim.
 
 Signed-off-by: Takashi Sakamoto <o-takashi@sakamocchi.jp>
 ---
- drivers/firewire/core-iso.c     |  4 ++
- include/trace/events/firewire.h | 79 +++++++++++++++++++++++++++++++++
- 2 files changed, 83 insertions(+)
+ drivers/firewire/core-iso.c     |  4 ++++
+ drivers/firewire/ohci.c         |  2 ++
+ include/trace/events/firewire.h | 36 +++++++++++++++++++++++++++++++++
+ 3 files changed, 42 insertions(+)
 
 diff --git a/drivers/firewire/core-iso.c b/drivers/firewire/core-iso.c
-index 93ca0dec1805..b3eda38a36f3 100644
+index 5bad23fcce0c..93ca0dec1805 100644
 --- a/drivers/firewire/core-iso.c
 +++ b/drivers/firewire/core-iso.c
-@@ -191,6 +191,10 @@ int fw_iso_context_queue(struct fw_iso_context *ctx,
- 			 struct fw_iso_buffer *buffer,
- 			 unsigned long payload)
+@@ -207,6 +207,10 @@ EXPORT_SYMBOL(fw_iso_context_queue_flush);
+ 
+ int fw_iso_context_flush_completions(struct fw_iso_context *ctx)
  {
-+	trace_isoc_outbound_queue(ctx, payload, packet);
-+	trace_isoc_inbound_single_queue(ctx, payload, packet);
-+	trace_isoc_inbound_multiple_queue(ctx, payload, packet);
++	trace_isoc_outbound_flush_completions(ctx);
++	trace_isoc_inbound_single_flush_completions(ctx);
++	trace_isoc_inbound_multiple_flush_completions(ctx);
 +
- 	return ctx->card->driver->queue_iso(ctx, packet, buffer, payload);
+ 	return ctx->card->driver->flush_iso_completions(ctx);
  }
- EXPORT_SYMBOL(fw_iso_context_queue);
+ EXPORT_SYMBOL(fw_iso_context_flush_completions);
+diff --git a/drivers/firewire/ohci.c b/drivers/firewire/ohci.c
+index 1f6097a6366c..f35d6e193bcb 100644
+--- a/drivers/firewire/ohci.c
++++ b/drivers/firewire/ohci.c
+@@ -43,6 +43,8 @@
+ #include "packet-header-definitions.h"
+ #include "phy-packet-definitions.h"
+ 
++#include <trace/events/firewire.h>
++
+ #define ohci_info(ohci, f, args...)	dev_info(ohci->card.device, f, ##args)
+ #define ohci_notice(ohci, f, args...)	dev_notice(ohci->card.device, f, ##args)
+ #define ohci_err(ohci, f, args...)	dev_err(ohci->card.device, f, ##args)
 diff --git a/include/trace/events/firewire.h b/include/trace/events/firewire.h
-index ad1546120aa3..0381b3ca4d0e 100644
+index b404e6324671..ad1546120aa3 100644
 --- a/include/trace/events/firewire.h
 +++ b/include/trace/events/firewire.h
-@@ -742,6 +742,85 @@ DEFINE_EVENT_CONDITION(isoc_flush_completions_template, isoc_inbound_multiple_fl
+@@ -706,6 +706,42 @@ DEFINE_EVENT_CONDITION(isoc_flush_template, isoc_inbound_multiple_flush,
  	TP_CONDITION(ctx->type == FW_ISO_CONTEXT_RECEIVE_MULTICHANNEL)
  );
  
-+#define TP_STRUCT__entry_iso_packet(ctx, buffer_offset, packet)				\
-+	TP_STRUCT__entry(								\
-+		__field(u64, context)							\
-+		__field(u8, card_index)							\
-+		__field(u32, buffer_offset)						\
-+		__field(bool, interrupt)						\
-+		__field(bool, skip)							\
-+		__field(u8, sy)								\
-+		__field(u8, tag)							\
-+		__dynamic_array(u32, header, packet->header_length / QUADLET_SIZE)	\
-+	)
-+
-+#define TP_fast_assign_iso_packet(ctx, buffer_offset, packet)		\
-+	TP_fast_assign(							\
-+		__entry->context = (uintptr_t)ctx;			\
-+		__entry->card_index = ctx->card->index;			\
-+		__entry->buffer_offset = buffer_offset;			\
-+		__entry->interrupt = packet->interrupt;			\
-+		__entry->skip = packet->skip;				\
-+		__entry->sy = packet->sy;				\
-+		__entry->tag = packet->tag;				\
-+		memcpy(__get_dynamic_array(header), packet->header,	\
-+		       __get_dynamic_array_len(header));		\
-+	)
-+
-+TRACE_EVENT_CONDITION(isoc_outbound_queue,
-+	TP_PROTO(const struct fw_iso_context *ctx, unsigned long buffer_offset, const struct fw_iso_packet *packet),
-+	TP_ARGS(ctx, buffer_offset, packet),
-+	TP_CONDITION(ctx->type == FW_ISO_CONTEXT_TRANSMIT),
-+	TP_STRUCT__entry_iso_packet(ctx, buffer_offset, packet),
-+	TP_fast_assign_iso_packet(ctx, buffer_offset, packet),
++DECLARE_EVENT_CLASS(isoc_flush_completions_template,
++	TP_PROTO(const struct fw_iso_context *ctx),
++	TP_ARGS(ctx),
++	TP_STRUCT__entry(
++		__field(u64, context)
++		__field(u8, card_index)
++	),
++	TP_fast_assign(
++		__entry->context = (uintptr_t)ctx;
++		__entry->card_index = ctx->card->index;
++	),
 +	TP_printk(
-+		"context=0x%llx card_index=%u buffer_offset=0x%x interrupt=%s skip=%s sy=%d tag=%u header=%s",
++		"context=0x%llx card_index=%u",
 +		__entry->context,
-+		__entry->card_index,
-+		__entry->buffer_offset,
-+		__entry->interrupt ? "true" : "false",
-+		__entry->skip ? "true" : "false",
-+		__entry->sy,
-+		__entry->tag,
-+		__print_array(__get_dynamic_array(header),
-+			      __get_dynamic_array_len(header) / QUADLET_SIZE, QUADLET_SIZE)
++		__entry->card_index
 +	)
 +);
 +
-+TRACE_EVENT_CONDITION(isoc_inbound_single_queue,
-+	TP_PROTO(const struct fw_iso_context *ctx, unsigned long buffer_offset, const struct fw_iso_packet *packet),
-+	TP_ARGS(ctx, buffer_offset, packet),
-+	TP_CONDITION(ctx->type == FW_ISO_CONTEXT_RECEIVE),
-+	TP_STRUCT__entry_iso_packet(ctx, buffer_offset, packet),
-+	TP_fast_assign_iso_packet(ctx, buffer_offset, packet),
-+	TP_printk(
-+		"context=0x%llx card_index=%u buffer_offset=0x%x interrupt=%s skip=%s",
-+		__entry->context,
-+		__entry->card_index,
-+		__entry->buffer_offset,
-+		__entry->interrupt ? "true" : "false",
-+		__entry->skip ? "true" : "false"
-+	)
++DEFINE_EVENT_CONDITION(isoc_flush_completions_template, isoc_outbound_flush_completions,
++	TP_PROTO(const struct fw_iso_context *ctx),
++	TP_ARGS(ctx),
++	TP_CONDITION(ctx->type == FW_ISO_CONTEXT_TRANSMIT)
 +);
 +
-+TRACE_EVENT_CONDITION(isoc_inbound_multiple_queue,
-+	TP_PROTO(const struct fw_iso_context *ctx, unsigned long buffer_offset, const struct fw_iso_packet *packet),
-+	TP_ARGS(ctx, buffer_offset, packet),
-+	TP_CONDITION(ctx->type == FW_ISO_CONTEXT_RECEIVE_MULTICHANNEL),
-+	TP_STRUCT__entry_iso_packet(ctx, buffer_offset, packet),
-+	TP_fast_assign_iso_packet(ctx, buffer_offset, packet),
-+	TP_printk(
-+		"context=0x%llx card_index=%u buffer_offset=0x%x interrupt=%s",
-+		__entry->context,
-+		__entry->card_index,
-+		__entry->buffer_offset,
-+		__entry->interrupt ? "true" : "false"
-+	)
++DEFINE_EVENT_CONDITION(isoc_flush_completions_template, isoc_inbound_single_flush_completions,
++	TP_PROTO(const struct fw_iso_context *ctx),
++	TP_ARGS(ctx),
++	TP_CONDITION(ctx->type == FW_ISO_CONTEXT_RECEIVE)
 +);
 +
-+#undef TP_STRUCT__entry_iso_packet
-+#undef TP_fast_assign_iso_packet
++DEFINE_EVENT_CONDITION(isoc_flush_completions_template, isoc_inbound_multiple_flush_completions,
++	TP_PROTO(const struct fw_iso_context *ctx),
++	TP_ARGS(ctx),
++	TP_CONDITION(ctx->type == FW_ISO_CONTEXT_RECEIVE_MULTICHANNEL)
++);
 +
  #undef QUADLET_SIZE
  
