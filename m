@@ -1,57 +1,47 @@
+Date: Thu, 27 Jun 2024 22:21:35 +0900
 From: Takashi Sakamoto <o-takashi@sakamocchi.jp>
-Subject: [PATCH 0/5] firewire: ohci: add tracepoints event for data of Self-ID
- DMA
-Date: Wed,  3 Jul 2024 07:20:29 +0900
-Message-ID: <20240702222034.1378764-1-o-takashi@sakamocchi.jp>
+Subject: Re: [PATCH 0/2] firewire: ohci: add support for tracepoints events
+Message-ID: <20240627132135.GA965648@workstation.local>
+References: <20240625031806.956650-1-o-takashi@sakamocchi.jp>
 MIME-Version: 1.0
-Content-Type: text/plain; charset="utf-8"
+In-Reply-To: <20240625031806.956650-1-o-takashi@sakamocchi.jp>
+Content-Type: text/plain; charset=us-ascii
 Content-Transfer-Encoding: 8bit
+Content-Disposition: inline
 List-Id: <linux1394-devel.lists.sourceforge.net>
 To: linux1394-devel@lists.sourceforge.net
 Cc: linux-kernel@vger.kernel.org
 
-Hi,
+On Tue, Jun 25, 2024 at 12:18:04PM +0900, Takashi Sakamoto wrote:
+> Hi,
+> 
+> 1394 OHCI hardware triggers PCI interrupts to notify any events to
+> software. Current driver for the hardware is programmed by the typical
+> way to utilize top- and bottom- halves, thus it has a timing gap to handle
+> the notification in softIRQ (tasklet). The Linux Kernel Tracepoints
+> framework is enough useful to trace the interaction between 1394 OHCI
+> hardware and its driver.
+> 
+> This series of changes adds support for tracepoints events to the
+> driver, and adds an event, 'irqs', so that comparison of the event and
+> any event in firewire subsystem is helpful to diagnose the timing gap.
+> 
+> Takashi Sakamoto (2):
+>   firewire: ohci: add support for Linux kernel tracepoints
+>   firewire: ohci: add tracepoints event for hardIRQ event
+> 
+>  drivers/firewire/ohci.c              |  4 +++
+>  include/trace/events/firewire.h      |  1 +
+>  include/trace/events/firewire_ohci.h | 47 ++++++++++++++++++++++++++++
+>  3 files changed, 52 insertions(+)
+>  create mode 100644 include/trace/events/firewire_ohci.h
 
-In IEEE 1394, Self identification process is the last step at
-bus configuration process initiated by reset. In this step, all nodes at
-the bus broadcast self-ID packet according to the new topology. In 1394
-OHCI, the contents of the self-ID packet stream are transmitted to host
-system by DMA. This is Self-ID DMA, and configured by two registers,
-signaled by an interrupt, has a format of buffer.
+Applied to for-next branch.
 
-Software handles the interrupt, then parse the contents of self-ID packet
-stream to detect all nodes in the bus. Finally it starts any type of
-operation in the bus. Both the timing to handle the interrupt and the
-data of DMA buffer are important as a first step to use the bus.
 
-This series of patches is to add a tracepoints event to trace the
-interrupt and the data of DMA buffer. It would be useful to diagnose
-some kind of issue related to the self-ID process; e.g. hardware quirks.
-I also expect it useful to investigate the timing issue between hardIRQ
-and softIRQ contexts to process the contents of self-ID packets.
+Regards
 
-Takashi Sakamoto (5):
-  firewire: ohci: use common macro to interpret be32 data in le32 buffer
-  firewire: ohci: use static function to handle endian issue on PowerPC
-    platform
-  firewire: ohci: add static inline functions to deserialize for Self-ID
-    DMA operation
-  firewire: ohci: use inline functions to operate data of self-ID DMA
-  firewire: ohci: add tracepoints event for data of Self-ID DMA
-
- drivers/firewire/.kunitconfig        |  1 +
- drivers/firewire/Kconfig             | 16 ++++++++
- drivers/firewire/Makefile            |  1 +
- drivers/firewire/ohci-serdes-test.c  | 56 ++++++++++++++++++++++++++
- drivers/firewire/ohci.c              | 60 ++++++++++++++++++++--------
- drivers/firewire/ohci.h              | 43 +++++++++++++++++++-
- include/trace/events/firewire_ohci.h | 54 +++++++++++++++++++++++++
- 7 files changed, 213 insertions(+), 18 deletions(-)
- create mode 100644 drivers/firewire/ohci-serdes-test.c
-
--- 
-2.43.0
-
+Takashi Sakamoto
 
 
 
