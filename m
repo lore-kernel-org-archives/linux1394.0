@@ -1,8 +1,8 @@
 From: Takashi Sakamoto <o-takashi@sakamocchi.jp>
-Subject: [PATCH 4/5] firewire: ohci: use inline functions to operate data of
- self-ID DMA
-Date: Wed,  3 Jul 2024 07:20:33 +0900
-Message-ID: <20240702222034.1378764-5-o-takashi@sakamocchi.jp>
+Subject: [PATCH 5/5] firewire: ohci: add tracepoints event for data of Self-ID
+ DMA
+Date: Wed,  3 Jul 2024 07:20:34 +0900
+Message-ID: <20240702222034.1378764-6-o-takashi@sakamocchi.jp>
 In-Reply-To: <20240702222034.1378764-1-o-takashi@sakamocchi.jp>
 References: <20240702222034.1378764-1-o-takashi@sakamocchi.jp>
 MIME-Version: 1.0
@@ -12,80 +12,136 @@ List-Id: <linux1394-devel.lists.sourceforge.net>
 To: linux1394-devel@lists.sourceforge.net
 Cc: linux-kernel@vger.kernel.org
 
-The code of 1394 OHCI driver includes hard-coded magic number to operate
-data of Self-ID DMA.
+In 1394 OHCI, the SelfIDComplete event occurs when the hardware has
+finished transmitting all of the self ID packets received during the bus
+initialization process to the host memory by DMA.
 
-This commit replaces them with the inline functions added/tested in the
-former commit.
+This commit adds a tracepoints event for this event to trace the timing
+and packet data of Self-ID DMA. It is the part of following tracepoints
+events helpful to debug some events at bus reset; e.g. the issue addressed
+at a commit d0b06dc48fb1 ("firewire: core: use long bus reset on gap count
+error")[1]:
+
+* firewire_ohci:irqs
+* firewire_ohci:self_id_complete
+* firewire:bus_reset_handle
+* firewire:self_id_sequence
+
+They would be also helpful in the problem about invocation timing of
+hardIRQ/softIRQ contexts. We can often see this kind of problem with -rt
+kernel[2].
+
+[1] https://git.kernel.org/pub/scm/linux/kernel/git/torvalds/linux.git/commit/?id=d0b06dc48fb1
+[2] https://lore.kernel.org/linux-rt-users/YAwPoaUZ1gTD5y+k@hmbx/
 
 Signed-off-by: Takashi Sakamoto <o-takashi@sakamocchi.jp>
 ---
- drivers/firewire/ohci.c | 12 +++++++-----
- drivers/firewire/ohci.h |  1 -
- 2 files changed, 7 insertions(+), 6 deletions(-)
+ drivers/firewire/ohci.c              | 11 +++++-
+ include/trace/events/firewire_ohci.h | 54 ++++++++++++++++++++++++++++
+ 2 files changed, 64 insertions(+), 1 deletion(-)
 
 diff --git a/drivers/firewire/ohci.c b/drivers/firewire/ohci.c
-index 5b90ca72fa64..c95f26c74e2b 100644
+index c95f26c74e2b..f8d880574c19 100644
 --- a/drivers/firewire/ohci.c
 +++ b/drivers/firewire/ohci.c
-@@ -2003,7 +2003,7 @@ static void bus_reset_work(struct work_struct *work)
- 	struct fw_ohci *ohci =
- 		container_of(work, struct fw_ohci, bus_reset_work);
- 	int self_id_count, generation, new_generation, i, j;
--	u32 reg;
-+	u32 reg, quadlet;
- 	void *free_rom = NULL;
- 	dma_addr_t free_rom_bus = 0;
- 	bool is_new_root;
-@@ -2028,7 +2028,7 @@ static void bus_reset_work(struct work_struct *work)
- 	ohci->is_root = is_new_root;
+@@ -45,6 +45,8 @@
  
- 	reg = reg_read(ohci, OHCI1394_SelfIDCount);
--	if (reg & OHCI1394_SelfIDCount_selfIDError) {
-+	if (ohci1394_self_id_count_is_error(reg)) {
- 		ohci_notice(ohci, "self ID receive error\n");
- 		return;
- 	}
-@@ -2038,14 +2038,15 @@ static void bus_reset_work(struct work_struct *work)
- 	 * the inverted quadlets and a header quadlet, we shift one
- 	 * bit extra to get the actual number of self IDs.
- 	 */
--	self_id_count = (reg >> 3) & 0xff;
-+	self_id_count = ohci1394_self_id_count_get_size(reg) >> 1;
+ #include <trace/events/firewire.h>
  
- 	if (self_id_count > 252) {
- 		ohci_notice(ohci, "bad selfIDSize (%08x)\n", reg);
- 		return;
- 	}
++static u32 cond_le32_to_cpu(__le32 value, bool has_be_header_quirk);
++
+ #define CREATE_TRACE_POINTS
+ #include <trace/events/firewire_ohci.h>
  
--	generation = (cond_le32_to_cpu(ohci->self_id[0], has_be_header_quirk(ohci)) >> 16) & 0xff;
-+	quadlet = cond_le32_to_cpu(ohci->self_id[0], has_be_header_quirk(ohci));
-+	generation = ohci1394_self_id_receive_q0_get_generation(quadlet);
- 	rmb();
+@@ -2208,8 +2210,15 @@ static irqreturn_t irq_handler(int irq, void *data)
+ 	if (event & OHCI1394_busReset)
+ 		reg_write(ohci, OHCI1394_IntMaskClear, OHCI1394_busReset);
  
- 	for (i = 1, j = 0; j < self_id_count; i += 2, j++) {
-@@ -2102,7 +2103,8 @@ static void bus_reset_work(struct work_struct *work)
- 	 * of self IDs.
- 	 */
+-	if (event & OHCI1394_selfIDComplete)
++	if (event & OHCI1394_selfIDComplete) {
++		if (trace_self_id_complete_enabled()) {
++			u32 reg = reg_read(ohci, OHCI1394_SelfIDCount);
++
++			trace_self_id_complete(ohci->card.index, reg, ohci->self_id,
++					       has_be_header_quirk(ohci));
++		}
+ 		queue_work(selfid_workqueue, &ohci->bus_reset_work);
++	}
  
--	new_generation = (reg_read(ohci, OHCI1394_SelfIDCount) >> 16) & 0xff;
-+	reg = reg_read(ohci, OHCI1394_SelfIDCount);
-+	new_generation = ohci1394_self_id_count_get_generation(reg);
- 	if (new_generation != generation) {
- 		ohci_notice(ohci, "new bus reset, discarding self ids\n");
- 		return;
-diff --git a/drivers/firewire/ohci.h b/drivers/firewire/ohci.h
-index d83fd4731d56..71c2ed84cafb 100644
---- a/drivers/firewire/ohci.h
-+++ b/drivers/firewire/ohci.h
-@@ -31,7 +31,6 @@
- #define  OHCI1394_HCControl_softReset		0x00010000
- #define OHCI1394_SelfIDBuffer                 0x064
- #define OHCI1394_SelfIDCount                  0x068
--#define  OHCI1394_SelfIDCount_selfIDError	0x80000000
- #define OHCI1394_IRMultiChanMaskHiSet         0x070
- #define OHCI1394_IRMultiChanMaskHiClear       0x074
- #define OHCI1394_IRMultiChanMaskLoSet         0x078
+ 	if (event & OHCI1394_RQPkt)
+ 		tasklet_schedule(&ohci->ar_request_ctx.tasklet);
+diff --git a/include/trace/events/firewire_ohci.h b/include/trace/events/firewire_ohci.h
+index 483aeeb033af..4f9a7f2577f3 100644
+--- a/include/trace/events/firewire_ohci.h
++++ b/include/trace/events/firewire_ohci.h
+@@ -9,6 +9,8 @@
+ 
+ #include <linux/tracepoint.h>
+ 
++// Some macros and helper functions are defined in 'drivers/firewire/ohci.c'.
++
+ TRACE_EVENT(irqs,
+ 	TP_PROTO(unsigned int card_index, u32 events),
+ 	TP_ARGS(card_index, events),
+@@ -42,6 +44,58 @@ TRACE_EVENT(irqs,
+ 	)
+ );
+ 
++#define QUADLET_SIZE	4
++
++#define SELF_ID_COUNT_IS_ERROR(reg)	\
++	(!!(((reg) & OHCI1394_SelfIDCount_selfIDError_MASK) >> OHCI1394_SelfIDCount_selfIDError_SHIFT))
++
++#define SELF_ID_COUNT_GET_GENERATION(reg)	\
++	(((reg) & OHCI1394_SelfIDCount_selfIDGeneration_MASK) >> OHCI1394_SelfIDCount_selfIDGeneration_SHIFT)
++
++#define SELF_ID_RECEIVE_Q0_GET_GENERATION(quadlet)	\
++	(((quadlet) & OHCI1394_SELF_ID_RECEIVE_Q0_GENERATION_MASK) >> OHCI1394_SELF_ID_RECEIVE_Q0_GENERATION_SHIFT)
++
++#define SELF_ID_RECEIVE_Q0_GET_TIMESTAMP(quadlet)	\
++	(((quadlet) & OHCI1394_SELF_ID_RECEIVE_Q0_TIMESTAMP_MASK) >> OHCI1394_SELF_ID_RECEIVE_Q0_TIMESTAMP_SHIFT)
++
++TRACE_EVENT(self_id_complete,
++	TP_PROTO(unsigned int card_index, u32 reg, const __le32 *self_id_receive, bool has_be_header_quirk),
++	TP_ARGS(card_index, reg, self_id_receive, has_be_header_quirk),
++	TP_STRUCT__entry(
++		__field(u8, card_index)
++		__field(u32, reg)
++		__dynamic_array(u32, self_id_receive, ohci1394_self_id_count_get_size(reg))
++	),
++	TP_fast_assign(
++		__entry->card_index = card_index;
++		__entry->reg = reg;
++		{
++			u32 *ptr = __get_dynamic_array(self_id_receive);
++			int i;
++
++			for (i = 0; i < __get_dynamic_array_len(self_id_receive) / QUADLET_SIZE; ++i)
++				ptr[i] = cond_le32_to_cpu(self_id_receive[i], has_be_header_quirk);
++		}
++	),
++	TP_printk(
++		"card_index=%u is_error=%s generation_at_bus_reset=%u generation_at_completion=%u timestamp=0x%04x packet_data=%s",
++		__entry->card_index,
++		SELF_ID_COUNT_IS_ERROR(__entry->reg) ? "true" : "false",
++		SELF_ID_COUNT_GET_GENERATION(__entry->reg),
++		SELF_ID_RECEIVE_Q0_GET_GENERATION(((const u32 *)__get_dynamic_array(self_id_receive))[0]),
++		SELF_ID_RECEIVE_Q0_GET_TIMESTAMP(((const u32 *)__get_dynamic_array(self_id_receive))[0]),
++		__print_array(((const u32 *)__get_dynamic_array(self_id_receive)) + 1,
++			      (__get_dynamic_array_len(self_id_receive) / QUADLET_SIZE) - 1, QUADLET_SIZE)
++	)
++);
++
++#undef SELF_ID_COUNT_IS_ERROR
++#undef SELF_ID_COUNT_GET_GENERATION
++#undef SELF_ID_RECEIVE_Q0_GET_GENERATION
++#undef SELF_ID_RECEIVE_Q0_GET_TIMESTAMP
++
++#undef QUADLET_SIZE
++
+ #endif // _FIREWIRE_OHCI_TRACE_EVENT_H
+ 
+ #include <trace/define_trace.h>
 -- 
 2.43.0
 
