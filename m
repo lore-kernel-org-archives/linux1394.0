@@ -1,8 +1,8 @@
 From: Takashi Sakamoto <o-takashi@sakamocchi.jp>
-Subject: [PATCH 5/5] firewire: ohci: add tracepoints event for data of Self-ID
- DMA
-Date: Wed,  3 Jul 2024 07:20:34 +0900
-Message-ID: <20240702222034.1378764-6-o-takashi@sakamocchi.jp>
+Subject: [PATCH 2/5] firewire: ohci: use static function to handle endian
+ issue on PowerPC platform
+Date: Wed,  3 Jul 2024 07:20:31 +0900
+Message-ID: <20240702222034.1378764-3-o-takashi@sakamocchi.jp>
 In-Reply-To: <20240702222034.1378764-1-o-takashi@sakamocchi.jp>
 References: <20240702222034.1378764-1-o-takashi@sakamocchi.jp>
 MIME-Version: 1.0
@@ -12,136 +12,107 @@ List-Id: <linux1394-devel.lists.sourceforge.net>
 To: linux1394-devel@lists.sourceforge.net
 Cc: linux-kernel@vger.kernel.org
 
-In 1394 OHCI, the SelfIDComplete event occurs when the hardware has
-finished transmitting all of the self ID packets received during the bus
-initialization process to the host memory by DMA.
+It is preferable to use static function instead of functional macro in
+some points. It checks type of argument, but would be optimized to
+embedded code instead of function calls.
 
-This commit adds a tracepoints event for this event to trace the timing
-and packet data of Self-ID DMA. It is the part of following tracepoints
-events helpful to debug some events at bus reset; e.g. the issue addressed
-at a commit d0b06dc48fb1 ("firewire: core: use long bus reset on gap count
-error")[1]:
-
-* firewire_ohci:irqs
-* firewire_ohci:self_id_complete
-* firewire:bus_reset_handle
-* firewire:self_id_sequence
-
-They would be also helpful in the problem about invocation timing of
-hardIRQ/softIRQ contexts. We can often see this kind of problem with -rt
-kernel[2].
-
-[1] https://git.kernel.org/pub/scm/linux/kernel/git/torvalds/linux.git/commit/?id=d0b06dc48fb1
-[2] https://lore.kernel.org/linux-rt-users/YAwPoaUZ1gTD5y+k@hmbx/
+This commit obsoletes the functional macro with the static function.
+Additionally this commit refactors quirk detection to ease the later work.
 
 Signed-off-by: Takashi Sakamoto <o-takashi@sakamocchi.jp>
 ---
- drivers/firewire/ohci.c              | 11 +++++-
- include/trace/events/firewire_ohci.h | 54 ++++++++++++++++++++++++++++
- 2 files changed, 64 insertions(+), 1 deletion(-)
+ drivers/firewire/ohci.c | 39 +++++++++++++++++++++++++++------------
+ 1 file changed, 27 insertions(+), 12 deletions(-)
 
 diff --git a/drivers/firewire/ohci.c b/drivers/firewire/ohci.c
-index c95f26c74e2b..f8d880574c19 100644
+index a2d6d1d1ec2b..5b90ca72fa64 100644
 --- a/drivers/firewire/ohci.c
 +++ b/drivers/firewire/ohci.c
-@@ -45,6 +45,8 @@
+@@ -875,10 +875,25 @@ static void ar_sync_buffers_for_cpu(struct ar_context *ctx,
+ }
  
- #include <trace/events/firewire.h>
+ #if defined(CONFIG_PPC_PMAC) && defined(CONFIG_PPC32)
+-#define cond_le32_to_cpu(v) \
+-	(ohci->quirks & QUIRK_BE_HEADERS ? be32_to_cpu(v) : le32_to_cpu(v))
++static u32 cond_le32_to_cpu(__le32 value, bool has_be_header_quirk)
++{
++	return has_be_header_quirk ? be32_to_cpu(value) : le32_to_cpu(value);
++}
++
++static bool has_be_header_quirk(const struct fw_ohci *ohci)
++{
++	return !!(ohci->quirks & QUIRK_BE_HEADERS);
++}
+ #else
+-#define cond_le32_to_cpu(v) le32_to_cpu(v)
++static u32 cond_le32_to_cpu(__le32 value, bool has_be_header_quirk __maybe_unused)
++{
++	return le32_to_cpu(value);
++}
++
++static bool has_be_header_quirk(const struct fw_ohci *ohci)
++{
++	return false;
++}
+ #endif
  
-+static u32 cond_le32_to_cpu(__le32 value, bool has_be_header_quirk);
-+
- #define CREATE_TRACE_POINTS
- #include <trace/events/firewire_ohci.h>
+ static __le32 *handle_ar_packet(struct ar_context *ctx, __le32 *buffer)
+@@ -888,9 +903,9 @@ static __le32 *handle_ar_packet(struct ar_context *ctx, __le32 *buffer)
+ 	u32 status, length, tcode;
+ 	int evt;
  
-@@ -2208,8 +2210,15 @@ static irqreturn_t irq_handler(int irq, void *data)
- 	if (event & OHCI1394_busReset)
- 		reg_write(ohci, OHCI1394_IntMaskClear, OHCI1394_busReset);
+-	p.header[0] = cond_le32_to_cpu(buffer[0]);
+-	p.header[1] = cond_le32_to_cpu(buffer[1]);
+-	p.header[2] = cond_le32_to_cpu(buffer[2]);
++	p.header[0] = cond_le32_to_cpu(buffer[0], has_be_header_quirk(ohci));
++	p.header[1] = cond_le32_to_cpu(buffer[1], has_be_header_quirk(ohci));
++	p.header[2] = cond_le32_to_cpu(buffer[2], has_be_header_quirk(ohci));
  
--	if (event & OHCI1394_selfIDComplete)
-+	if (event & OHCI1394_selfIDComplete) {
-+		if (trace_self_id_complete_enabled()) {
-+			u32 reg = reg_read(ohci, OHCI1394_SelfIDCount);
-+
-+			trace_self_id_complete(ohci->card.index, reg, ohci->self_id,
-+					       has_be_header_quirk(ohci));
-+		}
- 		queue_work(selfid_workqueue, &ohci->bus_reset_work);
-+	}
+ 	tcode = async_header_get_tcode(p.header);
+ 	switch (tcode) {
+@@ -902,7 +917,7 @@ static __le32 *handle_ar_packet(struct ar_context *ctx, __le32 *buffer)
+ 		break;
  
- 	if (event & OHCI1394_RQPkt)
- 		tasklet_schedule(&ohci->ar_request_ctx.tasklet);
-diff --git a/include/trace/events/firewire_ohci.h b/include/trace/events/firewire_ohci.h
-index 483aeeb033af..4f9a7f2577f3 100644
---- a/include/trace/events/firewire_ohci.h
-+++ b/include/trace/events/firewire_ohci.h
-@@ -9,6 +9,8 @@
+ 	case TCODE_READ_BLOCK_REQUEST :
+-		p.header[3] = cond_le32_to_cpu(buffer[3]);
++		p.header[3] = cond_le32_to_cpu(buffer[3], has_be_header_quirk(ohci));
+ 		p.header_length = 16;
+ 		p.payload_length = 0;
+ 		break;
+@@ -911,7 +926,7 @@ static __le32 *handle_ar_packet(struct ar_context *ctx, __le32 *buffer)
+ 	case TCODE_READ_BLOCK_RESPONSE:
+ 	case TCODE_LOCK_REQUEST:
+ 	case TCODE_LOCK_RESPONSE:
+-		p.header[3] = cond_le32_to_cpu(buffer[3]);
++		p.header[3] = cond_le32_to_cpu(buffer[3], has_be_header_quirk(ohci));
+ 		p.header_length = 16;
+ 		p.payload_length = async_header_get_data_length(p.header);
+ 		if (p.payload_length > MAX_ASYNC_PAYLOAD) {
+@@ -936,7 +951,7 @@ static __le32 *handle_ar_packet(struct ar_context *ctx, __le32 *buffer)
  
- #include <linux/tracepoint.h>
+ 	/* FIXME: What to do about evt_* errors? */
+ 	length = (p.header_length + p.payload_length + 3) / 4;
+-	status = cond_le32_to_cpu(buffer[length]);
++	status = cond_le32_to_cpu(buffer[length], has_be_header_quirk(ohci));
+ 	evt    = (status >> 16) & 0x1f;
  
-+// Some macros and helper functions are defined in 'drivers/firewire/ohci.c'.
-+
- TRACE_EVENT(irqs,
- 	TP_PROTO(unsigned int card_index, u32 events),
- 	TP_ARGS(card_index, events),
-@@ -42,6 +44,58 @@ TRACE_EVENT(irqs,
- 	)
- );
+ 	p.ack        = evt - 16;
+@@ -2030,12 +2045,12 @@ static void bus_reset_work(struct work_struct *work)
+ 		return;
+ 	}
  
-+#define QUADLET_SIZE	4
-+
-+#define SELF_ID_COUNT_IS_ERROR(reg)	\
-+	(!!(((reg) & OHCI1394_SelfIDCount_selfIDError_MASK) >> OHCI1394_SelfIDCount_selfIDError_SHIFT))
-+
-+#define SELF_ID_COUNT_GET_GENERATION(reg)	\
-+	(((reg) & OHCI1394_SelfIDCount_selfIDGeneration_MASK) >> OHCI1394_SelfIDCount_selfIDGeneration_SHIFT)
-+
-+#define SELF_ID_RECEIVE_Q0_GET_GENERATION(quadlet)	\
-+	(((quadlet) & OHCI1394_SELF_ID_RECEIVE_Q0_GENERATION_MASK) >> OHCI1394_SELF_ID_RECEIVE_Q0_GENERATION_SHIFT)
-+
-+#define SELF_ID_RECEIVE_Q0_GET_TIMESTAMP(quadlet)	\
-+	(((quadlet) & OHCI1394_SELF_ID_RECEIVE_Q0_TIMESTAMP_MASK) >> OHCI1394_SELF_ID_RECEIVE_Q0_TIMESTAMP_SHIFT)
-+
-+TRACE_EVENT(self_id_complete,
-+	TP_PROTO(unsigned int card_index, u32 reg, const __le32 *self_id_receive, bool has_be_header_quirk),
-+	TP_ARGS(card_index, reg, self_id_receive, has_be_header_quirk),
-+	TP_STRUCT__entry(
-+		__field(u8, card_index)
-+		__field(u32, reg)
-+		__dynamic_array(u32, self_id_receive, ohci1394_self_id_count_get_size(reg))
-+	),
-+	TP_fast_assign(
-+		__entry->card_index = card_index;
-+		__entry->reg = reg;
-+		{
-+			u32 *ptr = __get_dynamic_array(self_id_receive);
-+			int i;
-+
-+			for (i = 0; i < __get_dynamic_array_len(self_id_receive) / QUADLET_SIZE; ++i)
-+				ptr[i] = cond_le32_to_cpu(self_id_receive[i], has_be_header_quirk);
-+		}
-+	),
-+	TP_printk(
-+		"card_index=%u is_error=%s generation_at_bus_reset=%u generation_at_completion=%u timestamp=0x%04x packet_data=%s",
-+		__entry->card_index,
-+		SELF_ID_COUNT_IS_ERROR(__entry->reg) ? "true" : "false",
-+		SELF_ID_COUNT_GET_GENERATION(__entry->reg),
-+		SELF_ID_RECEIVE_Q0_GET_GENERATION(((const u32 *)__get_dynamic_array(self_id_receive))[0]),
-+		SELF_ID_RECEIVE_Q0_GET_TIMESTAMP(((const u32 *)__get_dynamic_array(self_id_receive))[0]),
-+		__print_array(((const u32 *)__get_dynamic_array(self_id_receive)) + 1,
-+			      (__get_dynamic_array_len(self_id_receive) / QUADLET_SIZE) - 1, QUADLET_SIZE)
-+	)
-+);
-+
-+#undef SELF_ID_COUNT_IS_ERROR
-+#undef SELF_ID_COUNT_GET_GENERATION
-+#undef SELF_ID_RECEIVE_Q0_GET_GENERATION
-+#undef SELF_ID_RECEIVE_Q0_GET_TIMESTAMP
-+
-+#undef QUADLET_SIZE
-+
- #endif // _FIREWIRE_OHCI_TRACE_EVENT_H
+-	generation = (cond_le32_to_cpu(ohci->self_id[0]) >> 16) & 0xff;
++	generation = (cond_le32_to_cpu(ohci->self_id[0], has_be_header_quirk(ohci)) >> 16) & 0xff;
+ 	rmb();
  
- #include <trace/define_trace.h>
+ 	for (i = 1, j = 0; j < self_id_count; i += 2, j++) {
+-		u32 id  = cond_le32_to_cpu(ohci->self_id[i]);
+-		u32 id2 = cond_le32_to_cpu(ohci->self_id[i + 1]);
++		u32 id  = cond_le32_to_cpu(ohci->self_id[i], has_be_header_quirk(ohci));
++		u32 id2 = cond_le32_to_cpu(ohci->self_id[i + 1], has_be_header_quirk(ohci));
+ 
+ 		if (id != ~id2) {
+ 			/*
 -- 
 2.43.0
 
