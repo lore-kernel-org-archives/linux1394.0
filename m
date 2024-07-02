@@ -1,10 +1,8 @@
 From: Takashi Sakamoto <o-takashi@sakamocchi.jp>
-Subject: [PATCH 1/5] firewire: ohci: use common macro to interpret be32 data
- in le32 buffer
-Date: Wed,  3 Jul 2024 07:20:30 +0900
-Message-ID: <20240702222034.1378764-2-o-takashi@sakamocchi.jp>
-In-Reply-To: <20240702222034.1378764-1-o-takashi@sakamocchi.jp>
-References: <20240702222034.1378764-1-o-takashi@sakamocchi.jp>
+Subject: [PATCH 0/5] firewire: ohci: add tracepoints event for data of Self-ID
+ DMA
+Date: Wed,  3 Jul 2024 07:20:29 +0900
+Message-ID: <20240702222034.1378764-1-o-takashi@sakamocchi.jp>
 MIME-Version: 1.0
 Content-Type: text/plain; charset="utf-8"
 Content-Transfer-Encoding: 8bit
@@ -12,43 +10,45 @@ List-Id: <linux1394-devel.lists.sourceforge.net>
 To: linux1394-devel@lists.sourceforge.net
 Cc: linux-kernel@vger.kernel.org
 
-The 1394 OHCI driver configures the hardware to transfer the data quadlets
-of packet via DMA after converting it to little endian, therefore the data
-is typed as __le32. Nevertheless some actual hardware ignores the
-configuration. In the case, the data in DMA buffer is aligned to big endian
-(__be32).
+Hi,
 
-For the case in big-endian machine, the driver includes the following
-interpretation from __le32 to u32 (host-endian = __be32):
+In IEEE 1394, Self identification process is the last step at
+bus configuration process initiated by reset. In this step, all nodes at
+the bus broadcast self-ID packet according to the new topology. In 1394
+OHCI, the contents of the self-ID packet stream are transmitted to host
+system by DMA. This is Self-ID DMA, and configured by two registers,
+signaled by an interrupt, has a format of buffer.
 
-    * (__force __u32)(v)
+Software handles the interrupt, then parse the contents of self-ID packet
+stream to detect all nodes in the bus. Finally it starts any type of
+operation in the bus. Both the timing to handle the interrupt and the
+data of DMA buffer are important as a first step to use the bus.
 
-In include/linux/byteorder/generic.h, be32_to_cpu() is available. It is
-expanded to the following expression in
-'include/uapi/linux/byteorder/big_endian.h':
+This series of patches is to add a tracepoints event to trace the
+interrupt and the data of DMA buffer. It would be useful to diagnose
+some kind of issue related to the self-ID process; e.g. hardware quirks.
+I also expect it useful to investigate the timing issue between hardIRQ
+and softIRQ contexts to process the contents of self-ID packets.
 
-    * (__force __u32)(__be32)(x)
+Takashi Sakamoto (5):
+  firewire: ohci: use common macro to interpret be32 data in le32 buffer
+  firewire: ohci: use static function to handle endian issue on PowerPC
+    platform
+  firewire: ohci: add static inline functions to deserialize for Self-ID
+    DMA operation
+  firewire: ohci: use inline functions to operate data of self-ID DMA
+  firewire: ohci: add tracepoints event for data of Self-ID DMA
 
-This commit replace the ad-hoc endian interpretation with the above.
+ drivers/firewire/.kunitconfig        |  1 +
+ drivers/firewire/Kconfig             | 16 ++++++++
+ drivers/firewire/Makefile            |  1 +
+ drivers/firewire/ohci-serdes-test.c  | 56 ++++++++++++++++++++++++++
+ drivers/firewire/ohci.c              | 60 ++++++++++++++++++++--------
+ drivers/firewire/ohci.h              | 43 +++++++++++++++++++-
+ include/trace/events/firewire_ohci.h | 54 +++++++++++++++++++++++++
+ 7 files changed, 213 insertions(+), 18 deletions(-)
+ create mode 100644 drivers/firewire/ohci-serdes-test.c
 
-Signed-off-by: Takashi Sakamoto <o-takashi@sakamocchi.jp>
----
- drivers/firewire/ohci.c | 2 +-
- 1 file changed, 1 insertion(+), 1 deletion(-)
-
-diff --git a/drivers/firewire/ohci.c b/drivers/firewire/ohci.c
-index df16a8f4ee7f..a2d6d1d1ec2b 100644
---- a/drivers/firewire/ohci.c
-+++ b/drivers/firewire/ohci.c
-@@ -876,7 +876,7 @@ static void ar_sync_buffers_for_cpu(struct ar_context *ctx,
- 
- #if defined(CONFIG_PPC_PMAC) && defined(CONFIG_PPC32)
- #define cond_le32_to_cpu(v) \
--	(ohci->quirks & QUIRK_BE_HEADERS ? (__force __u32)(v) : le32_to_cpu(v))
-+	(ohci->quirks & QUIRK_BE_HEADERS ? be32_to_cpu(v) : le32_to_cpu(v))
- #else
- #define cond_le32_to_cpu(v) le32_to_cpu(v)
- #endif
 -- 
 2.43.0
 
