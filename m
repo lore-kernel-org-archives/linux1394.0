@@ -1,8 +1,8 @@
 From: Takashi Sakamoto <o-takashi@sakamocchi.jp>
-Subject: [PATCH 3/3] firewire: core: use common helper function to serialize
- phy configuration packet
-Date: Mon, 29 Jul 2024 22:46:31 +0900
-Message-ID: <20240729134631.127189-4-o-takashi@sakamocchi.jp>
+Subject: [PATCH 2/3] firewire: ohci: minor code refactoring to localize text
+ table
+Date: Mon, 29 Jul 2024 22:46:30 +0900
+Message-ID: <20240729134631.127189-3-o-takashi@sakamocchi.jp>
 In-Reply-To: <20240729134631.127189-1-o-takashi@sakamocchi.jp>
 References: <20240729134631.127189-1-o-takashi@sakamocchi.jp>
 MIME-Version: 1.0
@@ -12,59 +12,60 @@ List-Id: <linux1394-devel.lists.sourceforge.net>
 To: linux1394-devel@lists.sourceforge.net
 Cc: linux-kernel@vger.kernel.org
 
-A common helper function is available to serialize the first quadlet of phy
-configuration packet.
+The string table for tcode is just used by log_ar_at_event(). In the case,
+it is suitable to move the table inner the function definition.
 
-This commit is for the purpose.
+This commit is for the purpose. Additionally, the hard-coded value for
+tcode is replaced with defined macros as many as possible.
 
 Signed-off-by: Takashi Sakamoto <o-takashi@sakamocchi.jp>
 ---
- drivers/firewire/core-cdev.c        | 4 +++-
- drivers/firewire/core-transaction.c | 2 +-
- 2 files changed, 4 insertions(+), 2 deletions(-)
+ drivers/firewire/ohci.c | 28 ++++++++++++++++++----------
+ 1 file changed, 18 insertions(+), 10 deletions(-)
 
-diff --git a/drivers/firewire/core-cdev.c b/drivers/firewire/core-cdev.c
-index 9a7dc90330a3..619048dcfd72 100644
---- a/drivers/firewire/core-cdev.c
-+++ b/drivers/firewire/core-cdev.c
-@@ -37,6 +37,8 @@
- #include "core.h"
- #include <trace/events/firewire.h>
+diff --git a/drivers/firewire/ohci.c b/drivers/firewire/ohci.c
+index c3fff94b13e5..a0bb0e87e18a 100644
+--- a/drivers/firewire/ohci.c
++++ b/drivers/firewire/ohci.c
+@@ -531,20 +531,28 @@ static const char *evts[] = {
+ 	[0x1e] = "ack_type_error",	[0x1f] = "-reserved-",
+ 	[0x20] = "pending/cancelled",
+ };
+-static const char *tcodes[] = {
+-	[0x0] = "QW req",		[0x1] = "BW req",
+-	[0x2] = "W resp",		[0x3] = "-reserved-",
+-	[0x4] = "QR req",		[0x5] = "BR req",
+-	[0x6] = "QR resp",		[0x7] = "BR resp",
+-	[0x8] = "cycle start",		[0x9] = "Lk req",
+-	[0xa] = "async stream packet",	[0xb] = "Lk resp",
+-	[0xc] = "-reserved-",		[0xd] = "-reserved-",
+-	[0xe] = "link internal",	[0xf] = "-reserved-",
+-};
  
-+#include "packet-header-definitions.h"
-+
- /*
-  * ABI version history is documented in linux/firewire-cdev.h.
-  */
-@@ -1635,7 +1637,7 @@ static int ioctl_send_phy_packet(struct client *client, union ioctl_arg *arg)
- 	e->client		= client;
- 	e->p.speed		= SCODE_100;
- 	e->p.generation		= a->generation;
--	e->p.header[0]		= TCODE_LINK_INTERNAL << 4;
-+	async_header_set_tcode(e->p.header, TCODE_LINK_INTERNAL);
- 	e->p.header[1]		= a->data[0];
- 	e->p.header[2]		= a->data[1];
- 	e->p.header_length	= 12;
-diff --git a/drivers/firewire/core-transaction.c b/drivers/firewire/core-transaction.c
-index 4d2fc1f31fec..a89c841a7dbe 100644
---- a/drivers/firewire/core-transaction.c
-+++ b/drivers/firewire/core-transaction.c
-@@ -464,7 +464,6 @@ static void transmit_phy_packet_callback(struct fw_packet *packet,
+ static void log_ar_at_event(struct fw_ohci *ohci,
+ 			    char dir, int speed, u32 *header, int evt)
+ {
++	static const char *const tcodes[] = {
++		[TCODE_WRITE_QUADLET_REQUEST]	= "QW req",
++		[TCODE_WRITE_BLOCK_REQUEST]	= "BW req",
++		[TCODE_WRITE_RESPONSE]		= "W resp",
++		[0x3]				= "-reserved-",
++		[TCODE_READ_QUADLET_REQUEST]	= "QR req",
++		[TCODE_READ_BLOCK_REQUEST]	= "BR req",
++		[TCODE_READ_QUADLET_RESPONSE]	= "QR resp",
++		[TCODE_READ_BLOCK_RESPONSE]	= "BR resp",
++		[TCODE_CYCLE_START]		= "cycle start",
++		[TCODE_LOCK_REQUEST]		= "Lk req",
++		[TCODE_STREAM_DATA]		= "async stream packet",
++		[TCODE_LOCK_RESPONSE]		= "Lk resp",
++		[0xc]				= "-reserved-",
++		[0xd]				= "-reserved-",
++		[TCODE_LINK_INTERNAL]		= "link internal",
++		[0xf]				= "-reserved-",
++	};
+ 	int tcode = async_header_get_tcode(header);
+ 	char specific[12];
  
- static struct fw_packet phy_config_packet = {
- 	.header_length	= 12,
--	.header[0]	= TCODE_LINK_INTERNAL << 4,
- 	.payload_length	= 0,
- 	.speed		= SCODE_100,
- 	.callback	= transmit_phy_packet_callback,
-@@ -497,6 +496,7 @@ void fw_send_phy_config(struct fw_card *card,
- 
- 	mutex_lock(&phy_config_mutex);
- 
-+	async_header_set_tcode(phy_config_packet.header, TCODE_LINK_INTERNAL);
- 	phy_config_packet.header[1] = data;
- 	phy_config_packet.header[2] = ~data;
- 	phy_config_packet.generation = generation;
 -- 
 2.43.0
 
