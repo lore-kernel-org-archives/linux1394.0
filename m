@@ -1,8 +1,8 @@
 From: Takashi Sakamoto <o-takashi@sakamocchi.jp>
-Subject: [PATCH 02/17] firewire: core: use guard macro to maintain the list of
- card
-Date: Sun,  4 Aug 2024 22:02:09 +0900
-Message-ID: <20240804130225.243496-3-o-takashi@sakamocchi.jp>
+Subject: [PATCH 04/17] firewire: ohci: use guard macro to serialize accesses
+ to phy registers
+Date: Sun,  4 Aug 2024 22:02:11 +0900
+Message-ID: <20240804130225.243496-5-o-takashi@sakamocchi.jp>
 In-Reply-To: <20240804130225.243496-1-o-takashi@sakamocchi.jp>
 References: <20240804130225.243496-1-o-takashi@sakamocchi.jp>
 MIME-Version: 1.0
@@ -12,112 +12,124 @@ List-Id: <linux1394-devel.lists.sourceforge.net>
 To: linux1394-devel@lists.sourceforge.net
 Cc: linux-kernel@vger.kernel.org
 
-The core function maintains registered cards by list. The concurrent
-access to the list is protected by static mutex.
+The 1394 OHCI driver protects concurrent accesses to phy registers by
+mutex object in fw_ohci structure.
 
 This commit uses guard macro to maintain the mutex.
 
 Signed-off-by: Takashi Sakamoto <o-takashi@sakamocchi.jp>
 ---
- drivers/firewire/core-card.c | 44 +++++++++++++++---------------------
- 1 file changed, 18 insertions(+), 26 deletions(-)
+ drivers/firewire/ohci.c | 71 +++++++++++++++++++++--------------------
+ 1 file changed, 36 insertions(+), 35 deletions(-)
 
-diff --git a/drivers/firewire/core-card.c b/drivers/firewire/core-card.c
-index f8b99dd6cd82..79a5b19e9d18 100644
---- a/drivers/firewire/core-card.c
-+++ b/drivers/firewire/core-card.c
-@@ -168,7 +168,6 @@ static size_t required_space(struct fw_descriptor *desc)
- int fw_core_add_descriptor(struct fw_descriptor *desc)
+diff --git a/drivers/firewire/ohci.c b/drivers/firewire/ohci.c
+index 8f2bbd0569fb..1461e008d265 100644
+--- a/drivers/firewire/ohci.c
++++ b/drivers/firewire/ohci.c
+@@ -713,26 +713,20 @@ static int read_paged_phy_reg(struct fw_ohci *ohci, int page, int addr)
+ static int ohci_read_phy_reg(struct fw_card *card, int addr)
  {
- 	size_t i;
+ 	struct fw_ohci *ohci = fw_ohci(card);
 -	int ret;
  
- 	/*
- 	 * Check descriptor is valid; the length of all blocks in the
-@@ -182,29 +181,25 @@ int fw_core_add_descriptor(struct fw_descriptor *desc)
- 	if (i != desc->length)
- 		return -EINVAL;
- 
--	mutex_lock(&card_mutex);
-+	guard(mutex)(&card_mutex);
- 
--	if (config_rom_length + required_space(desc) > 256) {
--		ret = -EBUSY;
--	} else {
--		list_add_tail(&desc->link, &descriptor_list);
--		config_rom_length += required_space(desc);
--		descriptor_count++;
--		if (desc->immediate > 0)
--			descriptor_count++;
--		update_config_roms();
--		ret = 0;
--	}
-+	if (config_rom_length + required_space(desc) > 256)
-+		return -EBUSY;
- 
--	mutex_unlock(&card_mutex);
-+	list_add_tail(&desc->link, &descriptor_list);
-+	config_rom_length += required_space(desc);
-+	descriptor_count++;
-+	if (desc->immediate > 0)
-+		descriptor_count++;
-+	update_config_roms();
+-	mutex_lock(&ohci->phy_reg_mutex);
+-	ret = read_phy_reg(ohci, addr);
+-	mutex_unlock(&ohci->phy_reg_mutex);
++	guard(mutex)(&ohci->phy_reg_mutex);
  
 -	return ret;
-+	return 0;
++	return read_phy_reg(ohci, addr);
  }
- EXPORT_SYMBOL(fw_core_add_descriptor);
  
- void fw_core_remove_descriptor(struct fw_descriptor *desc)
+ static int ohci_update_phy_reg(struct fw_card *card, int addr,
+ 			       int clear_bits, int set_bits)
  {
--	mutex_lock(&card_mutex);
-+	guard(mutex)(&card_mutex);
+ 	struct fw_ohci *ohci = fw_ohci(card);
+-	int ret;
  
- 	list_del(&desc->link);
- 	config_rom_length -= required_space(desc);
-@@ -212,8 +207,6 @@ void fw_core_remove_descriptor(struct fw_descriptor *desc)
- 	if (desc->immediate > 0)
- 		descriptor_count--;
- 	update_config_roms();
--
--	mutex_unlock(&card_mutex);
- }
- EXPORT_SYMBOL(fw_core_remove_descriptor);
- 
-@@ -587,16 +580,16 @@ int fw_card_add(struct fw_card *card,
- 	card->link_speed = link_speed;
- 	card->guid = guid;
- 
--	mutex_lock(&card_mutex);
-+	guard(mutex)(&card_mutex);
- 
- 	generate_config_rom(card, tmp_config_rom);
- 	ret = card->driver->enable(card, tmp_config_rom, config_rom_length);
--	if (ret == 0)
--		list_add_tail(&card->link, &card_list);
-+	if (ret < 0)
-+		return ret;
- 
--	mutex_unlock(&card_mutex);
-+	list_add_tail(&card->link, &card_list);
+-	mutex_lock(&ohci->phy_reg_mutex);
+-	ret = update_phy_reg(ohci, addr, clear_bits, set_bits);
+-	mutex_unlock(&ohci->phy_reg_mutex);
++	guard(mutex)(&ohci->phy_reg_mutex);
  
 -	return ret;
-+	return 0;
++	return update_phy_reg(ohci, addr, clear_bits, set_bits);
  }
- EXPORT_SYMBOL(fw_card_add);
  
-@@ -720,9 +713,8 @@ void fw_core_remove_card(struct fw_card *card)
- 				     PHY_LINK_ACTIVE | PHY_CONTENDER, 0);
- 	fw_schedule_bus_reset(card, false, true);
+ static inline dma_addr_t ar_buffer_bus(struct ar_context *ctx, unsigned int i)
+@@ -1882,13 +1876,15 @@ static int get_status_for_port(struct fw_ohci *ohci, int port_index,
+ {
+ 	int reg;
  
--	mutex_lock(&card_mutex);
--	list_del_init(&card->link);
--	mutex_unlock(&card_mutex);
-+	scoped_guard(mutex, &card_mutex)
-+		list_del_init(&card->link);
+-	mutex_lock(&ohci->phy_reg_mutex);
+-	reg = write_phy_reg(ohci, 7, port_index);
+-	if (reg >= 0)
++	scoped_guard(mutex, &ohci->phy_reg_mutex) {
++		reg = write_phy_reg(ohci, 7, port_index);
++		if (reg < 0)
++			return reg;
++
+ 		reg = read_phy_reg(ohci, 8);
+-	mutex_unlock(&ohci->phy_reg_mutex);
+-	if (reg < 0)
+-		return reg;
++		if (reg < 0)
++			return reg;
++	}
  
- 	/* Switch off most of the card driver interface. */
- 	dummy_driver.free_iso_context	= card->driver->free_iso_context;
+ 	switch (reg & 0x0f) {
+ 	case 0x06:
+@@ -1929,26 +1925,31 @@ static int get_self_id_pos(struct fw_ohci *ohci, u32 self_id,
+ static bool initiated_reset(struct fw_ohci *ohci)
+ {
+ 	int reg;
+-	int ret = false;
+ 
+-	mutex_lock(&ohci->phy_reg_mutex);
+-	reg = write_phy_reg(ohci, 7, 0xe0); /* Select page 7 */
+-	if (reg >= 0) {
+-		reg = read_phy_reg(ohci, 8);
+-		reg |= 0x40;
+-		reg = write_phy_reg(ohci, 8, reg); /* set PMODE bit */
+-		if (reg >= 0) {
+-			reg = read_phy_reg(ohci, 12); /* read register 12 */
+-			if (reg >= 0) {
+-				if ((reg & 0x08) == 0x08) {
+-					/* bit 3 indicates "initiated reset" */
+-					ret = true;
+-				}
+-			}
+-		}
+-	}
+-	mutex_unlock(&ohci->phy_reg_mutex);
+-	return ret;
++	guard(mutex)(&ohci->phy_reg_mutex);
++
++	// Select page 7
++	reg = write_phy_reg(ohci, 7, 0xe0);
++	if (reg < 0)
++		return reg;
++
++	reg = read_phy_reg(ohci, 8);
++	if (reg < 0)
++		return reg;
++
++	// set PMODE bit
++	reg |= 0x40;
++	reg = write_phy_reg(ohci, 8, reg);
++	if (reg < 0)
++		return reg;
++
++	// read register 12
++	reg = read_phy_reg(ohci, 12);
++	if (reg < 0)
++		return reg;
++
++	// bit 3 indicates "initiated reset"
++	return !!((reg & 0x08) == 0x08);
+ }
+ 
+ /*
 -- 
 2.43.0
 
