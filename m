@@ -1,7 +1,8 @@
 From: Takashi Sakamoto <o-takashi@sakamocchi.jp>
-Subject: [PATCH 08/17] firewire: core: use guard macro to disable local IRQ
-Date: Sun,  4 Aug 2024 22:02:15 +0900
-Message-ID: <20240804130225.243496-9-o-takashi@sakamocchi.jp>
+Subject: [PATCH 02/17] firewire: core: use guard macro to maintain the list of
+ card
+Date: Sun,  4 Aug 2024 22:02:09 +0900
+Message-ID: <20240804130225.243496-3-o-takashi@sakamocchi.jp>
 In-Reply-To: <20240804130225.243496-1-o-takashi@sakamocchi.jp>
 References: <20240804130225.243496-1-o-takashi@sakamocchi.jp>
 MIME-Version: 1.0
@@ -11,57 +12,112 @@ List-Id: <linux1394-devel.lists.sourceforge.net>
 To: linux1394-devel@lists.sourceforge.net
 Cc: linux-kernel@vger.kernel.org
 
-The core function provides an operation for userspace application to
-retrieve current value of CYCLE_TIMER register with several types of
-system time. In the operation, local interrupt is disables so that the
-access of the register and ktime are done atomically.
+The core function maintains registered cards by list. The concurrent
+access to the list is protected by static mutex.
 
-This commit uses guard macro to disable/enable local interrupts.
+This commit uses guard macro to maintain the mutex.
 
 Signed-off-by: Takashi Sakamoto <o-takashi@sakamocchi.jp>
 ---
- drivers/firewire/core-cdev.c | 12 +++++-------
- 1 file changed, 5 insertions(+), 7 deletions(-)
+ drivers/firewire/core-card.c | 44 +++++++++++++++---------------------
+ 1 file changed, 18 insertions(+), 26 deletions(-)
 
-diff --git a/drivers/firewire/core-cdev.c b/drivers/firewire/core-cdev.c
-index c3baf688bb70..90e9dfed8681 100644
---- a/drivers/firewire/core-cdev.c
-+++ b/drivers/firewire/core-cdev.c
-@@ -1263,29 +1263,27 @@ static int ioctl_get_cycle_timer2(struct client *client, union ioctl_arg *arg)
- 	struct fw_card *card = client->device->card;
- 	struct timespec64 ts = {0, 0};
- 	u32 cycle_time = 0;
--	int ret = 0;
-+	int ret;
+diff --git a/drivers/firewire/core-card.c b/drivers/firewire/core-card.c
+index f8b99dd6cd82..79a5b19e9d18 100644
+--- a/drivers/firewire/core-card.c
++++ b/drivers/firewire/core-card.c
+@@ -168,7 +168,6 @@ static size_t required_space(struct fw_descriptor *desc)
+ int fw_core_add_descriptor(struct fw_descriptor *desc)
+ {
+ 	size_t i;
+-	int ret;
  
--	local_irq_disable();
-+	guard(irq)();
+ 	/*
+ 	 * Check descriptor is valid; the length of all blocks in the
+@@ -182,29 +181,25 @@ int fw_core_add_descriptor(struct fw_descriptor *desc)
+ 	if (i != desc->length)
+ 		return -EINVAL;
  
- 	ret = fw_card_read_cycle_time(card, &cycle_time);
- 	if (ret < 0)
--		goto end;
-+		return ret;
+-	mutex_lock(&card_mutex);
++	guard(mutex)(&card_mutex);
  
- 	switch (a->clk_id) {
- 	case CLOCK_REALTIME:      ktime_get_real_ts64(&ts);	break;
- 	case CLOCK_MONOTONIC:     ktime_get_ts64(&ts);		break;
- 	case CLOCK_MONOTONIC_RAW: ktime_get_raw_ts64(&ts);	break;
- 	default:
--		ret = -EINVAL;
-+		return -EINVAL;
- 	}
--end:
--	local_irq_enable();
+-	if (config_rom_length + required_space(desc) > 256) {
+-		ret = -EBUSY;
+-	} else {
+-		list_add_tail(&desc->link, &descriptor_list);
+-		config_rom_length += required_space(desc);
+-		descriptor_count++;
+-		if (desc->immediate > 0)
+-			descriptor_count++;
+-		update_config_roms();
+-		ret = 0;
+-	}
++	if (config_rom_length + required_space(desc) > 256)
++		return -EBUSY;
  
- 	a->tv_sec      = ts.tv_sec;
- 	a->tv_nsec     = ts.tv_nsec;
- 	a->cycle_timer = cycle_time;
+-	mutex_unlock(&card_mutex);
++	list_add_tail(&desc->link, &descriptor_list);
++	config_rom_length += required_space(desc);
++	descriptor_count++;
++	if (desc->immediate > 0)
++		descriptor_count++;
++	update_config_roms();
  
 -	return ret;
 +	return 0;
  }
+ EXPORT_SYMBOL(fw_core_add_descriptor);
  
- static int ioctl_get_cycle_timer(struct client *client, union ioctl_arg *arg)
+ void fw_core_remove_descriptor(struct fw_descriptor *desc)
+ {
+-	mutex_lock(&card_mutex);
++	guard(mutex)(&card_mutex);
+ 
+ 	list_del(&desc->link);
+ 	config_rom_length -= required_space(desc);
+@@ -212,8 +207,6 @@ void fw_core_remove_descriptor(struct fw_descriptor *desc)
+ 	if (desc->immediate > 0)
+ 		descriptor_count--;
+ 	update_config_roms();
+-
+-	mutex_unlock(&card_mutex);
+ }
+ EXPORT_SYMBOL(fw_core_remove_descriptor);
+ 
+@@ -587,16 +580,16 @@ int fw_card_add(struct fw_card *card,
+ 	card->link_speed = link_speed;
+ 	card->guid = guid;
+ 
+-	mutex_lock(&card_mutex);
++	guard(mutex)(&card_mutex);
+ 
+ 	generate_config_rom(card, tmp_config_rom);
+ 	ret = card->driver->enable(card, tmp_config_rom, config_rom_length);
+-	if (ret == 0)
+-		list_add_tail(&card->link, &card_list);
++	if (ret < 0)
++		return ret;
+ 
+-	mutex_unlock(&card_mutex);
++	list_add_tail(&card->link, &card_list);
+ 
+-	return ret;
++	return 0;
+ }
+ EXPORT_SYMBOL(fw_card_add);
+ 
+@@ -720,9 +713,8 @@ void fw_core_remove_card(struct fw_card *card)
+ 				     PHY_LINK_ACTIVE | PHY_CONTENDER, 0);
+ 	fw_schedule_bus_reset(card, false, true);
+ 
+-	mutex_lock(&card_mutex);
+-	list_del_init(&card->link);
+-	mutex_unlock(&card_mutex);
++	scoped_guard(mutex, &card_mutex)
++		list_del_init(&card->link);
+ 
+ 	/* Switch off most of the card driver interface. */
+ 	dummy_driver.free_iso_context	= card->driver->free_iso_context;
 -- 
 2.43.0
 
