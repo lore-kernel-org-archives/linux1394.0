@@ -1,8 +1,8 @@
 From: Takashi Sakamoto <o-takashi@sakamocchi.jp>
-Subject: [PATCH 11/17] firewire: core: use guard macro to maintain isochronous
- context for userspace client
-Date: Sun,  4 Aug 2024 22:02:18 +0900
-Message-ID: <20240804130225.243496-12-o-takashi@sakamocchi.jp>
+Subject: [PATCH 12/17] firewire: core: use guard macro to maintain list of
+ receivers for phy configuration packets
+Date: Sun,  4 Aug 2024 22:02:19 +0900
+Message-ID: <20240804130225.243496-13-o-takashi@sakamocchi.jp>
 In-Reply-To: <20240804130225.243496-1-o-takashi@sakamocchi.jp>
 References: <20240804130225.243496-1-o-takashi@sakamocchi.jp>
 MIME-Version: 1.0
@@ -12,76 +12,72 @@ List-Id: <linux1394-devel.lists.sourceforge.net>
 To: linux1394-devel@lists.sourceforge.net
 Cc: linux-kernel@vger.kernel.org
 
-The core function allows one isochronous contexts per userspace client.
-The concurrent access to the context is protected by spinlock in the
-instance of client.
+The core function maintains clients to receive phy configuration packets
+by list in the instance of fw_card. The concurrent access to the list is
+protected by spinlock in the instance.
 
-This commit uses guard macro to maintain the spinlock.
+This commit uses guard macro to maintain the list.
 
 Signed-off-by: Takashi Sakamoto <o-takashi@sakamocchi.jp>
 ---
- drivers/firewire/core-cdev.c | 25 +++++++++++--------------
- 1 file changed, 11 insertions(+), 14 deletions(-)
+ drivers/firewire/core-cdev.c | 17 +++++------------
+ 1 file changed, 5 insertions(+), 12 deletions(-)
 
 diff --git a/drivers/firewire/core-cdev.c b/drivers/firewire/core-cdev.c
-index c2d24cc5c1f1..ac6f9ad9e88e 100644
+index ac6f9ad9e88e..f32f8667ef2c 100644
 --- a/drivers/firewire/core-cdev.c
 +++ b/drivers/firewire/core-cdev.c
-@@ -1062,10 +1062,10 @@ static int ioctl_create_iso_context(struct client *client, union ioctl_arg *arg)
- 	if (client->version < FW_CDEV_VERSION_AUTO_FLUSH_ISO_OVERFLOW)
- 		context->drop_overflow_headers = true;
+@@ -1659,26 +1659,22 @@ static int ioctl_receive_phy_packets(struct client *client, union ioctl_arg *arg
+ 	if (!client->device->is_local)
+ 		return -ENOSYS;
  
--	/* We only support one context at this time. */
--	spin_lock_irq(&client->lock);
-+	// We only support one context at this time.
-+	guard(spinlock_irq)(&client->lock);
-+
- 	if (client->iso_context != NULL) {
--		spin_unlock_irq(&client->lock);
- 		fw_iso_context_destroy(context);
+-	spin_lock_irq(&card->lock);
++	guard(spinlock_irq)(&card->lock);
  
- 		return -EBUSY;
-@@ -1075,7 +1075,6 @@ static int ioctl_create_iso_context(struct client *client, union ioctl_arg *arg)
- 					    client->device->card,
- 					    iso_dma_direction(context));
- 		if (ret < 0) {
--			spin_unlock_irq(&client->lock);
- 			fw_iso_context_destroy(context);
+ 	list_move_tail(&client->phy_receiver_link, &card->phy_receiver_list);
+ 	client->phy_receiver_closure = a->closure;
  
- 			return ret;
-@@ -1084,7 +1083,6 @@ static int ioctl_create_iso_context(struct client *client, union ioctl_arg *arg)
+-	spin_unlock_irq(&card->lock);
+-
+ 	return 0;
+ }
+ 
+ void fw_cdev_handle_phy_packet(struct fw_card *card, struct fw_packet *p)
+ {
+ 	struct client *client;
+-	struct inbound_phy_packet_event *e;
+-	unsigned long flags;
+ 
+-	spin_lock_irqsave(&card->lock, flags);
++	guard(spinlock_irqsave)(&card->lock);
+ 
+ 	list_for_each_entry(client, &card->phy_receiver_list, phy_receiver_link) {
+-		e = kmalloc(sizeof(*e) + 8, GFP_ATOMIC);
++		struct inbound_phy_packet_event *e = kmalloc(sizeof(*e) + 8, GFP_ATOMIC);
+ 		if (e == NULL)
+ 			break;
+ 
+@@ -1706,8 +1702,6 @@ void fw_cdev_handle_phy_packet(struct fw_card *card, struct fw_packet *p)
+ 			queue_event(client, &e->event, &e->phy_packet, sizeof(*pp) + 8, NULL, 0);
+ 		}
  	}
- 	client->iso_closure = a->closure;
- 	client->iso_context = context;
--	spin_unlock_irq(&client->lock);
+-
+-	spin_unlock_irqrestore(&card->lock, flags);
+ }
  
- 	a->handle = 0;
+ static int (* const ioctl_handlers[])(struct client *, union ioctl_arg *) = {
+@@ -1855,9 +1849,8 @@ static int fw_device_op_release(struct inode *inode, struct file *file)
+ 	struct client *client = file->private_data;
+ 	struct event *event, *next_event;
  
-@@ -1806,16 +1804,15 @@ static int fw_device_op_mmap(struct file *file, struct vm_area_struct *vma)
- 	if (ret < 0)
- 		return ret;
+-	spin_lock_irq(&client->device->card->lock);
+-	list_del(&client->phy_receiver_link);
+-	spin_unlock_irq(&client->device->card->lock);
++	scoped_guard(spinlock_irq, &client->device->card->lock)
++		list_del(&client->phy_receiver_link);
  
--	spin_lock_irq(&client->lock);
--	if (client->iso_context) {
--		ret = fw_iso_buffer_map_dma(&client->buffer,
--				client->device->card,
--				iso_dma_direction(client->iso_context));
--		client->buffer_is_mapped = (ret == 0);
-+	scoped_guard(spinlock_irq, &client->lock) {
-+		if (client->iso_context) {
-+			ret = fw_iso_buffer_map_dma(&client->buffer, client->device->card,
-+						    iso_dma_direction(client->iso_context));
-+			if (ret < 0)
-+				goto fail;
-+			client->buffer_is_mapped = true;
-+		}
- 	}
--	spin_unlock_irq(&client->lock);
--	if (ret < 0)
--		goto fail;
- 
- 	ret = vm_map_pages_zero(vma, client->buffer.pages,
- 				client->buffer.page_count);
+ 	scoped_guard(mutex, &client->device->client_list_mutex)
+ 		list_del(&client->link);
 -- 
 2.43.0
 
