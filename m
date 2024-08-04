@@ -1,7 +1,8 @@
 From: Takashi Sakamoto <o-takashi@sakamocchi.jp>
-Subject: [PATCH 15/17] firewire: ohci: use guard macro to maintain bus time
-Date: Sun,  4 Aug 2024 22:02:22 +0900
-Message-ID: <20240804130225.243496-16-o-takashi@sakamocchi.jp>
+Subject: [PATCH 13/17] firewire: core: use guard macro to maintain list of
+ asynchronous transaction
+Date: Sun,  4 Aug 2024 22:02:20 +0900
+Message-ID: <20240804130225.243496-14-o-takashi@sakamocchi.jp>
 In-Reply-To: <20240804130225.243496-1-o-takashi@sakamocchi.jp>
 References: <20240804130225.243496-1-o-takashi@sakamocchi.jp>
 MIME-Version: 1.0
@@ -11,88 +12,164 @@ List-Id: <linux1394-devel.lists.sourceforge.net>
 To: linux1394-devel@lists.sourceforge.net
 Cc: linux-kernel@vger.kernel.org
 
-The 1394 OHCI driver maintains bus time to respond to querying request.
-The concurrent access to the bus time is protected by spinlock.
+The core function maintains pending asynchronous transactions by list in
+the instance of fw_card. The concurrent access to the list is protected
+by spinlock in the instance.
 
 This commit uses guard macro to maintain the spinlock.
 
 Signed-off-by: Takashi Sakamoto <o-takashi@sakamocchi.jp>
 ---
- drivers/firewire/ohci.c | 30 ++++++++++++------------------
- 1 file changed, 12 insertions(+), 18 deletions(-)
+ drivers/firewire/core-transaction.c | 85 ++++++++++++-----------------
+ 1 file changed, 34 insertions(+), 51 deletions(-)
 
-diff --git a/drivers/firewire/ohci.c b/drivers/firewire/ohci.c
-index 1461e008d265..5cb7c7603c2c 100644
---- a/drivers/firewire/ohci.c
-+++ b/drivers/firewire/ohci.c
-@@ -2300,9 +2300,8 @@ static irqreturn_t irq_handler(int irq, void *data)
- 		handle_dead_contexts(ohci);
- 
- 	if (event & OHCI1394_cycle64Seconds) {
--		spin_lock(&ohci->lock);
-+		guard(spinlock)(&ohci->lock);
- 		update_bus_time(ohci);
--		spin_unlock(&ohci->lock);
- 	} else
- 		flush_writes(ohci);
- 
-@@ -2762,7 +2761,6 @@ static int ohci_enable_phys_dma(struct fw_card *card,
- static u32 ohci_read_csr(struct fw_card *card, int csr_offset)
+diff --git a/drivers/firewire/core-transaction.c b/drivers/firewire/core-transaction.c
+index a006daf385e9..0f58a5d13d28 100644
+--- a/drivers/firewire/core-transaction.c
++++ b/drivers/firewire/core-transaction.c
+@@ -49,35 +49,31 @@ static int close_transaction(struct fw_transaction *transaction, struct fw_card
+ 			     u32 response_tstamp)
  {
- 	struct fw_ohci *ohci = fw_ohci(card);
--	unsigned long flags;
- 	u32 value;
- 
- 	switch (csr_offset) {
-@@ -2786,16 +2784,14 @@ static u32 ohci_read_csr(struct fw_card *card, int csr_offset)
- 		return get_cycle_time(ohci);
- 
- 	case CSR_BUS_TIME:
--		/*
--		 * We might be called just after the cycle timer has wrapped
--		 * around but just before the cycle64Seconds handler, so we
--		 * better check here, too, if the bus time needs to be updated.
--		 */
--		spin_lock_irqsave(&ohci->lock, flags);
--		value = update_bus_time(ohci);
--		spin_unlock_irqrestore(&ohci->lock, flags);
--		return value;
-+	{
-+		// We might be called just after the cycle timer has wrapped around but just before
-+		// the cycle64Seconds handler, so we better check here, too, if the bus time needs
-+		// to be updated.
- 
-+		guard(spinlock_irqsave)(&ohci->lock);
-+		return update_bus_time(ohci);
-+	}
- 	case CSR_BUSY_TIMEOUT:
- 		value = reg_read(ohci, OHCI1394_ATRetries);
- 		return (value >> 4) & 0x0ffff00f;
-@@ -2813,7 +2809,6 @@ static u32 ohci_read_csr(struct fw_card *card, int csr_offset)
- static void ohci_write_csr(struct fw_card *card, int csr_offset, u32 value)
- {
- 	struct fw_ohci *ohci = fw_ohci(card);
+ 	struct fw_transaction *t = NULL, *iter;
 -	unsigned long flags;
  
- 	switch (csr_offset) {
- 	case CSR_STATE_CLEAR:
-@@ -2849,12 +2844,11 @@ static void ohci_write_csr(struct fw_card *card, int csr_offset, u32 value)
- 		break;
+-	spin_lock_irqsave(&card->lock, flags);
+-	list_for_each_entry(iter, &card->transaction_list, link) {
+-		if (iter == transaction) {
+-			if (!try_cancel_split_timeout(iter)) {
+-				spin_unlock_irqrestore(&card->lock, flags);
+-				goto timed_out;
++	scoped_guard(spinlock_irqsave, &card->lock) {
++		list_for_each_entry(iter, &card->transaction_list, link) {
++			if (iter == transaction) {
++				if (try_cancel_split_timeout(iter)) {
++					list_del_init(&iter->link);
++					card->tlabel_mask &= ~(1ULL << iter->tlabel);
++					t = iter;
++				}
++				break;
+ 			}
+-			list_del_init(&iter->link);
+-			card->tlabel_mask &= ~(1ULL << iter->tlabel);
+-			t = iter;
+-			break;
+ 		}
+ 	}
+-	spin_unlock_irqrestore(&card->lock, flags);
  
- 	case CSR_BUS_TIME:
--		spin_lock_irqsave(&ohci->lock, flags);
--		ohci->bus_time = (update_bus_time(ohci) & 0x40) |
--		                 (value & ~0x7f);
--		spin_unlock_irqrestore(&ohci->lock, flags);
-+	{
-+		guard(spinlock_irqsave)(&ohci->lock);
-+		ohci->bus_time = (update_bus_time(ohci) & 0x40) | (value & ~0x7f);
- 		break;
+-	if (t) {
+-		if (!t->with_tstamp) {
+-			t->callback.without_tstamp(card, rcode, NULL, 0, t->callback_data);
+-		} else {
+-			t->callback.with_tstamp(card, rcode, t->packet.timestamp, response_tstamp,
+-						NULL, 0, t->callback_data);
+-		}
+-		return 0;
++	if (!t)
++		return -ENOENT;
++
++	if (!t->with_tstamp) {
++		t->callback.without_tstamp(card, rcode, NULL, 0, t->callback_data);
++	} else {
++		t->callback.with_tstamp(card, rcode, t->packet.timestamp, response_tstamp, NULL, 0,
++					t->callback_data);
+ 	}
+ 
+- timed_out:
+-	return -ENOENT;
++	return 0;
+ }
+ 
+ /*
+@@ -121,16 +117,13 @@ static void split_transaction_timeout_callback(struct timer_list *timer)
+ {
+ 	struct fw_transaction *t = from_timer(t, timer, split_timeout_timer);
+ 	struct fw_card *card = t->card;
+-	unsigned long flags;
+ 
+-	spin_lock_irqsave(&card->lock, flags);
+-	if (list_empty(&t->link)) {
+-		spin_unlock_irqrestore(&card->lock, flags);
+-		return;
++	scoped_guard(spinlock_irqsave, &card->lock) {
++		if (list_empty(&t->link))
++			return;
++		list_del(&t->link);
++		card->tlabel_mask &= ~(1ULL << t->tlabel);
+ 	}
+-	list_del(&t->link);
+-	card->tlabel_mask &= ~(1ULL << t->tlabel);
+-	spin_unlock_irqrestore(&card->lock, flags);
+ 
+ 	if (!t->with_tstamp) {
+ 		t->callback.without_tstamp(card, RCODE_CANCELLED, NULL, 0, t->callback_data);
+@@ -143,20 +136,14 @@ static void split_transaction_timeout_callback(struct timer_list *timer)
+ static void start_split_transaction_timeout(struct fw_transaction *t,
+ 					    struct fw_card *card)
+ {
+-	unsigned long flags;
++	guard(spinlock_irqsave)(&card->lock);
+ 
+-	spin_lock_irqsave(&card->lock, flags);
 -
-+	}
- 	case CSR_BUSY_TIMEOUT:
- 		value = (value & 0xf) | ((value & 0xf) << 4) |
- 			((value & 0xf) << 8) | ((value & 0x0ffff000) << 4);
+-	if (list_empty(&t->link) || WARN_ON(t->is_split_transaction)) {
+-		spin_unlock_irqrestore(&card->lock, flags);
++	if (list_empty(&t->link) || WARN_ON(t->is_split_transaction))
+ 		return;
+-	}
+ 
+ 	t->is_split_transaction = true;
+ 	mod_timer(&t->split_timeout_timer,
+ 		  jiffies + card->split_timeout_jiffies);
+-
+-	spin_unlock_irqrestore(&card->lock, flags);
+ }
+ 
+ static u32 compute_split_timeout_timestamp(struct fw_card *card, u32 request_timestamp);
+@@ -1015,7 +1002,6 @@ EXPORT_SYMBOL(fw_core_handle_request);
+ void fw_core_handle_response(struct fw_card *card, struct fw_packet *p)
+ {
+ 	struct fw_transaction *t = NULL, *iter;
+-	unsigned long flags;
+ 	u32 *data;
+ 	size_t data_length;
+ 	int tcode, tlabel, source, rcode;
+@@ -1054,26 +1040,23 @@ void fw_core_handle_response(struct fw_card *card, struct fw_packet *p)
+ 		break;
+ 	}
+ 
+-	spin_lock_irqsave(&card->lock, flags);
+-	list_for_each_entry(iter, &card->transaction_list, link) {
+-		if (iter->node_id == source && iter->tlabel == tlabel) {
+-			if (!try_cancel_split_timeout(iter)) {
+-				spin_unlock_irqrestore(&card->lock, flags);
+-				goto timed_out;
++	scoped_guard(spinlock_irqsave, &card->lock) {
++		list_for_each_entry(iter, &card->transaction_list, link) {
++			if (iter->node_id == source && iter->tlabel == tlabel) {
++				if (try_cancel_split_timeout(iter)) {
++					list_del_init(&iter->link);
++					card->tlabel_mask &= ~(1ULL << iter->tlabel);
++					t = iter;
++				}
++				break;
+ 			}
+-			list_del_init(&iter->link);
+-			card->tlabel_mask &= ~(1ULL << iter->tlabel);
+-			t = iter;
+-			break;
+ 		}
+ 	}
+-	spin_unlock_irqrestore(&card->lock, flags);
+ 
+ 	trace_async_response_inbound((uintptr_t)t, card->index, p->generation, p->speed, p->ack,
+ 				     p->timestamp, p->header, data, data_length / 4);
+ 
+ 	if (!t) {
+- timed_out:
+ 		fw_notice(card, "unsolicited response (source %x, tlabel %x)\n",
+ 			  source, tlabel);
+ 		return;
 -- 
 2.43.0
 
