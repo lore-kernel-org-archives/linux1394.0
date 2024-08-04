@@ -1,8 +1,10 @@
 From: Takashi Sakamoto <o-takashi@sakamocchi.jp>
-Subject: [PATCH 00/17] firewire: core/ohci: use guard macro for any type of
- lock primitives
-Date: Sun,  4 Aug 2024 22:02:07 +0900
-Message-ID: <20240804130225.243496-1-o-takashi@sakamocchi.jp>
+Subject: [PATCH 05/17] firewire: core: use guard macro to maintain RCU scope
+ for transaction address handler
+Date: Sun,  4 Aug 2024 22:02:12 +0900
+Message-ID: <20240804130225.243496-6-o-takashi@sakamocchi.jp>
+In-Reply-To: <20240804130225.243496-1-o-takashi@sakamocchi.jp>
+References: <20240804130225.243496-1-o-takashi@sakamocchi.jp>
 MIME-Version: 1.0
 Content-Type: text/plain; charset="utf-8"
 Content-Transfer-Encoding: 8bit
@@ -10,52 +12,70 @@ List-Id: <linux1394-devel.lists.sourceforge.net>
 To: linux1394-devel@lists.sourceforge.net
 Cc: linux-kernel@vger.kernel.org
 
-Hi,
+The core function maintains address handlers by list. RCU is utilized
+for efficient read access to any entries in the list.
 
-The guard macro was firstly introduced in v6.5 kernel, and already
-available for spin_lock, mutex, RCU, and R/W semaphore. It is useful to
-ensure releasing lock in block.
+This commit uses guard macro to maintain RCU locking and releasing.
 
-This patchset includes changes to replace lock/release codes with the guard
-macro.
+Signed-off-by: Takashi Sakamoto <o-takashi@sakamocchi.jp>
+---
+ drivers/firewire/core-transaction.c | 35 +++++++++++++----------------
+ 1 file changed, 15 insertions(+), 20 deletions(-)
 
-Takashi Sakamoto (17):
-  firewire: core: use guard macro to maintain static packet data for phy
-    configuration
-  firewire: core: use guard macro to maintain the list of card
-  firewire: core: use guard macro to maintain the list of cdev clients
-  firewire: ohci: use guard macro to serialize accesses to phy registers
-  firewire: core: use guard macro to maintain RCU scope for transaction
-    address handler
-  firewire: core: use guard macro to access to IDR for fw_device
-  firewire: core: use guard macro to maintain the list of address
-    handler for transaction
-  firewire: core: use guard macro to disable local IRQ
-  firewire: core: use guard macro to maintain list of events for
-    userspace clients
-  firewire: core: use guard macro to maintain IDR of isochronous
-    resources for userspace clients
-  firewire: core: use guard macro to maintain isochronous context for
-    userspace client
-  firewire: core: use guard macro to maintain list of receivers for phy
-    configuration packets
-  firewire: core: use guard macro to maintain list of asynchronous
-    transaction
-  firewire: core: use guard macro to maintain properties of fw_card
-  firewire: ohci: use guard macro to maintain bus time
-  firewire: ohci: use guard macro to maintain image of configuration ROM
-  firewire: ohci: use guard macro to serialize operations for
-    isochronous contexts
-
- drivers/firewire/core-card.c        |  60 ++---
- drivers/firewire/core-cdev.c        | 252 ++++++++----------
- drivers/firewire/core-device.c      |  83 +++---
- drivers/firewire/core-iso.c         |   5 +-
- drivers/firewire/core-topology.c    |   5 +-
- drivers/firewire/core-transaction.c | 146 +++++------
- drivers/firewire/ohci.c             | 381 ++++++++++++----------------
- 7 files changed, 394 insertions(+), 538 deletions(-)
-
+diff --git a/drivers/firewire/core-transaction.c b/drivers/firewire/core-transaction.c
+index 2a2cbd6e2f9b..a0224d4d8e11 100644
+--- a/drivers/firewire/core-transaction.c
++++ b/drivers/firewire/core-transaction.c
+@@ -925,16 +925,14 @@ static void handle_exclusive_region_request(struct fw_card *card,
+ 	if (tcode == TCODE_LOCK_REQUEST)
+ 		tcode = 0x10 + async_header_get_extended_tcode(p->header);
+ 
+-	rcu_read_lock();
+-	handler = lookup_enclosing_address_handler(&address_handler_list,
+-						   offset, request->length);
+-	if (handler)
+-		handler->address_callback(card, request,
+-					  tcode, destination, source,
+-					  p->generation, offset,
+-					  request->data, request->length,
+-					  handler->callback_data);
+-	rcu_read_unlock();
++	scoped_guard(rcu) {
++		handler = lookup_enclosing_address_handler(&address_handler_list, offset,
++							   request->length);
++		if (handler)
++			handler->address_callback(card, request, tcode, destination, source,
++						  p->generation, offset, request->data,
++						  request->length, handler->callback_data);
++	}
+ 
+ 	if (!handler)
+ 		fw_send_response(card, request, RCODE_ADDRESS_ERROR);
+@@ -967,17 +965,14 @@ static void handle_fcp_region_request(struct fw_card *card,
+ 		return;
+ 	}
+ 
+-	rcu_read_lock();
+-	list_for_each_entry_rcu(handler, &address_handler_list, link) {
+-		if (is_enclosing_handler(handler, offset, request->length))
+-			handler->address_callback(card, request, tcode,
+-						  destination, source,
+-						  p->generation, offset,
+-						  request->data,
+-						  request->length,
+-						  handler->callback_data);
++	scoped_guard(rcu) {
++		list_for_each_entry_rcu(handler, &address_handler_list, link) {
++			if (is_enclosing_handler(handler, offset, request->length))
++				handler->address_callback(card, request, tcode, destination, source,
++							  p->generation, offset, request->data,
++							  request->length, handler->callback_data);
++		}
+ 	}
+-	rcu_read_unlock();
+ 
+ 	fw_send_response(card, request, RCODE_COMPLETE);
+ }
 -- 
 2.43.0
 
