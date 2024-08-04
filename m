@@ -1,8 +1,7 @@
 From: Takashi Sakamoto <o-takashi@sakamocchi.jp>
-Subject: [PATCH 05/17] firewire: core: use guard macro to maintain RCU scope
- for transaction address handler
-Date: Sun,  4 Aug 2024 22:02:12 +0900
-Message-ID: <20240804130225.243496-6-o-takashi@sakamocchi.jp>
+Subject: [PATCH 08/17] firewire: core: use guard macro to disable local IRQ
+Date: Sun,  4 Aug 2024 22:02:15 +0900
+Message-ID: <20240804130225.243496-9-o-takashi@sakamocchi.jp>
 In-Reply-To: <20240804130225.243496-1-o-takashi@sakamocchi.jp>
 References: <20240804130225.243496-1-o-takashi@sakamocchi.jp>
 MIME-Version: 1.0
@@ -12,70 +11,57 @@ List-Id: <linux1394-devel.lists.sourceforge.net>
 To: linux1394-devel@lists.sourceforge.net
 Cc: linux-kernel@vger.kernel.org
 
-The core function maintains address handlers by list. RCU is utilized
-for efficient read access to any entries in the list.
+The core function provides an operation for userspace application to
+retrieve current value of CYCLE_TIMER register with several types of
+system time. In the operation, local interrupt is disables so that the
+access of the register and ktime are done atomically.
 
-This commit uses guard macro to maintain RCU locking and releasing.
+This commit uses guard macro to disable/enable local interrupts.
 
 Signed-off-by: Takashi Sakamoto <o-takashi@sakamocchi.jp>
 ---
- drivers/firewire/core-transaction.c | 35 +++++++++++++----------------
- 1 file changed, 15 insertions(+), 20 deletions(-)
+ drivers/firewire/core-cdev.c | 12 +++++-------
+ 1 file changed, 5 insertions(+), 7 deletions(-)
 
-diff --git a/drivers/firewire/core-transaction.c b/drivers/firewire/core-transaction.c
-index 2a2cbd6e2f9b..a0224d4d8e11 100644
---- a/drivers/firewire/core-transaction.c
-+++ b/drivers/firewire/core-transaction.c
-@@ -925,16 +925,14 @@ static void handle_exclusive_region_request(struct fw_card *card,
- 	if (tcode == TCODE_LOCK_REQUEST)
- 		tcode = 0x10 + async_header_get_extended_tcode(p->header);
+diff --git a/drivers/firewire/core-cdev.c b/drivers/firewire/core-cdev.c
+index c3baf688bb70..90e9dfed8681 100644
+--- a/drivers/firewire/core-cdev.c
++++ b/drivers/firewire/core-cdev.c
+@@ -1263,29 +1263,27 @@ static int ioctl_get_cycle_timer2(struct client *client, union ioctl_arg *arg)
+ 	struct fw_card *card = client->device->card;
+ 	struct timespec64 ts = {0, 0};
+ 	u32 cycle_time = 0;
+-	int ret = 0;
++	int ret;
  
--	rcu_read_lock();
--	handler = lookup_enclosing_address_handler(&address_handler_list,
--						   offset, request->length);
--	if (handler)
--		handler->address_callback(card, request,
--					  tcode, destination, source,
--					  p->generation, offset,
--					  request->data, request->length,
--					  handler->callback_data);
--	rcu_read_unlock();
-+	scoped_guard(rcu) {
-+		handler = lookup_enclosing_address_handler(&address_handler_list, offset,
-+							   request->length);
-+		if (handler)
-+			handler->address_callback(card, request, tcode, destination, source,
-+						  p->generation, offset, request->data,
-+						  request->length, handler->callback_data);
-+	}
+-	local_irq_disable();
++	guard(irq)();
  
- 	if (!handler)
- 		fw_send_response(card, request, RCODE_ADDRESS_ERROR);
-@@ -967,17 +965,14 @@ static void handle_fcp_region_request(struct fw_card *card,
- 		return;
+ 	ret = fw_card_read_cycle_time(card, &cycle_time);
+ 	if (ret < 0)
+-		goto end;
++		return ret;
+ 
+ 	switch (a->clk_id) {
+ 	case CLOCK_REALTIME:      ktime_get_real_ts64(&ts);	break;
+ 	case CLOCK_MONOTONIC:     ktime_get_ts64(&ts);		break;
+ 	case CLOCK_MONOTONIC_RAW: ktime_get_raw_ts64(&ts);	break;
+ 	default:
+-		ret = -EINVAL;
++		return -EINVAL;
  	}
+-end:
+-	local_irq_enable();
  
--	rcu_read_lock();
--	list_for_each_entry_rcu(handler, &address_handler_list, link) {
--		if (is_enclosing_handler(handler, offset, request->length))
--			handler->address_callback(card, request, tcode,
--						  destination, source,
--						  p->generation, offset,
--						  request->data,
--						  request->length,
--						  handler->callback_data);
-+	scoped_guard(rcu) {
-+		list_for_each_entry_rcu(handler, &address_handler_list, link) {
-+			if (is_enclosing_handler(handler, offset, request->length))
-+				handler->address_callback(card, request, tcode, destination, source,
-+							  p->generation, offset, request->data,
-+							  request->length, handler->callback_data);
-+		}
- 	}
--	rcu_read_unlock();
+ 	a->tv_sec      = ts.tv_sec;
+ 	a->tv_nsec     = ts.tv_nsec;
+ 	a->cycle_timer = cycle_time;
  
- 	fw_send_response(card, request, RCODE_COMPLETE);
+-	return ret;
++	return 0;
  }
+ 
+ static int ioctl_get_cycle_timer(struct client *client, union ioctl_arg *arg)
 -- 
 2.43.0
 
