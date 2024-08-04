@@ -1,10 +1,8 @@
 From: Takashi Sakamoto <o-takashi@sakamocchi.jp>
-Subject: [PATCH 03/17] firewire: core: use guard macro to maintain the list of
- cdev clients
-Date: Sun,  4 Aug 2024 22:02:10 +0900
-Message-ID: <20240804130225.243496-4-o-takashi@sakamocchi.jp>
-In-Reply-To: <20240804130225.243496-1-o-takashi@sakamocchi.jp>
-References: <20240804130225.243496-1-o-takashi@sakamocchi.jp>
+Subject: [PATCH 00/17] firewire: core/ohci: use guard macro for any type of
+ lock primitives
+Date: Sun,  4 Aug 2024 22:02:07 +0900
+Message-ID: <20240804130225.243496-1-o-takashi@sakamocchi.jp>
 MIME-Version: 1.0
 Content-Type: text/plain; charset="utf-8"
 Content-Transfer-Encoding: 8bit
@@ -12,64 +10,52 @@ List-Id: <linux1394-devel.lists.sourceforge.net>
 To: linux1394-devel@lists.sourceforge.net
 Cc: linux-kernel@vger.kernel.org
 
-The core function maintains userspace clients by the list in fw_device
-object associated to the operated character device. The concurrent
-access to the list is protected by mutex in the object.
+Hi,
 
-This commit uses guard macro to maintain the mutex.
+The guard macro was firstly introduced in v6.5 kernel, and already
+available for spin_lock, mutex, RCU, and R/W semaphore. It is useful to
+ensure releasing lock in block.
 
-Signed-off-by: Takashi Sakamoto <o-takashi@sakamocchi.jp>
----
- drivers/firewire/core-cdev.c | 13 +++++--------
- 1 file changed, 5 insertions(+), 8 deletions(-)
+This patchset includes changes to replace lock/release codes with the guard
+macro.
 
-diff --git a/drivers/firewire/core-cdev.c b/drivers/firewire/core-cdev.c
-index 619048dcfd72..a51aabb963fb 100644
---- a/drivers/firewire/core-cdev.c
-+++ b/drivers/firewire/core-cdev.c
-@@ -375,10 +375,10 @@ static void for_each_client(struct fw_device *device,
- {
- 	struct client *c;
- 
--	mutex_lock(&device->client_list_mutex);
-+	guard(mutex)(&device->client_list_mutex);
-+
- 	list_for_each_entry(c, &device->client_list, link)
- 		callback(c);
--	mutex_unlock(&device->client_list_mutex);
- }
- 
- static int schedule_reallocations(int id, void *p, void *data)
-@@ -470,7 +470,7 @@ static int ioctl_get_info(struct client *client, union ioctl_arg *arg)
- 	if (ret != 0)
- 		return -EFAULT;
- 
--	mutex_lock(&client->device->client_list_mutex);
-+	guard(mutex)(&client->device->client_list_mutex);
- 
- 	client->bus_reset_closure = a->bus_reset_closure;
- 	if (a->bus_reset != 0) {
-@@ -481,8 +481,6 @@ static int ioctl_get_info(struct client *client, union ioctl_arg *arg)
- 	if (ret == 0 && list_empty(&client->link))
- 		list_add_tail(&client->link, &client->device->client_list);
- 
--	mutex_unlock(&client->device->client_list_mutex);
--
- 	return ret ? -EFAULT : 0;
- }
- 
-@@ -1884,9 +1882,8 @@ static int fw_device_op_release(struct inode *inode, struct file *file)
- 	list_del(&client->phy_receiver_link);
- 	spin_unlock_irq(&client->device->card->lock);
- 
--	mutex_lock(&client->device->client_list_mutex);
--	list_del(&client->link);
--	mutex_unlock(&client->device->client_list_mutex);
-+	scoped_guard(mutex, &client->device->client_list_mutex)
-+		list_del(&client->link);
- 
- 	if (client->iso_context)
- 		fw_iso_context_destroy(client->iso_context);
+Takashi Sakamoto (17):
+  firewire: core: use guard macro to maintain static packet data for phy
+    configuration
+  firewire: core: use guard macro to maintain the list of card
+  firewire: core: use guard macro to maintain the list of cdev clients
+  firewire: ohci: use guard macro to serialize accesses to phy registers
+  firewire: core: use guard macro to maintain RCU scope for transaction
+    address handler
+  firewire: core: use guard macro to access to IDR for fw_device
+  firewire: core: use guard macro to maintain the list of address
+    handler for transaction
+  firewire: core: use guard macro to disable local IRQ
+  firewire: core: use guard macro to maintain list of events for
+    userspace clients
+  firewire: core: use guard macro to maintain IDR of isochronous
+    resources for userspace clients
+  firewire: core: use guard macro to maintain isochronous context for
+    userspace client
+  firewire: core: use guard macro to maintain list of receivers for phy
+    configuration packets
+  firewire: core: use guard macro to maintain list of asynchronous
+    transaction
+  firewire: core: use guard macro to maintain properties of fw_card
+  firewire: ohci: use guard macro to maintain bus time
+  firewire: ohci: use guard macro to maintain image of configuration ROM
+  firewire: ohci: use guard macro to serialize operations for
+    isochronous contexts
+
+ drivers/firewire/core-card.c        |  60 ++---
+ drivers/firewire/core-cdev.c        | 252 ++++++++----------
+ drivers/firewire/core-device.c      |  83 +++---
+ drivers/firewire/core-iso.c         |   5 +-
+ drivers/firewire/core-topology.c    |   5 +-
+ drivers/firewire/core-transaction.c | 146 +++++------
+ drivers/firewire/ohci.c             | 381 ++++++++++++----------------
+ 7 files changed, 394 insertions(+), 538 deletions(-)
+
 -- 
 2.43.0
 
