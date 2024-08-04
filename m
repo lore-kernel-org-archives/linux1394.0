@@ -1,8 +1,8 @@
 From: Takashi Sakamoto <o-takashi@sakamocchi.jp>
-Subject: [PATCH 04/17] firewire: ohci: use guard macro to serialize accesses
- to phy registers
-Date: Sun,  4 Aug 2024 22:02:11 +0900
-Message-ID: <20240804130225.243496-5-o-takashi@sakamocchi.jp>
+Subject: [PATCH 01/17] firewire: core: use guard macro to maintain static
+ packet data for phy configuration
+Date: Sun,  4 Aug 2024 22:02:08 +0900
+Message-ID: <20240804130225.243496-2-o-takashi@sakamocchi.jp>
 In-Reply-To: <20240804130225.243496-1-o-takashi@sakamocchi.jp>
 References: <20240804130225.243496-1-o-takashi@sakamocchi.jp>
 MIME-Version: 1.0
@@ -12,124 +12,40 @@ List-Id: <linux1394-devel.lists.sourceforge.net>
 To: linux1394-devel@lists.sourceforge.net
 Cc: linux-kernel@vger.kernel.org
 
-The 1394 OHCI driver protects concurrent accesses to phy registers by
-mutex object in fw_ohci structure.
+The core function provide a kernel API to send phy configuration packet.
+Current implementation of the feature uses packet object allocated
+statically. The concurrent access to the object is protected by static
+mutex.
 
 This commit uses guard macro to maintain the mutex.
 
 Signed-off-by: Takashi Sakamoto <o-takashi@sakamocchi.jp>
 ---
- drivers/firewire/ohci.c | 71 +++++++++++++++++++++--------------------
- 1 file changed, 36 insertions(+), 35 deletions(-)
+ drivers/firewire/core-transaction.c | 4 +---
+ 1 file changed, 1 insertion(+), 3 deletions(-)
 
-diff --git a/drivers/firewire/ohci.c b/drivers/firewire/ohci.c
-index 8f2bbd0569fb..1461e008d265 100644
---- a/drivers/firewire/ohci.c
-+++ b/drivers/firewire/ohci.c
-@@ -713,26 +713,20 @@ static int read_paged_phy_reg(struct fw_ohci *ohci, int page, int addr)
- static int ohci_read_phy_reg(struct fw_card *card, int addr)
- {
- 	struct fw_ohci *ohci = fw_ohci(card);
--	int ret;
+diff --git a/drivers/firewire/core-transaction.c b/drivers/firewire/core-transaction.c
+index a89c841a7dbe..2a2cbd6e2f9b 100644
+--- a/drivers/firewire/core-transaction.c
++++ b/drivers/firewire/core-transaction.c
+@@ -494,7 +494,7 @@ void fw_send_phy_config(struct fw_card *card,
+ 	phy_packet_phy_config_set_gap_count(&data, gap_count);
+ 	phy_packet_phy_config_set_gap_count_optimization(&data, true);
  
--	mutex_lock(&ohci->phy_reg_mutex);
--	ret = read_phy_reg(ohci, addr);
--	mutex_unlock(&ohci->phy_reg_mutex);
-+	guard(mutex)(&ohci->phy_reg_mutex);
+-	mutex_lock(&phy_config_mutex);
++	guard(mutex)(&phy_config_mutex);
  
--	return ret;
-+	return read_phy_reg(ohci, addr);
+ 	async_header_set_tcode(phy_config_packet.header, TCODE_LINK_INTERNAL);
+ 	phy_config_packet.header[1] = data;
+@@ -508,8 +508,6 @@ void fw_send_phy_config(struct fw_card *card,
+ 
+ 	card->driver->send_request(card, &phy_config_packet);
+ 	wait_for_completion_timeout(&phy_config_done, timeout);
+-
+-	mutex_unlock(&phy_config_mutex);
  }
  
- static int ohci_update_phy_reg(struct fw_card *card, int addr,
- 			       int clear_bits, int set_bits)
- {
- 	struct fw_ohci *ohci = fw_ohci(card);
--	int ret;
- 
--	mutex_lock(&ohci->phy_reg_mutex);
--	ret = update_phy_reg(ohci, addr, clear_bits, set_bits);
--	mutex_unlock(&ohci->phy_reg_mutex);
-+	guard(mutex)(&ohci->phy_reg_mutex);
- 
--	return ret;
-+	return update_phy_reg(ohci, addr, clear_bits, set_bits);
- }
- 
- static inline dma_addr_t ar_buffer_bus(struct ar_context *ctx, unsigned int i)
-@@ -1882,13 +1876,15 @@ static int get_status_for_port(struct fw_ohci *ohci, int port_index,
- {
- 	int reg;
- 
--	mutex_lock(&ohci->phy_reg_mutex);
--	reg = write_phy_reg(ohci, 7, port_index);
--	if (reg >= 0)
-+	scoped_guard(mutex, &ohci->phy_reg_mutex) {
-+		reg = write_phy_reg(ohci, 7, port_index);
-+		if (reg < 0)
-+			return reg;
-+
- 		reg = read_phy_reg(ohci, 8);
--	mutex_unlock(&ohci->phy_reg_mutex);
--	if (reg < 0)
--		return reg;
-+		if (reg < 0)
-+			return reg;
-+	}
- 
- 	switch (reg & 0x0f) {
- 	case 0x06:
-@@ -1929,26 +1925,31 @@ static int get_self_id_pos(struct fw_ohci *ohci, u32 self_id,
- static bool initiated_reset(struct fw_ohci *ohci)
- {
- 	int reg;
--	int ret = false;
- 
--	mutex_lock(&ohci->phy_reg_mutex);
--	reg = write_phy_reg(ohci, 7, 0xe0); /* Select page 7 */
--	if (reg >= 0) {
--		reg = read_phy_reg(ohci, 8);
--		reg |= 0x40;
--		reg = write_phy_reg(ohci, 8, reg); /* set PMODE bit */
--		if (reg >= 0) {
--			reg = read_phy_reg(ohci, 12); /* read register 12 */
--			if (reg >= 0) {
--				if ((reg & 0x08) == 0x08) {
--					/* bit 3 indicates "initiated reset" */
--					ret = true;
--				}
--			}
--		}
--	}
--	mutex_unlock(&ohci->phy_reg_mutex);
--	return ret;
-+	guard(mutex)(&ohci->phy_reg_mutex);
-+
-+	// Select page 7
-+	reg = write_phy_reg(ohci, 7, 0xe0);
-+	if (reg < 0)
-+		return reg;
-+
-+	reg = read_phy_reg(ohci, 8);
-+	if (reg < 0)
-+		return reg;
-+
-+	// set PMODE bit
-+	reg |= 0x40;
-+	reg = write_phy_reg(ohci, 8, reg);
-+	if (reg < 0)
-+		return reg;
-+
-+	// read register 12
-+	reg = read_phy_reg(ohci, 12);
-+	if (reg < 0)
-+		return reg;
-+
-+	// bit 3 indicates "initiated reset"
-+	return !!((reg & 0x08) == 0x08);
- }
- 
- /*
+ static struct fw_address_handler *lookup_overlapping_address_handler(
 -- 
 2.43.0
 
