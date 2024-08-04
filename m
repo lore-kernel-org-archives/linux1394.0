@@ -1,8 +1,8 @@
 From: Takashi Sakamoto <o-takashi@sakamocchi.jp>
-Subject: [PATCH 13/17] firewire: core: use guard macro to maintain list of
- asynchronous transaction
-Date: Sun,  4 Aug 2024 22:02:20 +0900
-Message-ID: <20240804130225.243496-14-o-takashi@sakamocchi.jp>
+Subject: [PATCH 11/17] firewire: core: use guard macro to maintain isochronous
+ context for userspace client
+Date: Sun,  4 Aug 2024 22:02:18 +0900
+Message-ID: <20240804130225.243496-12-o-takashi@sakamocchi.jp>
 In-Reply-To: <20240804130225.243496-1-o-takashi@sakamocchi.jp>
 References: <20240804130225.243496-1-o-takashi@sakamocchi.jp>
 MIME-Version: 1.0
@@ -12,164 +12,76 @@ List-Id: <linux1394-devel.lists.sourceforge.net>
 To: linux1394-devel@lists.sourceforge.net
 Cc: linux-kernel@vger.kernel.org
 
-The core function maintains pending asynchronous transactions by list in
-the instance of fw_card. The concurrent access to the list is protected
-by spinlock in the instance.
+The core function allows one isochronous contexts per userspace client.
+The concurrent access to the context is protected by spinlock in the
+instance of client.
 
 This commit uses guard macro to maintain the spinlock.
 
 Signed-off-by: Takashi Sakamoto <o-takashi@sakamocchi.jp>
 ---
- drivers/firewire/core-transaction.c | 85 ++++++++++++-----------------
- 1 file changed, 34 insertions(+), 51 deletions(-)
+ drivers/firewire/core-cdev.c | 25 +++++++++++--------------
+ 1 file changed, 11 insertions(+), 14 deletions(-)
 
-diff --git a/drivers/firewire/core-transaction.c b/drivers/firewire/core-transaction.c
-index a006daf385e9..0f58a5d13d28 100644
---- a/drivers/firewire/core-transaction.c
-+++ b/drivers/firewire/core-transaction.c
-@@ -49,35 +49,31 @@ static int close_transaction(struct fw_transaction *transaction, struct fw_card
- 			     u32 response_tstamp)
- {
- 	struct fw_transaction *t = NULL, *iter;
--	unsigned long flags;
+diff --git a/drivers/firewire/core-cdev.c b/drivers/firewire/core-cdev.c
+index c2d24cc5c1f1..ac6f9ad9e88e 100644
+--- a/drivers/firewire/core-cdev.c
++++ b/drivers/firewire/core-cdev.c
+@@ -1062,10 +1062,10 @@ static int ioctl_create_iso_context(struct client *client, union ioctl_arg *arg)
+ 	if (client->version < FW_CDEV_VERSION_AUTO_FLUSH_ISO_OVERFLOW)
+ 		context->drop_overflow_headers = true;
  
--	spin_lock_irqsave(&card->lock, flags);
--	list_for_each_entry(iter, &card->transaction_list, link) {
--		if (iter == transaction) {
--			if (!try_cancel_split_timeout(iter)) {
--				spin_unlock_irqrestore(&card->lock, flags);
--				goto timed_out;
-+	scoped_guard(spinlock_irqsave, &card->lock) {
-+		list_for_each_entry(iter, &card->transaction_list, link) {
-+			if (iter == transaction) {
-+				if (try_cancel_split_timeout(iter)) {
-+					list_del_init(&iter->link);
-+					card->tlabel_mask &= ~(1ULL << iter->tlabel);
-+					t = iter;
-+				}
-+				break;
- 			}
--			list_del_init(&iter->link);
--			card->tlabel_mask &= ~(1ULL << iter->tlabel);
--			t = iter;
--			break;
- 		}
- 	}
--	spin_unlock_irqrestore(&card->lock, flags);
- 
--	if (t) {
--		if (!t->with_tstamp) {
--			t->callback.without_tstamp(card, rcode, NULL, 0, t->callback_data);
--		} else {
--			t->callback.with_tstamp(card, rcode, t->packet.timestamp, response_tstamp,
--						NULL, 0, t->callback_data);
--		}
--		return 0;
-+	if (!t)
-+		return -ENOENT;
+-	/* We only support one context at this time. */
+-	spin_lock_irq(&client->lock);
++	// We only support one context at this time.
++	guard(spinlock_irq)(&client->lock);
 +
-+	if (!t->with_tstamp) {
-+		t->callback.without_tstamp(card, rcode, NULL, 0, t->callback_data);
-+	} else {
-+		t->callback.with_tstamp(card, rcode, t->packet.timestamp, response_tstamp, NULL, 0,
-+					t->callback_data);
+ 	if (client->iso_context != NULL) {
+-		spin_unlock_irq(&client->lock);
+ 		fw_iso_context_destroy(context);
+ 
+ 		return -EBUSY;
+@@ -1075,7 +1075,6 @@ static int ioctl_create_iso_context(struct client *client, union ioctl_arg *arg)
+ 					    client->device->card,
+ 					    iso_dma_direction(context));
+ 		if (ret < 0) {
+-			spin_unlock_irq(&client->lock);
+ 			fw_iso_context_destroy(context);
+ 
+ 			return ret;
+@@ -1084,7 +1083,6 @@ static int ioctl_create_iso_context(struct client *client, union ioctl_arg *arg)
  	}
+ 	client->iso_closure = a->closure;
+ 	client->iso_context = context;
+-	spin_unlock_irq(&client->lock);
  
-- timed_out:
--	return -ENOENT;
-+	return 0;
- }
+ 	a->handle = 0;
  
- /*
-@@ -121,16 +117,13 @@ static void split_transaction_timeout_callback(struct timer_list *timer)
- {
- 	struct fw_transaction *t = from_timer(t, timer, split_timeout_timer);
- 	struct fw_card *card = t->card;
--	unsigned long flags;
+@@ -1806,16 +1804,15 @@ static int fw_device_op_mmap(struct file *file, struct vm_area_struct *vma)
+ 	if (ret < 0)
+ 		return ret;
  
--	spin_lock_irqsave(&card->lock, flags);
--	if (list_empty(&t->link)) {
--		spin_unlock_irqrestore(&card->lock, flags);
--		return;
-+	scoped_guard(spinlock_irqsave, &card->lock) {
-+		if (list_empty(&t->link))
-+			return;
-+		list_del(&t->link);
-+		card->tlabel_mask &= ~(1ULL << t->tlabel);
+-	spin_lock_irq(&client->lock);
+-	if (client->iso_context) {
+-		ret = fw_iso_buffer_map_dma(&client->buffer,
+-				client->device->card,
+-				iso_dma_direction(client->iso_context));
+-		client->buffer_is_mapped = (ret == 0);
++	scoped_guard(spinlock_irq, &client->lock) {
++		if (client->iso_context) {
++			ret = fw_iso_buffer_map_dma(&client->buffer, client->device->card,
++						    iso_dma_direction(client->iso_context));
++			if (ret < 0)
++				goto fail;
++			client->buffer_is_mapped = true;
++		}
  	}
--	list_del(&t->link);
--	card->tlabel_mask &= ~(1ULL << t->tlabel);
--	spin_unlock_irqrestore(&card->lock, flags);
+-	spin_unlock_irq(&client->lock);
+-	if (ret < 0)
+-		goto fail;
  
- 	if (!t->with_tstamp) {
- 		t->callback.without_tstamp(card, RCODE_CANCELLED, NULL, 0, t->callback_data);
-@@ -143,20 +136,14 @@ static void split_transaction_timeout_callback(struct timer_list *timer)
- static void start_split_transaction_timeout(struct fw_transaction *t,
- 					    struct fw_card *card)
- {
--	unsigned long flags;
-+	guard(spinlock_irqsave)(&card->lock);
- 
--	spin_lock_irqsave(&card->lock, flags);
--
--	if (list_empty(&t->link) || WARN_ON(t->is_split_transaction)) {
--		spin_unlock_irqrestore(&card->lock, flags);
-+	if (list_empty(&t->link) || WARN_ON(t->is_split_transaction))
- 		return;
--	}
- 
- 	t->is_split_transaction = true;
- 	mod_timer(&t->split_timeout_timer,
- 		  jiffies + card->split_timeout_jiffies);
--
--	spin_unlock_irqrestore(&card->lock, flags);
- }
- 
- static u32 compute_split_timeout_timestamp(struct fw_card *card, u32 request_timestamp);
-@@ -1015,7 +1002,6 @@ EXPORT_SYMBOL(fw_core_handle_request);
- void fw_core_handle_response(struct fw_card *card, struct fw_packet *p)
- {
- 	struct fw_transaction *t = NULL, *iter;
--	unsigned long flags;
- 	u32 *data;
- 	size_t data_length;
- 	int tcode, tlabel, source, rcode;
-@@ -1054,26 +1040,23 @@ void fw_core_handle_response(struct fw_card *card, struct fw_packet *p)
- 		break;
- 	}
- 
--	spin_lock_irqsave(&card->lock, flags);
--	list_for_each_entry(iter, &card->transaction_list, link) {
--		if (iter->node_id == source && iter->tlabel == tlabel) {
--			if (!try_cancel_split_timeout(iter)) {
--				spin_unlock_irqrestore(&card->lock, flags);
--				goto timed_out;
-+	scoped_guard(spinlock_irqsave, &card->lock) {
-+		list_for_each_entry(iter, &card->transaction_list, link) {
-+			if (iter->node_id == source && iter->tlabel == tlabel) {
-+				if (try_cancel_split_timeout(iter)) {
-+					list_del_init(&iter->link);
-+					card->tlabel_mask &= ~(1ULL << iter->tlabel);
-+					t = iter;
-+				}
-+				break;
- 			}
--			list_del_init(&iter->link);
--			card->tlabel_mask &= ~(1ULL << iter->tlabel);
--			t = iter;
--			break;
- 		}
- 	}
--	spin_unlock_irqrestore(&card->lock, flags);
- 
- 	trace_async_response_inbound((uintptr_t)t, card->index, p->generation, p->speed, p->ack,
- 				     p->timestamp, p->header, data, data_length / 4);
- 
- 	if (!t) {
-- timed_out:
- 		fw_notice(card, "unsolicited response (source %x, tlabel %x)\n",
- 			  source, tlabel);
- 		return;
+ 	ret = vm_map_pages_zero(vma, client->buffer.pages,
+ 				client->buffer.page_count);
 -- 
 2.43.0
 
