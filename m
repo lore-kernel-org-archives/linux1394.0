@@ -1,8 +1,8 @@
 From: Takashi Sakamoto <o-takashi@sakamocchi.jp>
-Subject: [PATCH 09/17] firewire: core: use guard macro to maintain list of
- events for userspace clients
-Date: Sun,  4 Aug 2024 22:02:16 +0900
-Message-ID: <20240804130225.243496-10-o-takashi@sakamocchi.jp>
+Subject: [PATCH 07/17] firewire: core: use guard macro to maintain the list of
+ address handler for transaction
+Date: Sun,  4 Aug 2024 22:02:14 +0900
+Message-ID: <20240804130225.243496-8-o-takashi@sakamocchi.jp>
 In-Reply-To: <20240804130225.243496-1-o-takashi@sakamocchi.jp>
 References: <20240804130225.243496-1-o-takashi@sakamocchi.jp>
 MIME-Version: 1.0
@@ -12,74 +12,51 @@ List-Id: <linux1394-devel.lists.sourceforge.net>
 To: linux1394-devel@lists.sourceforge.net
 Cc: linux-kernel@vger.kernel.org
 
-The core function maintains events to userspace by list in the instance of
-client. The concurrent access to the list is protected by spinlock in
-the instance.
+The core function maintains address handlers by list. It is protected by
+spinlock to insert and remove entry to the list.
 
 This commit uses guard macro to maintain the spinlock.
 
 Signed-off-by: Takashi Sakamoto <o-takashi@sakamocchi.jp>
 ---
- drivers/firewire/core-cdev.c | 27 ++++++++++++---------------
- 1 file changed, 12 insertions(+), 15 deletions(-)
+ drivers/firewire/core-transaction.c | 10 ++++------
+ 1 file changed, 4 insertions(+), 6 deletions(-)
 
-diff --git a/drivers/firewire/core-cdev.c b/drivers/firewire/core-cdev.c
-index 90e9dfed8681..2e2199eaa05b 100644
---- a/drivers/firewire/core-cdev.c
-+++ b/drivers/firewire/core-cdev.c
-@@ -287,19 +287,17 @@ static int fw_device_op_open(struct inode *inode, struct file *file)
- static void queue_event(struct client *client, struct event *event,
- 			void *data0, size_t size0, void *data1, size_t size1)
- {
--	unsigned long flags;
+diff --git a/drivers/firewire/core-transaction.c b/drivers/firewire/core-transaction.c
+index a0224d4d8e11..a006daf385e9 100644
+--- a/drivers/firewire/core-transaction.c
++++ b/drivers/firewire/core-transaction.c
+@@ -596,7 +596,7 @@ int fw_core_add_address_handler(struct fw_address_handler *handler,
+ 	    handler->length == 0)
+ 		return -EINVAL;
+ 
+-	spin_lock(&address_handler_list_lock);
++	guard(spinlock)(&address_handler_list_lock);
+ 
+ 	handler->offset = region->start;
+ 	while (handler->offset + handler->length <= region->end) {
+@@ -615,8 +615,6 @@ int fw_core_add_address_handler(struct fw_address_handler *handler,
+ 		}
+ 	}
+ 
+-	spin_unlock(&address_handler_list_lock);
 -
- 	event->v[0].data = data0;
- 	event->v[0].size = size0;
- 	event->v[1].data = data1;
- 	event->v[1].size = size1;
- 
--	spin_lock_irqsave(&client->lock, flags);
--	if (client->in_shutdown)
--		kfree(event);
--	else
--		list_add_tail(&event->link, &client->event_list);
--	spin_unlock_irqrestore(&client->lock, flags);
-+	scoped_guard(spinlock_irqsave, &client->lock) {
-+		if (client->in_shutdown)
-+			kfree(event);
-+		else
-+			list_add_tail(&event->link, &client->event_list);
-+	}
- 
- 	wake_up_interruptible(&client->wait);
+ 	return ret;
  }
-@@ -321,10 +319,10 @@ static int dequeue_event(struct client *client,
- 		       fw_device_is_shutdown(client->device))
- 		return -ENODEV;
- 
--	spin_lock_irq(&client->lock);
--	event = list_first_entry(&client->event_list, struct event, link);
--	list_del(&event->link);
--	spin_unlock_irq(&client->lock);
-+	scoped_guard(spinlock_irq, &client->lock) {
-+		event = list_first_entry(&client->event_list, struct event, link);
-+		list_del(&event->link);
-+	}
- 
- 	total = 0;
- 	for (i = 0; i < ARRAY_SIZE(event->v) && total < count; i++) {
-@@ -1887,9 +1885,8 @@ static int fw_device_op_release(struct inode *inode, struct file *file)
- 		fw_iso_buffer_destroy(&client->buffer, client->device->card);
- 
- 	/* Freeze client->resource_idr and client->event_list */
--	spin_lock_irq(&client->lock);
--	client->in_shutdown = true;
--	spin_unlock_irq(&client->lock);
-+	scoped_guard(spinlock_irq, &client->lock)
-+		client->in_shutdown = true;
- 
- 	wait_event(client->tx_flush_wait, !has_outbound_transactions(client));
- 
+ EXPORT_SYMBOL(fw_core_add_address_handler);
+@@ -632,9 +630,9 @@ EXPORT_SYMBOL(fw_core_add_address_handler);
+  */
+ void fw_core_remove_address_handler(struct fw_address_handler *handler)
+ {
+-	spin_lock(&address_handler_list_lock);
+-	list_del_rcu(&handler->link);
+-	spin_unlock(&address_handler_list_lock);
++	scoped_guard(spinlock, &address_handler_list_lock)
++		list_del_rcu(&handler->link);
++
+ 	synchronize_rcu();
+ }
+ EXPORT_SYMBOL(fw_core_remove_address_handler);
 -- 
 2.43.0
 
