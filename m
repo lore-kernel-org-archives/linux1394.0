@@ -1,8 +1,8 @@
 From: Takashi Sakamoto <o-takashi@sakamocchi.jp>
-Subject: [PATCH v2 11/17] firewire: core: use guard macro to maintain
- isochronous context for userspace client
-Date: Mon,  5 Aug 2024 17:54:02 +0900
-Message-ID: <20240805085408.251763-12-o-takashi@sakamocchi.jp>
+Subject: [PATCH v2 05/17] firewire: core: use guard macro to maintain RCU
+ scope for transaction address handler
+Date: Mon,  5 Aug 2024 17:53:56 +0900
+Message-ID: <20240805085408.251763-6-o-takashi@sakamocchi.jp>
 In-Reply-To: <20240805085408.251763-1-o-takashi@sakamocchi.jp>
 References: <20240805085408.251763-1-o-takashi@sakamocchi.jp>
 MIME-Version: 1.0
@@ -12,76 +12,70 @@ List-Id: <linux1394-devel.lists.sourceforge.net>
 To: linux1394-devel@lists.sourceforge.net
 Cc: linux-kernel@vger.kernel.org
 
-The core function allows one isochronous contexts per userspace client.
-The concurrent access to the context is protected by spinlock in the
-instance of client.
+The core function maintains address handlers by list. RCU is utilized
+for efficient read access to any entries in the list.
 
-This commit uses guard macro to maintain the spinlock.
+This commit uses guard macro to maintain RCU locking and releasing.
 
 Signed-off-by: Takashi Sakamoto <o-takashi@sakamocchi.jp>
 ---
- drivers/firewire/core-cdev.c | 25 +++++++++++--------------
- 1 file changed, 11 insertions(+), 14 deletions(-)
+ drivers/firewire/core-transaction.c | 35 +++++++++++++----------------
+ 1 file changed, 15 insertions(+), 20 deletions(-)
 
-diff --git a/drivers/firewire/core-cdev.c b/drivers/firewire/core-cdev.c
-index c2d24cc5c1f1..ac6f9ad9e88e 100644
---- a/drivers/firewire/core-cdev.c
-+++ b/drivers/firewire/core-cdev.c
-@@ -1062,10 +1062,10 @@ static int ioctl_create_iso_context(struct client *client, union ioctl_arg *arg)
- 	if (client->version < FW_CDEV_VERSION_AUTO_FLUSH_ISO_OVERFLOW)
- 		context->drop_overflow_headers = true;
+diff --git a/drivers/firewire/core-transaction.c b/drivers/firewire/core-transaction.c
+index 2a2cbd6e2f9b..a0224d4d8e11 100644
+--- a/drivers/firewire/core-transaction.c
++++ b/drivers/firewire/core-transaction.c
+@@ -925,16 +925,14 @@ static void handle_exclusive_region_request(struct fw_card *card,
+ 	if (tcode == TCODE_LOCK_REQUEST)
+ 		tcode = 0x10 + async_header_get_extended_tcode(p->header);
  
--	/* We only support one context at this time. */
--	spin_lock_irq(&client->lock);
-+	// We only support one context at this time.
-+	guard(spinlock_irq)(&client->lock);
-+
- 	if (client->iso_context != NULL) {
--		spin_unlock_irq(&client->lock);
- 		fw_iso_context_destroy(context);
+-	rcu_read_lock();
+-	handler = lookup_enclosing_address_handler(&address_handler_list,
+-						   offset, request->length);
+-	if (handler)
+-		handler->address_callback(card, request,
+-					  tcode, destination, source,
+-					  p->generation, offset,
+-					  request->data, request->length,
+-					  handler->callback_data);
+-	rcu_read_unlock();
++	scoped_guard(rcu) {
++		handler = lookup_enclosing_address_handler(&address_handler_list, offset,
++							   request->length);
++		if (handler)
++			handler->address_callback(card, request, tcode, destination, source,
++						  p->generation, offset, request->data,
++						  request->length, handler->callback_data);
++	}
  
- 		return -EBUSY;
-@@ -1075,7 +1075,6 @@ static int ioctl_create_iso_context(struct client *client, union ioctl_arg *arg)
- 					    client->device->card,
- 					    iso_dma_direction(context));
- 		if (ret < 0) {
--			spin_unlock_irq(&client->lock);
- 			fw_iso_context_destroy(context);
- 
- 			return ret;
-@@ -1084,7 +1083,6 @@ static int ioctl_create_iso_context(struct client *client, union ioctl_arg *arg)
+ 	if (!handler)
+ 		fw_send_response(card, request, RCODE_ADDRESS_ERROR);
+@@ -967,17 +965,14 @@ static void handle_fcp_region_request(struct fw_card *card,
+ 		return;
  	}
- 	client->iso_closure = a->closure;
- 	client->iso_context = context;
--	spin_unlock_irq(&client->lock);
  
- 	a->handle = 0;
- 
-@@ -1806,16 +1804,15 @@ static int fw_device_op_mmap(struct file *file, struct vm_area_struct *vma)
- 	if (ret < 0)
- 		return ret;
- 
--	spin_lock_irq(&client->lock);
--	if (client->iso_context) {
--		ret = fw_iso_buffer_map_dma(&client->buffer,
--				client->device->card,
--				iso_dma_direction(client->iso_context));
--		client->buffer_is_mapped = (ret == 0);
-+	scoped_guard(spinlock_irq, &client->lock) {
-+		if (client->iso_context) {
-+			ret = fw_iso_buffer_map_dma(&client->buffer, client->device->card,
-+						    iso_dma_direction(client->iso_context));
-+			if (ret < 0)
-+				goto fail;
-+			client->buffer_is_mapped = true;
+-	rcu_read_lock();
+-	list_for_each_entry_rcu(handler, &address_handler_list, link) {
+-		if (is_enclosing_handler(handler, offset, request->length))
+-			handler->address_callback(card, request, tcode,
+-						  destination, source,
+-						  p->generation, offset,
+-						  request->data,
+-						  request->length,
+-						  handler->callback_data);
++	scoped_guard(rcu) {
++		list_for_each_entry_rcu(handler, &address_handler_list, link) {
++			if (is_enclosing_handler(handler, offset, request->length))
++				handler->address_callback(card, request, tcode, destination, source,
++							  p->generation, offset, request->data,
++							  request->length, handler->callback_data);
 +		}
  	}
--	spin_unlock_irq(&client->lock);
--	if (ret < 0)
--		goto fail;
+-	rcu_read_unlock();
  
- 	ret = vm_map_pages_zero(vma, client->buffer.pages,
- 				client->buffer.page_count);
+ 	fw_send_response(card, request, RCODE_COMPLETE);
+ }
 -- 
 2.43.0
 
