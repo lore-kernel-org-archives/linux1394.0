@@ -1,8 +1,8 @@
 From: Takashi Sakamoto <o-takashi@sakamocchi.jp>
-Subject: [PATCH v2 09/17] firewire: core: use guard macro to maintain list of
- events for userspace clients
-Date: Mon,  5 Aug 2024 17:54:00 +0900
-Message-ID: <20240805085408.251763-10-o-takashi@sakamocchi.jp>
+Subject: [PATCH v2 12/17] firewire: core: use guard macro to maintain list of
+ receivers for phy configuration packets
+Date: Mon,  5 Aug 2024 17:54:03 +0900
+Message-ID: <20240805085408.251763-13-o-takashi@sakamocchi.jp>
 In-Reply-To: <20240805085408.251763-1-o-takashi@sakamocchi.jp>
 References: <20240805085408.251763-1-o-takashi@sakamocchi.jp>
 MIME-Version: 1.0
@@ -12,74 +12,72 @@ List-Id: <linux1394-devel.lists.sourceforge.net>
 To: linux1394-devel@lists.sourceforge.net
 Cc: linux-kernel@vger.kernel.org
 
-The core function maintains events to userspace by list in the instance of
-client. The concurrent access to the list is protected by spinlock in
-the instance.
+The core function maintains clients to receive phy configuration packets
+by list in the instance of fw_card. The concurrent access to the list is
+protected by spinlock in the instance.
 
-This commit uses guard macro to maintain the spinlock.
+This commit uses guard macro to maintain the list.
 
 Signed-off-by: Takashi Sakamoto <o-takashi@sakamocchi.jp>
 ---
- drivers/firewire/core-cdev.c | 27 ++++++++++++---------------
- 1 file changed, 12 insertions(+), 15 deletions(-)
+ drivers/firewire/core-cdev.c | 17 +++++------------
+ 1 file changed, 5 insertions(+), 12 deletions(-)
 
 diff --git a/drivers/firewire/core-cdev.c b/drivers/firewire/core-cdev.c
-index 90e9dfed8681..2e2199eaa05b 100644
+index ac6f9ad9e88e..f32f8667ef2c 100644
 --- a/drivers/firewire/core-cdev.c
 +++ b/drivers/firewire/core-cdev.c
-@@ -287,19 +287,17 @@ static int fw_device_op_open(struct inode *inode, struct file *file)
- static void queue_event(struct client *client, struct event *event,
- 			void *data0, size_t size0, void *data1, size_t size1)
- {
--	unsigned long flags;
+@@ -1659,26 +1659,22 @@ static int ioctl_receive_phy_packets(struct client *client, union ioctl_arg *arg
+ 	if (!client->device->is_local)
+ 		return -ENOSYS;
+ 
+-	spin_lock_irq(&card->lock);
++	guard(spinlock_irq)(&card->lock);
+ 
+ 	list_move_tail(&client->phy_receiver_link, &card->phy_receiver_list);
+ 	client->phy_receiver_closure = a->closure;
+ 
+-	spin_unlock_irq(&card->lock);
 -
- 	event->v[0].data = data0;
- 	event->v[0].size = size0;
- 	event->v[1].data = data1;
- 	event->v[1].size = size1;
- 
--	spin_lock_irqsave(&client->lock, flags);
--	if (client->in_shutdown)
--		kfree(event);
--	else
--		list_add_tail(&event->link, &client->event_list);
--	spin_unlock_irqrestore(&client->lock, flags);
-+	scoped_guard(spinlock_irqsave, &client->lock) {
-+		if (client->in_shutdown)
-+			kfree(event);
-+		else
-+			list_add_tail(&event->link, &client->event_list);
-+	}
- 
- 	wake_up_interruptible(&client->wait);
+ 	return 0;
  }
-@@ -321,10 +319,10 @@ static int dequeue_event(struct client *client,
- 		       fw_device_is_shutdown(client->device))
- 		return -ENODEV;
  
--	spin_lock_irq(&client->lock);
--	event = list_first_entry(&client->event_list, struct event, link);
--	list_del(&event->link);
--	spin_unlock_irq(&client->lock);
-+	scoped_guard(spinlock_irq, &client->lock) {
-+		event = list_first_entry(&client->event_list, struct event, link);
-+		list_del(&event->link);
-+	}
+ void fw_cdev_handle_phy_packet(struct fw_card *card, struct fw_packet *p)
+ {
+ 	struct client *client;
+-	struct inbound_phy_packet_event *e;
+-	unsigned long flags;
  
- 	total = 0;
- 	for (i = 0; i < ARRAY_SIZE(event->v) && total < count; i++) {
-@@ -1887,9 +1885,8 @@ static int fw_device_op_release(struct inode *inode, struct file *file)
- 		fw_iso_buffer_destroy(&client->buffer, client->device->card);
+-	spin_lock_irqsave(&card->lock, flags);
++	guard(spinlock_irqsave)(&card->lock);
  
- 	/* Freeze client->resource_idr and client->event_list */
--	spin_lock_irq(&client->lock);
--	client->in_shutdown = true;
--	spin_unlock_irq(&client->lock);
-+	scoped_guard(spinlock_irq, &client->lock)
-+		client->in_shutdown = true;
+ 	list_for_each_entry(client, &card->phy_receiver_list, phy_receiver_link) {
+-		e = kmalloc(sizeof(*e) + 8, GFP_ATOMIC);
++		struct inbound_phy_packet_event *e = kmalloc(sizeof(*e) + 8, GFP_ATOMIC);
+ 		if (e == NULL)
+ 			break;
  
- 	wait_event(client->tx_flush_wait, !has_outbound_transactions(client));
+@@ -1706,8 +1702,6 @@ void fw_cdev_handle_phy_packet(struct fw_card *card, struct fw_packet *p)
+ 			queue_event(client, &e->event, &e->phy_packet, sizeof(*pp) + 8, NULL, 0);
+ 		}
+ 	}
+-
+-	spin_unlock_irqrestore(&card->lock, flags);
+ }
  
+ static int (* const ioctl_handlers[])(struct client *, union ioctl_arg *) = {
+@@ -1855,9 +1849,8 @@ static int fw_device_op_release(struct inode *inode, struct file *file)
+ 	struct client *client = file->private_data;
+ 	struct event *event, *next_event;
+ 
+-	spin_lock_irq(&client->device->card->lock);
+-	list_del(&client->phy_receiver_link);
+-	spin_unlock_irq(&client->device->card->lock);
++	scoped_guard(spinlock_irq, &client->device->card->lock)
++		list_del(&client->phy_receiver_link);
+ 
+ 	scoped_guard(mutex, &client->device->client_list_mutex)
+ 		list_del(&client->link);
 -- 
 2.43.0
 
