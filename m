@@ -1,8 +1,7 @@
 From: Takashi Sakamoto <o-takashi@sakamocchi.jp>
-Subject: [PATCH v2 04/17] firewire: ohci: use guard macro to serialize
- accesses to phy registers
-Date: Mon,  5 Aug 2024 17:53:55 +0900
-Message-ID: <20240805085408.251763-5-o-takashi@sakamocchi.jp>
+Subject: [PATCH v2 08/17] firewire: core: use guard macro to disable local IRQ
+Date: Mon,  5 Aug 2024 17:53:59 +0900
+Message-ID: <20240805085408.251763-9-o-takashi@sakamocchi.jp>
 In-Reply-To: <20240805085408.251763-1-o-takashi@sakamocchi.jp>
 References: <20240805085408.251763-1-o-takashi@sakamocchi.jp>
 MIME-Version: 1.0
@@ -12,124 +11,57 @@ List-Id: <linux1394-devel.lists.sourceforge.net>
 To: linux1394-devel@lists.sourceforge.net
 Cc: linux-kernel@vger.kernel.org
 
-The 1394 OHCI driver protects concurrent accesses to phy registers by
-mutex object in fw_ohci structure.
+The core function provides an operation for userspace application to
+retrieve current value of CYCLE_TIMER register with several types of
+system time. In the operation, local interrupt is disables so that the
+access of the register and ktime are done atomically.
 
-This commit uses guard macro to maintain the mutex.
+This commit uses guard macro to disable/enable local interrupts.
 
 Signed-off-by: Takashi Sakamoto <o-takashi@sakamocchi.jp>
 ---
- drivers/firewire/ohci.c | 71 +++++++++++++++++++++--------------------
- 1 file changed, 36 insertions(+), 35 deletions(-)
+ drivers/firewire/core-cdev.c | 12 +++++-------
+ 1 file changed, 5 insertions(+), 7 deletions(-)
 
-diff --git a/drivers/firewire/ohci.c b/drivers/firewire/ohci.c
-index 8f2bbd0569fb..1461e008d265 100644
---- a/drivers/firewire/ohci.c
-+++ b/drivers/firewire/ohci.c
-@@ -713,26 +713,20 @@ static int read_paged_phy_reg(struct fw_ohci *ohci, int page, int addr)
- static int ohci_read_phy_reg(struct fw_card *card, int addr)
- {
- 	struct fw_ohci *ohci = fw_ohci(card);
--	int ret;
+diff --git a/drivers/firewire/core-cdev.c b/drivers/firewire/core-cdev.c
+index c3baf688bb70..90e9dfed8681 100644
+--- a/drivers/firewire/core-cdev.c
++++ b/drivers/firewire/core-cdev.c
+@@ -1263,29 +1263,27 @@ static int ioctl_get_cycle_timer2(struct client *client, union ioctl_arg *arg)
+ 	struct fw_card *card = client->device->card;
+ 	struct timespec64 ts = {0, 0};
+ 	u32 cycle_time = 0;
+-	int ret = 0;
++	int ret;
  
--	mutex_lock(&ohci->phy_reg_mutex);
--	ret = read_phy_reg(ohci, addr);
--	mutex_unlock(&ohci->phy_reg_mutex);
-+	guard(mutex)(&ohci->phy_reg_mutex);
+-	local_irq_disable();
++	guard(irq)();
+ 
+ 	ret = fw_card_read_cycle_time(card, &cycle_time);
+ 	if (ret < 0)
+-		goto end;
++		return ret;
+ 
+ 	switch (a->clk_id) {
+ 	case CLOCK_REALTIME:      ktime_get_real_ts64(&ts);	break;
+ 	case CLOCK_MONOTONIC:     ktime_get_ts64(&ts);		break;
+ 	case CLOCK_MONOTONIC_RAW: ktime_get_raw_ts64(&ts);	break;
+ 	default:
+-		ret = -EINVAL;
++		return -EINVAL;
+ 	}
+-end:
+-	local_irq_enable();
+ 
+ 	a->tv_sec      = ts.tv_sec;
+ 	a->tv_nsec     = ts.tv_nsec;
+ 	a->cycle_timer = cycle_time;
  
 -	return ret;
-+	return read_phy_reg(ohci, addr);
++	return 0;
  }
  
- static int ohci_update_phy_reg(struct fw_card *card, int addr,
- 			       int clear_bits, int set_bits)
- {
- 	struct fw_ohci *ohci = fw_ohci(card);
--	int ret;
- 
--	mutex_lock(&ohci->phy_reg_mutex);
--	ret = update_phy_reg(ohci, addr, clear_bits, set_bits);
--	mutex_unlock(&ohci->phy_reg_mutex);
-+	guard(mutex)(&ohci->phy_reg_mutex);
- 
--	return ret;
-+	return update_phy_reg(ohci, addr, clear_bits, set_bits);
- }
- 
- static inline dma_addr_t ar_buffer_bus(struct ar_context *ctx, unsigned int i)
-@@ -1882,13 +1876,15 @@ static int get_status_for_port(struct fw_ohci *ohci, int port_index,
- {
- 	int reg;
- 
--	mutex_lock(&ohci->phy_reg_mutex);
--	reg = write_phy_reg(ohci, 7, port_index);
--	if (reg >= 0)
-+	scoped_guard(mutex, &ohci->phy_reg_mutex) {
-+		reg = write_phy_reg(ohci, 7, port_index);
-+		if (reg < 0)
-+			return reg;
-+
- 		reg = read_phy_reg(ohci, 8);
--	mutex_unlock(&ohci->phy_reg_mutex);
--	if (reg < 0)
--		return reg;
-+		if (reg < 0)
-+			return reg;
-+	}
- 
- 	switch (reg & 0x0f) {
- 	case 0x06:
-@@ -1929,26 +1925,31 @@ static int get_self_id_pos(struct fw_ohci *ohci, u32 self_id,
- static bool initiated_reset(struct fw_ohci *ohci)
- {
- 	int reg;
--	int ret = false;
- 
--	mutex_lock(&ohci->phy_reg_mutex);
--	reg = write_phy_reg(ohci, 7, 0xe0); /* Select page 7 */
--	if (reg >= 0) {
--		reg = read_phy_reg(ohci, 8);
--		reg |= 0x40;
--		reg = write_phy_reg(ohci, 8, reg); /* set PMODE bit */
--		if (reg >= 0) {
--			reg = read_phy_reg(ohci, 12); /* read register 12 */
--			if (reg >= 0) {
--				if ((reg & 0x08) == 0x08) {
--					/* bit 3 indicates "initiated reset" */
--					ret = true;
--				}
--			}
--		}
--	}
--	mutex_unlock(&ohci->phy_reg_mutex);
--	return ret;
-+	guard(mutex)(&ohci->phy_reg_mutex);
-+
-+	// Select page 7
-+	reg = write_phy_reg(ohci, 7, 0xe0);
-+	if (reg < 0)
-+		return reg;
-+
-+	reg = read_phy_reg(ohci, 8);
-+	if (reg < 0)
-+		return reg;
-+
-+	// set PMODE bit
-+	reg |= 0x40;
-+	reg = write_phy_reg(ohci, 8, reg);
-+	if (reg < 0)
-+		return reg;
-+
-+	// read register 12
-+	reg = read_phy_reg(ohci, 12);
-+	if (reg < 0)
-+		return reg;
-+
-+	// bit 3 indicates "initiated reset"
-+	return !!((reg & 0x08) == 0x08);
- }
- 
- /*
+ static int ioctl_get_cycle_timer(struct client *client, union ioctl_arg *arg)
 -- 
 2.43.0
 
