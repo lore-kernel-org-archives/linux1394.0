@@ -1,10 +1,8 @@
 From: Takashi Sakamoto <o-takashi@sakamocchi.jp>
-Subject: [PATCH v2 01/17] firewire: core: use guard macro to maintain static
- packet data for phy configuration
-Date: Mon,  5 Aug 2024 17:53:52 +0900
-Message-ID: <20240805085408.251763-2-o-takashi@sakamocchi.jp>
-In-Reply-To: <20240805085408.251763-1-o-takashi@sakamocchi.jp>
-References: <20240805085408.251763-1-o-takashi@sakamocchi.jp>
+Subject: [PATCH v2 00/17] firewire: core/ohci: use guard macro for any type of
+ lock primitives
+Date: Mon,  5 Aug 2024 17:53:51 +0900
+Message-ID: <20240805085408.251763-1-o-takashi@sakamocchi.jp>
 MIME-Version: 1.0
 Content-Type: text/plain; charset="utf-8"
 Content-Transfer-Encoding: 8bit
@@ -12,40 +10,60 @@ List-Id: <linux1394-devel.lists.sourceforge.net>
 To: linux1394-devel@lists.sourceforge.net
 Cc: linux-kernel@vger.kernel.org
 
-The core function provide a kernel API to send phy configuration packet.
-Current implementation of the feature uses packet object allocated
-statically. The concurrent access to the object is protected by static
-mutex.
+Hi,
 
-This commit uses guard macro to maintain the mutex.
+This patchset is a revised version of the previous one.
 
-Signed-off-by: Takashi Sakamoto <o-takashi@sakamocchi.jp>
----
- drivers/firewire/core-transaction.c | 4 +---
- 1 file changed, 1 insertion(+), 3 deletions(-)
+https://lore.kernel.org/lkml/20240804130225.243496-1-o-takashi@sakamocchi.jp/
 
-diff --git a/drivers/firewire/core-transaction.c b/drivers/firewire/core-transaction.c
-index a89c841a7dbe..2a2cbd6e2f9b 100644
---- a/drivers/firewire/core-transaction.c
-+++ b/drivers/firewire/core-transaction.c
-@@ -494,7 +494,7 @@ void fw_send_phy_config(struct fw_card *card,
- 	phy_packet_phy_config_set_gap_count(&data, gap_count);
- 	phy_packet_phy_config_set_gap_count_optimization(&data, true);
- 
--	mutex_lock(&phy_config_mutex);
-+	guard(mutex)(&phy_config_mutex);
- 
- 	async_header_set_tcode(phy_config_packet.header, TCODE_LINK_INTERNAL);
- 	phy_config_packet.header[1] = data;
-@@ -508,8 +508,6 @@ void fw_send_phy_config(struct fw_card *card,
- 
- 	card->driver->send_request(card, &phy_config_packet);
- 	wait_for_completion_timeout(&phy_config_done, timeout);
--
--	mutex_unlock(&phy_config_mutex);
- }
- 
- static struct fw_address_handler *lookup_overlapping_address_handler(
+The guard macro was firstly introduced in v6.5 kernel, and already
+available for spin_lock, mutex, RCU, and R/W semaphore. It is useful to
+ensure releasing lock in block.
+
+This patchset includes changes to replace lock/release codes with the guard
+macro.
+
+* Changes in v2:
+  * use scoped_guard() instead of guard() just after label so that
+    statements are expanded there instead of declarations.
+
+Takashi Sakamoto (17):
+  firewire: core: use guard macro to maintain static packet data for phy
+    configuration
+  firewire: core: use guard macro to maintain the list of card
+  firewire: core: use guard macro to maintain the list of cdev clients
+  firewire: ohci: use guard macro to serialize accesses to phy registers
+  firewire: core: use guard macro to maintain RCU scope for transaction
+    address handler
+  firewire: core: use guard macro to access to IDR for fw_device
+  firewire: core: use guard macro to maintain the list of address
+    handler for transaction
+  firewire: core: use guard macro to disable local IRQ
+  firewire: core: use guard macro to maintain list of events for
+    userspace clients
+  firewire: core: use guard macro to maintain IDR of isochronous
+    resources for userspace clients
+  firewire: core: use guard macro to maintain isochronous context for
+    userspace client
+  firewire: core: use guard macro to maintain list of receivers for phy
+    configuration packets
+  firewire: core: use guard macro to maintain list of asynchronous
+    transaction
+  firewire: core: use guard macro to maintain properties of fw_card
+  firewire: ohci: use guard macro to maintain bus time
+  firewire: ohci: use guard macro to maintain image of configuration ROM
+  firewire: ohci: use guard macro to serialize operations for
+    isochronous contexts
+
+ drivers/firewire/core-card.c        |  60 ++---
+ drivers/firewire/core-cdev.c        | 252 ++++++++----------
+ drivers/firewire/core-device.c      |  83 +++---
+ drivers/firewire/core-iso.c         |   5 +-
+ drivers/firewire/core-topology.c    |   5 +-
+ drivers/firewire/core-transaction.c | 146 ++++------
+ drivers/firewire/ohci.c             | 399 ++++++++++++----------------
+ 7 files changed, 403 insertions(+), 547 deletions(-)
+
 -- 
 2.43.0
 
