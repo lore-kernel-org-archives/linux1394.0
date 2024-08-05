@@ -1,72 +1,58 @@
+Date: Mon, 5 Aug 2024 17:33:45 +0900
 From: Takashi Sakamoto <o-takashi@sakamocchi.jp>
-Subject: [PATCH v2 00/17] firewire: core/ohci: use guard macro for any type of
- lock primitives
-Date: Mon,  5 Aug 2024 17:53:51 +0900
-Message-ID: <20240805085408.251763-1-o-takashi@sakamocchi.jp>
+Subject: Re: [PATCH 17/17] firewire: ohci: use guard macro to serialize
+ operations for isochronous contexts
+Message-ID: <20240805083345.GA248096@workstation.local>
+References: <20240804130225.243496-18-o-takashi@sakamocchi.jp>
+ <202408050730.y1eyRcTv-lkp@intel.com>
 MIME-Version: 1.0
-Content-Type: text/plain; charset="utf-8"
+In-Reply-To: <202408050730.y1eyRcTv-lkp@intel.com>
+Content-Type: text/plain; charset=us-ascii
 Content-Transfer-Encoding: 8bit
+Content-Disposition: inline
 List-Id: <linux1394-devel.lists.sourceforge.net>
-To: linux1394-devel@lists.sourceforge.net
-Cc: linux-kernel@vger.kernel.org
+To: kernel test robot <lkp@intel.com>
+Cc: linux1394-devel@lists.sourceforge.net, llvm@lists.linux.dev, oe-kbuild-all@lists.linux.dev, linux-kernel@vger.kernel.org
 
-Hi,
+On Mon, Aug 05, 2024 at 07:33:01AM +0800, kernel test robot wrote:
+> url:    https://github.com/intel-lab-lkp/linux/commits/Takashi-Sakamoto/firewire-core-use-guard-macro-to-maintain-static-packet-data-for-phy-configuration/20240804-210645
+> base:   https://git.kernel.org/pub/scm/linux/kernel/git/ieee1394/linux1394.git for-next
+> patch link:    https://lore.kernel.org/r/20240804130225.243496-18-o-takashi%40sakamocchi.jp
+> patch subject: [PATCH 17/17] firewire: ohci: use guard macro to serialize operations for isochronous contexts
+> config: arm64-randconfig-003-20240805 (https://download.01.org/0day-ci/archive/20240805/202408050730.y1eyRcTv-lkp@intel.com/config)
+> compiler: clang version 17.0.6 (https://github.com/llvm/llvm-project 6009708b4367171ccdbf4b5905cb6a803753fe18)
+> reproduce (this is a W=1 build): (https://download.01.org/0day-ci/archive/20240805/202408050730.y1eyRcTv-lkp@intel.com/reproduce)
+> 
+> If you fix the issue in a separate patch/commit (i.e. not just a new version of
+> the same patch/commit), kindly add following tags
+> | Reported-by: kernel test robot <lkp@intel.com>
+> | Closes: https://lore.kernel.org/oe-kbuild-all/202408050730.y1eyRcTv-lkp@intel.com/
+> 
+> All errors (new ones prefixed by >>):
+> 
+> >> drivers/firewire/ohci.c:3138:2: error: expected expression
+>     3138 |         guard(spinlock_irq)(&ohci->lock);
+>          |         ^
+>    include/linux/cleanup.h:167:2: note: expanded from macro 'guard'
+>      167 |         CLASS(_name, __UNIQUE_ID(guard))
+>          |         ^
+>    include/linux/cleanup.h:122:2: note: expanded from macro 'CLASS'
+>      122 |         class_##_name##_t var __cleanup(class_##_name##_destructor) =   \
+>          |         ^
+>    <scratch space>:133:1: note: expanded from here
+>      133 | class_spinlock_irq_t
+>          | ^
+>    1 error generated.
 
-This patchset is a revised version of the previous one.
+The macro expands a declaration, while the line just after the label
+should be still any statement in C11.
 
-https://lore.kernel.org/lkml/20240804130225.243496-1-o-takashi@sakamocchi.jp/
+I'll post take 2 patchset.
 
-The guard macro was firstly introduced in v6.5 kernel, and already
-available for spin_lock, mutex, RCU, and R/W semaphore. It is useful to
-ensure releasing lock in block.
 
-This patchset includes changes to replace lock/release codes with the guard
-macro.
+Thanks
 
-* Changes in v2:
-  * use scoped_guard() instead of guard() just after label so that
-    statements are expanded there instead of declarations.
-
-Takashi Sakamoto (17):
-  firewire: core: use guard macro to maintain static packet data for phy
-    configuration
-  firewire: core: use guard macro to maintain the list of card
-  firewire: core: use guard macro to maintain the list of cdev clients
-  firewire: ohci: use guard macro to serialize accesses to phy registers
-  firewire: core: use guard macro to maintain RCU scope for transaction
-    address handler
-  firewire: core: use guard macro to access to IDR for fw_device
-  firewire: core: use guard macro to maintain the list of address
-    handler for transaction
-  firewire: core: use guard macro to disable local IRQ
-  firewire: core: use guard macro to maintain list of events for
-    userspace clients
-  firewire: core: use guard macro to maintain IDR of isochronous
-    resources for userspace clients
-  firewire: core: use guard macro to maintain isochronous context for
-    userspace client
-  firewire: core: use guard macro to maintain list of receivers for phy
-    configuration packets
-  firewire: core: use guard macro to maintain list of asynchronous
-    transaction
-  firewire: core: use guard macro to maintain properties of fw_card
-  firewire: ohci: use guard macro to maintain bus time
-  firewire: ohci: use guard macro to maintain image of configuration ROM
-  firewire: ohci: use guard macro to serialize operations for
-    isochronous contexts
-
- drivers/firewire/core-card.c        |  60 ++---
- drivers/firewire/core-cdev.c        | 252 ++++++++----------
- drivers/firewire/core-device.c      |  83 +++---
- drivers/firewire/core-iso.c         |   5 +-
- drivers/firewire/core-topology.c    |   5 +-
- drivers/firewire/core-transaction.c | 146 ++++------
- drivers/firewire/ohci.c             | 399 ++++++++++++----------------
- 7 files changed, 403 insertions(+), 547 deletions(-)
-
--- 
-2.43.0
-
+Takashi Sakamoto
 
 
 
