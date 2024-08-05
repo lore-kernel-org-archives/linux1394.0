@@ -1,8 +1,7 @@
 From: Takashi Sakamoto <o-takashi@sakamocchi.jp>
-Subject: [PATCH v2 10/17] firewire: core: use guard macro to maintain IDR of
- isochronous resources for userspace clients
-Date: Mon,  5 Aug 2024 17:54:01 +0900
-Message-ID: <20240805085408.251763-11-o-takashi@sakamocchi.jp>
+Subject: [PATCH v2 15/17] firewire: ohci: use guard macro to maintain bus time
+Date: Mon,  5 Aug 2024 17:54:06 +0900
+Message-ID: <20240805085408.251763-16-o-takashi@sakamocchi.jp>
 In-Reply-To: <20240805085408.251763-1-o-takashi@sakamocchi.jp>
 References: <20240805085408.251763-1-o-takashi@sakamocchi.jp>
 MIME-Version: 1.0
@@ -12,223 +11,88 @@ List-Id: <linux1394-devel.lists.sourceforge.net>
 To: linux1394-devel@lists.sourceforge.net
 Cc: linux-kernel@vger.kernel.org
 
-The core function provides UAPI to maintain isochronous resources allocated
-by userspace clients across bus resets automatically. The resources are
-maintained by IDR and the concurrent access to it is protected by spinlock
-in the instance of client.
+The 1394 OHCI driver maintains bus time to respond to querying request.
+The concurrent access to the bus time is protected by spinlock.
 
 This commit uses guard macro to maintain the spinlock.
 
 Signed-off-by: Takashi Sakamoto <o-takashi@sakamocchi.jp>
 ---
- drivers/firewire/core-cdev.c | 131 ++++++++++++++++-------------------
- 1 file changed, 59 insertions(+), 72 deletions(-)
+ drivers/firewire/ohci.c | 30 ++++++++++++------------------
+ 1 file changed, 12 insertions(+), 18 deletions(-)
 
-diff --git a/drivers/firewire/core-cdev.c b/drivers/firewire/core-cdev.c
-index 2e2199eaa05b..c2d24cc5c1f1 100644
---- a/drivers/firewire/core-cdev.c
-+++ b/drivers/firewire/core-cdev.c
-@@ -399,9 +399,9 @@ static void queue_bus_reset_event(struct client *client)
- 	queue_event(client, &e->event,
- 		    &e->reset, sizeof(e->reset), NULL, 0);
+diff --git a/drivers/firewire/ohci.c b/drivers/firewire/ohci.c
+index 1461e008d265..5cb7c7603c2c 100644
+--- a/drivers/firewire/ohci.c
++++ b/drivers/firewire/ohci.c
+@@ -2300,9 +2300,8 @@ static irqreturn_t irq_handler(int irq, void *data)
+ 		handle_dead_contexts(ohci);
  
--	spin_lock_irq(&client->lock);
-+	guard(spinlock_irq)(&client->lock);
-+
- 	idr_for_each(&client->resource_idr, schedule_reallocations, client);
--	spin_unlock_irq(&client->lock);
- }
+ 	if (event & OHCI1394_cycle64Seconds) {
+-		spin_lock(&ohci->lock);
++		guard(spinlock)(&ohci->lock);
+ 		update_bus_time(ohci);
+-		spin_unlock(&ohci->lock);
+ 	} else
+ 		flush_writes(ohci);
  
- void fw_device_cdev_update(struct fw_device *device)
-@@ -483,25 +483,23 @@ static int add_client_resource(struct client *client,
- 			       struct client_resource *resource, gfp_t gfp_mask)
+@@ -2762,7 +2761,6 @@ static int ohci_enable_phys_dma(struct fw_card *card,
+ static u32 ohci_read_csr(struct fw_card *card, int csr_offset)
  {
- 	bool preload = gfpflags_allow_blocking(gfp_mask);
+ 	struct fw_ohci *ohci = fw_ohci(card);
 -	unsigned long flags;
- 	int ret;
+ 	u32 value;
  
- 	if (preload)
- 		idr_preload(gfp_mask);
--	spin_lock_irqsave(&client->lock, flags);
+ 	switch (csr_offset) {
+@@ -2786,16 +2784,14 @@ static u32 ohci_read_csr(struct fw_card *card, int csr_offset)
+ 		return get_cycle_time(ohci);
  
--	if (client->in_shutdown)
--		ret = -ECANCELED;
--	else
--		ret = idr_alloc(&client->resource_idr, resource, 0, 0,
--				GFP_NOWAIT);
--	if (ret >= 0) {
--		resource->handle = ret;
--		client_get(client);
--		schedule_if_iso_resource(resource);
-+	scoped_guard(spinlock_irqsave, &client->lock) {
-+		if (client->in_shutdown)
-+			ret = -ECANCELED;
-+		else
-+			ret = idr_alloc(&client->resource_idr, resource, 0, 0, GFP_NOWAIT);
-+		if (ret >= 0) {
-+			resource->handle = ret;
-+			client_get(client);
-+			schedule_if_iso_resource(resource);
-+		}
- 	}
+ 	case CSR_BUS_TIME:
+-		/*
+-		 * We might be called just after the cycle timer has wrapped
+-		 * around but just before the cycle64Seconds handler, so we
+-		 * better check here, too, if the bus time needs to be updated.
+-		 */
+-		spin_lock_irqsave(&ohci->lock, flags);
+-		value = update_bus_time(ohci);
+-		spin_unlock_irqrestore(&ohci->lock, flags);
+-		return value;
++	{
++		// We might be called just after the cycle timer has wrapped around but just before
++		// the cycle64Seconds handler, so we better check here, too, if the bus time needs
++		// to be updated.
  
--	spin_unlock_irqrestore(&client->lock, flags);
- 	if (preload)
- 		idr_preload_end();
- 
-@@ -514,14 +512,14 @@ static int release_client_resource(struct client *client, u32 handle,
- {
- 	struct client_resource *resource;
- 
--	spin_lock_irq(&client->lock);
--	if (client->in_shutdown)
--		resource = NULL;
--	else
--		resource = idr_find(&client->resource_idr, handle);
--	if (resource && resource->release == release)
--		idr_remove(&client->resource_idr, handle);
--	spin_unlock_irq(&client->lock);
-+	scoped_guard(spinlock_irq, &client->lock) {
-+		if (client->in_shutdown)
-+			resource = NULL;
-+		else
-+			resource = idr_find(&client->resource_idr, handle);
-+		if (resource && resource->release == release)
-+			idr_remove(&client->resource_idr, handle);
++		guard(spinlock_irqsave)(&ohci->lock);
++		return update_bus_time(ohci);
 +	}
- 
- 	if (!(resource && resource->release == release))
- 		return -EINVAL;
-@@ -546,13 +544,12 @@ static void complete_transaction(struct fw_card *card, int rcode, u32 request_ts
+ 	case CSR_BUSY_TIMEOUT:
+ 		value = reg_read(ohci, OHCI1394_ATRetries);
+ 		return (value >> 4) & 0x0ffff00f;
+@@ -2813,7 +2809,6 @@ static u32 ohci_read_csr(struct fw_card *card, int csr_offset)
+ static void ohci_write_csr(struct fw_card *card, int csr_offset, u32 value)
  {
- 	struct outbound_transaction_event *e = data;
- 	struct client *client = e->client;
+ 	struct fw_ohci *ohci = fw_ohci(card);
 -	unsigned long flags;
  
--	spin_lock_irqsave(&client->lock, flags);
--	idr_remove(&client->resource_idr, e->r.resource.handle);
--	if (client->in_shutdown)
--		wake_up(&client->tx_flush_wait);
--	spin_unlock_irqrestore(&client->lock, flags);
-+	scoped_guard(spinlock_irqsave, &client->lock) {
-+		idr_remove(&client->resource_idr, e->r.resource.handle);
-+		if (client->in_shutdown)
-+			wake_up(&client->tx_flush_wait);
-+	}
+ 	switch (csr_offset) {
+ 	case CSR_STATE_CLEAR:
+@@ -2849,12 +2844,11 @@ static void ohci_write_csr(struct fw_card *card, int csr_offset, u32 value)
+ 		break;
  
- 	switch (e->rsp.without_tstamp.type) {
- 	case FW_CDEV_EVENT_RESPONSE:
-@@ -1307,25 +1304,24 @@ static void iso_resource_work(struct work_struct *work)
- 	int generation, channel, bandwidth, todo;
- 	bool skip, free, success;
- 
--	spin_lock_irq(&client->lock);
--	generation = client->device->generation;
--	todo = r->todo;
--	/* Allow 1000ms grace period for other reallocations. */
--	if (todo == ISO_RES_ALLOC &&
--	    time_before64(get_jiffies_64(),
--			  client->device->card->reset_jiffies + HZ)) {
--		schedule_iso_resource(r, DIV_ROUND_UP(HZ, 3));
--		skip = true;
--	} else {
--		/* We could be called twice within the same generation. */
--		skip = todo == ISO_RES_REALLOC &&
--		       r->generation == generation;
-+	scoped_guard(spinlock_irq, &client->lock) {
-+		generation = client->device->generation;
-+		todo = r->todo;
-+		// Allow 1000ms grace period for other reallocations.
-+		if (todo == ISO_RES_ALLOC &&
-+		    time_before64(get_jiffies_64(), client->device->card->reset_jiffies + HZ)) {
-+			schedule_iso_resource(r, DIV_ROUND_UP(HZ, 3));
-+			skip = true;
-+		} else {
-+			// We could be called twice within the same generation.
-+			skip = todo == ISO_RES_REALLOC &&
-+			       r->generation == generation;
-+		}
-+		free = todo == ISO_RES_DEALLOC ||
-+		       todo == ISO_RES_ALLOC_ONCE ||
-+		       todo == ISO_RES_DEALLOC_ONCE;
-+		r->generation = generation;
- 	}
--	free = todo == ISO_RES_DEALLOC ||
--	       todo == ISO_RES_ALLOC_ONCE ||
--	       todo == ISO_RES_DEALLOC_ONCE;
--	r->generation = generation;
--	spin_unlock_irq(&client->lock);
- 
- 	if (skip)
- 		goto out;
-@@ -1348,24 +1344,20 @@ static void iso_resource_work(struct work_struct *work)
- 
- 	success = channel >= 0 || bandwidth > 0;
- 
--	spin_lock_irq(&client->lock);
--	/*
--	 * Transit from allocation to reallocation, except if the client
--	 * requested deallocation in the meantime.
--	 */
--	if (r->todo == ISO_RES_ALLOC)
--		r->todo = ISO_RES_REALLOC;
--	/*
--	 * Allocation or reallocation failure?  Pull this resource out of the
--	 * idr and prepare for deletion, unless the client is shutting down.
--	 */
--	if (r->todo == ISO_RES_REALLOC && !success &&
--	    !client->in_shutdown &&
--	    idr_remove(&client->resource_idr, r->resource.handle)) {
--		client_put(client);
--		free = true;
-+	scoped_guard(spinlock_irq, &client->lock) {
-+		// Transit from allocation to reallocation, except if the client
-+		// requested deallocation in the meantime.
-+		if (r->todo == ISO_RES_ALLOC)
-+			r->todo = ISO_RES_REALLOC;
-+		// Allocation or reallocation failure?  Pull this resource out of the
-+		// idr and prepare for deletion, unless the client is shutting down.
-+		if (r->todo == ISO_RES_REALLOC && !success &&
-+		    !client->in_shutdown &&
-+		    idr_remove(&client->resource_idr, r->resource.handle)) {
-+			client_put(client);
-+			free = true;
-+		}
- 	}
--	spin_unlock_irq(&client->lock);
- 
- 	if (todo == ISO_RES_ALLOC && channel >= 0)
- 		r->channels = 1ULL << channel;
-@@ -1403,10 +1395,10 @@ static void release_iso_resource(struct client *client,
- 	struct iso_resource *r =
- 		container_of(resource, struct iso_resource, resource);
- 
--	spin_lock_irq(&client->lock);
-+	guard(spinlock_irq)(&client->lock);
-+
- 	r->todo = ISO_RES_DEALLOC;
- 	schedule_iso_resource(r, 0);
--	spin_unlock_irq(&client->lock);
- }
- 
- static int init_iso_resource(struct client *client,
-@@ -1845,14 +1837,9 @@ static int is_outbound_transaction_resource(int id, void *p, void *data)
- 
- static int has_outbound_transactions(struct client *client)
- {
--	int ret;
-+	guard(spinlock_irq)(&client->lock);
- 
--	spin_lock_irq(&client->lock);
--	ret = idr_for_each(&client->resource_idr,
--			   is_outbound_transaction_resource, NULL);
--	spin_unlock_irq(&client->lock);
+ 	case CSR_BUS_TIME:
+-		spin_lock_irqsave(&ohci->lock, flags);
+-		ohci->bus_time = (update_bus_time(ohci) & 0x40) |
+-		                 (value & ~0x7f);
+-		spin_unlock_irqrestore(&ohci->lock, flags);
++	{
++		guard(spinlock_irqsave)(&ohci->lock);
++		ohci->bus_time = (update_bus_time(ohci) & 0x40) | (value & ~0x7f);
+ 		break;
 -
--	return ret;
-+	return idr_for_each(&client->resource_idr, is_outbound_transaction_resource, NULL);
- }
- 
- static int shutdown_resource(int id, void *p, void *data)
++	}
+ 	case CSR_BUSY_TIMEOUT:
+ 		value = (value & 0xf) | ((value & 0xf) << 4) |
+ 			((value & 0xf) << 8) | ((value & 0x0ffff000) << 4);
 -- 
 2.43.0
 
