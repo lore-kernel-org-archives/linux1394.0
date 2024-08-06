@@ -1,51 +1,79 @@
+Date: Tue, 6 Aug 2024 09:06:26 +0900
 From: Takashi Sakamoto <o-takashi@sakamocchi.jp>
-Subject: [PATCH] firewire: core: correct range of block for case of switch
- statement
-Date: Sat, 10 Aug 2024 16:04:03 +0900
-Message-ID: <20240810070403.36801-1-o-takashi@sakamocchi.jp>
+Subject: Re: [PATCH v2 00/17] firewire: core/ohci: use guard macro for any
+ type of lock primitives
+Message-ID: <20240806000626.GA264514@workstation.local>
+References: <20240805085408.251763-1-o-takashi@sakamocchi.jp>
 MIME-Version: 1.0
-Content-Type: text/plain; charset="utf-8"
+In-Reply-To: <20240805085408.251763-1-o-takashi@sakamocchi.jp>
+Content-Type: text/plain; charset=us-ascii
 Content-Transfer-Encoding: 8bit
+Content-Disposition: inline
 List-Id: <linux1394-devel.lists.sourceforge.net>
 To: linux1394-devel@lists.sourceforge.net
 Cc: linux-kernel@vger.kernel.org
 
-A commit d8527cab6c31 ("firewire: cdev: implement new event to notify
-response subaction with time stamp") adds an additional case,
-FW_CDEV_EVENT_RESPONSE2, into switch statement in complete_transaction().
-However, the range of block is beyond to the case label and reaches
-neibour default label.
+On Mon, Aug 05, 2024 at 05:53:51PM +0900, Takashi Sakamoto wrote:
+> Hi,
+> 
+> This patchset is a revised version of the previous one.
+> 
+> https://lore.kernel.org/lkml/20240804130225.243496-1-o-takashi@sakamocchi.jp/
+> 
+> The guard macro was firstly introduced in v6.5 kernel, and already
+> available for spin_lock, mutex, RCU, and R/W semaphore. It is useful to
+> ensure releasing lock in block.
+> 
+> This patchset includes changes to replace lock/release codes with the guard
+> macro.
+> 
+> * Changes in v2:
+>   * use scoped_guard() instead of guard() just after label so that
+>     statements are expanded there instead of declarations.
+> 
+> Takashi Sakamoto (17):
+>   firewire: core: use guard macro to maintain static packet data for phy
+>     configuration
+>   firewire: core: use guard macro to maintain the list of card
+>   firewire: core: use guard macro to maintain the list of cdev clients
+>   firewire: ohci: use guard macro to serialize accesses to phy registers
+>   firewire: core: use guard macro to maintain RCU scope for transaction
+>     address handler
+>   firewire: core: use guard macro to access to IDR for fw_device
+>   firewire: core: use guard macro to maintain the list of address
+>     handler for transaction
+>   firewire: core: use guard macro to disable local IRQ
+>   firewire: core: use guard macro to maintain list of events for
+>     userspace clients
+>   firewire: core: use guard macro to maintain IDR of isochronous
+>     resources for userspace clients
+>   firewire: core: use guard macro to maintain isochronous context for
+>     userspace client
+>   firewire: core: use guard macro to maintain list of receivers for phy
+>     configuration packets
+>   firewire: core: use guard macro to maintain list of asynchronous
+>     transaction
+>   firewire: core: use guard macro to maintain properties of fw_card
+>   firewire: ohci: use guard macro to maintain bus time
+>   firewire: ohci: use guard macro to maintain image of configuration ROM
+>   firewire: ohci: use guard macro to serialize operations for
+>     isochronous contexts
+> 
+>  drivers/firewire/core-card.c        |  60 ++---
+>  drivers/firewire/core-cdev.c        | 252 ++++++++----------
+>  drivers/firewire/core-device.c      |  83 +++---
+>  drivers/firewire/core-iso.c         |   5 +-
+>  drivers/firewire/core-topology.c    |   5 +-
+>  drivers/firewire/core-transaction.c | 146 ++++------
+>  drivers/firewire/ohci.c             | 399 ++++++++++++----------------
+>  7 files changed, 403 insertions(+), 547 deletions(-)
 
-This commit corrects the range of block. Fortunately, it has few impacts
-in practice since the local variable in the scope under the label is not
-used in codes under default label.
+Applied to for-next branch.
 
-Fixes: d8527cab6c31 ("firewire: cdev: implement new event to notify response subaction with time stamp")
-Signed-off-by: Takashi Sakamoto <o-takashi@sakamocchi.jp>
----
- drivers/firewire/core-cdev.c | 2 +-
- 1 file changed, 1 insertion(+), 1 deletion(-)
 
-diff --git a/drivers/firewire/core-cdev.c b/drivers/firewire/core-cdev.c
-index 672a37fa8343..c211bb19c94e 100644
---- a/drivers/firewire/core-cdev.c
-+++ b/drivers/firewire/core-cdev.c
-@@ -589,11 +589,11 @@ static void complete_transaction(struct fw_card *card, int rcode, u32 request_ts
- 		queue_event(client, &e->event, rsp, sizeof(*rsp) + rsp->length, NULL, 0);
- 
- 		break;
-+	}
- 	default:
- 		WARN_ON(1);
- 		break;
- 	}
--	}
- 
- 	/* Drop the idr's reference */
- 	client_put(client);
--- 
-2.43.0
+Regards
 
+Takashi Sakamoto
 
 
 
