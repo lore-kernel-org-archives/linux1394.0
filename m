@@ -1,85 +1,80 @@
+Date: Thu, 15 Aug 2024 23:40:54 +0900
 From: Takashi Sakamoto <o-takashi@sakamocchi.jp>
-Subject: [PATCH] firewire: ohci: fix error path to detect initiated reset in
- TI TSB41BA3D phy
-Date: Sat, 17 Aug 2024 18:11:28 +0900
-Message-ID: <20240817091128.180303-1-o-takashi@sakamocchi.jp>
+Subject: Re: [bug report] firewire: ohci: use guard macro to serialize
+ accesses to phy registers
+Message-ID: <20240815144054.GA118524@workstation.local>
+References: <bc125b2f-d038-4a14-bc11-93f40f024c95@stanley.mountain>
 MIME-Version: 1.0
-Content-Type: text/plain; charset="utf-8"
+In-Reply-To: <bc125b2f-d038-4a14-bc11-93f40f024c95@stanley.mountain>
+Content-Type: text/plain; charset=us-ascii
 Content-Transfer-Encoding: 8bit
+Content-Disposition: inline
 List-Id: <linux1394-devel.lists.sourceforge.net>
-To: linux1394-devel@lists.sourceforge.net
-Cc: linux-kernel@vger.kernel.org, Dan Carpenter <dan.carpenter@linaro.org>
+To: Dan Carpenter <dan.carpenter@linaro.org>
+Cc: linux1394-devel@lists.sourceforge.net
 
-A commit 404957c1e207 ("firewire: ohci: use guard macro to serialize
-accesses to phy registers") refactored initiated_reset() helper function,
-while the error path was changed wrongly.
+Hi,
 
-This commit fixes the bug.
+On Thu, Aug 15, 2024 at 10:08:27AM +0300, Dan Carpenter wrote:
+> Hello Takashi Sakamoto,
+> 
+> Commit 404957c1e207 ("firewire: ohci: use guard macro to serialize
+> accesses to phy registers") from Aug 5, 2024 (linux-next), leads to
+> the following Smatch static checker warning:
+> 
+> 	drivers/firewire/ohci.c:1927 initiated_reset()
+> 	warn: potential negative cast to bool 'reg'
+> 
+> drivers/firewire/ohci.c
+>     1923 static bool initiated_reset(struct fw_ohci *ohci)
+>     1924 {
+>     1925         int reg;
+>     1926 
+> --> 1927         guard(mutex)(&ohci->phy_reg_mutex);
+> 
+> I'm not sure why Smatch is blaming this line...
+> 
+>     1928 
+>     1929         // Select page 7
+>     1930         reg = write_phy_reg(ohci, 7, 0xe0);
+>     1931         if (reg < 0)
+>     1932                 return reg;
+> 
+> This is a bool function.  I think these should be return false, instead of
+> return negative/true.
+> 
+>     1933 
+>     1934         reg = read_phy_reg(ohci, 8);
+>     1935         if (reg < 0)
+>     1936                 return reg;
+>                          ^^^^^^^^^^
+> 
+>     1937 
+>     1938         // set PMODE bit
+>     1939         reg |= 0x40;
+>     1940         reg = write_phy_reg(ohci, 8, reg);
+>     1941         if (reg < 0)
+>     1942                 return reg;
+>                          ^^^^^^^^^^
+> 
+>     1943 
+>     1944         // read register 12
+>     1945         reg = read_phy_reg(ohci, 12);
+>     1946         if (reg < 0)
+>     1947                 return reg;
+>                          ^^^^^^^^^^
+> 
+>     1948 
+>     1949         // bit 3 indicates "initiated reset"
+>     1950         return !!((reg & 0x08) == 0x08);
+>     1951 }
 
-Reported-by: Dan Carpenter <dan.carpenter@linaro.org>
-Fixes: 404957c1e207 ("firewire: ohci: use guard macro to serialize accesses to phy registers")
-Signed-off-by: Takashi Sakamoto <o-takashi@sakamocchi.jp>
----
- drivers/firewire/ohci.c | 15 ++++++++++-----
- 1 file changed, 10 insertions(+), 5 deletions(-)
+Indeed. It is my mistake, and I'll fix it soon.
 
-diff --git a/drivers/firewire/ohci.c b/drivers/firewire/ohci.c
-index 53132eae37fe..a3a37955b174 100644
---- a/drivers/firewire/ohci.c
-+++ b/drivers/firewire/ohci.c
-@@ -1919,7 +1919,7 @@ static int get_self_id_pos(struct fw_ohci *ohci, u32 self_id,
- 	return i;
- }
- 
--static bool initiated_reset(struct fw_ohci *ohci)
-+static int detect_initiated_reset(struct fw_ohci *ohci, bool *is_initiated_reset)
- {
- 	int reg;
- 
-@@ -1946,7 +1946,9 @@ static bool initiated_reset(struct fw_ohci *ohci)
- 		return reg;
- 
- 	// bit 3 indicates "initiated reset"
--	return !!((reg & 0x08) == 0x08);
-+	*is_initiated_reset = !!((reg & 0x08) == 0x08);
-+
-+	return 0;
- }
- 
- /*
-@@ -1956,7 +1958,8 @@ static bool initiated_reset(struct fw_ohci *ohci)
-  */
- static int find_and_insert_self_id(struct fw_ohci *ohci, int self_id_count)
- {
--	int reg, i, pos;
-+	int reg, i, pos, err;
-+	bool is_initiated_reset;
- 	u32 self_id = 0;
- 
- 	// link active 1, speed 3, bridge 0, contender 1, more packets 0.
-@@ -1985,7 +1988,6 @@ static int find_and_insert_self_id(struct fw_ohci *ohci, int self_id_count)
- 
- 	for (i = 0; i < 3; i++) {
- 		enum phy_packet_self_id_port_status status;
--		int err;
- 
- 		err = get_status_for_port(ohci, i, &status);
- 		if (err < 0)
-@@ -1994,7 +1996,10 @@ static int find_and_insert_self_id(struct fw_ohci *ohci, int self_id_count)
- 		self_id_sequence_set_port_status(&self_id, 1, i, status);
- 	}
- 
--	phy_packet_self_id_zero_set_initiated_reset(&self_id, initiated_reset(ohci));
-+	err = detect_initiated_reset(ohci, &is_initiated_reset);
-+	if (err < 0)
-+		return err;
-+	phy_packet_self_id_zero_set_initiated_reset(&self_id, is_initiated_reset);
- 
- 	pos = get_self_id_pos(ohci, self_id, self_id_count);
- 	if (pos >= 0) {
--- 
-2.43.0
 
+Thanks
+
+Takashi Sakamoto
 
 
 
