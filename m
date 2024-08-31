@@ -1,107 +1,36 @@
-From: Takashi Sakamoto <o-takashi@sakamocchi.jp>
-Subject: [RFT][PATCH 0/5] firewire: use sleepable workqueue to handle 1394
- OHCI IT/IR context events
-Date: Sun,  1 Sep 2024 20:06:37 +0900
-Message-ID: <20240901110642.154523-1-o-takashi@sakamocchi.jp>
+Date: Sat, 31 Aug 2024 02:59:45 -0700
+From: Adam Goldman <adamg@pobox.com>
+Subject: Re: Bug report: Mac Target Disk Mode not working in some cases
+Message-ID: <ZtLpkQguwX2I19rI@iguana.24-8.net>
+References: <CAFvb365w5QXB8kGizFjytkg+Ag_bY_SB5B3LhHx2wSt7dtL1TQ@mail.gmail.com>
 MIME-Version: 1.0
-Content-Type: text/plain; charset="utf-8"
+In-Reply-To: <CAFvb365w5QXB8kGizFjytkg+Ag_bY_SB5B3LhHx2wSt7dtL1TQ@mail.gmail.com>
+Content-Type: text/plain; charset=us-ascii
 Content-Transfer-Encoding: 8bit
+Content-Disposition: inline
 List-Id: <linux1394-devel.lists.sourceforge.net>
-To: linux1394-devel@lists.sourceforge.net
-Cc: linux-kernel@vger.kernel.org, linux-sound@vger.kernel.org, apais@linux.microsoft.com, edmund.raile@protonmail.com, linux-media@vger.kernel.org, netdev@vger.kernel.org
+To: Andrew Ferguson <andrewferguson500@gmail.com>
+Cc: linux1394-devel@lists.sourceforge.net
 
-Hi,
+On Sun, Aug 25, 2024 at 09:31:40PM +0100, Andrew Ferguson wrote:
+> I have encountered a bug in that some Macs are not detected in Linux, when
+> the Mac is being used in "Target Disk Mode".
+[...]
+> Mac models that do not work:
+> iBook G4
+> Powerbook G4
 
-This series of change is inspired by BH workqueue available in recent
-kernel.
+Hi Andrew,
 
-In Linux FireWire subsystem, tasklet softIRQ context has been utilized to
-operate 1394 OHCI Isochronous Transmit (IT) and Isochronous Receive (IR)
-contexts. The tasklet context is not preferable, as you know.
+I did a quick test with kernel 6.8-rc1 and a titanium Powerbook G4 
+(powerbook3,4 A1001). I held down T and turned on the Powerbook. After 
+about 25 seconds, the FireWire logo appeared on the screen, and the 
+drive appeared on Linux as sdb. I was able to read from the drive with 
+dd.
 
-I have already received a proposal[1][2] to replace the usage of tasklet
-with BH workqueue. However, the proposal includes bare replacement for 1394
-OHCI IT, IR, Asynchronous Transmit (AT), and Asynchronous Receive (AR)
-contexts with neither any care of actual usage for each context nor
-practical test reports. In theory, this kind of change should be done by
-step by step with enough amount of evaluation over software design to avoid
-any disorder.
+Can you provide steps to reproduce the problem?
 
-In this series of changes, the usage of tasklet for 1394 OHCI IT/IR
-contexts is just replaced, as a first step. In 1394 OHCI IR/IT events,
-software is expected to process the content of page dedicated to DMA
-transmission for each isochronous context. It means that the content can be
-processed concurrently per isochronous context. Additionally, the content
-of page is immutable as long as the software schedules the transmission
-again for the page. It means that the task to process the content can sleep
-or be preempted. Due to the characteristics, BH workqueue is _not_ used.
-
-At present, 1394 OHCI driver is responsible for the maintenance of tasklet
-context, while in this series of change the core function is responsible
-for the maintenance of workqueue and work items. This change is an attempt
-to let each implementation focus on own task.
-
-The change affects the following implementations of unit protocols which
-operate isochronous contexts:
-
-- firewire-net for IP over 1394 (RFC 2734/3146)
-- firedtv
-- drivers in ALSA firewire stack for IEC 61883-1/6
-- user space applications
-
-As long as reading their codes, the first two drivers look to require no
-change. While the drivers in ALSA firewire stack require change to switch
-the type of context in which callback is executed. The series of change
-includes a patch for them to adapt to work process context.
-
-Finally, these changes are tested by devices supported by ALSA firewire
-stack with/without no-period-wakeup runtime of PCM substream. I also tested
-examples in libhinoko[3] as samples of user space applications. Currently I
-face no issue.
-
-On the other hand, I have neither tested for firewire-net nor firedtv,
-since I have never used these functions. If someone has any experience to
-use them, I would request to test the change.
-
-[1] https://lore.kernel.org/lkml/20240403144558.13398-1-apais@linux.microsoft.com/
-[2] https://github.com/allenpais/for-6.9-bh-conversions/issues/1
-[3] https://git.kernel.org/pub/scm/libs/ieee1394/libhinoko.git/
-
-
-Regards
-
-Takashi Sakamoto (5):
-  firewire: core: allocate workqueue to handle isochronous contexts in
-    card
-  firewire: core: add local API for work items scheduled to workqueue
-    specific to isochronous contexts
-  firewire: ohci: process IT/IR events in sleepable work process to
-    obsolete tasklet softIRQ
-  firewire: core: non-atomic memory allocation for isochronous event to
-    user client
-  ALSA: firewire: use nonatomic PCM operation
-
- drivers/firewire/core-card.c             | 31 +++++++++++--
- drivers/firewire/core-cdev.c             |  4 +-
- drivers/firewire/core-iso.c              | 22 ++++++++-
- drivers/firewire/core.h                  | 14 +++++-
- drivers/firewire/ohci.c                  | 57 +++++++++++++++++++-----
- include/linux/firewire.h                 |  3 ++
- sound/firewire/amdtp-stream.c            |  9 +++-
- sound/firewire/bebob/bebob_pcm.c         |  1 +
- sound/firewire/dice/dice-pcm.c           |  1 +
- sound/firewire/digi00x/digi00x-pcm.c     |  1 +
- sound/firewire/fireface/ff-pcm.c         |  1 +
- sound/firewire/fireworks/fireworks_pcm.c |  1 +
- sound/firewire/isight.c                  |  1 +
- sound/firewire/motu/motu-pcm.c           |  1 +
- sound/firewire/oxfw/oxfw-pcm.c           |  1 +
- sound/firewire/tascam/tascam-pcm.c       |  1 +
- 16 files changed, 128 insertions(+), 21 deletions(-)
-
--- 
-2.43.0
-
+-- Adam
 
 
 
