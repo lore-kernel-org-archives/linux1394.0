@@ -1,10 +1,8 @@
 From: Takashi Sakamoto <o-takashi@sakamocchi.jp>
-Subject: [RFT][PATCH 2/5] firewire: core: add local API for work items
- scheduled to workqueue specific to isochronous contexts
-Date: Sun,  1 Sep 2024 20:06:39 +0900
-Message-ID: <20240901110642.154523-3-o-takashi@sakamocchi.jp>
-In-Reply-To: <20240901110642.154523-1-o-takashi@sakamocchi.jp>
-References: <20240901110642.154523-1-o-takashi@sakamocchi.jp>
+Subject: [RFT][PATCH 0/5] firewire: use sleepable workqueue to handle 1394
+ OHCI IT/IR context events
+Date: Sun,  1 Sep 2024 20:06:37 +0900
+Message-ID: <20240901110642.154523-1-o-takashi@sakamocchi.jp>
 MIME-Version: 1.0
 Content-Type: text/plain; charset="utf-8"
 Content-Transfer-Encoding: 8bit
@@ -12,98 +10,95 @@ List-Id: <linux1394-devel.lists.sourceforge.net>
 To: linux1394-devel@lists.sourceforge.net
 Cc: linux-kernel@vger.kernel.org, linux-sound@vger.kernel.org, apais@linux.microsoft.com, edmund.raile@protonmail.com, linux-media@vger.kernel.org, netdev@vger.kernel.org
 
-In the previous commit, the workqueue is added per the instance of fw_card
-structure for isochronous contexts. The workqueue is designed to be used by
-the implementation of fw_card_driver structure underlying the fw_card.
+Hi,
 
-This commit adds some local APIs to be used by the implementation.
+This series of change is inspired by BH workqueue available in recent
+kernel.
 
-Signed-off-by: Takashi Sakamoto <o-takashi@sakamocchi.jp>
----
- drivers/firewire/core-iso.c | 22 ++++++++++++++++++++--
- drivers/firewire/core.h     | 10 ++++++++++
- include/linux/firewire.h    |  1 +
- 3 files changed, 31 insertions(+), 2 deletions(-)
+In Linux FireWire subsystem, tasklet softIRQ context has been utilized to
+operate 1394 OHCI Isochronous Transmit (IT) and Isochronous Receive (IR)
+contexts. The tasklet context is not preferable, as you know.
 
-diff --git a/drivers/firewire/core-iso.c b/drivers/firewire/core-iso.c
-index 101433b8bb51..124579a9c657 100644
---- a/drivers/firewire/core-iso.c
-+++ b/drivers/firewire/core-iso.c
-@@ -211,21 +211,39 @@ EXPORT_SYMBOL(fw_iso_context_queue_flush);
- 
- int fw_iso_context_flush_completions(struct fw_iso_context *ctx)
- {
-+	int err;
-+
- 	trace_isoc_outbound_flush_completions(ctx);
- 	trace_isoc_inbound_single_flush_completions(ctx);
- 	trace_isoc_inbound_multiple_flush_completions(ctx);
- 
--	return ctx->card->driver->flush_iso_completions(ctx);
-+	might_sleep();
-+
-+	disable_work_sync(&ctx->work);
-+
-+	err = ctx->card->driver->flush_iso_completions(ctx);
-+
-+	enable_work(&ctx->work);
-+
-+	return err;
- }
- EXPORT_SYMBOL(fw_iso_context_flush_completions);
- 
- int fw_iso_context_stop(struct fw_iso_context *ctx)
- {
-+	int err;
-+
- 	trace_isoc_outbound_stop(ctx);
- 	trace_isoc_inbound_single_stop(ctx);
- 	trace_isoc_inbound_multiple_stop(ctx);
- 
--	return ctx->card->driver->stop_iso(ctx);
-+	might_sleep();
-+
-+	err = ctx->card->driver->stop_iso(ctx);
-+
-+	cancel_work_sync(&ctx->work);
-+
-+	return err;
- }
- EXPORT_SYMBOL(fw_iso_context_stop);
- 
-diff --git a/drivers/firewire/core.h b/drivers/firewire/core.h
-index 96ae366889e0..1b78d66a88a0 100644
---- a/drivers/firewire/core.h
-+++ b/drivers/firewire/core.h
-@@ -159,6 +159,16 @@ int fw_iso_buffer_alloc(struct fw_iso_buffer *buffer, int page_count);
- int fw_iso_buffer_map_dma(struct fw_iso_buffer *buffer, struct fw_card *card,
- 			  enum dma_data_direction direction);
- 
-+static inline void fw_iso_context_init_work(struct fw_iso_context *ctx, work_func_t func)
-+{
-+	INIT_WORK(&ctx->work, func);
-+}
-+
-+static inline void fw_iso_context_schedule_work(struct fw_iso_context *ctx)
-+{
-+	queue_work(ctx->card->isoc_wq, &ctx->work);
-+}
-+
- 
- /* -topology */
- 
-diff --git a/include/linux/firewire.h b/include/linux/firewire.h
-index 10e135d60824..72f497b61739 100644
---- a/include/linux/firewire.h
-+++ b/include/linux/firewire.h
-@@ -511,6 +511,7 @@ union fw_iso_callback {
- 
- struct fw_iso_context {
- 	struct fw_card *card;
-+	struct work_struct work;
- 	int type;
- 	int channel;
- 	int speed;
+I have already received a proposal[1][2] to replace the usage of tasklet
+with BH workqueue. However, the proposal includes bare replacement for 1394
+OHCI IT, IR, Asynchronous Transmit (AT), and Asynchronous Receive (AR)
+contexts with neither any care of actual usage for each context nor
+practical test reports. In theory, this kind of change should be done by
+step by step with enough amount of evaluation over software design to avoid
+any disorder.
+
+In this series of changes, the usage of tasklet for 1394 OHCI IT/IR
+contexts is just replaced, as a first step. In 1394 OHCI IR/IT events,
+software is expected to process the content of page dedicated to DMA
+transmission for each isochronous context. It means that the content can be
+processed concurrently per isochronous context. Additionally, the content
+of page is immutable as long as the software schedules the transmission
+again for the page. It means that the task to process the content can sleep
+or be preempted. Due to the characteristics, BH workqueue is _not_ used.
+
+At present, 1394 OHCI driver is responsible for the maintenance of tasklet
+context, while in this series of change the core function is responsible
+for the maintenance of workqueue and work items. This change is an attempt
+to let each implementation focus on own task.
+
+The change affects the following implementations of unit protocols which
+operate isochronous contexts:
+
+- firewire-net for IP over 1394 (RFC 2734/3146)
+- firedtv
+- drivers in ALSA firewire stack for IEC 61883-1/6
+- user space applications
+
+As long as reading their codes, the first two drivers look to require no
+change. While the drivers in ALSA firewire stack require change to switch
+the type of context in which callback is executed. The series of change
+includes a patch for them to adapt to work process context.
+
+Finally, these changes are tested by devices supported by ALSA firewire
+stack with/without no-period-wakeup runtime of PCM substream. I also tested
+examples in libhinoko[3] as samples of user space applications. Currently I
+face no issue.
+
+On the other hand, I have neither tested for firewire-net nor firedtv,
+since I have never used these functions. If someone has any experience to
+use them, I would request to test the change.
+
+[1] https://lore.kernel.org/lkml/20240403144558.13398-1-apais@linux.microsoft.com/
+[2] https://github.com/allenpais/for-6.9-bh-conversions/issues/1
+[3] https://git.kernel.org/pub/scm/libs/ieee1394/libhinoko.git/
+
+
+Regards
+
+Takashi Sakamoto (5):
+  firewire: core: allocate workqueue to handle isochronous contexts in
+    card
+  firewire: core: add local API for work items scheduled to workqueue
+    specific to isochronous contexts
+  firewire: ohci: process IT/IR events in sleepable work process to
+    obsolete tasklet softIRQ
+  firewire: core: non-atomic memory allocation for isochronous event to
+    user client
+  ALSA: firewire: use nonatomic PCM operation
+
+ drivers/firewire/core-card.c             | 31 +++++++++++--
+ drivers/firewire/core-cdev.c             |  4 +-
+ drivers/firewire/core-iso.c              | 22 ++++++++-
+ drivers/firewire/core.h                  | 14 +++++-
+ drivers/firewire/ohci.c                  | 57 +++++++++++++++++++-----
+ include/linux/firewire.h                 |  3 ++
+ sound/firewire/amdtp-stream.c            |  9 +++-
+ sound/firewire/bebob/bebob_pcm.c         |  1 +
+ sound/firewire/dice/dice-pcm.c           |  1 +
+ sound/firewire/digi00x/digi00x-pcm.c     |  1 +
+ sound/firewire/fireface/ff-pcm.c         |  1 +
+ sound/firewire/fireworks/fireworks_pcm.c |  1 +
+ sound/firewire/isight.c                  |  1 +
+ sound/firewire/motu/motu-pcm.c           |  1 +
+ sound/firewire/oxfw/oxfw-pcm.c           |  1 +
+ sound/firewire/tascam/tascam-pcm.c       |  1 +
+ 16 files changed, 128 insertions(+), 21 deletions(-)
+
 -- 
 2.43.0
 
