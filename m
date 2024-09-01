@@ -1,8 +1,8 @@
 From: Takashi Sakamoto <o-takashi@sakamocchi.jp>
-Subject: [RFT][PATCH 3/5] firewire: ohci: process IT/IR events in sleepable
- work process to obsolete tasklet softIRQ
-Date: Sun,  1 Sep 2024 20:16:14 +0900
-Message-ID: <20240901111616.155464-4-o-takashi@sakamocchi.jp>
+Subject: [RFT][PATCH 2/5] firewire: core: add local API for work items
+ scheduled to workqueue specific to isochronous contexts
+Date: Sun,  1 Sep 2024 20:16:13 +0900
+Message-ID: <20240901111616.155464-3-o-takashi@sakamocchi.jp>
 In-Reply-To: <20240901111616.155464-1-o-takashi@sakamocchi.jp>
 References: <20240901111616.155464-1-o-takashi@sakamocchi.jp>
 MIME-Version: 1.0
@@ -11,129 +11,98 @@ Content-Transfer-Encoding: 8bit
 List-Id: <linux1394-devel.lists.sourceforge.net>
 To: linux1394-devel@lists.sourceforge.net
 
-This commit queues work item for IT/IR events at hardIRQ handler to operate
-the corresponding isochronous context. The work item is queued to the
-workqueue on the cpu in which the events are handled.
+In the previous commit, the workqueue is added per the instance of fw_card
+structure for isochronous contexts. The workqueue is designed to be used by
+the implementation of fw_card_driver structure underlying the fw_card.
 
-The callback for either the implementation of unit protocol and user space
-clients is executed in sleepable work item. It could results in any errors
-of concurrent processing as well as sleep at atomic context. These errors
-are fixed by the following commits.
+This commit adds some local APIs to be used by the implementation.
 
 Signed-off-by: Takashi Sakamoto <o-takashi@sakamocchi.jp>
 ---
- drivers/firewire/ohci.c | 55 +++++++++++++++++++++++++++++++++--------
- 1 file changed, 45 insertions(+), 10 deletions(-)
+ drivers/firewire/core-iso.c | 22 ++++++++++++++++++++--
+ drivers/firewire/core.h     | 10 ++++++++++
+ include/linux/firewire.h    |  1 +
+ 3 files changed, 31 insertions(+), 2 deletions(-)
 
-diff --git a/drivers/firewire/ohci.c b/drivers/firewire/ohci.c
-index ad3bdc48f0f5..c94b2728cf03 100644
---- a/drivers/firewire/ohci.c
-+++ b/drivers/firewire/ohci.c
-@@ -1182,6 +1182,47 @@ static void context_tasklet(unsigned long data)
- 	}
- }
+diff --git a/drivers/firewire/core-iso.c b/drivers/firewire/core-iso.c
+index 101433b8bb51..124579a9c657 100644
+--- a/drivers/firewire/core-iso.c
++++ b/drivers/firewire/core-iso.c
+@@ -211,21 +211,39 @@ EXPORT_SYMBOL(fw_iso_context_queue_flush);
  
-+static void ohci_isoc_context_work(struct work_struct *work)
+ int fw_iso_context_flush_completions(struct fw_iso_context *ctx)
+ {
++	int err;
++
+ 	trace_isoc_outbound_flush_completions(ctx);
+ 	trace_isoc_inbound_single_flush_completions(ctx);
+ 	trace_isoc_inbound_multiple_flush_completions(ctx);
+ 
+-	return ctx->card->driver->flush_iso_completions(ctx);
++	might_sleep();
++
++	disable_work_sync(&ctx->work);
++
++	err = ctx->card->driver->flush_iso_completions(ctx);
++
++	enable_work(&ctx->work);
++
++	return err;
+ }
+ EXPORT_SYMBOL(fw_iso_context_flush_completions);
+ 
+ int fw_iso_context_stop(struct fw_iso_context *ctx)
+ {
++	int err;
++
+ 	trace_isoc_outbound_stop(ctx);
+ 	trace_isoc_inbound_single_stop(ctx);
+ 	trace_isoc_inbound_multiple_stop(ctx);
+ 
+-	return ctx->card->driver->stop_iso(ctx);
++	might_sleep();
++
++	err = ctx->card->driver->stop_iso(ctx);
++
++	cancel_work_sync(&ctx->work);
++
++	return err;
+ }
+ EXPORT_SYMBOL(fw_iso_context_stop);
+ 
+diff --git a/drivers/firewire/core.h b/drivers/firewire/core.h
+index 96ae366889e0..1b78d66a88a0 100644
+--- a/drivers/firewire/core.h
++++ b/drivers/firewire/core.h
+@@ -159,6 +159,16 @@ int fw_iso_buffer_alloc(struct fw_iso_buffer *buffer, int page_count);
+ int fw_iso_buffer_map_dma(struct fw_iso_buffer *buffer, struct fw_card *card,
+ 			  enum dma_data_direction direction);
+ 
++static inline void fw_iso_context_init_work(struct fw_iso_context *ctx, work_func_t func)
 +{
-+	struct fw_iso_context *base = container_of(work, struct fw_iso_context, work);
-+	struct iso_context *isoc_ctx = container_of(base, struct iso_context, base);
-+	struct context *ctx = &isoc_ctx->context;
-+	struct descriptor *d, *last;
-+	u32 address;
-+	int z;
-+	struct descriptor_buffer *desc;
-+
-+	desc = list_entry(ctx->buffer_list.next, struct descriptor_buffer, list);
-+	last = ctx->last;
-+	while (last->branch_address != 0) {
-+		struct descriptor_buffer *old_desc = desc;
-+
-+		address = le32_to_cpu(last->branch_address);
-+		z = address & 0xf;
-+		address &= ~0xf;
-+		ctx->current_bus = address;
-+
-+		// If the branch address points to a buffer outside of the current buffer, advance
-+		// to the next buffer.
-+		if (address < desc->buffer_bus || address >= desc->buffer_bus + desc->used)
-+			desc = list_entry(desc->list.next, struct descriptor_buffer, list);
-+		d = desc->buffer + (address - desc->buffer_bus) / sizeof(*d);
-+		last = find_branch_descriptor(d, z);
-+
-+		if (!ctx->callback(ctx, d, last))
-+			break;
-+
-+		if (old_desc != desc) {
-+			// If we've advanced to the next buffer, move the previous buffer to the
-+			// free list.
-+			old_desc->used = 0;
-+			guard(spinlock_irqsave)(&ctx->ohci->lock);
-+			list_move_tail(&old_desc->list, &ctx->buffer_list);
-+		}
-+		ctx->last = last;
-+	}
++	INIT_WORK(&ctx->work, func);
 +}
 +
- /*
-  * Allocate a new buffer and add it to the list of free buffers for this
-  * context.  Must be called with ohci->lock held.
-@@ -2237,8 +2278,7 @@ static irqreturn_t irq_handler(int irq, void *data)
++static inline void fw_iso_context_schedule_work(struct fw_iso_context *ctx)
++{
++	queue_work(ctx->card->isoc_wq, &ctx->work);
++}
++
  
- 		while (iso_event) {
- 			i = ffs(iso_event) - 1;
--			tasklet_schedule(
--				&ohci->ir_context_list[i].context.tasklet);
-+			fw_iso_context_schedule_work(&ohci->ir_context_list[i].base);
- 			iso_event &= ~(1 << i);
- 		}
- 	}
-@@ -2249,8 +2289,7 @@ static irqreturn_t irq_handler(int irq, void *data)
+ /* -topology */
  
- 		while (iso_event) {
- 			i = ffs(iso_event) - 1;
--			tasklet_schedule(
--				&ohci->it_context_list[i].context.tasklet);
-+			fw_iso_context_schedule_work(&ohci->it_context_list[i].base);
- 			iso_event &= ~(1 << i);
- 		}
- 	}
-@@ -3128,6 +3167,7 @@ static struct fw_iso_context *ohci_allocate_iso_context(struct fw_card *card,
- 	ret = context_init(&ctx->context, ohci, regs, callback);
- 	if (ret < 0)
- 		goto out_with_header;
-+	fw_iso_context_init_work(&ctx->base, ohci_isoc_context_work);
+diff --git a/include/linux/firewire.h b/include/linux/firewire.h
+index 10e135d60824..72f497b61739 100644
+--- a/include/linux/firewire.h
++++ b/include/linux/firewire.h
+@@ -511,6 +511,7 @@ union fw_iso_callback {
  
- 	if (type == FW_ISO_CONTEXT_RECEIVE_MULTICHANNEL) {
- 		set_multichannel_mask(ohci, 0);
-@@ -3225,7 +3265,6 @@ static int ohci_stop_iso(struct fw_iso_context *base)
- 	}
- 	flush_writes(ohci);
- 	context_stop(&ctx->context);
--	tasklet_kill(&ctx->context.tasklet);
- 
- 	return 0;
- }
-@@ -3582,10 +3621,8 @@ static int ohci_flush_iso_completions(struct fw_iso_context *base)
- 	struct iso_context *ctx = container_of(base, struct iso_context, base);
- 	int ret = 0;
- 
--	tasklet_disable_in_atomic(&ctx->context.tasklet);
--
- 	if (!test_and_set_bit_lock(0, &ctx->flushing_completions)) {
--		context_tasklet((unsigned long)&ctx->context);
-+		ohci_isoc_context_work(&base->work);
- 
- 		switch (base->type) {
- 		case FW_ISO_CONTEXT_TRANSMIT:
-@@ -3605,8 +3642,6 @@ static int ohci_flush_iso_completions(struct fw_iso_context *base)
- 		smp_mb__after_atomic();
- 	}
- 
--	tasklet_enable(&ctx->context.tasklet);
--
- 	return ret;
- }
- 
+ struct fw_iso_context {
+ 	struct fw_card *card;
++	struct work_struct work;
+ 	int type;
+ 	int channel;
+ 	int speed;
 -- 
 2.43.0
 
