@@ -1,108 +1,169 @@
 From: Takashi Sakamoto <o-takashi@sakamocchi.jp>
-Subject: [RFT][PATCH 2/5] firewire: core: add local API for work items
- scheduled to workqueue specific to isochronous contexts
-Date: Sun,  1 Sep 2024 20:16:13 +0900
-Message-ID: <20240901111616.155464-3-o-takashi@sakamocchi.jp>
-In-Reply-To: <20240901111616.155464-1-o-takashi@sakamocchi.jp>
-References: <20240901111616.155464-1-o-takashi@sakamocchi.jp>
+Subject: [RFT][PATCH 5/5] ALSA: firewire: use nonatomic PCM operation
+Date: Sun,  1 Sep 2024 20:06:42 +0900
+Message-ID: <20240901110642.154523-6-o-takashi@sakamocchi.jp>
+In-Reply-To: <20240901110642.154523-1-o-takashi@sakamocchi.jp>
+References: <20240901110642.154523-1-o-takashi@sakamocchi.jp>
 MIME-Version: 1.0
 Content-Type: text/plain; charset="utf-8"
 Content-Transfer-Encoding: 8bit
 List-Id: <linux1394-devel.lists.sourceforge.net>
 To: linux1394-devel@lists.sourceforge.net
+Cc: linux-kernel@vger.kernel.org, linux-sound@vger.kernel.org, apais@linux.microsoft.com, edmund.raile@protonmail.com, linux-media@vger.kernel.org, netdev@vger.kernel.org
 
-In the previous commit, the workqueue is added per the instance of fw_card
-structure for isochronous contexts. The workqueue is designed to be used by
-the implementation of fw_card_driver structure underlying the fw_card.
+In the former commits, the callback of isochronous context runs on work
+process. In the case, ALSA PCM device has a flag, nonatomic, to acquire
+mutex lock instead of spin lock for PCM substream group.
 
-This commit adds some local APIs to be used by the implementation.
+This commit uses the flag. It has an advantage in the case that ALSA PCM
+application uses the large size of intermediate buffer, since it takes
+too long time even in tasklet softIRQ to process many of isochronous
+packets. It could result in the delay of system event due to disabled
+IRQ so long.
 
 Signed-off-by: Takashi Sakamoto <o-takashi@sakamocchi.jp>
 ---
- drivers/firewire/core-iso.c | 22 ++++++++++++++++++++--
- drivers/firewire/core.h     | 10 ++++++++++
- include/linux/firewire.h    |  1 +
- 3 files changed, 31 insertions(+), 2 deletions(-)
+ sound/firewire/amdtp-stream.c            | 9 ++++++++-
+ sound/firewire/bebob/bebob_pcm.c         | 1 +
+ sound/firewire/dice/dice-pcm.c           | 1 +
+ sound/firewire/digi00x/digi00x-pcm.c     | 1 +
+ sound/firewire/fireface/ff-pcm.c         | 1 +
+ sound/firewire/fireworks/fireworks_pcm.c | 1 +
+ sound/firewire/isight.c                  | 1 +
+ sound/firewire/motu/motu-pcm.c           | 1 +
+ sound/firewire/oxfw/oxfw-pcm.c           | 1 +
+ sound/firewire/tascam/tascam-pcm.c       | 1 +
+ 10 files changed, 17 insertions(+), 1 deletion(-)
 
-diff --git a/drivers/firewire/core-iso.c b/drivers/firewire/core-iso.c
-index 101433b8bb51..124579a9c657 100644
---- a/drivers/firewire/core-iso.c
-+++ b/drivers/firewire/core-iso.c
-@@ -211,21 +211,39 @@ EXPORT_SYMBOL(fw_iso_context_queue_flush);
+diff --git a/sound/firewire/amdtp-stream.c b/sound/firewire/amdtp-stream.c
+index c827d7d8d800..7e97ad133874 100644
+--- a/sound/firewire/amdtp-stream.c
++++ b/sound/firewire/amdtp-stream.c
+@@ -1055,8 +1055,15 @@ static void generate_rx_packet_descs(struct amdtp_stream *s, struct pkt_desc *de
  
- int fw_iso_context_flush_completions(struct fw_iso_context *ctx)
+ static inline void cancel_stream(struct amdtp_stream *s)
  {
-+	int err;
++	struct work_struct *work = current_work();
 +
- 	trace_isoc_outbound_flush_completions(ctx);
- 	trace_isoc_inbound_single_flush_completions(ctx);
- 	trace_isoc_inbound_multiple_flush_completions(ctx);
- 
--	return ctx->card->driver->flush_iso_completions(ctx);
-+	might_sleep();
+ 	s->packet_index = -1;
+-	if (in_softirq())
 +
-+	disable_work_sync(&ctx->work);
-+
-+	err = ctx->card->driver->flush_iso_completions(ctx);
-+
-+	enable_work(&ctx->work);
-+
-+	return err;
++	// Detect work items for any isochronous context. The work item for pcm_period_work()
++	// should be avoided since the call of snd_pcm_period_elapsed() can reach via
++	// snd_pcm_ops.pointer() under acquiring PCM stream(group) lock and causes dead lock at
++	// snd_pcm_stop_xrun().
++	if (work && work != &s->period_work)
+ 		amdtp_stream_pcm_abort(s);
+ 	WRITE_ONCE(s->pcm_buffer_pointer, SNDRV_PCM_POS_XRUN);
  }
- EXPORT_SYMBOL(fw_iso_context_flush_completions);
+diff --git a/sound/firewire/bebob/bebob_pcm.c b/sound/firewire/bebob/bebob_pcm.c
+index ce49eef0fcba..360ebf3c4ca2 100644
+--- a/sound/firewire/bebob/bebob_pcm.c
++++ b/sound/firewire/bebob/bebob_pcm.c
+@@ -367,6 +367,7 @@ int snd_bebob_create_pcm_devices(struct snd_bebob *bebob)
+ 		goto end;
  
- int fw_iso_context_stop(struct fw_iso_context *ctx)
- {
-+	int err;
-+
- 	trace_isoc_outbound_stop(ctx);
- 	trace_isoc_inbound_single_stop(ctx);
- 	trace_isoc_inbound_multiple_stop(ctx);
+ 	pcm->private_data = bebob;
++	pcm->nonatomic = true;
+ 	snprintf(pcm->name, sizeof(pcm->name),
+ 		 "%s PCM", bebob->card->shortname);
+ 	snd_pcm_set_ops(pcm, SNDRV_PCM_STREAM_PLAYBACK, &playback_ops);
+diff --git a/sound/firewire/dice/dice-pcm.c b/sound/firewire/dice/dice-pcm.c
+index d64366217d57..2cf2adb48f2a 100644
+--- a/sound/firewire/dice/dice-pcm.c
++++ b/sound/firewire/dice/dice-pcm.c
+@@ -441,6 +441,7 @@ int snd_dice_create_pcm(struct snd_dice *dice)
+ 		if (err < 0)
+ 			return err;
+ 		pcm->private_data = dice;
++		pcm->nonatomic = true;
+ 		strcpy(pcm->name, dice->card->shortname);
  
--	return ctx->card->driver->stop_iso(ctx);
-+	might_sleep();
-+
-+	err = ctx->card->driver->stop_iso(ctx);
-+
-+	cancel_work_sync(&ctx->work);
-+
-+	return err;
- }
- EXPORT_SYMBOL(fw_iso_context_stop);
+ 		if (capture > 0)
+diff --git a/sound/firewire/digi00x/digi00x-pcm.c b/sound/firewire/digi00x/digi00x-pcm.c
+index 3bd1575c9d9c..85e65cbc00c4 100644
+--- a/sound/firewire/digi00x/digi00x-pcm.c
++++ b/sound/firewire/digi00x/digi00x-pcm.c
+@@ -350,6 +350,7 @@ int snd_dg00x_create_pcm_devices(struct snd_dg00x *dg00x)
+ 		return err;
  
-diff --git a/drivers/firewire/core.h b/drivers/firewire/core.h
-index 96ae366889e0..1b78d66a88a0 100644
---- a/drivers/firewire/core.h
-+++ b/drivers/firewire/core.h
-@@ -159,6 +159,16 @@ int fw_iso_buffer_alloc(struct fw_iso_buffer *buffer, int page_count);
- int fw_iso_buffer_map_dma(struct fw_iso_buffer *buffer, struct fw_card *card,
- 			  enum dma_data_direction direction);
+ 	pcm->private_data = dg00x;
++	pcm->nonatomic = true;
+ 	snprintf(pcm->name, sizeof(pcm->name),
+ 		 "%s PCM", dg00x->card->shortname);
+ 	snd_pcm_set_ops(pcm, SNDRV_PCM_STREAM_PLAYBACK, &playback_ops);
+diff --git a/sound/firewire/fireface/ff-pcm.c b/sound/firewire/fireface/ff-pcm.c
+index ec915671a79b..63457d24a288 100644
+--- a/sound/firewire/fireface/ff-pcm.c
++++ b/sound/firewire/fireface/ff-pcm.c
+@@ -390,6 +390,7 @@ int snd_ff_create_pcm_devices(struct snd_ff *ff)
+ 		return err;
  
-+static inline void fw_iso_context_init_work(struct fw_iso_context *ctx, work_func_t func)
-+{
-+	INIT_WORK(&ctx->work, func);
-+}
-+
-+static inline void fw_iso_context_schedule_work(struct fw_iso_context *ctx)
-+{
-+	queue_work(ctx->card->isoc_wq, &ctx->work);
-+}
-+
+ 	pcm->private_data = ff;
++	pcm->nonatomic = true;
+ 	snprintf(pcm->name, sizeof(pcm->name),
+ 		 "%s PCM", ff->card->shortname);
+ 	snd_pcm_set_ops(pcm, SNDRV_PCM_STREAM_PLAYBACK, &pcm_playback_ops);
+diff --git a/sound/firewire/fireworks/fireworks_pcm.c b/sound/firewire/fireworks/fireworks_pcm.c
+index c3c21860b245..eaf7778211de 100644
+--- a/sound/firewire/fireworks/fireworks_pcm.c
++++ b/sound/firewire/fireworks/fireworks_pcm.c
+@@ -397,6 +397,7 @@ int snd_efw_create_pcm_devices(struct snd_efw *efw)
+ 		goto end;
  
- /* -topology */
+ 	pcm->private_data = efw;
++	pcm->nonatomic = true;
+ 	snprintf(pcm->name, sizeof(pcm->name), "%s PCM", efw->card->shortname);
+ 	snd_pcm_set_ops(pcm, SNDRV_PCM_STREAM_PLAYBACK, &playback_ops);
+ 	snd_pcm_set_ops(pcm, SNDRV_PCM_STREAM_CAPTURE, &capture_ops);
+diff --git a/sound/firewire/isight.c b/sound/firewire/isight.c
+index 806f82c9ceee..b1e059f0d473 100644
+--- a/sound/firewire/isight.c
++++ b/sound/firewire/isight.c
+@@ -454,6 +454,7 @@ static int isight_create_pcm(struct isight *isight)
+ 	if (err < 0)
+ 		return err;
+ 	pcm->private_data = isight;
++	pcm->nonatomic = true;
+ 	strcpy(pcm->name, "iSight");
+ 	isight->pcm = pcm->streams[SNDRV_PCM_STREAM_CAPTURE].substream;
+ 	isight->pcm->ops = &ops;
+diff --git a/sound/firewire/motu/motu-pcm.c b/sound/firewire/motu/motu-pcm.c
+index d410c2efbde5..f3b48495acae 100644
+--- a/sound/firewire/motu/motu-pcm.c
++++ b/sound/firewire/motu/motu-pcm.c
+@@ -360,6 +360,7 @@ int snd_motu_create_pcm_devices(struct snd_motu *motu)
+ 	if (err < 0)
+ 		return err;
+ 	pcm->private_data = motu;
++	pcm->nonatomic = true;
+ 	strcpy(pcm->name, motu->card->shortname);
  
-diff --git a/include/linux/firewire.h b/include/linux/firewire.h
-index 10e135d60824..72f497b61739 100644
---- a/include/linux/firewire.h
-+++ b/include/linux/firewire.h
-@@ -511,6 +511,7 @@ union fw_iso_callback {
+ 	snd_pcm_set_ops(pcm, SNDRV_PCM_STREAM_CAPTURE, &capture_ops);
+diff --git a/sound/firewire/oxfw/oxfw-pcm.c b/sound/firewire/oxfw/oxfw-pcm.c
+index 5f43a0b826d2..8ca9dde54ec6 100644
+--- a/sound/firewire/oxfw/oxfw-pcm.c
++++ b/sound/firewire/oxfw/oxfw-pcm.c
+@@ -440,6 +440,7 @@ int snd_oxfw_create_pcm(struct snd_oxfw *oxfw)
+ 		return err;
  
- struct fw_iso_context {
- 	struct fw_card *card;
-+	struct work_struct work;
- 	int type;
- 	int channel;
- 	int speed;
+ 	pcm->private_data = oxfw;
++	pcm->nonatomic = true;
+ 	strcpy(pcm->name, oxfw->card->shortname);
+ 	snd_pcm_set_ops(pcm, SNDRV_PCM_STREAM_PLAYBACK, &playback_ops);
+ 	if (cap > 0)
+diff --git a/sound/firewire/tascam/tascam-pcm.c b/sound/firewire/tascam/tascam-pcm.c
+index f6da571707ac..a73003ac11e6 100644
+--- a/sound/firewire/tascam/tascam-pcm.c
++++ b/sound/firewire/tascam/tascam-pcm.c
+@@ -279,6 +279,7 @@ int snd_tscm_create_pcm_devices(struct snd_tscm *tscm)
+ 		return err;
+ 
+ 	pcm->private_data = tscm;
++	pcm->nonatomic = true;
+ 	snprintf(pcm->name, sizeof(pcm->name),
+ 		 "%s PCM", tscm->card->shortname);
+ 	snd_pcm_set_ops(pcm, SNDRV_PCM_STREAM_PLAYBACK, &playback_ops);
 -- 
 2.43.0
 
