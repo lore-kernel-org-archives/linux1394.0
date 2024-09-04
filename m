@@ -1,133 +1,210 @@
-Date: Thu, 5 Sep 2024 17:18:17 +0900
 From: Takashi Sakamoto <o-takashi@sakamocchi.jp>
-Subject: Re: firewire: use sleepable workqueue to handle 1394 OHCI IT/IR
- context events: test 1
-Message-ID: <20240905081817.GC486563@workstation.local>
-References: <20240901110642.154523-1-o-takashi@sakamocchi.jp>
- <20240904204531.154290-1-edmund.raile@protonmail.com>
+Subject: [PATCH 5/5] ALSA: firewire: use nonatomic PCM operation
+Date: Wed,  4 Sep 2024 21:58:24 +0900
+Message-ID: <20240904125824.462786-6-o-takashi@sakamocchi.jp>
+In-Reply-To: <20240904125824.462786-1-o-takashi@sakamocchi.jp>
+References: <20240904125824.462786-1-o-takashi@sakamocchi.jp>
 MIME-Version: 1.0
-In-Reply-To: <20240904204531.154290-1-edmund.raile@protonmail.com>
-Content-Type: text/plain; charset=us-ascii
+Content-Type: text/plain; charset="utf-8"
 Content-Transfer-Encoding: 8bit
-Content-Disposition: inline
 List-Id: <linux1394-devel.lists.sourceforge.net>
-To: Edmund Raile <edmund.raile@protonmail.com>
-Cc: apais@linux.microsoft.com, linux-kernel@vger.kernel.org, linux-media@vger.kernel.org, linux-sound@vger.kernel.org, linux1394-devel@lists.sourceforge.net, netdev@vger.kernel.org
+To: linux1394-devel@lists.sourceforge.net
 
-Hi,
+In the former commits, the callback of isochronous context runs on usual
+work process. In the case, ALSA PCM device has a flag, nonatomic, to
+acquire mutex lock instead of spin lock for PCM substream group.
 
-Thanks for your test.
+This commit uses the flag. It has an advantage in the case that ALSA PCM
+application uses the large size of intermediate buffer, since it takes
+too long time even in tasklet softIRQ to process many of isochronous
+packets, then result in the delay of system event due to disabled IRQ so
+long. It is avertible to switch to nonatomic operation.
 
-On Wed, Sep 04, 2024 at 08:45:51PM +0000, Edmund Raile wrote:
-> Hello Sakamoto-San, I very much appreciate the idea and effort to take on the tasklet conversion in small steps instead of all-at-once!
-> 
-> I also thank you for the CC, I'd like to be the testing canary for the coal mine of firewire ALSA with RME FireFace!
-> The ALSA mailing list is a bit overwhelming and I'll likely unsubscribe so a direct CC for anything I can test is a good idea.
-> 
-> Trying to apply patch 1 of 5 to mainline, your kernel tree appears to be out of sync with mainline!
-> It was missing b171e20 from 2009 and a7ecbe9 from 2022!
-> I hope nothing else important is missing!
+Signed-off-by: Takashi Sakamoto <o-takashi@sakamocchi.jp>
+---
+ sound/firewire/amdtp-stream.c            | 34 +++++++++++++++++++-----
+ sound/firewire/bebob/bebob_pcm.c         |  1 +
+ sound/firewire/dice/dice-pcm.c           |  1 +
+ sound/firewire/digi00x/digi00x-pcm.c     |  1 +
+ sound/firewire/fireface/ff-pcm.c         |  1 +
+ sound/firewire/fireworks/fireworks_pcm.c |  1 +
+ sound/firewire/isight.c                  |  1 +
+ sound/firewire/motu/motu-pcm.c           |  1 +
+ sound/firewire/oxfw/oxfw-pcm.c           |  1 +
+ sound/firewire/tascam/tascam-pcm.c       |  1 +
+ 10 files changed, 36 insertions(+), 7 deletions(-)
+
+diff --git a/sound/firewire/amdtp-stream.c b/sound/firewire/amdtp-stream.c
+index c827d7d8d800..c72b2a754775 100644
+--- a/sound/firewire/amdtp-stream.c
++++ b/sound/firewire/amdtp-stream.c
+@@ -615,6 +615,22 @@ static void update_pcm_pointers(struct amdtp_stream *s,
+ 		// The program in user process should periodically check the status of intermediate
+ 		// buffer associated to PCM substream to process PCM frames in the buffer, instead
+ 		// of receiving notification of period elapsed by poll wait.
++		//
++		// Use another work item for period elapsed event to prevent the following AB/BA
++		// deadlock:
++		//
++		//             thread 1                            thread 2
++		// =================================   =================================
++		//       A.work item (process)                pcm ioctl (process)
++		//                 v                                   v
++		//       process_rx_packets()                  B.PCM stream lock
++		//       process_tx_packets()                          v
++		//                 v                        callbacks in snd_pcm_ops
++		//       update_pcm_pointers()                         v
++		//         snd_pcm_elapsed()           fw_iso_context_flush_completions()
++		//  snd_pcm_stream_lock_irqsave()             disable_work_sync()
++		//                 v                                   v
++		//     wait until release of B                wait until A exits
+ 		if (!pcm->runtime->no_period_wakeup)
+ 			queue_work(system_highpri_wq, &s->period_work);
+ 	}
+@@ -1055,8 +1071,15 @@ static void generate_rx_packet_descs(struct amdtp_stream *s, struct pkt_desc *de
  
-Yes. The series of changes is prepared for the next merge window to
-v6.12 kernel. It is on the top of for-next branch in linux1394 tree.
-You can see some patches on v6.12-rc2 tag.
+ static inline void cancel_stream(struct amdtp_stream *s)
+ {
++	struct work_struct *work = current_work();
++
+ 	s->packet_index = -1;
+-	if (in_softirq())
++
++	// Detect work items for any isochronous context. The work item for pcm_period_work()
++	// should be avoided since the call of snd_pcm_period_elapsed() can reach via
++	// snd_pcm_ops.pointer() under acquiring PCM stream(group) lock and causes dead lock at
++	// snd_pcm_stop_xrun().
++	if (work && work != &s->period_work)
+ 		amdtp_stream_pcm_abort(s);
+ 	WRITE_ONCE(s->pcm_buffer_pointer, SNDRV_PCM_POS_XRUN);
+ }
+@@ -1856,12 +1879,9 @@ unsigned long amdtp_domain_stream_pcm_pointer(struct amdtp_domain *d,
+ 	struct amdtp_stream *irq_target = d->irq_target;
+ 
+ 	if (irq_target && amdtp_stream_running(irq_target)) {
+-		// use wq to prevent AB/BA deadlock competition for
+-		// substream lock:
+-		// fw_iso_context_flush_completions() acquires
+-		// lock by ohci_flush_iso_completions(),
+-		// amdtp-stream process_rx_packets() attempts to
+-		// acquire same lock by snd_pcm_elapsed()
++		// The work item to call snd_pcm_period_elapsed() can reach here by the call of
++		// snd_pcm_ops.pointer(), however less packets would be available then. Therefore
++		// the following call is just for user process contexts.
+ 		if (current_work() != &s->period_work)
+ 			fw_iso_context_flush_completions(irq_target->context);
+ 	}
+diff --git a/sound/firewire/bebob/bebob_pcm.c b/sound/firewire/bebob/bebob_pcm.c
+index ce49eef0fcba..360ebf3c4ca2 100644
+--- a/sound/firewire/bebob/bebob_pcm.c
++++ b/sound/firewire/bebob/bebob_pcm.c
+@@ -367,6 +367,7 @@ int snd_bebob_create_pcm_devices(struct snd_bebob *bebob)
+ 		goto end;
+ 
+ 	pcm->private_data = bebob;
++	pcm->nonatomic = true;
+ 	snprintf(pcm->name, sizeof(pcm->name),
+ 		 "%s PCM", bebob->card->shortname);
+ 	snd_pcm_set_ops(pcm, SNDRV_PCM_STREAM_PLAYBACK, &playback_ops);
+diff --git a/sound/firewire/dice/dice-pcm.c b/sound/firewire/dice/dice-pcm.c
+index d64366217d57..2cf2adb48f2a 100644
+--- a/sound/firewire/dice/dice-pcm.c
++++ b/sound/firewire/dice/dice-pcm.c
+@@ -441,6 +441,7 @@ int snd_dice_create_pcm(struct snd_dice *dice)
+ 		if (err < 0)
+ 			return err;
+ 		pcm->private_data = dice;
++		pcm->nonatomic = true;
+ 		strcpy(pcm->name, dice->card->shortname);
+ 
+ 		if (capture > 0)
+diff --git a/sound/firewire/digi00x/digi00x-pcm.c b/sound/firewire/digi00x/digi00x-pcm.c
+index 3bd1575c9d9c..85e65cbc00c4 100644
+--- a/sound/firewire/digi00x/digi00x-pcm.c
++++ b/sound/firewire/digi00x/digi00x-pcm.c
+@@ -350,6 +350,7 @@ int snd_dg00x_create_pcm_devices(struct snd_dg00x *dg00x)
+ 		return err;
+ 
+ 	pcm->private_data = dg00x;
++	pcm->nonatomic = true;
+ 	snprintf(pcm->name, sizeof(pcm->name),
+ 		 "%s PCM", dg00x->card->shortname);
+ 	snd_pcm_set_ops(pcm, SNDRV_PCM_STREAM_PLAYBACK, &playback_ops);
+diff --git a/sound/firewire/fireface/ff-pcm.c b/sound/firewire/fireface/ff-pcm.c
+index ec915671a79b..63457d24a288 100644
+--- a/sound/firewire/fireface/ff-pcm.c
++++ b/sound/firewire/fireface/ff-pcm.c
+@@ -390,6 +390,7 @@ int snd_ff_create_pcm_devices(struct snd_ff *ff)
+ 		return err;
+ 
+ 	pcm->private_data = ff;
++	pcm->nonatomic = true;
+ 	snprintf(pcm->name, sizeof(pcm->name),
+ 		 "%s PCM", ff->card->shortname);
+ 	snd_pcm_set_ops(pcm, SNDRV_PCM_STREAM_PLAYBACK, &pcm_playback_ops);
+diff --git a/sound/firewire/fireworks/fireworks_pcm.c b/sound/firewire/fireworks/fireworks_pcm.c
+index c3c21860b245..eaf7778211de 100644
+--- a/sound/firewire/fireworks/fireworks_pcm.c
++++ b/sound/firewire/fireworks/fireworks_pcm.c
+@@ -397,6 +397,7 @@ int snd_efw_create_pcm_devices(struct snd_efw *efw)
+ 		goto end;
+ 
+ 	pcm->private_data = efw;
++	pcm->nonatomic = true;
+ 	snprintf(pcm->name, sizeof(pcm->name), "%s PCM", efw->card->shortname);
+ 	snd_pcm_set_ops(pcm, SNDRV_PCM_STREAM_PLAYBACK, &playback_ops);
+ 	snd_pcm_set_ops(pcm, SNDRV_PCM_STREAM_CAPTURE, &capture_ops);
+diff --git a/sound/firewire/isight.c b/sound/firewire/isight.c
+index 806f82c9ceee..b1e059f0d473 100644
+--- a/sound/firewire/isight.c
++++ b/sound/firewire/isight.c
+@@ -454,6 +454,7 @@ static int isight_create_pcm(struct isight *isight)
+ 	if (err < 0)
+ 		return err;
+ 	pcm->private_data = isight;
++	pcm->nonatomic = true;
+ 	strcpy(pcm->name, "iSight");
+ 	isight->pcm = pcm->streams[SNDRV_PCM_STREAM_CAPTURE].substream;
+ 	isight->pcm->ops = &ops;
+diff --git a/sound/firewire/motu/motu-pcm.c b/sound/firewire/motu/motu-pcm.c
+index d410c2efbde5..f3b48495acae 100644
+--- a/sound/firewire/motu/motu-pcm.c
++++ b/sound/firewire/motu/motu-pcm.c
+@@ -360,6 +360,7 @@ int snd_motu_create_pcm_devices(struct snd_motu *motu)
+ 	if (err < 0)
+ 		return err;
+ 	pcm->private_data = motu;
++	pcm->nonatomic = true;
+ 	strcpy(pcm->name, motu->card->shortname);
+ 
+ 	snd_pcm_set_ops(pcm, SNDRV_PCM_STREAM_CAPTURE, &capture_ops);
+diff --git a/sound/firewire/oxfw/oxfw-pcm.c b/sound/firewire/oxfw/oxfw-pcm.c
+index 5f43a0b826d2..8ca9dde54ec6 100644
+--- a/sound/firewire/oxfw/oxfw-pcm.c
++++ b/sound/firewire/oxfw/oxfw-pcm.c
+@@ -440,6 +440,7 @@ int snd_oxfw_create_pcm(struct snd_oxfw *oxfw)
+ 		return err;
+ 
+ 	pcm->private_data = oxfw;
++	pcm->nonatomic = true;
+ 	strcpy(pcm->name, oxfw->card->shortname);
+ 	snd_pcm_set_ops(pcm, SNDRV_PCM_STREAM_PLAYBACK, &playback_ops);
+ 	if (cap > 0)
+diff --git a/sound/firewire/tascam/tascam-pcm.c b/sound/firewire/tascam/tascam-pcm.c
+index f6da571707ac..a73003ac11e6 100644
+--- a/sound/firewire/tascam/tascam-pcm.c
++++ b/sound/firewire/tascam/tascam-pcm.c
+@@ -279,6 +279,7 @@ int snd_tscm_create_pcm_devices(struct snd_tscm *tscm)
+ 		return err;
+ 
+ 	pcm->private_data = tscm;
++	pcm->nonatomic = true;
+ 	snprintf(pcm->name, sizeof(pcm->name),
+ 		 "%s PCM", tscm->card->shortname);
+ 	snd_pcm_set_ops(pcm, SNDRV_PCM_STREAM_PLAYBACK, &playback_ops);
+-- 
+2.43.0
 
-https://git.kernel.org/pub/scm/linux/kernel/git/ieee1394/linux1394.git/log/?h=for-next
-
-> Since in fw_card_initialize, ret is tested to be 0 we'd need an else instead, is this correct?
-> 
-> I edited these functions of patch 1, now everything applies just fine:
-> 
-> @@ -571,11 +571,28 @@ void fw_card_initialize(struct fw_card *card,
->  }
->  EXPORT_SYMBOL(fw_card_initialize);
->  
-> -int fw_card_add(struct fw_card *card,
-> -		u32 max_receive, u32 link_speed, u64 guid)
-> +int fw_card_add(struct fw_card *card, u32 max_receive, u32 link_speed, u64 guid,
-> +		unsigned int supported_isoc_contexts)
->  {
-> +	struct workqueue_struct *isoc_wq;
->  	int ret;
->  
-> +	// This workqueue should be:
-> +	//  * != WQ_BH			Sleepable.
-> +	//  * == WQ_UNBOUND		Any core can process data for isoc context. The
-> +	//				implementation of unit protocol could consumes the core
-> +	//				longer somehow.
-> +	//  * != WQ_MEM_RECLAIM		Not used for any backend of block device.
-> +	//  * == WQ_HIGHPRI		High priority to process semi-realtime timestamped data.
-> +	//  * == WQ_SYSFS		Parameters are available via sysfs.
-> +	//  * max_active == n_it + n_ir	A hardIRQ could notify events for multiple isochronous
-> +	//				contexts if they are scheduled to the same cycle.
-> +	isoc_wq = alloc_workqueue("firewire-isoc-card%u",
-> +				  WQ_UNBOUND | WQ_HIGHPRI | WQ_SYSFS,
-> +				  supported_isoc_contexts, card->index);
-> +	if (!isoc_wq)
-> +		return -ENOMEM;
-> +
->  	card->max_receive = max_receive;
->  	card->link_speed = link_speed;
->  	card->guid = guid;
-> @@ -584,9 +601,13 @@ int fw_card_add(struct fw_card *card,
->  
->  	generate_config_rom(card, tmp_config_rom);
->  	ret = card->driver->enable(card, tmp_config_rom, config_rom_length);
->  	if (ret == 0)
->  		list_add_tail(&card->link, &card_list);
-> +	else
-> +		destroy_workqueue(isoc_wq);
-> +
-> +	card->isoc_wq = isoc_wq;
-> 
->  	mutex_unlock(&card_mutex);
-> 
->  	return ret;
-> @@ -709,7 +729,9 @@ void fw_core_remove_card(struct fw_card *card)
->  {
->  	struct fw_card_driver dummy_driver = dummy_driver_template;
->  	unsigned long flags;
->  
-> +	might_sleep();
-> +
->  	card->driver->update_phy_reg(card, 4,
->  				     PHY_LINK_ACTIVE | PHY_CONTENDER, 0);
->  	fw_schedule_bus_reset(card, false, true);
-> @@ -719,6 +741,7 @@ void fw_core_remove_card(struct fw_card *card)
->  	dummy_driver.free_iso_context	= card->driver->free_iso_context;
->  	dummy_driver.stop_iso		= card->driver->stop_iso;
->  	card->driver = &dummy_driver;
-> +	drain_workqueue(card->isoc_wq);
->  
->  	spin_lock_irqsave(&card->lock, flags);
->  	fw_destroy_nodes(card);
-> 
-> Building a kernel with the patch produced 6.11.0-rc6-1-mainline-00019-g67784a74e258-dirty.
-> Testing it with TI XIO2213B and RME Fireface 800 so far > 1 hour reveals no issues at all.
-> ALSA streaming works fine:
->   mpv --audio-device=alsa/sysdefault:CARD=Fireface800 Spor-Ignition.flac
-> 
-> Though I haven't the faintest clue how to measure CPU usage impact of the patch, it looks like it would be neglible.
-> 
-> As of finishing this, I noticed you released [2] https://lore.kernel.org/lkml/20240904125155.461886-1-o-takashi@sakamocchi.jp/T/
-> I'll get around to testing that one too, but tomorrow at the earliest.
-> 
-> Kind regards,
-> Edmund Raile.
-> 
-> Signed-off-by: Edmund Raile <edmund.raile@protonmail.com>
-> Tested-by: Edmund Raile <edmund.raile@protonmail.com>
-
-If using v6.11 kernel, it is convenient to use my remote repository to
-backport changes for v6.12. But let you be careful to the history of
-changes anyway.
-
-* https://github.com/takaswie/linux-firewire-dkms/
-
-
-Thanks
-
-Takashi Sakamoto
 
 
 
