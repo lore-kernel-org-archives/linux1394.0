@@ -1,116 +1,67 @@
 From: Takashi Sakamoto <o-takashi@sakamocchi.jp>
-Subject: [PATCH 2/5] firewire: core: add local API to queue work item to
- workqueue specific to isochronous contexts
-Date: Wed,  4 Sep 2024 21:58:21 +0900
-Message-ID: <20240904125824.462786-3-o-takashi@sakamocchi.jp>
-In-Reply-To: <20240904125824.462786-1-o-takashi@sakamocchi.jp>
-References: <20240904125824.462786-1-o-takashi@sakamocchi.jp>
+Subject: [PATCH 0/5] firewire: use sleepable workqueue to handle 1394 OHCI
+ IT/IR context events
+Date: Wed,  4 Sep 2024 21:58:19 +0900
+Message-ID: <20240904125824.462786-1-o-takashi@sakamocchi.jp>
 MIME-Version: 1.0
 Content-Type: text/plain; charset="utf-8"
 Content-Transfer-Encoding: 8bit
 List-Id: <linux1394-devel.lists.sourceforge.net>
 To: linux1394-devel@lists.sourceforge.net
 
-In the previous commit, the workqueue is added per the instance of fw_card
-structure for isochronous contexts. The workqueue is designed to be used by
-the implementation of fw_card_driver structure underlying the fw_card.
+Hi,
 
-This commit adds some local APIs to be used by the implementation.
+(resend to linux1394-devel since the original post has so many
+receivers. Please refer to it for any reply:
+https://lore.kernel.org/lkml/20240904125155.461886-1-o-takashi@sakamocchi.jp/)
 
-Signed-off-by: Takashi Sakamoto <o-takashi@sakamocchi.jp>
----
- drivers/firewire/core-iso.c | 30 ++++++++++++++++++++++++++++--
- drivers/firewire/core.h     | 10 ++++++++++
- include/linux/firewire.h    |  1 +
- 3 files changed, 39 insertions(+), 2 deletions(-)
+This series of changes updates my previous RFT[1] to apply for v6.12
+kernel. For the detail, please refer to the previous one.
 
-diff --git a/drivers/firewire/core-iso.c b/drivers/firewire/core-iso.c
-index 101433b8bb51..af76fa1823f1 100644
---- a/drivers/firewire/core-iso.c
-+++ b/drivers/firewire/core-iso.c
-@@ -211,21 +211,47 @@ EXPORT_SYMBOL(fw_iso_context_queue_flush);
- 
- int fw_iso_context_flush_completions(struct fw_iso_context *ctx)
- {
-+	int err;
-+
- 	trace_isoc_outbound_flush_completions(ctx);
- 	trace_isoc_inbound_single_flush_completions(ctx);
- 	trace_isoc_inbound_multiple_flush_completions(ctx);
- 
--	return ctx->card->driver->flush_iso_completions(ctx);
-+	might_sleep();
-+
-+	// Avoid dead lock due to programming mistake.
-+	if (WARN_ON(current_work() == &ctx->work))
-+		return 0;
-+
-+	disable_work_sync(&ctx->work);
-+
-+	err = ctx->card->driver->flush_iso_completions(ctx);
-+
-+	enable_work(&ctx->work);
-+
-+	return err;
- }
- EXPORT_SYMBOL(fw_iso_context_flush_completions);
- 
- int fw_iso_context_stop(struct fw_iso_context *ctx)
- {
-+	int err;
-+
- 	trace_isoc_outbound_stop(ctx);
- 	trace_isoc_inbound_single_stop(ctx);
- 	trace_isoc_inbound_multiple_stop(ctx);
- 
--	return ctx->card->driver->stop_iso(ctx);
-+	might_sleep();
-+
-+	// Avoid dead lock due to programming mistake.
-+	if (WARN_ON(current_work() == &ctx->work))
-+		return 0;
-+
-+	err = ctx->card->driver->stop_iso(ctx);
-+
-+	cancel_work_sync(&ctx->work);
-+
-+	return err;
- }
- EXPORT_SYMBOL(fw_iso_context_stop);
- 
-diff --git a/drivers/firewire/core.h b/drivers/firewire/core.h
-index 96ae366889e0..2874f316156a 100644
---- a/drivers/firewire/core.h
-+++ b/drivers/firewire/core.h
-@@ -159,6 +159,16 @@ int fw_iso_buffer_alloc(struct fw_iso_buffer *buffer, int page_count);
- int fw_iso_buffer_map_dma(struct fw_iso_buffer *buffer, struct fw_card *card,
- 			  enum dma_data_direction direction);
- 
-+static inline void fw_iso_context_init_work(struct fw_iso_context *ctx, work_func_t func)
-+{
-+	INIT_WORK(&ctx->work, func);
-+}
-+
-+static inline void fw_iso_context_queue_work(struct fw_iso_context *ctx)
-+{
-+	queue_work(ctx->card->isoc_wq, &ctx->work);
-+}
-+
- 
- /* -topology */
- 
-diff --git a/include/linux/firewire.h b/include/linux/firewire.h
-index 10e135d60824..72f497b61739 100644
---- a/include/linux/firewire.h
-+++ b/include/linux/firewire.h
-@@ -511,6 +511,7 @@ union fw_iso_callback {
- 
- struct fw_iso_context {
- 	struct fw_card *card;
-+	struct work_struct work;
- 	int type;
- 	int channel;
- 	int speed;
+To Iwai-san, this series includes the change for sound subsystem as
+well. All of changes are specific to ALSA firewire stack, so I would
+like to send it to Linus as the part of firewire subsystem updates if
+you do not mind it.
+
+Changes from the RFT:
+* WQ_FREEZABLE is newly supported in the workqueue
+* Improve code comment in IEC 61883-1/6 packet streaming engine
+* Avoid dead lock in the calls of workqueue sync API
+
+[1] https://lore.kernel.org/lkml/20240901110642.154523-1-o-takashi@sakamocchi.jp/
+
+
+Regards
+
+Takashi Sakamoto (5):
+  firewire: core: allocate workqueue to handle isochronous contexts in
+    card
+  firewire: core: add local API to queue work item to workqueue specific
+    to isochronous contexts
+  firewire: ohci: operate IT/IR events in sleepable work process instead
+    of tasklet softIRQ
+  firewire: core: non-atomic memory allocation for isochronous event to
+    user client
+  ALSA: firewire: use nonatomic PCM operation
+
+ drivers/firewire/core-card.c             | 33 ++++++++++++--
+ drivers/firewire/core-cdev.c             |  4 +-
+ drivers/firewire/core-iso.c              | 30 ++++++++++++-
+ drivers/firewire/core.h                  | 14 +++++-
+ drivers/firewire/ohci.c                  | 57 +++++++++++++++++++-----
+ include/linux/firewire.h                 |  3 ++
+ sound/firewire/amdtp-stream.c            | 34 +++++++++++---
+ sound/firewire/bebob/bebob_pcm.c         |  1 +
+ sound/firewire/dice/dice-pcm.c           |  1 +
+ sound/firewire/digi00x/digi00x-pcm.c     |  1 +
+ sound/firewire/fireface/ff-pcm.c         |  1 +
+ sound/firewire/fireworks/fireworks_pcm.c |  1 +
+ sound/firewire/isight.c                  |  1 +
+ sound/firewire/motu/motu-pcm.c           |  1 +
+ sound/firewire/oxfw/oxfw-pcm.c           |  1 +
+ sound/firewire/tascam/tascam-pcm.c       |  1 +
+ 16 files changed, 157 insertions(+), 27 deletions(-)
+
 -- 
 2.43.0
 
