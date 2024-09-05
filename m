@@ -1,51 +1,72 @@
-Date: Sat, 7 Sep 2024 00:42:26 +0900
+Date: Thu, 5 Sep 2024 22:12:06 +0900
 From: Takashi Sakamoto <o-takashi@sakamocchi.jp>
-Subject: Re: [PATCH] firewire: core: use WARN_ON_ONCE() to avoid superfluous
- dumps
-Message-ID: <20240906154226.GA6012@workstation.local>
-References: <20240905131029.6433-1-o-takashi@sakamocchi.jp>
+Subject: Re: [PATCH 0/5] firewire: use sleepable workqueue to handle 1394
+ OHCI IT/IR context events
+Message-ID: <20240905131206.GA6449@workstation.local>
+References: <20240904125824.462786-1-o-takashi@sakamocchi.jp>
 MIME-Version: 1.0
-In-Reply-To: <20240905131029.6433-1-o-takashi@sakamocchi.jp>
+In-Reply-To: <20240904125824.462786-1-o-takashi@sakamocchi.jp>
 Content-Type: text/plain; charset=us-ascii
 Content-Transfer-Encoding: 8bit
 Content-Disposition: inline
 List-Id: <linux1394-devel.lists.sourceforge.net>
 To: linux1394-devel@lists.sourceforge.net
-Cc: Takashi Iwai <tiwai@suse.de>, linux-kernel@vger.kernel.org
 
-On Thu, Sep 05, 2024 at 10:10:29PM +0900, Takashi Sakamoto wrote:
-> It is enough to notify programming mistakes to programmers just once.
+On Wed, Sep 04, 2024 at 09:58:19PM +0900, Takashi Sakamoto wrote:
+> Hi,
 > 
-> Suggested-by: Takashi Iwai <tiwai@suse.de>
-> Signed-off-by: Takashi Sakamoto <o-takashi@sakamocchi.jp>
-> ---
->  drivers/firewire/core-iso.c | 4 ++--
->  1 file changed, 2 insertions(+), 2 deletions(-)
+> (resend to linux1394-devel since the original post has so many
+> receivers. Please refer to it for any reply:
+> https://lore.kernel.org/lkml/20240904125155.461886-1-o-takashi@sakamocchi.jp/)
 > 
-> diff --git a/drivers/firewire/core-iso.c b/drivers/firewire/core-iso.c
-> index af76fa1823f1..a249974a0f87 100644
-> --- a/drivers/firewire/core-iso.c
-> +++ b/drivers/firewire/core-iso.c
-> @@ -220,7 +220,7 @@ int fw_iso_context_flush_completions(struct fw_iso_context *ctx)
->  	might_sleep();
->  
->  	// Avoid dead lock due to programming mistake.
-> -	if (WARN_ON(current_work() == &ctx->work))
-> +	if (WARN_ON_ONCE(current_work() == &ctx->work))
->  		return 0;
->  
->  	disable_work_sync(&ctx->work);
-> @@ -244,7 +244,7 @@ int fw_iso_context_stop(struct fw_iso_context *ctx)
->  	might_sleep();
->  
->  	// Avoid dead lock due to programming mistake.
-> -	if (WARN_ON(current_work() == &ctx->work))
-> +	if (WARN_ON_ONCE(current_work() == &ctx->work))
->  		return 0;
->  
->  	err = ctx->card->driver->stop_iso(ctx);
+> This series of changes updates my previous RFT[1] to apply for v6.12
+> kernel. For the detail, please refer to the previous one.
+> 
+> To Iwai-san, this series includes the change for sound subsystem as
+> well. All of changes are specific to ALSA firewire stack, so I would
+> like to send it to Linus as the part of firewire subsystem updates if
+> you do not mind it.
+> 
+> Changes from the RFT:
+> * WQ_FREEZABLE is newly supported in the workqueue
+> * Improve code comment in IEC 61883-1/6 packet streaming engine
+> * Avoid dead lock in the calls of workqueue sync API
+> 
+> [1] https://lore.kernel.org/lkml/20240901110642.154523-1-o-takashi@sakamocchi.jp/
+> 
+> 
+> Regards
+> 
+> Takashi Sakamoto (5):
+>   firewire: core: allocate workqueue to handle isochronous contexts in
+>     card
+>   firewire: core: add local API to queue work item to workqueue specific
+>     to isochronous contexts
+>   firewire: ohci: operate IT/IR events in sleepable work process instead
+>     of tasklet softIRQ
+>   firewire: core: non-atomic memory allocation for isochronous event to
+>     user client
+>   ALSA: firewire: use nonatomic PCM operation
+> 
+>  drivers/firewire/core-card.c             | 33 ++++++++++++--
+>  drivers/firewire/core-cdev.c             |  4 +-
+>  drivers/firewire/core-iso.c              | 30 ++++++++++++-
+>  drivers/firewire/core.h                  | 14 +++++-
+>  drivers/firewire/ohci.c                  | 57 +++++++++++++++++++-----
+>  include/linux/firewire.h                 |  3 ++
+>  sound/firewire/amdtp-stream.c            | 34 +++++++++++---
+>  sound/firewire/bebob/bebob_pcm.c         |  1 +
+>  sound/firewire/dice/dice-pcm.c           |  1 +
+>  sound/firewire/digi00x/digi00x-pcm.c     |  1 +
+>  sound/firewire/fireface/ff-pcm.c         |  1 +
+>  sound/firewire/fireworks/fireworks_pcm.c |  1 +
+>  sound/firewire/isight.c                  |  1 +
+>  sound/firewire/motu/motu-pcm.c           |  1 +
+>  sound/firewire/oxfw/oxfw-pcm.c           |  1 +
+>  sound/firewire/tascam/tascam-pcm.c       |  1 +
+>  16 files changed, 157 insertions(+), 27 deletions(-)
 
-Applied to for-next branch.
+I applied all of them to for-next branch.
 
 
 Regards
