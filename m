@@ -1,53 +1,56 @@
+Date: Sat, 7 Sep 2024 00:42:26 +0900
 From: Takashi Sakamoto <o-takashi@sakamocchi.jp>
-Subject: [PATCH 0/2] firewire: core: allow unit drivers to schedule work item
- to process isochronous context
-Date: Sun,  8 Sep 2024 13:05:47 +0900
-Message-ID: <20240908040549.75304-1-o-takashi@sakamocchi.jp>
+Subject: Re: [PATCH] firewire: core: use WARN_ON_ONCE() to avoid superfluous
+ dumps
+Message-ID: <20240906154226.GA6012@workstation.local>
+References: <20240905131029.6433-1-o-takashi@sakamocchi.jp>
 MIME-Version: 1.0
-Content-Type: text/plain; charset="utf-8"
+In-Reply-To: <20240905131029.6433-1-o-takashi@sakamocchi.jp>
+Content-Type: text/plain; charset=us-ascii
 Content-Transfer-Encoding: 8bit
+Content-Disposition: inline
 List-Id: <linux1394-devel.lists.sourceforge.net>
 To: linux1394-devel@lists.sourceforge.net
-Cc: linux-kernel@vger.kernel.org, linux-sound@vger.kernel.org
+Cc: Takashi Iwai <tiwai@suse.de>, linux-kernel@vger.kernel.org
 
-Hi,
+On Thu, Sep 05, 2024 at 10:10:29PM +0900, Takashi Sakamoto wrote:
+> It is enough to notify programming mistakes to programmers just once.
+> 
+> Suggested-by: Takashi Iwai <tiwai@suse.de>
+> Signed-off-by: Takashi Sakamoto <o-takashi@sakamocchi.jp>
+> ---
+>  drivers/firewire/core-iso.c | 4 ++--
+>  1 file changed, 2 insertions(+), 2 deletions(-)
+> 
+> diff --git a/drivers/firewire/core-iso.c b/drivers/firewire/core-iso.c
+> index af76fa1823f1..a249974a0f87 100644
+> --- a/drivers/firewire/core-iso.c
+> +++ b/drivers/firewire/core-iso.c
+> @@ -220,7 +220,7 @@ int fw_iso_context_flush_completions(struct fw_iso_context *ctx)
+>  	might_sleep();
+>  
+>  	// Avoid dead lock due to programming mistake.
+> -	if (WARN_ON(current_work() == &ctx->work))
+> +	if (WARN_ON_ONCE(current_work() == &ctx->work))
+>  		return 0;
+>  
+>  	disable_work_sync(&ctx->work);
+> @@ -244,7 +244,7 @@ int fw_iso_context_stop(struct fw_iso_context *ctx)
+>  	might_sleep();
+>  
+>  	// Avoid dead lock due to programming mistake.
+> -	if (WARN_ON(current_work() == &ctx->work))
+> +	if (WARN_ON_ONCE(current_work() == &ctx->work))
+>  		return 0;
+>  
+>  	err = ctx->card->driver->stop_iso(ctx);
 
-ALSA firewire stack uses packet-per-buffer mode for both isochronous
-receive (IR) and transmit (IT) contexts of 1394 OHCI. To process time
-stamp per packet (or per sample in some cases) steadily for media clock
-recovery against unexpected transmission skips in the IR context, it uses
-an IT context to operate all of isochronous contexts by calls of
-fw_iso_context_flush_completions() in the bottom-half of hardIRQ for the
-IT context.
+Applied to for-next branch.
 
-Although it looks well to handle all of isochronous contexts in a single
-bottom-half context, it relatively takes longer time to finish. In the
-future code integration (not yet), it is possible to apply parallelism
-method to process these context. In the case, it is useful to allow unit
-drivers to schedule work items to process these isochronous contexts.
 
-As a preparation, in this series of changes,
-fw_iso_context_schedule_flush_completions() is exposed as a kernel API
-available by unit drivers. It is a counter part of
-fw_iso_context_flush_completions(). This series of changes also includes
-documentation about these kernel APIs.
+Regards
 
-Takashi Sakamoto (2):
-  firewire: core: expose kernel API to schedule work item to process
-    isochronous context
-  firewire: core: fulfill documentation of
-    fw_iso_context_flush_completions()
-
- Documentation/driver-api/firewire.rst |  2 ++
- drivers/firewire/core-iso.c           | 11 +++++++++++
- drivers/firewire/core.h               |  5 -----
- drivers/firewire/ohci.c               |  4 ++--
- include/linux/firewire.h              | 17 +++++++++++++++++
- 5 files changed, 32 insertions(+), 7 deletions(-)
-
--- 
-2.43.0
-
+Takashi Sakamoto
 
 
 
