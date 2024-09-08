@@ -1,60 +1,65 @@
-Date: Mon, 9 Sep 2024 09:22:29 +0900
-From: Takashi Sakamoto <o-takashi@sakamocchi.jp>
-Subject: Re: [PATCH 0/2] firewire: core: allow unit drivers to schedule work
- item to process isochronous context
-Message-ID: <20240909002229.GA84487@workstation.local>
-References: <20240908040549.75304-1-o-takashi@sakamocchi.jp>
+Date: Sat, 7 Sep 2024 21:26:07 -0700
+From: Adam Goldman <adamg@pobox.com>
+Subject: Re: Bug report: Mac Target Disk Mode not working in some cases
+Message-ID: <Zt0nX2pWrK-Jesxn@iguana.24-8.net>
+References: <CAFvb365w5QXB8kGizFjytkg+Ag_bY_SB5B3LhHx2wSt7dtL1TQ@mail.gmail.com>
+ <ZtLpkQguwX2I19rI@iguana.24-8.net>
+ <CAFvb367Ov3PN0g2cZm+QOWBk9_cH02ovO63h0GiOs76wwSov_g@mail.gmail.com>
 MIME-Version: 1.0
-In-Reply-To: <20240908040549.75304-1-o-takashi@sakamocchi.jp>
+In-Reply-To: <CAFvb367Ov3PN0g2cZm+QOWBk9_cH02ovO63h0GiOs76wwSov_g@mail.gmail.com>
 Content-Type: text/plain; charset=us-ascii
 Content-Transfer-Encoding: 8bit
 Content-Disposition: inline
 List-Id: <linux1394-devel.lists.sourceforge.net>
-To: linux1394-devel@lists.sourceforge.net
-Cc: linux-kernel@vger.kernel.org, linux-sound@vger.kernel.org
+To: Andrew Ferguson <andrewferguson500@gmail.com>
+Cc: linux1394-devel@lists.sourceforge.net
 
-On Sun, Sep 08, 2024 at 01:05:47PM +0900, Takashi Sakamoto wrote:
-> Hi,
-> 
-> ALSA firewire stack uses packet-per-buffer mode for both isochronous
-> receive (IR) and transmit (IT) contexts of 1394 OHCI. To process time
-> stamp per packet (or per sample in some cases) steadily for media clock
-> recovery against unexpected transmission skips in the IR context, it uses
-> an IT context to operate all of isochronous contexts by calls of
-> fw_iso_context_flush_completions() in the bottom-half of hardIRQ for the
-> IT context.
-> 
-> Although it looks well to handle all of isochronous contexts in a single
-> bottom-half context, it relatively takes longer time to finish. In the
-> future code integration (not yet), it is possible to apply parallelism
-> method to process these context. In the case, it is useful to allow unit
-> drivers to schedule work items to process these isochronous contexts.
-> 
-> As a preparation, in this series of changes,
-> fw_iso_context_schedule_flush_completions() is exposed as a kernel API
-> available by unit drivers. It is a counter part of
-> fw_iso_context_flush_completions(). This series of changes also includes
-> documentation about these kernel APIs.
-> 
-> Takashi Sakamoto (2):
->   firewire: core: expose kernel API to schedule work item to process
->     isochronous context
->   firewire: core: fulfill documentation of
->     fw_iso_context_flush_completions()
-> 
->  Documentation/driver-api/firewire.rst |  2 ++
->  drivers/firewire/core-iso.c           | 11 +++++++++++
->  drivers/firewire/core.h               |  5 -----
->  drivers/firewire/ohci.c               |  4 ++--
->  include/linux/firewire.h              | 17 +++++++++++++++++
->  5 files changed, 32 insertions(+), 7 deletions(-)
+On Mon, Sep 02, 2024 at 05:07:40PM +0100, Andrew Ferguson wrote:
+> Adam, would you be willing to send me the serial number of the PowerBook G4
+> you used? That lets me see all of the specs and whether or not it is
+> similar to mine. Separately (and very much a n00b question!), what's the
+> best / easiest way to get kernel version 6.8-rc1? is there a specific
+> distro that ships with development / rc builds of the kernel, or is it
+> better to install something like Debian Stable and then compile / install a
+> development build? Ideally I'd replicate your setup to confirm it isn't an
+> issue on my end.
 
-Applied to for-next branch.
+Hi Andrew,
 
+Sorry for my late reply.
 
-Regards
+My PowerBook G4's serial number is QT23727VLP4.
 
-Takashi Sakamoto
+This is my recipe for building kernels from kernel.org tarballs on 
+Debian Bookworm:
+
+sudo apt-get install build-essential
+sudo apt-get build-dep linux
+tar xzf linux-6.11-rc1.tar.gz
+cd linux-source-6.11-rc1
+cp /boot/config-6.1.0-15-amd64 .config
+scripts/config --enable DEBUG_INFO_NONE
+scripts/config --disable DEBUG_INFO_DWARF_TOOLCHAIN_DEFAULT
+scripts/config --disable CONFIG_DEBUG_INFO_BTF
+scripts/config --disable SECURITY_LOCKDOWN_LSM
+scripts/config --disable MODULE_SIG
+make olddefconfig
+make clean
+make bindeb-pkg
+
+Note that the upstream kernel source contains a build script for Debian 
+packages.
+
+However, Debian has their own, different procedure for building 
+development kernels:
+
+https://kernel-team.pages.debian.net/kernel-handbook/ch-common-tasks.html#s-common-official-vcs
+
+I've also tested with 6.11-rc1 now. Again, the Linux box was able to 
+access the PowerBook's drive over Firewire. I was able to mount sdb10 as 
+an hfsplus filesystem and see the contents.
+
+-- Adam
 
 
 
