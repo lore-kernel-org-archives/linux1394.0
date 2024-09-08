@@ -1,65 +1,53 @@
-Date: Sat, 7 Sep 2024 21:26:07 -0700
-From: Adam Goldman <adamg@pobox.com>
-Subject: Re: Bug report: Mac Target Disk Mode not working in some cases
-Message-ID: <Zt0nX2pWrK-Jesxn@iguana.24-8.net>
-References: <CAFvb365w5QXB8kGizFjytkg+Ag_bY_SB5B3LhHx2wSt7dtL1TQ@mail.gmail.com>
- <ZtLpkQguwX2I19rI@iguana.24-8.net>
- <CAFvb367Ov3PN0g2cZm+QOWBk9_cH02ovO63h0GiOs76wwSov_g@mail.gmail.com>
+From: Takashi Sakamoto <o-takashi@sakamocchi.jp>
+Subject: [PATCH 2/2] firewire: core: fulfill documentation of
+ fw_iso_context_flush_completions()
+Date: Sun,  8 Sep 2024 13:05:49 +0900
+Message-ID: <20240908040549.75304-3-o-takashi@sakamocchi.jp>
+In-Reply-To: <20240908040549.75304-1-o-takashi@sakamocchi.jp>
+References: <20240908040549.75304-1-o-takashi@sakamocchi.jp>
 MIME-Version: 1.0
-In-Reply-To: <CAFvb367Ov3PN0g2cZm+QOWBk9_cH02ovO63h0GiOs76wwSov_g@mail.gmail.com>
-Content-Type: text/plain; charset=us-ascii
+Content-Type: text/plain; charset="utf-8"
 Content-Transfer-Encoding: 8bit
-Content-Disposition: inline
 List-Id: <linux1394-devel.lists.sourceforge.net>
-To: Andrew Ferguson <andrewferguson500@gmail.com>
-Cc: linux1394-devel@lists.sourceforge.net
+To: linux1394-devel@lists.sourceforge.net
+Cc: linux-kernel@vger.kernel.org, linux-sound@vger.kernel.org
 
-On Mon, Sep 02, 2024 at 05:07:40PM +0100, Andrew Ferguson wrote:
-> Adam, would you be willing to send me the serial number of the PowerBook G4
-> you used? That lets me see all of the specs and whether or not it is
-> similar to mine. Separately (and very much a n00b question!), what's the
-> best / easiest way to get kernel version 6.8-rc1? is there a specific
-> distro that ships with development / rc builds of the kernel, or is it
-> better to install something like Debian Stable and then compile / install a
-> development build? Ideally I'd replicate your setup to confirm it isn't an
-> issue on my end.
+The fw_iso_context_flush_completions() is the counterpart of
+fw_iso_context_schedule_work() to process isochronous context in current
+process context.
 
-Hi Andrew,
+This commit fulfills its documentation.
 
-Sorry for my late reply.
+Signed-off-by: Takashi Sakamoto <o-takashi@sakamocchi.jp>
+---
+ drivers/firewire/core-iso.c | 11 +++++++++++
+ 1 file changed, 11 insertions(+)
 
-My PowerBook G4's serial number is QT23727VLP4.
+diff --git a/drivers/firewire/core-iso.c b/drivers/firewire/core-iso.c
+index a249974a0f87..f2394f3ed194 100644
+--- a/drivers/firewire/core-iso.c
++++ b/drivers/firewire/core-iso.c
+@@ -209,6 +209,17 @@ void fw_iso_context_queue_flush(struct fw_iso_context *ctx)
+ }
+ EXPORT_SYMBOL(fw_iso_context_queue_flush);
+ 
++/**
++ * fw_iso_context_flush_completions() - process isochronous context in current process context.
++ * @ctx: the isochronous context
++ *
++ * Process the isochronous context in the current process context. The registered callback function
++ * is called if some packets have been already transferred since the last time. If it is required
++ * to process the context asynchronously, fw_iso_context_schedule_flush_completions() is available
++ * instead.
++ *
++ * Context: Process context. May sleep due to disable_work_sync().
++ */
+ int fw_iso_context_flush_completions(struct fw_iso_context *ctx)
+ {
+ 	int err;
+-- 
+2.43.0
 
-This is my recipe for building kernels from kernel.org tarballs on 
-Debian Bookworm:
-
-sudo apt-get install build-essential
-sudo apt-get build-dep linux
-tar xzf linux-6.11-rc1.tar.gz
-cd linux-source-6.11-rc1
-cp /boot/config-6.1.0-15-amd64 .config
-scripts/config --enable DEBUG_INFO_NONE
-scripts/config --disable DEBUG_INFO_DWARF_TOOLCHAIN_DEFAULT
-scripts/config --disable CONFIG_DEBUG_INFO_BTF
-scripts/config --disable SECURITY_LOCKDOWN_LSM
-scripts/config --disable MODULE_SIG
-make olddefconfig
-make clean
-make bindeb-pkg
-
-Note that the upstream kernel source contains a build script for Debian 
-packages.
-
-However, Debian has their own, different procedure for building 
-development kernels:
-
-https://kernel-team.pages.debian.net/kernel-handbook/ch-common-tasks.html#s-common-official-vcs
-
-I've also tested with 6.11-rc1 now. Again, the Linux box was able to 
-access the PowerBook's drive over Firewire. I was able to mount sdb10 as 
-an hfsplus filesystem and see the contents.
-
--- Adam
 
 
 
