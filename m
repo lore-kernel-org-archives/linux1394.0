@@ -1,53 +1,42 @@
+Date: Tue, 1 Oct 2024 19:05:18 +0900
 From: Takashi Sakamoto <o-takashi@sakamocchi.jp>
-Subject: [PATCH] firewire: core: fix invalid port index for parent device
-Date: Fri, 25 Oct 2024 12:41:37 +0900
-Message-ID: <20241025034137.99317-1-o-takashi@sakamocchi.jp>
+Subject: Re: [PATCH v1] firewire: Correct some typos
+Message-ID: <20241001100518.GA124709@workstation.local>
+References: <20240930023344.7535-1-shenlichuan@vivo.com>
 MIME-Version: 1.0
-Content-Type: text/plain; charset="utf-8"
+In-Reply-To: <20240930023344.7535-1-shenlichuan@vivo.com>
+Content-Type: text/plain; charset=us-ascii
 Content-Transfer-Encoding: 8bit
+Content-Disposition: inline
 List-Id: <linux1394-devel.lists.sourceforge.net>
-To: linux1394-devel@lists.sourceforge.net
-Cc: linux-kernel@vger.kernel.org, stable@vger.kernel.org, Edmund Raile <edmund.raile@proton.me>
+To: Shen Lichuan <shenlichuan@vivo.com>
+Cc: linux1394-devel@lists.sourceforge.net, linux-kernel@vger.kernel.org, opensource.kernel@vivo.com
 
-In a commit 24b7f8e5cd65 ("firewire: core: use helper functions for self
-ID sequence"), the enumeration over self ID sequence was refactored with
-some helper functions with KUnit tests. These helper functions are
-guaranteed to work expectedly by the KUnit tests, however their application
-includes a mistake to assign invalid value to the index of port connected
-to parent device.
+Hi,
 
-This bug affects the case that any extra node devices which has three or
-more ports are connected to 1394 OHCI controller. In the case, the path
-to update the tree cache could hits WARN_ON(), and gets general protection
-fault due to the access to invalid address computed by the invalid value.
+On Mon, Sep 30, 2024 at 10:33:44AM +0800, Shen Lichuan wrote:
+> Fixed some confusing typos that were currently identified with codespell,
+> the details are as follows:
+> 
+> drivers/firewire/core-topology.c:59: containted ==> contained
+> drivers/firewire/core.h:83: reenable ==> re-enable
+> drivers/firewire/ohci.c:1387: apppends ==> appends
+> drivers/firewire/ohci.c:2216: superceded ==> superseded
+> drivers/firewire/ohci.c:2617: litte ==> little
+> 
+> Signed-off-by: Shen Lichuan <shenlichuan@vivo.com>
+> ---
+>  drivers/firewire/core-topology.c | 2 +-
+>  drivers/firewire/core.h          | 2 +-
+>  drivers/firewire/ohci.c          | 6 +++---
+>  3 files changed, 5 insertions(+), 5 deletions(-)
 
-This commit fixes the bug to assign correct port index.
+Applied to for-next branch.
 
-Cc: stable@vger.kernel.org
-Reported-by: Edmund Raile <edmund.raile@proton.me>
-Closes: https://lore.kernel.org/lkml/8a9902a4ece9329af1e1e42f5fea76861f0bf0e8.camel@proton.me/
-Fixes: 24b7f8e5cd65 ("firewire: core: use helper functions for self ID sequence")
-Signed-off-by: Takashi Sakamoto <o-takashi@sakamocchi.jp>
----
- drivers/firewire/core-topology.c | 2 +-
- 1 file changed, 1 insertion(+), 1 deletion(-)
 
-diff --git a/drivers/firewire/core-topology.c b/drivers/firewire/core-topology.c
-index 6adadb11962e..892b94cfd626 100644
---- a/drivers/firewire/core-topology.c
-+++ b/drivers/firewire/core-topology.c
-@@ -204,7 +204,7 @@ static struct fw_node *build_tree(struct fw_card *card, const u32 *sid, int self
- 				// the node->ports array where the parent node should be.  Later,
- 				// when we handle the parent node, we fix up the reference.
- 				++parent_count;
--				node->color = i;
-+				node->color = port_index;
- 				break;
- 
- 			case PHY_PACKET_SELF_ID_PORT_STATUS_CHILD:
--- 
-2.45.2
+Thanks
 
+Takashi Sakamoto
 
 
 
