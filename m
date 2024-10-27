@@ -1,36 +1,55 @@
-Date: Tue, 29 Oct 2024 10:19:24 +0900
+Date: Sun, 27 Oct 2024 16:03:55 +0900
 From: Takashi Sakamoto <o-takashi@sakamocchi.jp>
-Subject: Re: [PATCH] firewire: ohci: Replace deprecated PCI functions
-Message-ID: <20241029011924.GA260237@workstation.local>
-References: <20241028094440.19115-3-pstanner@redhat.com>
+Subject: [GIT PULL] firewire fixes for 6.12-rc5
+Message-ID: <20241027070355.GA146113@workstation.local>
 MIME-Version: 1.0
-In-Reply-To: <20241028094440.19115-3-pstanner@redhat.com>
 Content-Type: text/plain; charset=us-ascii
 Content-Transfer-Encoding: 8bit
 Content-Disposition: inline
 List-Id: <linux1394-devel.lists.sourceforge.net>
-To: Philipp Stanner <pstanner@redhat.com>
-Cc: linux1394-devel@lists.sourceforge.net, linux-kernel@vger.kernel.org
+To: torvalds@linux-foundation.org
+Cc: linux-kernel@vger.kernel.org, linux1394-devel@lists.sourceforge.net
 
-Hi,
+Hi Linus,
 
-On Mon, Oct 28, 2024 at 10:44:42AM +0100, Philipp Stanner wrote:
-> pcim_iomap_regions() and pcim_iomap_table() have been deprecated in
-> commit e354bb84a4c1 ("PCI: Deprecate pcim_iomap_table(),
-> pcim_iomap_regions_request_all()").
-> 
-> Replace these functions with pcim_iomap_region().
-> 
-> Signed-off-by: Philipp Stanner <pstanner@redhat.com>
-> ---
->  drivers/firewire/ohci.c | 5 ++---
->  1 file changed, 2 insertions(+), 3 deletions(-)
-
-Oh, the API has been made available outside of PCI subsystem, great.
-Applied to for-next branch.
+Please accept this PR from firewire subsystem to fix a regression.
 
 
-Thanks
+The following changes since commit 42f7652d3eb527d03665b09edac47f85fb600924:
+
+  Linux 6.12-rc4 (2024-10-20 15:19:38 -0700)
+
+are available in the Git repository at:
+
+  git://git.kernel.org/pub/scm/linux/kernel/git/ieee1394/linux1394.git tags/firewire-fixes-6.12-rc5
+
+for you to fetch changes up to f6a6780e0b9bbcf311a727afed06fee533a5e957:
+
+  firewire: core: fix invalid port index for parent device (2024-10-27 11:14:35 +0900)
+
+----------------------------------------------------------------
+firewire fixes for 6.12-rc5
+
+This update includes a single commit to resolve a regression existing in
+v6.11 or later.
+
+The change in 1394 OHCI driver in v6.11 kernel could cause general
+protection faults when rediscovering nodes in IEEE 1394 bus while holding
+a spin lock. Consequently, watchdog checks can report a hard lockup.
+
+Currently, this issue is observed primarily during the system resume phase
+when using an extra node with three ports or more is used. However, it
+could potentially occur in the other cases as well.
+
+----------------------------------------------------------------
+Takashi Sakamoto (1):
+      firewire: core: fix invalid port index for parent device
+
+ drivers/firewire/core-topology.c | 2 +-
+ 1 file changed, 1 insertion(+), 1 deletion(-)
+
+
+Regards
 
 Takashi Sakamoto
 
