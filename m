@@ -1,52 +1,42 @@
-Date: Sun, 27 Oct 2024 16:03:55 +0900
+Date: Sun, 27 Oct 2024 14:37:09 +0900
 From: Takashi Sakamoto <o-takashi@sakamocchi.jp>
-Subject: [GIT PULL] firewire fixes for 6.12-rc5
-Message-ID: <20241027070355.GA146113@workstation.local>
+Subject: Re: [PATCH] firewire: core: fix invalid port index for parent device
+Message-ID: <20241027053709.GA122484@workstation.local>
+References: <20241025034137.99317-1-o-takashi@sakamocchi.jp>
 MIME-Version: 1.0
+In-Reply-To: <20241025034137.99317-1-o-takashi@sakamocchi.jp>
 Content-Type: text/plain; charset=us-ascii
 Content-Transfer-Encoding: 8bit
 Content-Disposition: inline
 List-Id: <linux1394-devel.lists.sourceforge.net>
-To: torvalds@linux-foundation.org
-Cc: linux-kernel@vger.kernel.org, linux1394-devel@lists.sourceforge.net
+To: linux1394-devel@lists.sourceforge.net
+Cc: Edmund Raile <edmund.raile@proton.me>, linux-kernel@vger.kernel.org, stable@vger.kernel.org
 
-Hi Linus,
+On Fri, Oct 25, 2024 at 12:41:37PM +0900, Takashi Sakamoto wrote:
+> In a commit 24b7f8e5cd65 ("firewire: core: use helper functions for self
+> ID sequence"), the enumeration over self ID sequence was refactored with
+> some helper functions with KUnit tests. These helper functions are
+> guaranteed to work expectedly by the KUnit tests, however their application
+> includes a mistake to assign invalid value to the index of port connected
+> to parent device.
+> 
+> This bug affects the case that any extra node devices which has three or
+> more ports are connected to 1394 OHCI controller. In the case, the path
+> to update the tree cache could hits WARN_ON(), and gets general protection
+> fault due to the access to invalid address computed by the invalid value.
+> 
+> This commit fixes the bug to assign correct port index.
+> 
+> Cc: stable@vger.kernel.org
+> Reported-by: Edmund Raile <edmund.raile@proton.me>
+> Closes: https://lore.kernel.org/lkml/8a9902a4ece9329af1e1e42f5fea76861f0bf0e8.camel@proton.me/
+> Fixes: 24b7f8e5cd65 ("firewire: core: use helper functions for self ID sequence")
+> Signed-off-by: Takashi Sakamoto <o-takashi@sakamocchi.jp>
+> ---
+>  drivers/firewire/core-topology.c | 2 +-
+>  1 file changed, 1 insertion(+), 1 deletion(-)
 
-Please accept this PR from firewire subsystem to fix a regression.
-
-
-The following changes since commit 42f7652d3eb527d03665b09edac47f85fb600924:
-
-  Linux 6.12-rc4 (2024-10-20 15:19:38 -0700)
-
-are available in the Git repository at:
-
-  git://git.kernel.org/pub/scm/linux/kernel/git/ieee1394/linux1394.git tags/firewire-fixes-6.12-rc5
-
-for you to fetch changes up to f6a6780e0b9bbcf311a727afed06fee533a5e957:
-
-  firewire: core: fix invalid port index for parent device (2024-10-27 11:14:35 +0900)
-
-----------------------------------------------------------------
-firewire fixes for 6.12-rc5
-
-This update includes a single commit to resolve a regression existing in
-v6.11 or later.
-
-The change in 1394 OHCI driver in v6.11 kernel could cause general
-protection faults when rediscovering nodes in IEEE 1394 bus while holding
-a spin lock. Consequently, watchdog checks can report a hard lockup.
-
-Currently, this issue is observed primarily during the system resume phase
-when using an extra node with three ports or more is used. However, it
-could potentially occur in the other cases as well.
-
-----------------------------------------------------------------
-Takashi Sakamoto (1):
-      firewire: core: fix invalid port index for parent device
-
- drivers/firewire/core-topology.c | 2 +-
- 1 file changed, 1 insertion(+), 1 deletion(-)
+Applied to for-linus branch.
 
 
 Regards
