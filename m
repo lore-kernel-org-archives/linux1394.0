@@ -1,58 +1,32 @@
-Date: Sun, 26 Jan 2025 18:11:07 +0900
+Date: Mon, 13 Jan 2025 10:42:58 +0900
 From: Takashi Sakamoto <o-takashi@sakamocchi.jp>
-Subject: [GIT PULL] firewire updates for v6.14
-Message-ID: <20250126091107.GA129560@workstation.local>
+Subject: Re: [PATCH] firewire: test: Fix potential null dereference in
+ firewire kunit test
+Message-ID: <20250113014258.GA68470@workstation.local>
+References: <20250110084237.8877-1-hanchunchao@inspur.com>
 MIME-Version: 1.0
+In-Reply-To: <20250110084237.8877-1-hanchunchao@inspur.com>
 Content-Type: text/plain; charset=us-ascii
 Content-Transfer-Encoding: 8bit
 Content-Disposition: inline
 List-Id: <linux1394-devel.lists.sourceforge.net>
-To: torvalds@linux-foundation.org
-Cc: linux-kernel@vger.kernel.org, linux1394-devel@lists.sourceforge.net
+To: Charles Han <hanchunchao@inspur.com>
+Cc: linux1394-devel@lists.sourceforge.net, linux-kernel@vger.kernel.org
 
-Hi Linus,
+Hi,
 
-Please merge the firewire updates for the 6.14 kernel.
+On Fri, Jan 10, 2025 at 04:42:37PM +0800, Charles Han wrote:
+> kunit_kzalloc() may return a NULL pointer, dereferencing it without
+> NULL check may lead to NULL dereference.
+> Add a NULL check for test_state.
+> 
+> Fixes: 1c8506d62624 ("firewire: test: add test of device attributes for simple AV/C device")
+> Signed-off-by: Charles Han <hanchunchao@inspur.com>
+> ---
+>  drivers/firewire/device-attribute-test.c | 2 ++
+>  1 file changed, 2 insertions(+)
 
-
-The following changes since commit 40384c840ea1944d7c5a392e8975ed088ecf0b37:
-
-  Linux 6.13-rc1 (2024-12-01 14:28:56 -0800)
-
-are available in the Git repository at:
-
-  git://git.kernel.org/pub/scm/linux/kernel/git/ieee1394/linux1394.git tags/firewire-updates-6.14
-
-for you to fetch changes up to 352fafe97784e81a10a7c74bd508f71a19b53c2a:
-
-  firewire: test: Fix potential null dereference in firewire kunit test (2025-01-13 10:31:27 +0900)
-
-----------------------------------------------------------------
-firewire updates for v6.14
-
-Two changes for the 6.14 kernel.
-
-The first change concerns the PCI driver for 1394 OHCI hardware.
-Previously, it used legacy PCI suspend/resume callbacks, which have now
-been replaced with callbacks defined in the Linux generic power management
-framework. This original patch was posted in 2020 and has been adapted with
-some modifications for the latest kernel. Note that the driver still
-includes platform-specific operations for PowerPC, and these operations
-have not been tested in the new implementation yet. It would be helpful to
-share the results of suspending/resuming on the platform.
-
-The rest is a minor fix for the memory allocation in some KUnit tests.
-
-----------------------------------------------------------------
-Charles Han (1):
-      firewire: test: Fix potential null dereference in firewire kunit test
-
-Vaibhav Gupta (1):
-      firewire: ohci: use generic power management
-
- drivers/firewire/device-attribute-test.c |  2 ++
- drivers/firewire/ohci.c                  | 44 +++++++++++++-------------------------------
- 2 files changed, 15 insertions(+), 31 deletions(-)
+Applied to for-next branch.
 
 
 Thanks
