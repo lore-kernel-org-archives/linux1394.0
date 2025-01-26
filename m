@@ -1,32 +1,58 @@
-Date: Thu, 20 Feb 2025 14:03:13 +0900
+Date: Sun, 26 Jan 2025 18:11:07 +0900
 From: Takashi Sakamoto <o-takashi@sakamocchi.jp>
-Subject: Re: [PATCH 03/27] drivers: firewire: firewire-cdev.h: fix identation
- on a kernel-doc markup
-Message-ID: <20250220050313.GA414097@workstation.local>
-References: <cover.1739952783.git.mchehab+huawei@kernel.org>
- <56d88f897214cbfc4593b4bb4b2a04d0168865d7.1739952783.git.mchehab+huawei@kernel.org>
+Subject: [GIT PULL] firewire updates for v6.14
+Message-ID: <20250126091107.GA129560@workstation.local>
 MIME-Version: 1.0
-In-Reply-To: <56d88f897214cbfc4593b4bb4b2a04d0168865d7.1739952783.git.mchehab+huawei@kernel.org>
 Content-Type: text/plain; charset=us-ascii
 Content-Transfer-Encoding: 8bit
 Content-Disposition: inline
 List-Id: <linux1394-devel.lists.sourceforge.net>
-To: Mauro Carvalho Chehab <mchehab+huawei@kernel.org>
-Cc: Linux Doc Mailing List <linux-doc@vger.kernel.org>, Jonathan Corbet <corbet@lwn.net>, linux-kernel@vger.kernel.org, linux1394-devel@lists.sourceforge.net
+To: torvalds@linux-foundation.org
+Cc: linux-kernel@vger.kernel.org, linux1394-devel@lists.sourceforge.net
 
-Hi,
+Hi Linus,
 
-On Wed, Feb 19, 2025 at 09:32:19AM +0100, Mauro Carvalho Chehab wrote:
-> The description of @tstamp parameter has one line that starts at the
-> beginning. This moves such line to the description, which is not the
-> intent here.
-> 
-> Signed-off-by: Mauro Carvalho Chehab <mchehab+huawei@kernel.org>
-> ---
->  include/uapi/linux/firewire-cdev.h | 3 ++-
->  1 file changed, 2 insertions(+), 1 deletion(-)
+Please merge the firewire updates for the 6.14 kernel.
 
-Applied to for-next branch.
+
+The following changes since commit 40384c840ea1944d7c5a392e8975ed088ecf0b37:
+
+  Linux 6.13-rc1 (2024-12-01 14:28:56 -0800)
+
+are available in the Git repository at:
+
+  git://git.kernel.org/pub/scm/linux/kernel/git/ieee1394/linux1394.git tags/firewire-updates-6.14
+
+for you to fetch changes up to 352fafe97784e81a10a7c74bd508f71a19b53c2a:
+
+  firewire: test: Fix potential null dereference in firewire kunit test (2025-01-13 10:31:27 +0900)
+
+----------------------------------------------------------------
+firewire updates for v6.14
+
+Two changes for the 6.14 kernel.
+
+The first change concerns the PCI driver for 1394 OHCI hardware.
+Previously, it used legacy PCI suspend/resume callbacks, which have now
+been replaced with callbacks defined in the Linux generic power management
+framework. This original patch was posted in 2020 and has been adapted with
+some modifications for the latest kernel. Note that the driver still
+includes platform-specific operations for PowerPC, and these operations
+have not been tested in the new implementation yet. It would be helpful to
+share the results of suspending/resuming on the platform.
+
+The rest is a minor fix for the memory allocation in some KUnit tests.
+
+----------------------------------------------------------------
+Charles Han (1):
+      firewire: test: Fix potential null dereference in firewire kunit test
+
+Vaibhav Gupta (1):
+      firewire: ohci: use generic power management
+
+ drivers/firewire/device-attribute-test.c |  2 ++
+ drivers/firewire/ohci.c                  | 44 +++++++++++++-------------------------------
+ 2 files changed, 15 insertions(+), 31 deletions(-)
 
 
 Thanks
