@@ -1,38 +1,42 @@
-Date: Sat, 29 Mar 2025 10:07:21 +0900
+Date: Mon, 17 Mar 2025 21:05:41 +0900
 From: Takashi Sakamoto <o-takashi@sakamocchi.jp>
-Subject: Re: [PATCH v1] tools: Fix compile error of pfrut/firewire
-Message-ID: <20250329010721.GA11319@workstation.local>
-References: <20250328074750.3524280-1-luriwen@kylinos.cn>
+Subject: Re: [PATCH v2][next] firewire: core: avoid
+ -Wflex-array-member-not-at-end warning
+Message-ID: <20250317120541.GA6070@workstation.local>
+References: <Z9NcB81yfPo-8o0h@kspp>
 MIME-Version: 1.0
-In-Reply-To: <20250328074750.3524280-1-luriwen@kylinos.cn>
+In-Reply-To: <Z9NcB81yfPo-8o0h@kspp>
 Content-Type: text/plain; charset=us-ascii
 Content-Transfer-Encoding: 8bit
 Content-Disposition: inline
 List-Id: <linux1394-devel.lists.sourceforge.net>
-To: Riwen Lu <luriwen@kylinos.cn>
-Cc: rafael@kernel.org, lenb@kernel.org, robert.moore@intel.com, linux1394-devel@lists.sourceforge.net, linux-kernel@vger.kernel.org, linux-acpi@vger.kernel.org, acpica-devel@lists.linux.dev, k2ci <kernel-bot@kylinos.cn>
+To: "Gustavo A. R. Silva" <gustavoars@kernel.org>
+Cc: linux1394-devel@lists.sourceforge.net, linux-kernel@vger.kernel.org, linux-hardening@vger.kernel.org
 
 Hi,
 
-On Fri, Mar 28, 2025 at 03:47:50PM +0800, Riwen Lu wrote:
-> The value -rR of MAKEFLAGS implicit do not use make's built-in rules and
-> variables. Previous commit d1d096312176 ("tools: fix annoying "mkdir -p
-> ..." logs when building tools in parallel") removed the MAKEFLAGS=
-> command for tools and caused the built-in rules for pfrut/firewire
-> failed to take effect.
+On Fri, Mar 14, 2025 at 08:58:23AM +1030, Gustavo A. R. Silva wrote:
+> Use the `DEFINE_RAW_FLEX()` helper for an on-stack definition of
+> a flexible structure where the size of the flexible-array member
+> is known at compile-time, and refactor the rest of the code,
+> accordingly.
 > 
-> Reported-by: k2ci <kernel-bot@kylinos.cn>
-> Signed-off-by: Riwen Lu <luriwen@kylinos.cn>
+> So, with these changes, fix the following warning:
+> 
+> drivers/firewire/core-cdev.c:1141:38: warning: structure containing a flexible array member is not at the end of another structure [-Wflex-array-member-not-at-end]
+> 
+> Signed-off-by: Gustavo A. R. Silva <gustavoars@kernel.org>
 > ---
->  tools/firewire/Makefile               | 7 +++++++
->  tools/power/acpi/tools/pfrut/Makefile | 2 +-
->  2 files changed, 8 insertions(+), 1 deletion(-)
+> Changes in v2:
+>  - Adjust COUNT argument for DEFINE_RAW_FLEX() to 64. (Takashi)
+> 
+> v1:
+>  - Link: https://lore.kernel.org/linux-hardening/Z9AA9tAbcIcz6BMO@kspp/
+> 
+>  drivers/firewire/core-cdev.c | 42 ++++++++++++++++--------------------
+>  1 file changed, 19 insertions(+), 23 deletions(-)
 
-As long as testing with v6.14 release, I can not find such failure. I
-guess that some one has fixed the issue between the commit and the
-release.
-
-Would you please recheck the issue?
+Applied to for-next branch.
 
 
 Thanks
