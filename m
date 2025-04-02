@@ -1,59 +1,58 @@
+Date: Wed, 2 Apr 2025 23:19:51 +0900
 From: Takashi Sakamoto <o-takashi@sakamocchi.jp>
-Subject: [PATCH] firewire: ohci: correct code comments about bus_reset tasklet
-Date: Mon,  9 Jun 2025 08:38:06 +0900
-Message-ID: <20250608233808.202355-1-o-takashi@sakamocchi.jp>
+Subject: [GIT PULL] firewire updates for v6.15 kernel
+Message-ID: <20250402141951.GA79643@workstation.local>
 MIME-Version: 1.0
-Content-Type: text/plain; charset="utf-8"
+Content-Type: text/plain; charset=us-ascii
 Content-Transfer-Encoding: 8bit
+Content-Disposition: inline
 List-Id: <linux1394-devel.lists.sourceforge.net>
-To: linux1394-devel@lists.sourceforge.net
-Cc: linux-kernel@vger.kernel.org
+To: torvalds@linux-foundation.org
+Cc: linux-kernel@vger.kernel.org, linux1394-devel@lists.sourceforge.net, masahiroy@kernel.org, luriwen@kylinos.cn, rafael@kernel.org, yu.c.chen@intel.com
 
-The tasklet for bus reset event has been replaced with work item, while
-some code comments still address to the tasklet.
+Hi Linus,
 
-This commit corrects them.
+Please apply a single commit from FireWire subsystem to your tree.
 
-Fixes: 2d7a36e23300 ("firewire: ohci: Move code from the bus reset tasklet into a workqueue")
-Signed-off-by: Takashi Sakamoto <o-takashi@sakamocchi.jp>
----
- drivers/firewire/ohci.c | 6 +++---
- 1 file changed, 3 insertions(+), 3 deletions(-)
+As a side note, we continue to have a discussion about kbuild script since
+the recent change seems to bring a regression when building some
+in-kernel tools including the one for firewire[1]. A fix candidate has
+come[2], but it could be too late for the current merge window.
 
-diff --git a/drivers/firewire/ohci.c b/drivers/firewire/ohci.c
-index edaedd156a6d..27e3e998e6fc 100644
---- a/drivers/firewire/ohci.c
-+++ b/drivers/firewire/ohci.c
-@@ -2528,7 +2528,7 @@ static int ohci_enable(struct fw_card *card,
- 	 * They shouldn't do that in this initial case where the link
- 	 * isn't enabled.  This means we have to use the same
- 	 * workaround here, setting the bus header to 0 and then write
--	 * the right values in the bus reset tasklet.
-+	 * the right values in the bus reset work item.
- 	 */
- 
- 	if (config_rom) {
-@@ -2617,7 +2617,7 @@ static int ohci_set_config_rom(struct fw_card *card,
- 	 * during the atomic update, even on little endian
- 	 * architectures.  The workaround we use is to put a 0 in the
- 	 * header quadlet; 0 is endian agnostic and means that the
--	 * config rom isn't ready yet.  In the bus reset tasklet we
-+	 * config rom isn't ready yet.  In the bus reset work item we
- 	 * then set up the real values for the two registers.
- 	 *
- 	 * We use ohci->lock to avoid racing with the code that sets
-@@ -2659,7 +2659,7 @@ static int ohci_set_config_rom(struct fw_card *card,
- 	/*
- 	 * Now initiate a bus reset to have the changes take
- 	 * effect. We clean up the old config rom memory and DMA
--	 * mappings in the bus reset tasklet, since the OHCI
-+	 * mappings in the bus reset work item, since the OHCI
- 	 * controller could need to access it before the bus reset
- 	 * takes effect.
- 	 */
--- 
-2.48.1
+[1] https://lore.kernel.org/lkml/20250328074750.3524280-1-luriwen@kylinos.cn/
+[2] https://lore.kernel.org/lkml/20250402075253.1772541-1-luriwen@kylinos.cn/
 
+
+The following changes since commit 2014c95afecee3e76ca4a56956a936e23283f05b:
+
+  Linux 6.14-rc1 (2025-02-02 15:39:26 -0800)
+
+are available in the Git repository at:
+
+  git://git.kernel.org/pub/scm/linux/kernel/git/ieee1394/linux1394.git tags/firewire-updates-6.15
+
+for you to fetch changes up to ca2c736554c105897d67a015a97973af315e1c32:
+
+  firewire: core: avoid -Wflex-array-member-not-at-end warning (2025-03-16 09:32:30 +0900)
+
+----------------------------------------------------------------
+firewire updates for v6.15
+
+A single commit has done to use the common helper function for on-stack
+trailing array to enqueue any isochronous packet by the requests from
+userspace application.
+
+----------------------------------------------------------------
+Gustavo A. R. Silva (1):
+      firewire: core: avoid -Wflex-array-member-not-at-end warning
+
+ drivers/firewire/core-cdev.c | 42 +++++++++++++++++++-----------------------
+ 1 file changed, 19 insertions(+), 23 deletions(-)
+
+
+Regards
+
+Takashi Sakamoto
 
 
 
