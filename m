@@ -1,53 +1,70 @@
+Date: Tue, 17 Jun 2025 09:30:43 +0900
 From: Takashi Sakamoto <o-takashi@sakamocchi.jp>
-Subject: [PATCH] firewire: core: minor code refactoring to localize table of
- gap count
-Date: Tue, 17 Jun 2025 09:43:20 +0900
-Message-ID: <20250617004320.477421-1-o-takashi@sakamocchi.jp>
+Subject: Re: [PATCH v2 0/3] firewire: ohci: use regular workqueue to handle
+ 1394 OHCI AT/AR context events
+Message-ID: <20250617003043.GA461319@workstation.local>
+References: <20250615133253.433057-1-o-takashi@sakamocchi.jp>
 MIME-Version: 1.0
-Content-Type: text/plain; charset="utf-8"
+In-Reply-To: <20250615133253.433057-1-o-takashi@sakamocchi.jp>
+Content-Type: text/plain; charset=us-ascii
 Content-Transfer-Encoding: 8bit
+Content-Disposition: inline
 List-Id: <linux1394-devel.lists.sourceforge.net>
 To: linux1394-devel@lists.sourceforge.net
 Cc: linux-kernel@vger.kernel.org
 
-The table for gap count is accessed by a single function. In this case,
-it can be localized to the function.
+Hi,
 
-Signed-off-by: Takashi Sakamoto <o-takashi@sakamocchi.jp>
----
- drivers/firewire/core-card.c | 7 +++----
- 1 file changed, 3 insertions(+), 4 deletions(-)
+On Sun, Jun 15, 2025 at 10:32:50PM +0900, Takashi Sakamoto wrote:
+> Hi,
+> 
+> This is the revised version of v1 patchset[1].
+> 
+> Last year, in Linux kernel v6.12, the bottom-halves for isochronous
+> contexts of 1394 OHCI PCI driver were changed to use workqueue instead of
+> tasklet (softIRQ)[2]. I have received no reports of any issues related to the
+> change until today. Therefore, I believe it's time to move on to the next
+> step.
+> 
+> This patchset updates the driver to use a regular workqueue (not WQ_BH) to
+> handle 1394 OHCI AT/AR context events. Unlike isochronous contexts, the
+> asynchronous contexts are used by the implementation of the SCSI over
+> IEEE 1394 protocol (sbp2). The workqueue is allocated with WQ_MEM_RECLAIM
+> flag so that it can still participate in memory reclaim paths.
+> 
+> With this change, all remaining uses of tasklets in the subsystem are
+> completely removed.
+> 
+> [1] https://lore.kernel.org/lkml/20250614113449.388758-1-o-takashi@sakamocchi.jp/
+> [2] https://lore.kernel.org/lkml/20240904125155.461886-1-o-takashi@sakamocchi.jp/
+> 
+> 
+> Changes from v1 patchset:
+> 
+> * Fix "error: cannot jump from this goto statement to its label"
+>     * https://lore.kernel.org/lkml/20250614113449.388758-1-o-takashi@sakamocchi.jp/
+> * Fix indentations.
+> 
+> Takashi Sakamoto (3):
+>   firewire: core: allocate workqueue for AR/AT request/response contexts
+>   firewire: ohci: use workqueue to handle events of AR request/response
+>     contexts
+>   firewire: ohci: use workqueue to handle events of AT request/response
+>     contexts
+> 
+>  drivers/firewire/core-card.c        | 48 +++++++++++++++------
+>  drivers/firewire/core-transaction.c |  7 +--
+>  drivers/firewire/net.c              |  4 +-
+>  drivers/firewire/ohci.c             | 67 +++++++++++++++--------------
+>  include/linux/firewire.h            | 12 +++++-
+>  5 files changed, 85 insertions(+), 53 deletions(-)
 
-diff --git a/drivers/firewire/core-card.c b/drivers/firewire/core-card.c
-index b3e48ca516fe..aae774e7a5c3 100644
---- a/drivers/firewire/core-card.c
-+++ b/drivers/firewire/core-card.c
-@@ -273,10 +273,6 @@ static void allocate_broadcast_channel(struct fw_card *card, int generation)
- 			      fw_device_set_broadcast_channel);
- }
- 
--static const char gap_count_table[] = {
--	63, 5, 7, 8, 10, 13, 16, 18, 21, 24, 26, 29, 32, 35, 37, 40
--};
--
- void fw_schedule_bm_work(struct fw_card *card, unsigned long delay)
- {
- 	fw_card_get(card);
-@@ -286,6 +282,9 @@ void fw_schedule_bm_work(struct fw_card *card, unsigned long delay)
- 
- static void bm_work(struct work_struct *work)
- {
-+	static const char gap_count_table[] = {
-+		63, 5, 7, 8, 10, 13, 16, 18, 21, 24, 26, 29, 32, 35, 37, 40
-+	};
- 	struct fw_card *card = from_work(card, work, bm_work.work);
- 	struct fw_device *root_device, *irm_device;
- 	struct fw_node *root_node;
+Applied to for-next branch.
 
-base-commit: aef6bcc0f278eba408751f8b3e0beae992e9faec
--- 
-2.48.1
 
+Thanks
+
+Takashi Sakamoto
 
 
 
