@@ -1,72 +1,69 @@
-Date: Sun, 29 Jun 2025 23:01:19 +0900
+Date: Sun, 29 Jun 2025 11:48:36 +0900
 From: Takashi Sakamoto <o-takashi@sakamocchi.jp>
 Subject: Re: Fwd: Adding timeouts to device access?
-Message-ID: <20250629140119.GA93828@workstation.local>
+Message-ID: <20250629024836.GA16759@workstation.local>
 References: <CACsxjPaHOUFB_p64ze49NazAmdiJg7frL2pAjQyUmvheZssJCA@mail.gmail.com>
  <CACsxjPZcUbe2ZwyWqLq_hVHzahJrn9v0fXSLKAccgwADH5v6SQ@mail.gmail.com>
  <CACsxjPbD4H=GUqkK8JhwithvZybrfokduEC+wnozn_awdHyOSg@mail.gmail.com>
- <20250629024836.GA16759@workstation.local>
- <CACsxjPY-Tw=W5X-YR340wKiMNJZHh=dE+Kkys4+7=vsd-=LQ+Q@mail.gmail.com>
 MIME-Version: 1.0
-In-Reply-To: <CACsxjPY-Tw=W5X-YR340wKiMNJZHh=dE+Kkys4+7=vsd-=LQ+Q@mail.gmail.com>
+In-Reply-To: <CACsxjPbD4H=GUqkK8JhwithvZybrfokduEC+wnozn_awdHyOSg@mail.gmail.com>
 Content-Type: text/plain; charset=utf-8
 Content-Transfer-Encoding: 8bit
 Content-Disposition: inline
 List-Id: <linux1394-devel.lists.sourceforge.net>
-To: nospam@kota.moe
+To: =?utf-8?B?4oCN5bCP5aSq?= <nospam@kota.moe>
 Cc: linux1394-devel@lists.sourceforge.net
 
 Hi,
 
-On Sun, Jun 29, 2025 at 02:32:49PM +1000, 小太 wrote:
-> The Firewire adapter is an old HP HI349 PCIe card (lspci info below), and
-> it's connected to an M-Audio Profire 610 audio interface.
-> CPU is a AMD 3960X on a TRX40 PRO WIFI motherboard
+I'm sorry to be late for reply, however I was traveling.
 
-This is the first time I've been involved with Agere FW533. Anyway
-thanks for the information.
+On Mon, Jun 23, 2025 at 05:53:47PM +1000, ‍小太 wrote:
+> Hello, I tried sending an email (see below) to
+> linux1394-devel@lists.sourceforge.net a few days ago but it hasn't showed
+> up on the archive:
+> https://sourceforge.net/p/linux1394/mailman/linux1394-devel/?viewmonth=202506
+> Is it awaiting moderation or got dropped as spam? Did I send it wrong?
 
-> The hardware generally only stops responding when lights or exhaust fans
-> are turned off on the same electrical circuit as the computer, but it's
-> very infrequent. Perhaps from EMI or a voltage spike...?
-> I originally had a generic chinese adapter (don't have lspci details,
-> sorry) that I swapped out because it was a much more frequent issue on that
-> one, and it mostly went away with the HP adapter.
+The moderation of list is kind of outside what I usually deal with,
+unforntunately. Additionally, the moderators of list is inactive so long.
+
+> ---------- Forwarded message ---------
+> From: ‍小太 <nospam@kota.moe>
+> Date: Fri, 20 Jun 2025 at 19:23
+> Subject: Re: Adding timeouts to device access?
+> To: <linux1394-devel@lists.sourceforge.net>
 > 
-> After the failure occurs, I have to power cycle the computer a few times
-> before everything is working again (for both fw0 and fw1 devices to be
-> detected).
-> If I don't keep on power cycling until it works again, but instead:
->  1. Disconnect the Profire 610 (fw1)
->  2. Immediately power cycle
->  3. --> The Firewire adapter (fw0) gets detected fine
->  4. Unload firewire_ohci (modprobe -r firewire_ohci)
->  5. Reconnect the Profire 610
->  6. Load firewire_ohci (modprobe firewire_ohci)
->  7. --> The Firewire adapter is not detected at all
->  8. Unload firewire_ohci again (modprobe -r firewire_ohci)
->  9. Disconnect the Profire 610
->  10. Load firewire_ohci again (modprobe firewire_ohci)
->  11. --> The Firewire adapter is detected again
 > 
-> If I mess around with the combination of reloading the firewire_ohci
-> module, connecting/disconnecting the Profire 610, and probing things with
-> FFADO, eventually a modprobe hangs indefinitely on wait_for_completion() in
-> the kernel with the dmesg logs in my original message.
-> Sometimes it even prevents systemd from powering off the computer (because
-> it's waiting for modprobe to exit from a SIGKILL...), which is why I wanted
-> to update the driver
+> On Fri, 20 Jun 2025 at 19:17, ‍小太 <nospam@kota.moe> wrote:
+> 
+> > Hello, I've been trying to debug an odd issue with my hardware where it
+> > sometimes just stops responding (hardware failure is my guess at the
+> > moment).
+> > This resulted in hung tasks in the kernel that sometimes even prevents the
+> > OS from cleanly shutting down
+> >
+> > In particular, I believe these lines are prone to hanging indefinitely in
+> > the event the hardware fails to respond:
+> >  -
+> > https://github.com/torvalds/linux/blob/75f5f23f8787c5e184fcb2fbcd02d8e9317dc5e7/drivers/firewire/core-card.c#L753
+> >  -
+> > https://github.com/torvalds/linux/blob/75f5f23f8787c5e184fcb2fbcd02d8e9317dc5e7/drivers/firewire/core-transaction.c#L433
+> >
+> > Would it make sense to turn these into wait_for_completion_timeout() or
+> > even wait_for_completion_interruptible_timeout() instead?
+> > If so, some questions:
+> >  - What would be a reasonable timeout value? 1 second? Less?
+> >  - If fw_run_transaction() times out, what should it
+> > return? RCODE_CANCELLED?
+> >
+> 
+> Whoops, I was meant to include the hung task logs but forgot. Here they are
+>
+> (Snip)
 
-Two kernel messages are in your first post. The first one records that
-the system does not execute interrupt service routine for hardIRQ which
-should be triggered against any command request to transfer asynchronous packet
-when retrieving the detected node device. The second one records that the
-reference count of fw_card instance could not reach zero even if waiting so
-long when modprobe(8) executes the delete_module system call.
-
-I guess the cause of later message is the lost of hardIRQ in the first
-message, however, I would like you to compare timestamps for these
-messages.
+Would I ask you the situation facing the issue? Especially, what kind of
+1394 OHCI hardware you used.
 
 
 Thanks
