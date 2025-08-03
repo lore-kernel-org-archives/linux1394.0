@@ -1,57 +1,100 @@
-Date: Mon, 11 Aug 2025 22:28:17 +0900
 From: Takashi Sakamoto <o-takashi@sakamocchi.jp>
-Subject: Re: [PATCH v2 0/4] firewire: core: call address handlers ouside RCU
- read-side critical section
-Message-ID: <20250811132817.GA267817@workstation.local>
+Subject: [PATCH v2 4/4] firewire: core: reallocate buffer for FCP address
+ handlers when more than 4 are registered
+Date: Sun,  3 Aug 2025 21:20:15 +0900
+Message-ID: <20250803122015.236493-5-o-takashi@sakamocchi.jp>
+In-Reply-To: <20250803122015.236493-1-o-takashi@sakamocchi.jp>
 References: <20250803122015.236493-1-o-takashi@sakamocchi.jp>
 MIME-Version: 1.0
-In-Reply-To: <20250803122015.236493-1-o-takashi@sakamocchi.jp>
-Content-Type: text/plain; charset=us-ascii
+Content-Type: text/plain; charset="utf-8"
 Content-Transfer-Encoding: 8bit
-Content-Disposition: inline
 List-Id: <linux1394-devel.lists.sourceforge.net>
 To: linux1394-devel@lists.sourceforge.net
 Cc: linux-kernel@vger.kernel.org
 
-On Sun, Aug 03, 2025 at 09:20:11PM +0900, Takashi Sakamoto wrote:
-> Hi,
-> 
-> This is an updated version of my previous patchset[1].
-> 
-> In the earlier version, XArray was used to collect FCP address handlers.
-> However, in typical system, only a few handlers are registered, and
-> using XArray for this purpose was unnecessarily complex and inefficient.
-> A simpler and faster approach is more appropriate here.
-> 
-> In this v2 patchset, the kernel stack is used initially to store up to 4
-> handlers. If more than 4 handlers are registered in the system, a buffer
-> is dynamically allocated from the kernel heap.
-> 
-> [1] https://lore.kernel.org/lkml/20250728015125.17825-1-o-takashi@sakamocchi.jp/
-> 
-> Takashi Sakamoto (4):
->   firewire: core: use reference counting to invoke address handlers
->     safely
->   firewire: core: call handler for exclusive regions outside RCU
->     read-side critical section
->   firewire: core: call FCP address handlers outside RCU read-side
->     critical section
->   firewire: core: reallocate buffer for FCP address handlers when more
->     than 4 are registered
-> 
->  drivers/firewire/core-transaction.c | 91 +++++++++++++++++++++++++----
->  include/linux/firewire.h            |  4 ++
->  2 files changed, 85 insertions(+), 10 deletions(-)
-> 
-> 
-> base-commit: 7061835997daba9e73c723c85bd70bc4c44aef77
+The former commit has a limitation that only up to 4 FCP address
+handlers could be processed per request. Although it suffices for most
+use cases, it is technically a regression.
 
-Applied to for-linus branch.
+This commit lifts the restriction by reallocating the buffer from kernel
+heap when more than 4 handlers are registered. The allocation is performed
+within RCU read-side critical section, thus it uses GCP_ATOMIC flag. The
+buffer size is rounded up to the next power of two to align with kmalloc
+allocation units.
 
+Signed-off-by: Takashi Sakamoto <o-takashi@sakamocchi.jp>
+---
+ drivers/firewire/core-transaction.c | 36 +++++++++++++++++++++++++----
+ 1 file changed, 32 insertions(+), 4 deletions(-)
 
-Thanks
+diff --git a/drivers/firewire/core-transaction.c b/drivers/firewire/core-transaction.c
+index 7a62c660e912..1d1c2d8f85ae 100644
+--- a/drivers/firewire/core-transaction.c
++++ b/drivers/firewire/core-transaction.c
+@@ -960,7 +960,7 @@ static void handle_fcp_region_request(struct fw_card *card,
+ {
+ 	struct fw_address_handler *buffer_on_kernel_stack[BUFFER_ON_KERNEL_STACK_SIZE];
+ 	struct fw_address_handler *handler, **handlers;
+-	int tcode, destination, source, i, count;
++	int tcode, destination, source, i, count, buffer_size;
+ 
+ 	if ((offset != (CSR_REGISTER_BASE | CSR_FCP_COMMAND) &&
+ 	     offset != (CSR_REGISTER_BASE | CSR_FCP_RESPONSE)) ||
+@@ -983,13 +983,38 @@ static void handle_fcp_region_request(struct fw_card *card,
+ 
+ 	count = 0;
+ 	handlers = buffer_on_kernel_stack;
++	buffer_size = ARRAY_SIZE(buffer_on_kernel_stack);
+ 	scoped_guard(rcu) {
+ 		list_for_each_entry_rcu(handler, &address_handler_list, link) {
+ 			if (is_enclosing_handler(handler, offset, request->length)) {
++				if (count >= buffer_size) {
++					int next_size = buffer_size * 2;
++					struct fw_address_handler **buffer_on_kernel_heap;
++
++					if (handlers == buffer_on_kernel_stack)
++						buffer_on_kernel_heap = NULL;
++					else
++						buffer_on_kernel_heap = handlers;
++
++					buffer_on_kernel_heap =
++						krealloc_array(buffer_on_kernel_heap, next_size,
++							sizeof(*buffer_on_kernel_heap), GFP_ATOMIC);
++					// FCP is used for purposes unrelated to significant system
++					// resources (e.g. storage or networking), so allocation
++					// failures are not considered so critical.
++					if (!buffer_on_kernel_heap)
++						break;
++
++					if (handlers == buffer_on_kernel_stack) {
++						memcpy(buffer_on_kernel_heap, buffer_on_kernel_stack,
++						       sizeof(buffer_on_kernel_stack));
++					}
++
++					handlers = buffer_on_kernel_heap;
++					buffer_size = next_size;
++				}
+ 				get_address_handler(handler);
+-				handlers[count] = handler;
+-				if (++count >= ARRAY_SIZE(buffer_on_kernel_stack))
+-					break;
++				handlers[count++] = handler;
+ 			}
+ 		}
+ 	}
+@@ -1002,6 +1027,9 @@ static void handle_fcp_region_request(struct fw_card *card,
+ 		put_address_handler(handler);
+ 	}
+ 
++	if (handlers != buffer_on_kernel_stack)
++		kfree(handlers);
++
+ 	fw_send_response(card, request, RCODE_COMPLETE);
+ }
+ 
+-- 
+2.48.1
 
-Takashi Sakamoto
 
 
 
