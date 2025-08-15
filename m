@@ -1,59 +1,58 @@
+Date: Fri, 15 Aug 2025 11:05:21 +0900
 From: Takashi Sakamoto <o-takashi@sakamocchi.jp>
-Subject: [PATCH 4/4] firewire: ohci: remove obsolete module-level debug
- parameter
-Date: Thu, 21 Aug 2025 09:30:17 +0900
-Message-ID: <20250821003017.186752-5-o-takashi@sakamocchi.jp>
-In-Reply-To: <20250821003017.186752-1-o-takashi@sakamocchi.jp>
-References: <20250821003017.186752-1-o-takashi@sakamocchi.jp>
+Subject: [GIT PULL] firewire fixes for v6.17-rc1 kernel
+Message-ID: <20250815020521.GA349651@workstation.local>
 MIME-Version: 1.0
-Content-Type: text/plain; charset="utf-8"
+Content-Type: text/plain; charset=us-ascii
 Content-Transfer-Encoding: 8bit
+Content-Disposition: inline
 List-Id: <linux1394-devel.lists.sourceforge.net>
-To: linux1394-devel@lists.sourceforge.net
-Cc: linux-kernel@vger.kernel.org
+To: torvalds@linux-foundation.org
+Cc: linux-kernel@vger.kernel.org, linux1394-devel@lists.sourceforge.net, edmund.raile@protonmail.com, apais@linux.microsoft.com
 
-The module-level debug parameter was added in v2.6.26 by a commit
-ad3c0fe8b8d16 ("firewire: debug interrupt events"). Its functionality
-has long been superseded by tracepoints.
+Hi Linus,
 
-This commit removes the module parameter, bye.
+Please accept the following changes from the subsystem.
 
-Signed-off-by: Takashi Sakamoto <o-takashi@sakamocchi.jp>
----
- drivers/firewire/ohci.c | 10 ----------
- 1 file changed, 10 deletions(-)
 
-diff --git a/drivers/firewire/ohci.c b/drivers/firewire/ohci.c
-index ae7f75fade8d..c8c5d598e3c8 100644
---- a/drivers/firewire/ohci.c
-+++ b/drivers/firewire/ohci.c
-@@ -393,11 +393,6 @@ MODULE_PARM_DESC(quirks, "Chip quirks (default = 0"
- 	", IR wake unreliable = "	__stringify(QUIRK_IR_WAKE)
- 	")");
- 
--static int param_debug;
--module_param_named(debug, param_debug, int, 0644);
--MODULE_PARM_DESC(debug, "Verbose logging, deprecated in v6.11 kernel or later. (default = 0"
--	", or a combination, or all = -1)");
--
- static bool param_remote_dma;
- module_param_named(remote_dma, param_remote_dma, bool, 0444);
- MODULE_PARM_DESC(remote_dma, "Enable unfiltered remote DMA (default = N)");
-@@ -2017,11 +2012,6 @@ static irqreturn_t irq_handler(int irq, void *data)
- 	if (!event || !~event)
- 		return IRQ_NONE;
- 
--	if (unlikely(param_debug > 0)) {
--		dev_notice_ratelimited(ohci->card.device,
--				       "The debug parameter is superseded by tracepoints events, and deprecated.");
--	}
--
- 	/*
- 	 * busReset and postedWriteErr events must not be cleared yet
- 	 * (OHCI 1.1 clauses 7.2.3.2 and 13.2.8.1)
--- 
-2.48.1
+The following changes since commit 8f5ae30d69d7543eee0d70083daf4de8fe15d585:
 
+  Linux 6.17-rc1 (2025-08-10 19:41:16 +0300)
+
+are available in the Git repository at:
+
+  git://git.kernel.org/pub/scm/linux/kernel/git/ieee1394/linux1394.git tags/firewire-fixes-6.17-rc1
+
+for you to fetch changes up to 0342273e14c25971f2916de2b598db2e9cfeec15:
+
+  firewire: core: reallocate buffer for FCP address handlers when more than 4 are registered (2025-08-03 21:20:15 +0900)
+
+----------------------------------------------------------------
+firewire fixes for v6.17-rc1
+
+This set of fixes includes a solution for the issue described in the tag
+annotation for v6.17 updates.
+
+The issue involved a potential call to schedule() within an RCU read-side
+critical section. The solution applies reference counting to ensure that
+handlers which may call schedule() are invoked safely outside of the
+critical section.
+
+----------------------------------------------------------------
+Takashi Sakamoto (4):
+      firewire: core: use reference counting to invoke address handlers safely
+      firewire: core: call handler for exclusive regions outside RCU read-side critical section
+      firewire: core: call FCP address handlers outside RCU read-side critical section
+      firewire: core: reallocate buffer for FCP address handlers when more than 4 are registered
+
+ drivers/firewire/core-transaction.c | 91 +++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++----------
+ include/linux/firewire.h            |  4 ++++
+ 2 files changed, 85 insertions(+), 10 deletions(-)
+
+
+Regards
+
+Takashi Sakamoto
 
 
 
