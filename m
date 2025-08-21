@@ -1,8 +1,8 @@
 From: Takashi Sakamoto <o-takashi@sakamocchi.jp>
-Subject: [PATCH 1/4] firewire: ohci: remove obsolete debug logging for IRQ
- events
-Date: Thu, 21 Aug 2025 09:30:14 +0900
-Message-ID: <20250821003017.186752-2-o-takashi@sakamocchi.jp>
+Subject: [PATCH 2/4] firewire: ohci: remove obsolete debug logging for selfID
+ sequence
+Date: Thu, 21 Aug 2025 09:30:15 +0900
+Message-ID: <20250821003017.186752-3-o-takashi@sakamocchi.jp>
 In-Reply-To: <20250821003017.186752-1-o-takashi@sakamocchi.jp>
 References: <20250821003017.186752-1-o-takashi@sakamocchi.jp>
 MIME-Version: 1.0
@@ -12,81 +12,121 @@ List-Id: <linux1394-devel.lists.sourceforge.net>
 To: linux1394-devel@lists.sourceforge.net
 Cc: linux-kernel@vger.kernel.org
 
-A commit 0d8914165dd1 ("firewire: ohci: add tracepoints event for hardIRQ
-event") added "firewire_ohci:irqs" event in v6.11, which can provide
-equivalent information to the existing debug logging.
+A commit 677ceae19073 ("firewire: core: add tracepoints event for
+self_id_sequence") added the "firewire:self_id_sequence" event in v6.11.
+A commit 526e21a2aa6f ("firewire: ohci: add tracepoints event for data
+of Self-ID DMA") added the "firewire_ohci:self_id_complete" event in
+v6.12.
 
-This commit removes the logging.
+These tracepoints replace the equivalent debug logging. This commit
+removes the logging.
 
 Signed-off-by: Takashi Sakamoto <o-takashi@sakamocchi.jp>
 ---
- drivers/firewire/ohci.c | 34 +---------------------------------
- 1 file changed, 1 insertion(+), 33 deletions(-)
+ drivers/firewire/ohci.c | 72 -----------------------------------------
+ 1 file changed, 72 deletions(-)
 
 diff --git a/drivers/firewire/ohci.c b/drivers/firewire/ohci.c
-index 5d8301b0f3aa..d3ed43f4d0c3 100644
+index d3ed43f4d0c3..8cecdf4c6572 100644
 --- a/drivers/firewire/ohci.c
 +++ b/drivers/firewire/ohci.c
-@@ -395,50 +395,18 @@ MODULE_PARM_DESC(quirks, "Chip quirks (default = 0"
+@@ -394,87 +394,17 @@ MODULE_PARM_DESC(quirks, "Chip quirks (default = 0"
+ 	")");
  
  #define OHCI_PARAM_DEBUG_AT_AR		1
- #define OHCI_PARAM_DEBUG_SELFIDS	2
--#define OHCI_PARAM_DEBUG_IRQS		4
+-#define OHCI_PARAM_DEBUG_SELFIDS	2
  
  static int param_debug;
  module_param_named(debug, param_debug, int, 0644);
  MODULE_PARM_DESC(debug, "Verbose logging, deprecated in v6.11 kernel or later. (default = 0"
  	", AT/AR events = "	__stringify(OHCI_PARAM_DEBUG_AT_AR)
- 	", self-IDs = "		__stringify(OHCI_PARAM_DEBUG_SELFIDS)
--	", IRQs = "		__stringify(OHCI_PARAM_DEBUG_IRQS)
+-	", self-IDs = "		__stringify(OHCI_PARAM_DEBUG_SELFIDS)
  	", or a combination, or all = -1)");
  
  static bool param_remote_dma;
  module_param_named(remote_dma, param_remote_dma, bool, 0444);
  MODULE_PARM_DESC(remote_dma, "Enable unfiltered remote DMA (default = N)");
  
--static void log_irqs(struct fw_ohci *ohci, u32 evt)
+-static void log_selfids(struct fw_ohci *ohci, int generation, int self_id_count)
 -{
--	if (likely(!(param_debug & OHCI_PARAM_DEBUG_IRQS)))
+-	static const char *const speed[] = {
+-		[0] = "S100", [1] = "S200", [2] = "S400",    [3] = "beta",
+-	};
+-	static const char *const power[] = {
+-		[0] = "+0W",  [1] = "+15W", [2] = "+30W",    [3] = "+45W",
+-		[4] = "-3W",  [5] = " ?W",  [6] = "-3..-6W", [7] = "-3..-10W",
+-	};
+-	static const char port[] = {
+-		[PHY_PACKET_SELF_ID_PORT_STATUS_NONE] = '.',
+-		[PHY_PACKET_SELF_ID_PORT_STATUS_NCONN] = '-',
+-		[PHY_PACKET_SELF_ID_PORT_STATUS_PARENT] = 'p',
+-		[PHY_PACKET_SELF_ID_PORT_STATUS_CHILD] = 'c',
+-	};
+-	struct self_id_sequence_enumerator enumerator = {
+-		.cursor = ohci->self_id_buffer,
+-		.quadlet_count = self_id_count,
+-	};
+-
+-	if (likely(!(param_debug & OHCI_PARAM_DEBUG_SELFIDS)))
 -		return;
 -
--	ohci_notice(ohci, "IRQ %08x%s%s%s%s%s%s%s%s%s%s%s%s%s%s%s\n", evt,
--	    evt & OHCI1394_selfIDComplete	? " selfID"		: "",
--	    evt & OHCI1394_RQPkt		? " AR_req"		: "",
--	    evt & OHCI1394_RSPkt		? " AR_resp"		: "",
--	    evt & OHCI1394_reqTxComplete	? " AT_req"		: "",
--	    evt & OHCI1394_respTxComplete	? " AT_resp"		: "",
--	    evt & OHCI1394_isochRx		? " IR"			: "",
--	    evt & OHCI1394_isochTx		? " IT"			: "",
--	    evt & OHCI1394_postedWriteErr	? " postedWriteErr"	: "",
--	    evt & OHCI1394_cycleTooLong		? " cycleTooLong"	: "",
--	    evt & OHCI1394_cycle64Seconds	? " cycle64Seconds"	: "",
--	    evt & OHCI1394_cycleInconsistent	? " cycleInconsistent"	: "",
--	    evt & OHCI1394_regAccessFail	? " regAccessFail"	: "",
--	    evt & OHCI1394_unrecoverableError	? " unrecoverableError"	: "",
--	    evt & OHCI1394_busReset		? " busReset"		: "",
--	    evt & ~(OHCI1394_selfIDComplete | OHCI1394_RQPkt |
--		    OHCI1394_RSPkt | OHCI1394_reqTxComplete |
--		    OHCI1394_respTxComplete | OHCI1394_isochRx |
--		    OHCI1394_isochTx | OHCI1394_postedWriteErr |
--		    OHCI1394_cycleTooLong | OHCI1394_cycle64Seconds |
--		    OHCI1394_cycleInconsistent |
--		    OHCI1394_regAccessFail | OHCI1394_busReset)
--						? " ?"			: "");
+-	ohci_notice(ohci, "%d selfIDs, generation %d, local node ID %04x\n",
+-		    self_id_count, generation, ohci->node_id);
+-
+-	while (enumerator.quadlet_count > 0) {
+-		unsigned int quadlet_count;
+-		unsigned int port_index;
+-		const u32 *s;
+-		int i;
+-
+-		s = self_id_sequence_enumerator_next(&enumerator, &quadlet_count);
+-		if (IS_ERR(s))
+-			break;
+-
+-		ohci_notice(ohci,
+-		    "selfID 0: %08x, phy %d [%c%c%c] %s gc=%d %s %s%s%s\n",
+-		    *s,
+-		    phy_packet_self_id_get_phy_id(*s),
+-		    port[self_id_sequence_get_port_status(s, quadlet_count, 0)],
+-		    port[self_id_sequence_get_port_status(s, quadlet_count, 1)],
+-		    port[self_id_sequence_get_port_status(s, quadlet_count, 2)],
+-		    speed[*s >> 14 & 3], *s >> 16 & 63,
+-		    power[*s >> 8 & 7], *s >> 22 & 1 ? "L" : "",
+-		    *s >> 11 & 1 ? "c" : "", *s & 2 ? "i" : "");
+-
+-		port_index = 3;
+-		for (i = 1; i < quadlet_count; ++i) {
+-			ohci_notice(ohci,
+-			    "selfID n: %08x, phy %d [%c%c%c%c%c%c%c%c]\n",
+-			    s[i],
+-			    phy_packet_self_id_get_phy_id(s[i]),
+-			    port[self_id_sequence_get_port_status(s, quadlet_count, port_index)],
+-			    port[self_id_sequence_get_port_status(s, quadlet_count, port_index + 1)],
+-			    port[self_id_sequence_get_port_status(s, quadlet_count, port_index + 2)],
+-			    port[self_id_sequence_get_port_status(s, quadlet_count, port_index + 3)],
+-			    port[self_id_sequence_get_port_status(s, quadlet_count, port_index + 4)],
+-			    port[self_id_sequence_get_port_status(s, quadlet_count, port_index + 5)],
+-			    port[self_id_sequence_get_port_status(s, quadlet_count, port_index + 6)],
+-			    port[self_id_sequence_get_port_status(s, quadlet_count, port_index + 7)]
+-			);
+-
+-			port_index += 8;
+-		}
+-	}
 -}
 -
- static void log_selfids(struct fw_ohci *ohci, int generation, int self_id_count)
- {
- 	static const char *const speed[] = {
-@@ -2226,7 +2194,7 @@ static irqreturn_t irq_handler(int irq, void *data)
- 	reg_write(ohci, OHCI1394_IntEventClear,
- 		  event & ~(OHCI1394_busReset | OHCI1394_postedWriteErr));
- 	trace_irqs(ohci->card.index, event);
--	log_irqs(ohci, event);
-+
- 	// The flag is masked again at bus_reset_work() scheduled by selfID event.
- 	if (event & OHCI1394_busReset)
- 		reg_write(ohci, OHCI1394_IntMaskClear, OHCI1394_busReset);
+ static const char *evts[] = {
+ 	[0x00] = "evt_no_status",	[0x01] = "-reserved-",
+ 	[0x02] = "evt_long_packet",	[0x03] = "evt_missing_ack",
+@@ -2163,8 +2093,6 @@ static void bus_reset_work(struct work_struct *work)
+ 	if (free_rom)
+ 		dmam_free_coherent(ohci->card.device, CONFIG_ROM_SIZE, free_rom, free_rom_bus);
+ 
+-	log_selfids(ohci, generation, self_id_count);
+-
+ 	fw_core_handle_bus_reset(&ohci->card, ohci->node_id, generation,
+ 				 self_id_count, ohci->self_id_buffer,
+ 				 ohci->csr_state_setclear_abdicate);
 -- 
 2.48.1
 
