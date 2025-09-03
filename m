@@ -1,63 +1,39 @@
+Date: Wed, 3 Sep 2025 22:47:28 +0900
 From: Takashi Sakamoto <o-takashi@sakamocchi.jp>
-Subject: [PATCH 01/11] firewire: ohci: use kcalloc() variant for array
- allocation
-Date: Mon,  8 Sep 2025 10:20:58 +0900
-Message-ID: <20250908012108.514698-2-o-takashi@sakamocchi.jp>
-In-Reply-To: <20250908012108.514698-1-o-takashi@sakamocchi.jp>
-References: <20250908012108.514698-1-o-takashi@sakamocchi.jp>
+Subject: Re: [PATCH v2] firewire: core: bound traversal stack in
+ read_config_rom()
+Message-ID: <20250903134728.GA134568@workstation.local>
+References: <20250902092745.8326-1-mistermidi@gmail.com>
+ <20250903132048.GA77442@workstation.local>
 MIME-Version: 1.0
-Content-Type: text/plain; charset="utf-8"
+In-Reply-To: <20250903132048.GA77442@workstation.local>
+Content-Type: text/plain; charset=us-ascii
 Content-Transfer-Encoding: 8bit
+Content-Disposition: inline
 List-Id: <linux1394-devel.lists.sourceforge.net>
-To: linux1394-devel@lists.sourceforge.net
-Cc: linux-kernel@vger.kernel.org
+To: Aleksandr Shabelnikov <mistermidi@gmail.com>, linux1394-devel@lists.sourceforge.net, linux-kernel@vger.kernel.org, gregkh@linuxfoundation.org
 
-When allocating the list of isochronous context structure, a kzalloc()
-variant of managed device API is used. In this case, a kcalloc() variant
-is available.
+On Wed, Sep 03, 2025 at 10:20:48PM +0900, Takashi Sakamoto wrote:
+> Contributions to this subsystem may not provide a strong advantage to
+> your career as a software engineer. However, knowledge and experience
+> with the KUnit framework will certainly be valuable and beneficial. If
+> you are still motivated, I encourage you to give it a try.
 
-This commit replaces these lines with devm_kcalloc().
+My collection of configuration ROM would be helpful to see the actual
+content. They includes the ones from some music instruments:
 
-Signed-off-by: Takashi Sakamoto <o-takashi@sakamocchi.jp>
----
- drivers/firewire/ohci.c | 7 ++-----
- 1 file changed, 2 insertions(+), 5 deletions(-)
+* https://github.com/takaswie/am-config-roms/
 
-diff --git a/drivers/firewire/ohci.c b/drivers/firewire/ohci.c
-index 40851b120615..030aed5453a1 100644
---- a/drivers/firewire/ohci.c
-+++ b/drivers/firewire/ohci.c
-@@ -3482,7 +3482,6 @@ static int pci_probe(struct pci_dev *dev,
- 	u32 bus_options, max_receive, link_speed, version;
- 	u64 guid;
- 	int i, flags, irq, err;
--	size_t size;
- 
- 	if (dev->vendor == PCI_VENDOR_ID_PINNACLE_SYSTEMS) {
- 		dev_err(&dev->dev, "Pinnacle MovieBoard is not yet supported\n");
-@@ -3576,8 +3575,7 @@ static int pci_probe(struct pci_dev *dev,
- 	reg_write(ohci, OHCI1394_IsoRecvIntMaskClear, ~0);
- 	ohci->ir_context_mask = ohci->ir_context_support;
- 	ohci->n_ir = hweight32(ohci->ir_context_mask);
--	size = sizeof(struct iso_context) * ohci->n_ir;
--	ohci->ir_context_list = devm_kzalloc(&dev->dev, size, GFP_KERNEL);
-+	ohci->ir_context_list = devm_kcalloc(&dev->dev, ohci->n_ir, sizeof(struct iso_context), GFP_KERNEL);
- 	if (!ohci->ir_context_list)
- 		return -ENOMEM;
- 
-@@ -3591,8 +3589,7 @@ static int pci_probe(struct pci_dev *dev,
- 	reg_write(ohci, OHCI1394_IsoXmitIntMaskClear, ~0);
- 	ohci->it_context_mask = ohci->it_context_support;
- 	ohci->n_it = hweight32(ohci->it_context_mask);
--	size = sizeof(struct iso_context) * ohci->n_it;
--	ohci->it_context_list = devm_kzalloc(&dev->dev, size, GFP_KERNEL);
-+	ohci->it_context_list = devm_kcalloc(&dev->dev, ohci->n_it, sizeof(struct iso_context), GFP_KERNEL);
- 	if (!ohci->it_context_list)
- 		return -ENOMEM;
- 
--- 
-2.48.1
+When parsing the content, 'config-rom-pretty-printer' would be also
+helpful, however I note that it has no support for "Extended_ROM entry"
+in clause 7.7.18 of IEEE 1212:
 
+https://git.kernel.org/pub/scm/utils/ieee1394/linux-firewire-utils.git/
+
+
+Regards
+
+Takashi Sakamoto
 
 
 
