@@ -1,8 +1,8 @@
 From: Takashi Sakamoto <o-takashi@sakamocchi.jp>
-Subject: [PATCH 07/11] firewire: core: code refactoring to evaluate
- transaction result to CSR_BUS_MANAGER_ID
-Date: Mon,  8 Sep 2025 10:21:04 +0900
-Message-ID: <20250908012108.514698-8-o-takashi@sakamocchi.jp>
+Subject: [PATCH 10/11] firewire: core: code refactoring to investigate root
+ node for bus manager
+Date: Mon,  8 Sep 2025 10:21:07 +0900
+Message-ID: <20250908012108.514698-11-o-takashi@sakamocchi.jp>
 In-Reply-To: <20250908012108.514698-1-o-takashi@sakamocchi.jp>
 References: <20250908012108.514698-1-o-takashi@sakamocchi.jp>
 MIME-Version: 1.0
@@ -12,82 +12,100 @@ List-Id: <linux1394-devel.lists.sourceforge.net>
 To: linux1394-devel@lists.sourceforge.net
 Cc: linux-kernel@vger.kernel.org
 
-The call of bm_work should be done after acquiring spin lock of fw_card.
-For asynchronous transaction, the lock should be released temporarily
-due to event waiting.
+In the middle of bm_work function, both the value of gap_count and the
+state of root node are investigated. Current implementation is not a good
+shape since the investigation is aligned to be flat.
 
-A commit 27310d561622 ("firewire: core: use guard macro to maintain
-properties of fw_card") applied scoped_guard() to the bm_work function,
-however it looks hard to follow to the control flow.
-
-This commit refactors the spin lock acquisition after the transaction.
+This commit refactors the investigation with two large branches.
 
 Signed-off-by: Takashi Sakamoto <o-takashi@sakamocchi.jp>
 ---
- drivers/firewire/core-card.c | 30 ++++++++++++++++--------------
- 1 file changed, 16 insertions(+), 14 deletions(-)
+ drivers/firewire/core-card.c | 56 +++++++++++++++++-------------------
+ 1 file changed, 27 insertions(+), 29 deletions(-)
 
 diff --git a/drivers/firewire/core-card.c b/drivers/firewire/core-card.c
-index b98797e4f1d4..e1a7a151b109 100644
+index 99aa98f195ba..b430a70a7eeb 100644
 --- a/drivers/firewire/core-card.c
 +++ b/drivers/firewire/core-card.c
-@@ -291,7 +291,7 @@ static void bm_work(struct work_struct *work)
- 	struct fw_card *card __free(card_unref) = from_work(card, work, bm_work.work);
- 	struct fw_device *root_device, *irm_device;
- 	struct fw_node *root_node __free(node_unref) = NULL;
--	int root_id, new_root_id, irm_id, bm_id, local_id;
-+	int root_id, new_root_id, irm_id, local_id;
- 	int gap_count, generation, grace;
+@@ -294,7 +294,6 @@ static void bm_work(struct work_struct *work)
+ 	int root_id, new_root_id, irm_id, local_id;
+ 	int expected_gap_count, generation, grace;
  	bool do_reset = false;
- 	bool root_device_is_running;
-@@ -376,19 +376,22 @@ static void bm_work(struct work_struct *work)
- 		if (rcode == RCODE_GENERATION)
- 			return;
+-	bool root_device_is_running;
+ 	bool root_device_is_cmc;
  
--		bm_id = be32_to_cpu(data[0]);
-+		spin_lock_irq(&card->lock);
+ 	lockdep_assert_held(&card->lock);
+@@ -310,8 +309,6 @@ static void bm_work(struct work_struct *work)
  
--		scoped_guard(spinlock_irq, &card->lock) {
--			if (rcode == RCODE_COMPLETE && generation == card->generation)
--				card->bm_node_id =
--				    bm_id == 0x3f ? local_id : 0xffc0 | bm_id;
--		}
-+		if (rcode == RCODE_COMPLETE) {
-+			int bm_id = be32_to_cpu(data[0]);
+ 	root_node = fw_node_get(card->root_node);
+ 	root_device = fw_node_get_device(root_node);
+-	root_device_is_running = root_device &&
+-			atomic_read(&root_device->state) == FW_DEVICE_RUNNING;
+ 	root_device_is_cmc = root_device && root_device->cmc;
  
--		if (rcode == RCODE_COMPLETE && bm_id != 0x3f) {
--			/* Somebody else is BM.  Only act as IRM. */
--			if (local_id == irm_id)
--				allocate_broadcast_channel(card, generation);
--			return;
-+			if (generation == card->generation)
-+				card->bm_node_id = bm_id == 0x3f ? local_id : 0xffc0 | bm_id;
+ 	root_id  = root_node->node_id;
+@@ -450,34 +447,35 @@ static void bm_work(struct work_struct *work)
+ 		 * is inconsistent, so bypass the 5-reset limit.
+ 		 */
+ 		card->bm_retries = 0;
+-	} else if (root_device == NULL) {
+-		/*
+-		 * Either link_on is false, or we failed to read the
+-		 * config rom.  In either case, pick another root.
+-		 */
+-		new_root_id = local_id;
+-	} else if (!root_device_is_running) {
+-		/*
+-		 * If we haven't probed this device yet, bail out now
+-		 * and let's try again once that's done.
+-		 */
+-		spin_unlock_irq(&card->lock);
+-		return;
+-	} else if (root_device_is_cmc) {
+-		/*
+-		 * We will send out a force root packet for this
+-		 * node as part of the gap count optimization.
+-		 */
+-		new_root_id = root_id;
+ 	} else {
+-		/*
+-		 * Current root has an active link layer and we
+-		 * successfully read the config rom, but it's not
+-		 * cycle master capable.
+-		 */
+-		new_root_id = local_id;
+-	}
++		// Now investigate root node.
++		struct fw_device *root_device = fw_node_get_device(root_node);
 +
-+			if (bm_id != 0x3f) {
++		if (root_device == NULL) {
++			// Either link_on is false, or we failed to read the
++			// config rom.  In either case, pick another root.
++			new_root_id = local_id;
++		} else {
++			bool root_device_is_running =
++				atomic_read(&root_device->state) == FW_DEVICE_RUNNING;
+ 
++			if (!root_device_is_running) {
++				// If we haven't probed this device yet, bail out now
++				// and let's try again once that's done.
 +				spin_unlock_irq(&card->lock);
-+
-+				// Somebody else is BM.  Only act as IRM.
-+				if (local_id == irm_id)
-+					allocate_broadcast_channel(card, generation);
 +				return;
++			} else if (root_device->cmc) {
++				// We will send out a force root packet for this
++				// node as part of the gap count optimization.
++				new_root_id = root_id;
++			} else {
++				// Current root has an active link layer and we
++				// successfully read the config rom, but it's not
++				// cycle master capable.
++				new_root_id = local_id;
 +			}
- 		}
- 
- 		if (rcode == RCODE_SEND_ERROR) {
-@@ -397,12 +400,11 @@ static void bm_work(struct work_struct *work)
- 			 * some local problem.  Let's try again later and hope
- 			 * that the problem has gone away by then.
- 			 */
-+			spin_unlock_irq(&card->lock);
- 			fw_schedule_bm_work(card, DIV_ROUND_UP(HZ, 8));
- 			return;
- 		}
- 
--		spin_lock_irq(&card->lock);
--
- 		if (rcode != RCODE_COMPLETE && !keep_this_irm) {
- 			/*
- 			 * The lock request failed, maybe the IRM
++		}
++	}
+  pick_me:
+ 	/*
+ 	 * Pick a gap count from 1394a table E-1.  The table doesn't cover
 -- 
 2.48.1
 
