@@ -1,8 +1,8 @@
 From: Takashi Sakamoto <o-takashi@sakamocchi.jp>
-Subject: [PATCH 10/11] firewire: core: code refactoring to investigate root
- node for bus manager
-Date: Mon,  8 Sep 2025 10:21:07 +0900
-Message-ID: <20250908012108.514698-11-o-takashi@sakamocchi.jp>
+Subject: [PATCH 08/11] firewire: core: refer fw_card member to initiate bus
+ reset under acquiring lock
+Date: Mon,  8 Sep 2025 10:21:05 +0900
+Message-ID: <20250908012108.514698-9-o-takashi@sakamocchi.jp>
 In-Reply-To: <20250908012108.514698-1-o-takashi@sakamocchi.jp>
 References: <20250908012108.514698-1-o-takashi@sakamocchi.jp>
 MIME-Version: 1.0
@@ -12,100 +12,109 @@ List-Id: <linux1394-devel.lists.sourceforge.net>
 To: linux1394-devel@lists.sourceforge.net
 Cc: linux-kernel@vger.kernel.org
 
-In the middle of bm_work function, both the value of gap_count and the
-state of root node are investigated. Current implementation is not a good
-shape since the investigation is aligned to be flat.
+The gap_count member of fw_card structure is referred when initiate bus
+reset. This reference is done out of acquiring lock. This is not good.
 
-This commit refactors the investigation with two large branches.
+This commit takes the reference within the acquiring lock, with
+additional code refactoring.
 
 Signed-off-by: Takashi Sakamoto <o-takashi@sakamocchi.jp>
 ---
- drivers/firewire/core-card.c | 56 +++++++++++++++++-------------------
- 1 file changed, 27 insertions(+), 29 deletions(-)
+ drivers/firewire/core-card.c | 52 ++++++++++++++++++------------------
+ 1 file changed, 26 insertions(+), 26 deletions(-)
 
 diff --git a/drivers/firewire/core-card.c b/drivers/firewire/core-card.c
-index 99aa98f195ba..b430a70a7eeb 100644
+index e1a7a151b109..630e229c9cc2 100644
 --- a/drivers/firewire/core-card.c
 +++ b/drivers/firewire/core-card.c
-@@ -294,7 +294,6 @@ static void bm_work(struct work_struct *work)
+@@ -292,7 +292,7 @@ static void bm_work(struct work_struct *work)
+ 	struct fw_device *root_device, *irm_device;
+ 	struct fw_node *root_node __free(node_unref) = NULL;
  	int root_id, new_root_id, irm_id, local_id;
- 	int expected_gap_count, generation, grace;
+-	int gap_count, generation, grace;
++	int expected_gap_count, generation, grace;
  	bool do_reset = false;
--	bool root_device_is_running;
+ 	bool root_device_is_running;
  	bool root_device_is_cmc;
+@@ -485,9 +485,9 @@ static void bm_work(struct work_struct *work)
+ 	 */
+ 	if (!card->beta_repeaters_present &&
+ 	    root_node->max_hops < ARRAY_SIZE(gap_count_table))
+-		gap_count = gap_count_table[root_node->max_hops];
++		expected_gap_count = gap_count_table[root_node->max_hops];
+ 	else
+-		gap_count = 63;
++		expected_gap_count = 63;
  
- 	lockdep_assert_held(&card->lock);
-@@ -310,8 +309,6 @@ static void bm_work(struct work_struct *work)
- 
- 	root_node = fw_node_get(card->root_node);
- 	root_device = fw_node_get_device(root_node);
--	root_device_is_running = root_device &&
--			atomic_read(&root_device->state) == FW_DEVICE_RUNNING;
- 	root_device_is_cmc = root_device && root_device->cmc;
- 
- 	root_id  = root_node->node_id;
-@@ -450,34 +447,35 @@ static void bm_work(struct work_struct *work)
- 		 * is inconsistent, so bypass the 5-reset limit.
- 		 */
- 		card->bm_retries = 0;
--	} else if (root_device == NULL) {
--		/*
--		 * Either link_on is false, or we failed to read the
--		 * config rom.  In either case, pick another root.
--		 */
--		new_root_id = local_id;
--	} else if (!root_device_is_running) {
--		/*
--		 * If we haven't probed this device yet, bail out now
--		 * and let's try again once that's done.
--		 */
--		spin_unlock_irq(&card->lock);
--		return;
--	} else if (root_device_is_cmc) {
--		/*
--		 * We will send out a force root packet for this
--		 * node as part of the gap count optimization.
--		 */
--		new_root_id = root_id;
- 	} else {
--		/*
--		 * Current root has an active link layer and we
--		 * successfully read the config rom, but it's not
--		 * cycle master capable.
--		 */
--		new_root_id = local_id;
--	}
-+		// Now investigate root node.
-+		struct fw_device *root_device = fw_node_get_device(root_node);
-+
-+		if (root_device == NULL) {
-+			// Either link_on is false, or we failed to read the
-+			// config rom.  In either case, pick another root.
-+			new_root_id = local_id;
-+		} else {
-+			bool root_device_is_running =
-+				atomic_read(&root_device->state) == FW_DEVICE_RUNNING;
- 
-+			if (!root_device_is_running) {
-+				// If we haven't probed this device yet, bail out now
-+				// and let's try again once that's done.
-+				spin_unlock_irq(&card->lock);
-+				return;
-+			} else if (root_device->cmc) {
-+				// We will send out a force root packet for this
-+				// node as part of the gap count optimization.
-+				new_root_id = root_id;
-+			} else {
-+				// Current root has an active link layer and we
-+				// successfully read the config rom, but it's not
-+				// cycle master capable.
-+				new_root_id = local_id;
-+			}
-+		}
-+	}
-  pick_me:
  	/*
- 	 * Pick a gap count from 1394a table E-1.  The table doesn't cover
+ 	 * Finally, figure out if we should do a reset or not.  If we have
+@@ -495,16 +495,17 @@ static void bm_work(struct work_struct *work)
+ 	 * have either a new root or a new gap count setting, let's do it.
+ 	 */
+ 
+-	if (card->bm_retries++ < 5 &&
+-	    (card->gap_count != gap_count || new_root_id != root_id))
++	if (card->bm_retries++ < 5 && (card->gap_count != expected_gap_count || new_root_id != root_id))
+ 		do_reset = true;
+ 
+-	spin_unlock_irq(&card->lock);
+-
+ 	if (do_reset) {
++		int card_gap_count = card->gap_count;
++
++		spin_unlock_irq(&card->lock);
++
+ 		fw_notice(card, "phy config: new root=%x, gap_count=%d\n",
+-			  new_root_id, gap_count);
+-		fw_send_phy_config(card, new_root_id, generation, gap_count);
++			  new_root_id, expected_gap_count);
++		fw_send_phy_config(card, new_root_id, generation, expected_gap_count);
+ 		/*
+ 		 * Where possible, use a short bus reset to minimize
+ 		 * disruption to isochronous transfers. But in the event
+@@ -517,26 +518,25 @@ static void bm_work(struct work_struct *work)
+ 		 * may treat it as two, causing a gap count inconsistency
+ 		 * again. Using a long bus reset prevents this.
+ 		 */
+-		reset_bus(card, card->gap_count != 0);
++		reset_bus(card, card_gap_count != 0);
+ 		/* Will allocate broadcast channel after the reset. */
+-		return;
+-	}
++	} else {
++		spin_unlock_irq(&card->lock);
+ 
+-	if (root_device_is_cmc) {
+-		/*
+-		 * Make sure that the cycle master sends cycle start packets.
+-		 */
+-		__be32 data = cpu_to_be32(CSR_STATE_BIT_CMSTR);
+-		int rcode = fw_run_transaction(card, TCODE_WRITE_QUADLET_REQUEST,
+-				root_id, generation, SCODE_100,
+-				CSR_REGISTER_BASE + CSR_STATE_SET,
+-				&data, sizeof(data));
+-		if (rcode == RCODE_GENERATION)
+-			return;
+-	}
++		if (root_device_is_cmc) {
++			// Make sure that the cycle master sends cycle start packets.
++			__be32 data = cpu_to_be32(CSR_STATE_BIT_CMSTR);
++			int rcode = fw_run_transaction(card, TCODE_WRITE_QUADLET_REQUEST,
++					root_id, generation, SCODE_100,
++					CSR_REGISTER_BASE + CSR_STATE_SET,
++					&data, sizeof(data));
++			if (rcode == RCODE_GENERATION)
++				return;
++		}
+ 
+-	if (local_id == irm_id)
+-		allocate_broadcast_channel(card, generation);
++		if (local_id == irm_id)
++			allocate_broadcast_channel(card, generation);
++	}
+ }
+ 
+ void fw_card_initialize(struct fw_card *card,
 -- 
 2.48.1
 
