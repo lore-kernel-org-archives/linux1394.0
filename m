@@ -1,8 +1,8 @@
 From: Takashi Sakamoto <o-takashi@sakamocchi.jp>
-Subject: [PATCH 11/11] firewire: core: code refactoring whether root node is
- cycle master capable
-Date: Mon,  8 Sep 2025 10:21:08 +0900
-Message-ID: <20250908012108.514698-12-o-takashi@sakamocchi.jp>
+Subject: [PATCH 07/11] firewire: core: code refactoring to evaluate
+ transaction result to CSR_BUS_MANAGER_ID
+Date: Mon,  8 Sep 2025 10:21:04 +0900
+Message-ID: <20250908012108.514698-8-o-takashi@sakamocchi.jp>
 In-Reply-To: <20250908012108.514698-1-o-takashi@sakamocchi.jp>
 References: <20250908012108.514698-1-o-takashi@sakamocchi.jp>
 MIME-Version: 1.0
@@ -12,56 +12,82 @@ List-Id: <linux1394-devel.lists.sourceforge.net>
 To: linux1394-devel@lists.sourceforge.net
 Cc: linux-kernel@vger.kernel.org
 
-The check of cycle master capability in root node is currently just in a
-condition branch. In this case, the required variable should be within the
-branch.
+The call of bm_work should be done after acquiring spin lock of fw_card.
+For asynchronous transaction, the lock should be released temporarily
+due to event waiting.
 
-This commit is just for the purpose.
+A commit 27310d561622 ("firewire: core: use guard macro to maintain
+properties of fw_card") applied scoped_guard() to the bm_work function,
+however it looks hard to follow to the control flow.
+
+This commit refactors the spin lock acquisition after the transaction.
 
 Signed-off-by: Takashi Sakamoto <o-takashi@sakamocchi.jp>
 ---
- drivers/firewire/core-card.c | 8 +++-----
- 1 file changed, 3 insertions(+), 5 deletions(-)
+ drivers/firewire/core-card.c | 30 ++++++++++++++++--------------
+ 1 file changed, 16 insertions(+), 14 deletions(-)
 
 diff --git a/drivers/firewire/core-card.c b/drivers/firewire/core-card.c
-index b430a70a7eeb..474d8066e090 100644
+index b98797e4f1d4..e1a7a151b109 100644
 --- a/drivers/firewire/core-card.c
 +++ b/drivers/firewire/core-card.c
-@@ -289,12 +289,10 @@ static void bm_work(struct work_struct *work)
- 		63, 5, 7, 8, 10, 13, 16, 18, 21, 24, 26, 29, 32, 35, 37, 40
- 	};
+@@ -291,7 +291,7 @@ static void bm_work(struct work_struct *work)
  	struct fw_card *card __free(card_unref) = from_work(card, work, bm_work.work);
--	struct fw_device *root_device;
+ 	struct fw_device *root_device, *irm_device;
  	struct fw_node *root_node __free(node_unref) = NULL;
- 	int root_id, new_root_id, irm_id, local_id;
- 	int expected_gap_count, generation, grace;
+-	int root_id, new_root_id, irm_id, bm_id, local_id;
++	int root_id, new_root_id, irm_id, local_id;
+ 	int gap_count, generation, grace;
  	bool do_reset = false;
--	bool root_device_is_cmc;
+ 	bool root_device_is_running;
+@@ -376,19 +376,22 @@ static void bm_work(struct work_struct *work)
+ 		if (rcode == RCODE_GENERATION)
+ 			return;
  
- 	lockdep_assert_held(&card->lock);
+-		bm_id = be32_to_cpu(data[0]);
++		spin_lock_irq(&card->lock);
  
-@@ -308,8 +306,6 @@ static void bm_work(struct work_struct *work)
- 	generation = card->generation;
+-		scoped_guard(spinlock_irq, &card->lock) {
+-			if (rcode == RCODE_COMPLETE && generation == card->generation)
+-				card->bm_node_id =
+-				    bm_id == 0x3f ? local_id : 0xffc0 | bm_id;
+-		}
++		if (rcode == RCODE_COMPLETE) {
++			int bm_id = be32_to_cpu(data[0]);
  
- 	root_node = fw_node_get(card->root_node);
--	root_device = fw_node_get_device(root_node);
--	root_device_is_cmc = root_device && root_device->cmc;
- 
- 	root_id  = root_node->node_id;
- 	irm_id   = card->irm_node->node_id;
-@@ -519,9 +515,11 @@ static void bm_work(struct work_struct *work)
- 		reset_bus(card, card_gap_count != 0);
- 		/* Will allocate broadcast channel after the reset. */
- 	} else {
-+		struct fw_device *root_device = fw_node_get_device(root_node);
+-		if (rcode == RCODE_COMPLETE && bm_id != 0x3f) {
+-			/* Somebody else is BM.  Only act as IRM. */
+-			if (local_id == irm_id)
+-				allocate_broadcast_channel(card, generation);
+-			return;
++			if (generation == card->generation)
++				card->bm_node_id = bm_id == 0x3f ? local_id : 0xffc0 | bm_id;
 +
- 		spin_unlock_irq(&card->lock);
++			if (bm_id != 0x3f) {
++				spin_unlock_irq(&card->lock);
++
++				// Somebody else is BM.  Only act as IRM.
++				if (local_id == irm_id)
++					allocate_broadcast_channel(card, generation);
++				return;
++			}
+ 		}
  
--		if (root_device_is_cmc) {
-+		if (root_device && root_device->cmc) {
- 			// Make sure that the cycle master sends cycle start packets.
- 			__be32 data = cpu_to_be32(CSR_STATE_BIT_CMSTR);
- 			int rcode = fw_run_transaction(card, TCODE_WRITE_QUADLET_REQUEST,
+ 		if (rcode == RCODE_SEND_ERROR) {
+@@ -397,12 +400,11 @@ static void bm_work(struct work_struct *work)
+ 			 * some local problem.  Let's try again later and hope
+ 			 * that the problem has gone away by then.
+ 			 */
++			spin_unlock_irq(&card->lock);
+ 			fw_schedule_bm_work(card, DIV_ROUND_UP(HZ, 8));
+ 			return;
+ 		}
+ 
+-		spin_lock_irq(&card->lock);
+-
+ 		if (rcode != RCODE_COMPLETE && !keep_this_irm) {
+ 			/*
+ 			 * The lock request failed, maybe the IRM
 -- 
 2.48.1
 
