@@ -1,8 +1,7 @@
 From: Takashi Sakamoto <o-takashi@sakamocchi.jp>
-Subject: [PATCH 04/11] firewire: core: add helper functions to access to
- fw_device data in fw_node structure
-Date: Mon,  8 Sep 2025 10:21:01 +0900
-Message-ID: <20250908012108.514698-5-o-takashi@sakamocchi.jp>
+Subject: [PATCH 05/11] firewire: core: use cleanup function in bm_work
+Date: Mon,  8 Sep 2025 10:21:02 +0900
+Message-ID: <20250908012108.514698-6-o-takashi@sakamocchi.jp>
 In-Reply-To: <20250908012108.514698-1-o-takashi@sakamocchi.jp>
 References: <20250908012108.514698-1-o-takashi@sakamocchi.jp>
 MIME-Version: 1.0
@@ -12,149 +11,132 @@ List-Id: <linux1394-devel.lists.sourceforge.net>
 To: linux1394-devel@lists.sourceforge.net
 Cc: linux-kernel@vger.kernel.org
 
-The data mbmer in fw_node structure is an opaque pointer, while nowadays
-it is just used to refer to fw_device associated with the fw_node.
+In "bm_work" function, the references to fw_card and fw_node are
+released at last. This is achieved by using goto statements. For this
+case, the kernel cleanup framework is available.
 
-This commit redefines the opaque pointer to a pointer to fw_device
-structure, and adds some helper functions to set/get it.
+This commit uses the framework to remove these statements.
 
 Signed-off-by: Takashi Sakamoto <o-takashi@sakamocchi.jp>
 ---
- drivers/firewire/core-card.c   |  4 ++--
- drivers/firewire/core-device.c | 18 +++++++++---------
- drivers/firewire/core.h        | 14 ++++++++++++--
- 3 files changed, 23 insertions(+), 13 deletions(-)
+ drivers/firewire/core-card.c | 33 ++++++++++++++++-----------------
+ 1 file changed, 16 insertions(+), 17 deletions(-)
 
 diff --git a/drivers/firewire/core-card.c b/drivers/firewire/core-card.c
-index 41902dcc10a0..4a4210cda571 100644
+index 4a4210cda571..5bd89ddf5018 100644
 --- a/drivers/firewire/core-card.c
 +++ b/drivers/firewire/core-card.c
-@@ -307,12 +307,12 @@ static void bm_work(struct work_struct *work)
- 	generation = card->generation;
- 
- 	root_node = fw_node_get(card->root_node);
--	root_device = root_node->data;
-+	root_device = fw_node_get_device(root_node);
- 	root_device_is_running = root_device &&
- 			atomic_read(&root_device->state) == FW_DEVICE_RUNNING;
- 	root_device_is_cmc = root_device && root_device->cmc;
- 
--	irm_device = card->irm_node->data;
-+	irm_device = fw_node_get_device(card->irm_node);
- 	irm_is_1394_1995_only = irm_device && irm_device->config_rom &&
- 			(irm_device->config_rom[2] & 0x000000f0) == 0;
- 
-diff --git a/drivers/firewire/core-device.c b/drivers/firewire/core-device.c
-index aeacd4cfd694..6a04a0014694 100644
---- a/drivers/firewire/core-device.c
-+++ b/drivers/firewire/core-device.c
-@@ -887,7 +887,7 @@ static void fw_device_release(struct device *dev)
- 	 * bus manager work looks at this node.
- 	 */
- 	scoped_guard(spinlock_irqsave, &card->lock)
--		device->node->data = NULL;
-+		fw_node_set_device(device->node, NULL);
- 
- 	fw_node_put(device->node);
- 	kfree(device->config_rom);
-@@ -1007,7 +1007,7 @@ static void fw_device_init(struct work_struct *work)
- 	int ret;
- 
- 	/*
--	 * All failure paths here set node->data to NULL, so that we
-+	 * All failure paths here call fw_node_set_device(node, NULL), so that we
- 	 * don't try to do device_for_each_child() on a kfree()'d
- 	 * device.
- 	 */
-@@ -1051,9 +1051,9 @@ static void fw_device_init(struct work_struct *work)
- 				struct fw_node *obsolete_node = reused->node;
- 
- 				device->node = obsolete_node;
--				device->node->data = device;
-+				fw_node_set_device(device->node, device);
- 				reused->node = current_node;
--				reused->node->data = reused;
-+				fw_node_set_device(reused->node, reused);
- 
- 				reused->max_speed = device->max_speed;
- 				reused->node_id = current_node->node_id;
-@@ -1292,7 +1292,7 @@ void fw_node_event(struct fw_card *card, struct fw_node *node, int event)
- 		 * FW_NODE_UPDATED callbacks can update the node_id
- 		 * and generation for the device.
- 		 */
--		node->data = device;
-+		fw_node_set_device(node, device);
- 
- 		/*
- 		 * Many devices are slow to respond after bus resets,
-@@ -1307,7 +1307,7 @@ void fw_node_event(struct fw_card *card, struct fw_node *node, int event)
- 
- 	case FW_NODE_INITIATED_RESET:
- 	case FW_NODE_LINK_ON:
--		device = node->data;
-+		device = fw_node_get_device(node);
- 		if (device == NULL)
- 			goto create;
- 
-@@ -1324,7 +1324,7 @@ void fw_node_event(struct fw_card *card, struct fw_node *node, int event)
- 		break;
- 
- 	case FW_NODE_UPDATED:
--		device = node->data;
-+		device = fw_node_get_device(node);
- 		if (device == NULL)
- 			break;
- 
-@@ -1339,7 +1339,7 @@ void fw_node_event(struct fw_card *card, struct fw_node *node, int event)
- 
- 	case FW_NODE_DESTROYED:
- 	case FW_NODE_LINK_OFF:
--		if (!node->data)
-+		if (!fw_node_get_device(node))
- 			break;
- 
- 		/*
-@@ -1354,7 +1354,7 @@ void fw_node_event(struct fw_card *card, struct fw_node *node, int event)
- 		 * the device in shutdown state to have that code fail
- 		 * to create the device.
- 		 */
--		device = node->data;
-+		device = fw_node_get_device(node);
- 		if (atomic_xchg(&device->state,
- 				FW_DEVICE_GONE) == FW_DEVICE_RUNNING) {
- 			device->workfn = fw_device_shutdown;
-diff --git a/drivers/firewire/core.h b/drivers/firewire/core.h
-index 9b298af1cac0..083e39034c37 100644
---- a/drivers/firewire/core.h
-+++ b/drivers/firewire/core.h
-@@ -194,8 +194,8 @@ struct fw_node {
- 	/* For serializing node topology into a list. */
- 	struct list_head link;
- 
--	/* Upper layer specific data. */
--	void *data;
-+	// The device when already associated, else NULL.
-+	struct fw_device *device;
- 
- 	struct fw_node *ports[] __counted_by(port_count);
- };
-@@ -219,6 +219,16 @@ static inline void fw_node_put(struct fw_node *node)
- 	kref_put(&node->kref, release_node);
+@@ -280,14 +280,17 @@ void fw_schedule_bm_work(struct fw_card *card, unsigned long delay)
+ 		fw_card_put(card);
  }
  
-+static inline struct fw_device *fw_node_get_device(struct fw_node *node)
-+{
-+	return node->device;
-+}
++DEFINE_FREE(node_unref, struct fw_node *, if (_T) fw_node_put(_T))
++DEFINE_FREE(card_unref, struct fw_card *, if (_T) fw_card_put(_T))
 +
-+static inline void fw_node_set_device(struct fw_node *node, struct fw_device *device)
-+{
-+	node->device = device;
-+}
+ static void bm_work(struct work_struct *work)
+ {
+ 	static const char gap_count_table[] = {
+ 		63, 5, 7, 8, 10, 13, 16, 18, 21, 24, 26, 29, 32, 35, 37, 40
+ 	};
+-	struct fw_card *card = from_work(card, work, bm_work.work);
++	struct fw_card *card __free(card_unref) = from_work(card, work, bm_work.work);
+ 	struct fw_device *root_device, *irm_device;
+-	struct fw_node *root_node;
++	struct fw_node *root_node __free(node_unref) = NULL;
+ 	int root_id, new_root_id, irm_id, bm_id, local_id;
+ 	int gap_count, generation, grace, rcode;
+ 	bool do_reset = false;
+@@ -297,11 +300,13 @@ static void bm_work(struct work_struct *work)
+ 	bool keep_this_irm;
+ 	__be32 transaction_data[2];
+ 
++	lockdep_assert_held(&card->lock);
 +
- void fw_core_handle_bus_reset(struct fw_card *card, int node_id,
- 	int generation, int self_id_count, u32 *self_ids, bool bm_abdicate);
- void fw_destroy_nodes(struct fw_card *card);
+ 	spin_lock_irq(&card->lock);
+ 
+ 	if (card->local_node == NULL) {
+ 		spin_unlock_irq(&card->lock);
+-		goto out_put_card;
++		return;
+ 	}
+ 
+ 	generation = card->generation;
+@@ -366,9 +371,9 @@ static void bm_work(struct work_struct *work)
+ 				CSR_REGISTER_BASE + CSR_BUS_MANAGER_ID,
+ 				transaction_data, 8);
+ 
++		// Another bus reset, BM work has been rescheduled.
+ 		if (rcode == RCODE_GENERATION)
+-			/* Another bus reset, BM work has been rescheduled. */
+-			goto out;
++			return;
+ 
+ 		bm_id = be32_to_cpu(transaction_data[0]);
+ 
+@@ -382,8 +387,7 @@ static void bm_work(struct work_struct *work)
+ 			/* Somebody else is BM.  Only act as IRM. */
+ 			if (local_id == irm_id)
+ 				allocate_broadcast_channel(card, generation);
+-
+-			goto out;
++			return;
+ 		}
+ 
+ 		if (rcode == RCODE_SEND_ERROR) {
+@@ -393,7 +397,7 @@ static void bm_work(struct work_struct *work)
+ 			 * that the problem has gone away by then.
+ 			 */
+ 			fw_schedule_bm_work(card, DIV_ROUND_UP(HZ, 8));
+-			goto out;
++			return;
+ 		}
+ 
+ 		spin_lock_irq(&card->lock);
+@@ -417,7 +421,7 @@ static void bm_work(struct work_struct *work)
+ 		 */
+ 		spin_unlock_irq(&card->lock);
+ 		fw_schedule_bm_work(card, DIV_ROUND_UP(HZ, 8));
+-		goto out;
++		return;
+ 	}
+ 
+ 	/*
+@@ -455,7 +459,7 @@ static void bm_work(struct work_struct *work)
+ 		 * and let's try again once that's done.
+ 		 */
+ 		spin_unlock_irq(&card->lock);
+-		goto out;
++		return;
+ 	} else if (root_device_is_cmc) {
+ 		/*
+ 		 * We will send out a force root packet for this
+@@ -512,7 +516,7 @@ static void bm_work(struct work_struct *work)
+ 		 */
+ 		reset_bus(card, card->gap_count != 0);
+ 		/* Will allocate broadcast channel after the reset. */
+-		goto out;
++		return;
+ 	}
+ 
+ 	if (root_device_is_cmc) {
+@@ -525,16 +529,11 @@ static void bm_work(struct work_struct *work)
+ 				CSR_REGISTER_BASE + CSR_STATE_SET,
+ 				transaction_data, 4);
+ 		if (rcode == RCODE_GENERATION)
+-			goto out;
++			return;
+ 	}
+ 
+ 	if (local_id == irm_id)
+ 		allocate_broadcast_channel(card, generation);
+-
+- out:
+-	fw_node_put(root_node);
+- out_put_card:
+-	fw_card_put(card);
+ }
+ 
+ void fw_card_initialize(struct fw_card *card,
 -- 
 2.48.1
 
