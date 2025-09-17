@@ -1,8 +1,10 @@
 From: Takashi Sakamoto <o-takashi@sakamocchi.jp>
-Subject: [PATCH 0/3] firewire: core: serialize topology building and bus
- manager work
-Date: Wed, 17 Sep 2025 09:03:44 +0900
-Message-ID: <20250917000347.52369-1-o-takashi@sakamocchi.jp>
+Subject: [PATCH 2/3] firewire: core: disable bus management work temporarily
+ during updating topology
+Date: Wed, 17 Sep 2025 09:03:46 +0900
+Message-ID: <20250917000347.52369-3-o-takashi@sakamocchi.jp>
+In-Reply-To: <20250917000347.52369-1-o-takashi@sakamocchi.jp>
+References: <20250917000347.52369-1-o-takashi@sakamocchi.jp>
 MIME-Version: 1.0
 Content-Type: text/plain; charset="utf-8"
 Content-Transfer-Encoding: 8bit
@@ -10,38 +12,53 @@ List-Id: <linux1394-devel.lists.sourceforge.net>
 To: linux1394-devel@lists.sourceforge.net
 Cc: linux-kernel@vger.kernel.org
 
-Hi,
+When processing selfID sequence, bus topology tree is (re)built, and some
+members of fw_card are determined. Once determined, the members are valid
+during the bus generation. The above operations are in the critical
+section of fw_card spin lock.
 
-Two functions, fw_core_handle_bus_reset() and bm_work(), acquire fw_card
-spin lock, however each purpose is different.  The former function manages
-to update some members of fw_card, and the latter function manages just to
-access these members of fw_card. This reflects that the members are valid
-during current bus generation once determined by the former function.
+Before building the bus topology, a work item is scheduled for bus manager
+work. The bm_work() function is invoked by the work item. The function
+tries to acquire the spin lock, then can be stalled until the bus topology
+building finishes.
 
-Current implementation schedules a work item for the latter function under
-acquiring the spin lock in the former function. This could causes the
-latter function to be stalled by spinning until the former function
-finishes, depending on the timing to invoke the work item.
+The bus manager should work once the members of fw_card are determined.
+This commit suppresses the above situation by disabling the work item
+during processing selfID sequence.
 
-This patchset suppresses the stalling by serializing these two
-functions. In former commits, the former function is invoked by IRQ
-thread, thus sleep-able. The former function disables the work item
-synchronously, then acquires the spin lock to update the members of
-fw_card. After that, it releases the spin lock, then enable and schedule
-the work item. The latter function is free from the spin lock.
+Signed-off-by: Takashi Sakamoto <o-takashi@sakamocchi.jp>
+---
+ drivers/firewire/core-topology.c | 8 ++++++++
+ 1 file changed, 8 insertions(+)
 
-Takashi Sakamoto (3):
-  firewire: core: schedule bm_work item outside of spin lock
-  firewire: core: disable bus management work temporarily during
-    updating topology
-  firewire: core: shrink critical section of fw_card spinlock in bm_work
-
- drivers/firewire/core-card.c     | 30 ++++++++----------------------
- drivers/firewire/core-topology.c | 11 ++++++++++-
- 2 files changed, 18 insertions(+), 23 deletions(-)
-
-
-base-commit: e0cda0dd12e08ecb8d26b8d78dc63e67e7069510
+diff --git a/drivers/firewire/core-topology.c b/drivers/firewire/core-topology.c
+index 2f73bcd5696f..90b988035a2a 100644
+--- a/drivers/firewire/core-topology.c
++++ b/drivers/firewire/core-topology.c
+@@ -460,8 +460,14 @@ void fw_core_handle_bus_reset(struct fw_card *card, int node_id, int generation,
+ {
+ 	struct fw_node *local_node;
+ 
++	might_sleep();
++
+ 	trace_bus_reset_handle(card->index, generation, node_id, bm_abdicate, self_ids, self_id_count);
+ 
++	// Disable bus management work during updating the cache of bus topology, since the work
++	// accesses to some members of fw_card.
++	disable_delayed_work_sync(&card->bm_work);
++
+ 	scoped_guard(spinlock, &card->lock) {
+ 		// If the selfID buffer is not the immediate successor of the
+ 		// previously processed one, we cannot reliably compare the
+@@ -495,6 +501,8 @@ void fw_core_handle_bus_reset(struct fw_card *card, int node_id, int generation,
+ 		}
+ 	}
+ 
++	enable_delayed_work(&card->bm_work);
++
+ 	fw_schedule_bm_work(card, 0);
+ 
+ 	// Just used by transaction layer.
 -- 
 2.48.1
 
