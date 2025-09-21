@@ -1,58 +1,52 @@
+Date: Sun, 21 Sep 2025 10:22:55 +0900
 From: Takashi Sakamoto <o-takashi@sakamocchi.jp>
-Subject: [PATCH 2/2] Revert "firewire: core: disable bus management work
- temporarily during updating topology"
-Date: Wed, 24 Sep 2025 21:42:12 +0900
-Message-ID: <20250924124212.231080-3-o-takashi@sakamocchi.jp>
-In-Reply-To: <20250924124212.231080-1-o-takashi@sakamocchi.jp>
-References: <20250924124212.231080-1-o-takashi@sakamocchi.jp>
+Subject: [GIT PULL] firewire fixes for v6.17-rc7
+Message-ID: <20250921012255.GA49526@workstation.local>
 MIME-Version: 1.0
-Content-Type: text/plain; charset="utf-8"
+Content-Type: text/plain; charset=us-ascii
 Content-Transfer-Encoding: 8bit
+Content-Disposition: inline
 List-Id: <linux1394-devel.lists.sourceforge.net>
-To: linux1394-devel@lists.sourceforge.net
-Cc: linux-kernel@vger.kernel.org
+To: torvalds@linux-foundation.org
+Cc: linux-kernel@vger.kernel.org, linux1394-devel@lists.sourceforge.net
 
-This reverts commit abe7159125702c734e851bc0c52b51cd446298a5.
+Hi Linus,
 
-The bus manager work item acquires the spin lock of fw_card again, thus
-no need to serialize it against fw_core_handle_bus_reset().
+Please accept a single patch from FireWire subsystem to your tree. It
+includes a fix to enable  userspace applications to recognize the
+functions added in v6.5 kernel as available. This change should also be
+applied to existing stable and longterm releases.
 
-Signed-off-by: Takashi Sakamoto <o-takashi@sakamocchi.jp>
----
- drivers/firewire/core-topology.c | 8 --------
- 1 file changed, 8 deletions(-)
+The following changes since commit f83ec76bf285bea5727f478a68b894f5543ca76e:
 
-diff --git a/drivers/firewire/core-topology.c b/drivers/firewire/core-topology.c
-index 90b988035a2a..2f73bcd5696f 100644
---- a/drivers/firewire/core-topology.c
-+++ b/drivers/firewire/core-topology.c
-@@ -460,14 +460,8 @@ void fw_core_handle_bus_reset(struct fw_card *card, int node_id, int generation,
- {
- 	struct fw_node *local_node;
- 
--	might_sleep();
--
- 	trace_bus_reset_handle(card->index, generation, node_id, bm_abdicate, self_ids, self_id_count);
- 
--	// Disable bus management work during updating the cache of bus topology, since the work
--	// accesses to some members of fw_card.
--	disable_delayed_work_sync(&card->bm_work);
--
- 	scoped_guard(spinlock, &card->lock) {
- 		// If the selfID buffer is not the immediate successor of the
- 		// previously processed one, we cannot reliably compare the
-@@ -501,8 +495,6 @@ void fw_core_handle_bus_reset(struct fw_card *card, int node_id, int generation,
- 		}
- 	}
- 
--	enable_delayed_work(&card->bm_work);
--
- 	fw_schedule_bm_work(card, 0);
- 
- 	// Just used by transaction layer.
--- 
-2.48.1
+  Linux 6.17-rc6 (2025-09-14 14:21:14 -0700)
 
+are available in the Git repository at:
+
+  git://git.kernel.org/pub/scm/linux/kernel/git/ieee1394/linux1394.git tags/firewire-fixes-6.17-rc7
+
+for you to fetch changes up to 853a57ba263adfecf4430b936d6862bc475b4bb5:
+
+  firewire: core: fix overlooked update of subsystem ABI version (2025-09-20 12:17:50 +0900)
+
+----------------------------------------------------------------
+firewire fixes for v6.17-rc7
+
+When new structures and events were added to UAPI in v6.5 kernel, the
+required update to the subsystem ABI version returned to userspace client
+was overlooked. The version is now updated.
+
+----------------------------------------------------------------
+Takashi Sakamoto (1):
+      firewire: core: fix overlooked update of subsystem ABI version
+
+ drivers/firewire/core-cdev.c | 2 +-
+ 1 file changed, 1 insertion(+), 1 deletion(-)
+
+
+Thanks
+
+Takashi Sakamoto
 
 
 
