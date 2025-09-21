@@ -1,50 +1,49 @@
-Date: Sun, 21 Sep 2025 10:22:55 +0900
+Date: Sun, 21 Sep 2025 10:01:39 +0900
 From: Takashi Sakamoto <o-takashi@sakamocchi.jp>
-Subject: [GIT PULL] firewire fixes for v6.17-rc7
-Message-ID: <20250921012255.GA49526@workstation.local>
+Subject: Re: [PATCH] firewire: core: fix overlooked update of subsystem ABI
+ version
+Message-ID: <20250921010139.GA48628@workstation.local>
+References: <20250920025148.163402-1-o-takashi@sakamocchi.jp>
 MIME-Version: 1.0
+In-Reply-To: <20250920025148.163402-1-o-takashi@sakamocchi.jp>
 Content-Type: text/plain; charset=us-ascii
 Content-Transfer-Encoding: 8bit
 Content-Disposition: inline
 List-Id: <linux1394-devel.lists.sourceforge.net>
-To: torvalds@linux-foundation.org
-Cc: linux-kernel@vger.kernel.org, linux1394-devel@lists.sourceforge.net
+To: linux1394-devel@lists.sourceforge.net
+Cc: linux-kernel@vger.kernel.org
 
-Hi Linus,
+On Sat, Sep 20, 2025 at 11:51:48AM +0900, Takashi Sakamoto wrote:
+> In kernel v6.5, several functions were added to the cdev layer. This
+> required updating the default version of subsystem ABI up to 6, but
+> this requirement was overlooked.
+> 
+> This commit updates the version accordingly.
+> 
+> Fixes: 6add87e9764d ("firewire: cdev: add new version of ABI to notify time stamp at request/response subaction of transaction#")
+> Signed-off-by: Takashi Sakamoto <o-takashi@sakamocchi.jp>
+> ---
+>  drivers/firewire/core-cdev.c | 2 +-
+>  1 file changed, 1 insertion(+), 1 deletion(-)
+> 
+> diff --git a/drivers/firewire/core-cdev.c b/drivers/firewire/core-cdev.c
+> index 78b10c6ef7fe..2e93189d7142 100644
+> --- a/drivers/firewire/core-cdev.c
+> +++ b/drivers/firewire/core-cdev.c
+> @@ -41,7 +41,7 @@
+>  /*
+>   * ABI version history is documented in linux/firewire-cdev.h.
+>   */
+> -#define FW_CDEV_KERNEL_VERSION			5
+> +#define FW_CDEV_KERNEL_VERSION			6
+>  #define FW_CDEV_VERSION_EVENT_REQUEST2		4
+>  #define FW_CDEV_VERSION_ALLOCATE_REGION_END	4
+>  #define FW_CDEV_VERSION_AUTO_FLUSH_ISO_OVERFLOW	5
 
-Please accept a single patch from FireWire subsystem to your tree. It
-includes a fix to enable  userspace applications to recognize the
-functions added in v6.5 kernel as available. This change should also be
-applied to existing stable and longterm releases.
-
-The following changes since commit f83ec76bf285bea5727f478a68b894f5543ca76e:
-
-  Linux 6.17-rc6 (2025-09-14 14:21:14 -0700)
-
-are available in the Git repository at:
-
-  git://git.kernel.org/pub/scm/linux/kernel/git/ieee1394/linux1394.git tags/firewire-fixes-6.17-rc7
-
-for you to fetch changes up to 853a57ba263adfecf4430b936d6862bc475b4bb5:
-
-  firewire: core: fix overlooked update of subsystem ABI version (2025-09-20 12:17:50 +0900)
-
-----------------------------------------------------------------
-firewire fixes for v6.17-rc7
-
-When new structures and events were added to UAPI in v6.5 kernel, the
-required update to the subsystem ABI version returned to userspace client
-was overlooked. The version is now updated.
-
-----------------------------------------------------------------
-Takashi Sakamoto (1):
-      firewire: core: fix overlooked update of subsystem ABI version
-
- drivers/firewire/core-cdev.c | 2 +-
- 1 file changed, 1 insertion(+), 1 deletion(-)
+Applied to for-linus branch.
 
 
-Thanks
+Regards
 
 Takashi Sakamoto
 
