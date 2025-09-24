@@ -1,55 +1,47 @@
 From: Takashi Sakamoto <o-takashi@sakamocchi.jp>
-Subject: [PATCH v2 2/2] Revert "firewire: core: disable bus management work
- temporarily during updating topology"
-Date: Wed, 24 Sep 2025 22:18:23 +0900
-Message-ID: <20250924131823.262136-3-o-takashi@sakamocchi.jp>
-In-Reply-To: <20250924131823.262136-1-o-takashi@sakamocchi.jp>
-References: <20250924131823.262136-1-o-takashi@sakamocchi.jp>
+Subject: [PATCH] firewire: core: suppress overflow warning when computing
+ jiffies from isochronous cycle
+Date: Wed, 24 Sep 2025 22:11:40 +0900
+Message-ID: <20250924131140.261686-1-o-takashi@sakamocchi.jp>
 MIME-Version: 1.0
 Content-Type: text/plain; charset="utf-8"
 Content-Transfer-Encoding: 8bit
 List-Id: <linux1394-devel.lists.sourceforge.net>
 To: linux1394-devel@lists.sourceforge.net
-Cc: linux-kernel@vger.kernel.org
+Cc: linux-kernel@vger.kernel.org, kernel test robot <lkp@intel.com>
 
-This reverts commit abe7159125702c734e851bc0c52b51cd446298a5.
+The multiplication by USEC_PER_SEC (=1000000L) may trigger an overflow
+warning with 32 bit storage. In the case of the subsystem the input value
+ranges between 800 and 16000, thus the result always fits within 32 bit
+storage.
 
-The bus manager work item acquires the spin lock of fw_card again, thus
-no need to serialize it against fw_core_handle_bus_reset().
+This commit suppresses the warning by using widening conversion to 64 bit
+storage before multiplication, then using narrowing conversion to 32 bit
+storage.
 
+Reported-by: kernel test robot <lkp@intel.com>
+Closes: https://lore.kernel.org/oe-kbuild-all/202509170136.b5ZHaNAV-lkp@intel.com/
+Fixes: 379b870c28c6 ("firewire: core: use helper macros instead of direct access to HZ")
 Signed-off-by: Takashi Sakamoto <o-takashi@sakamocchi.jp>
 ---
- drivers/firewire/core-topology.c | 8 --------
- 1 file changed, 8 deletions(-)
+ drivers/firewire/core.h | 2 +-
+ 1 file changed, 1 insertion(+), 1 deletion(-)
 
-diff --git a/drivers/firewire/core-topology.c b/drivers/firewire/core-topology.c
-index 90b988035a2a..2f73bcd5696f 100644
---- a/drivers/firewire/core-topology.c
-+++ b/drivers/firewire/core-topology.c
-@@ -460,14 +460,8 @@ void fw_core_handle_bus_reset(struct fw_card *card, int node_id, int generation,
- {
- 	struct fw_node *local_node;
+diff --git a/drivers/firewire/core.h b/drivers/firewire/core.h
+index 7f2ca93406ce..2dd715a580ac 100644
+--- a/drivers/firewire/core.h
++++ b/drivers/firewire/core.h
+@@ -30,7 +30,7 @@ struct fw_packet;
+ // This is the arbitrary value we use to indicate a mismatched gap count.
+ #define GAP_COUNT_MISMATCHED	0
  
--	might_sleep();
--
- 	trace_bus_reset_handle(card->index, generation, node_id, bm_abdicate, self_ids, self_id_count);
+-#define isoc_cycles_to_jiffies(cycles)	usecs_to_jiffies(cycles * USEC_PER_SEC / 8000)
++#define isoc_cycles_to_jiffies(cycles)	usecs_to_jiffies((u32)((u64)(cycles) * USEC_PER_SEC / 8000))
  
--	// Disable bus management work during updating the cache of bus topology, since the work
--	// accesses to some members of fw_card.
--	disable_delayed_work_sync(&card->bm_work);
--
- 	scoped_guard(spinlock, &card->lock) {
- 		// If the selfID buffer is not the immediate successor of the
- 		// previously processed one, we cannot reliably compare the
-@@ -501,8 +495,6 @@ void fw_core_handle_bus_reset(struct fw_card *card, int node_id, int generation,
- 		}
- 	}
- 
--	enable_delayed_work(&card->bm_work);
--
- 	fw_schedule_bm_work(card, 0);
- 
- 	// Just used by transaction layer.
+ extern __printf(2, 3)
+ void fw_err(const struct fw_card *card, const char *fmt, ...);
+
+base-commit: 19e73f65940d3d3357c637f3d7e19a59305a748f
 -- 
 2.48.1
 
