@@ -1,45 +1,50 @@
+Date: Thu, 25 Sep 2025 22:53:49 +0900
 From: Takashi Sakamoto <o-takashi@sakamocchi.jp>
-Subject: [PATCH] firewire: core: fix undefined reference error in ARM EABI
-Date: Sun, 28 Sep 2025 10:19:10 +0900
-Message-ID: <20250928011910.581475-1-o-takashi@sakamocchi.jp>
+Subject: Re: [PATCH v2 0/2] firewire: core: revert "serialize topology
+ building and bus manager work"
+Message-ID: <20250925135349.GB329042@workstation.local>
+References: <20250924124212.231080-1-o-takashi@sakamocchi.jp>
+ <20250924131823.262136-1-o-takashi@sakamocchi.jp>
 MIME-Version: 1.0
-Content-Type: text/plain; charset="utf-8"
+In-Reply-To: <20250924131823.262136-1-o-takashi@sakamocchi.jp>
+Content-Type: text/plain; charset=us-ascii
 Content-Transfer-Encoding: 8bit
+Content-Disposition: inline
 List-Id: <linux1394-devel.lists.sourceforge.net>
 To: linux1394-devel@lists.sourceforge.net
-Cc: linux-kernel@vger.kernel.org, kernel test robot <lkp@intel.com>
+Cc: linux-kernel@vger.kernel.org
 
-For ARM EABI, GCC generates a reference to __aeabi_uldivmod when compiling
-a division of 64-bit integer with 32-bit integer. This function is not
-available in Linux kernel. In such cases, helper macros are defined in
-include/linux/math64.h.
+On Wed, Sep 24, 2025 at 10:18:21PM +0900, Takashi Sakamoto wrote:
+> Hi,
+> 
+> The patchset that serialized bm_work() and fw_core_handle_bus_reset()
+> was merged without sufficient consideration of the race condition during
+> fw_card removal.
+> 
+> This patchset reverts some commits and restores the acquisition of the
+> fw_card spin lock.
+> 
+> [1] https://lore.kernel.org/lkml/20250917000347.52369-1-o-takashi@sakamocchi.jp/
+> 
+> Changes from v1:
+> * Fulfill cover-letter title
+> 
+> Takashi Sakamoto (2):
+>   Revert "firewire: core: shrink critical section of fw_card spinlock in
+>     bm_work"
+>   Revert "firewire: core: disable bus management work temporarily during
+>     updating topology"
+> 
+>  drivers/firewire/core-card.c     | 38 +++++++++++++++++++++++++-------
+>  drivers/firewire/core-topology.c |  8 -------
+>  2 files changed, 30 insertions(+), 16 deletions(-)
 
-This commit replaces the division with div_u64().
+Applied to for-next branch.
 
-Fixes: 8ec6a8ec23b9 ("firewire: core: suppress overflow warning when computing jiffies from isochronous cycle")
-Reported-by: kernel test robot <lkp@intel.com>
-Closes: https://lore.kernel.org/oe-kbuild-all/202509270428.FZaO2PPq-lkp@intel.com/
-Signed-off-by: Takashi Sakamoto <o-takashi@sakamocchi.jp>
----
- drivers/firewire/core.h | 2 +-
- 1 file changed, 1 insertion(+), 1 deletion(-)
 
-diff --git a/drivers/firewire/core.h b/drivers/firewire/core.h
-index 2dd715a580ac..e67395ce26b5 100644
---- a/drivers/firewire/core.h
-+++ b/drivers/firewire/core.h
-@@ -30,7 +30,7 @@ struct fw_packet;
- // This is the arbitrary value we use to indicate a mismatched gap count.
- #define GAP_COUNT_MISMATCHED	0
- 
--#define isoc_cycles_to_jiffies(cycles)	usecs_to_jiffies((u32)((u64)(cycles) * USEC_PER_SEC / 8000))
-+#define isoc_cycles_to_jiffies(cycles) usecs_to_jiffies((u32)div_u64((u64)cycles * USEC_PER_SEC, 8000))
- 
- extern __printf(2, 3)
- void fw_err(const struct fw_card *card, const char *fmt, ...);
--- 
-2.48.1
+Regards
 
+Takashi Sakamoto
 
 
 
