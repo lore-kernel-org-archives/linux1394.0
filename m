@@ -1,58 +1,47 @@
+Date: Thu, 16 Oct 2025 09:06:29 +0900
 From: Takashi Sakamoto <o-takashi@sakamocchi.jp>
-Subject: [PATCH 0/4] firewire: core: handle TASCAM FW-1884/FW-1804/FW-1082
- quirk
-Date: Sat, 18 Oct 2025 12:55:28 +0900
-Message-ID: <20251018035532.287124-1-o-takashi@sakamocchi.jp>
+Subject: Re: [PATCH 0/2] firewire: core: add device quirk detection
+Message-ID: <20251016000629.GA208195@workstation.local>
+References: <20251013140311.97159-1-o-takashi@sakamocchi.jp>
 MIME-Version: 1.0
-Content-Type: text/plain; charset="utf-8"
+In-Reply-To: <20251013140311.97159-1-o-takashi@sakamocchi.jp>
+Content-Type: text/plain; charset=us-ascii
 Content-Transfer-Encoding: 8bit
+Content-Disposition: inline
 List-Id: <linux1394-devel.lists.sourceforge.net>
 To: linux1394-devel@lists.sourceforge.net
-Cc: linux-kernel@vger.kernel.org, linux-sound@vger.kernel.org
+Cc: linux-kernel@vger.kernel.org
 
-Hi,
+On Mon, Oct 13, 2025 at 11:03:09PM +0900, Takashi Sakamoto wrote:
+> Hi,
+> 
+> In the history of this subsystem, we have experienced some device-specific
+> quirks. For example:
+> 
+> * afa1282a35d3 ("firewire: core: check for 1394a compliant IRM, fix inaccessibility of Sony camcorder").
+> * a509e43ff338 ("firewire: core: fix unstable I/O with Canon camcorder").
+> * 3a93d082bacf ("ALSA: firewire-motu: add support for MOTU Audio Express")
+> 
+> However, there is no common mechanism to handle such quirks. This patchset
+> adds a consistent approach for detecting and managing device-specific
+> quirks within the subsystem.
+> 
+> Takashi Sakamoto (2):
+>   firewire: core: detect device quirk when reading configuration ROM
+>   firewire: core: handle device quirk of MOTu Audio Express
+> 
+>  drivers/firewire/core-card.c   | 21 +++------
+>  drivers/firewire/core-device.c | 78 +++++++++++++++++++++++++++++++++-
+>  drivers/firewire/ohci.c        | 29 +++++++++++++
+>  include/linux/firewire.h       | 14 ++++++
+>  4 files changed, 126 insertions(+), 16 deletions(-)
 
-In 2003, TEAC Corporation had released FW-1884/FW-1804/FW-1082 in its
-TASCAM brand. These devices are already supported by a driver in ALSA
-firewire stack, but they have an interoperability issue related to
-the speed of asynchronous transactions and isochronous transmissions.
-When operating at the speed described in configuration ROM, they are
-too lazy to respond, and eventually frozen.
-
-The most likely cause of this issue is a mismatch in the gap count
-between the initiators and receivers. Theoretically, this can be
-resolved by transmitting phy configuration packets to optimize gap count.
-Nevertheless, this approach has proven ineffective, suggesting that the
-device firmware may contain a bug causing the issue.
-
->>>From my experience, these devices operate more reliably at lower
-transaction and transmission speeds, which provides a practical
-mitigation.
-
-This patch series addresses the interoperability issue. The core function
-of Linux FireWire subsystem is changed to read the entire configuration
-ROM at the lowest speed (S100), and to identify these devices based on its
-contents. Once identified, their maximum speed is limited to S200. The
-ALSA driver then performs asynchronous requests and isochronous
-transmission at that speed to prevent device freezes.
-
-Takashi Sakamoto (4):
-  firewire: core: code refactoring to compute transaction speed
-  firewire: core: determine transaction speed after detecting quirks
-  firewire: core: handle device quirk of TASCAM FW-1884/FW-1804/FW-1082
-  ALSA: firewire-tascam: reserve resources for transferred isochronous
-    packets at S400
-
- drivers/firewire/core-device.c        | 86 +++++++++++++++------------
- include/linux/firewire.h              |  3 +
- sound/firewire/tascam/tascam-stream.c | 21 +++----
- 3 files changed, 63 insertions(+), 47 deletions(-)
+Applied to for-next branch.
 
 
-base-commit: 15f9610fc96ac6fd2844e63f7bf5a0b08e1c31c8
--- 
-2.51.0
+Regards
 
+Takashi Sakamoto
 
 
 
