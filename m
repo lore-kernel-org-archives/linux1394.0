@@ -1,42 +1,39 @@
-From: Takashi Sakamoto <o-takashi@sakamocchi.jp>
-Subject: [PATCH] firewire: core: fix __must_hold() annotation
-Date: Thu, 23 Oct 2025 19:43:49 +0900
-Message-ID: <20251023104349.415310-1-o-takashi@sakamocchi.jp>
+Date: Tue, 21 Oct 2025 23:36:42 -0700
+From: Adam Goldman <adamg@pobox.com>
+Subject: Re: [PATCH 0/4] firewire: ohci: remove obsolete module-level debug
+ parameter
+Message-ID: <aPh7euUDRQFGeMkz@iguana.24-8.net>
+References: <20250821003017.186752-1-o-takashi@sakamocchi.jp>
 MIME-Version: 1.0
-Content-Type: text/plain; charset="utf-8"
+In-Reply-To: <20250821003017.186752-1-o-takashi@sakamocchi.jp>
+Content-Type: text/plain; charset=us-ascii
 Content-Transfer-Encoding: 8bit
+Content-Disposition: inline
 List-Id: <linux1394-devel.lists.sourceforge.net>
-To: linux1394-devel@lists.sourceforge.net
-Cc: linux-kernel@vger.kernel.org
+To: Takashi Sakamoto <o-takashi@sakamocchi.jp>
+Cc: linux1394-devel@lists.sourceforge.net
 
-The variable name passed to __must_hold() annotation is invalid.
+On Thu, Aug 21, 2025 at 09:30:13AM +0900, Takashi Sakamoto wrote:
+> The "firewire-ohci" module has long provided a "debug" parameter that
+> enabled debug logging by calling printk() from hardIRQ context.
+> 
+> Between v6.11 and v6.12, a series of tracepoints events have been added as
+> a more suitable alternative. Since v6.12, a commit cd7023729877
+> ("firewire: ohci: deprecate debug parameter") has already marked the
+> parameter as deprecated.
+> 
+> This series removes the parameter, as its functionality is now fully
+> covered by tracepoints.
 
-This commit fixes it.
+Hi Takashi,
 
-Fixes: 420bd7068cbf ("firewire: core: use spin lock specific to transaction")
-Signed-off-by: Takashi Sakamoto <o-takashi@sakamocchi.jp>
----
- drivers/firewire/core-transaction.c | 2 +-
- 1 file changed, 1 insertion(+), 1 deletion(-)
+Now that the "debug" parameter has been removed, can you provide 
+instructions for using tracepoints? For example, what is the new 
+procedure instead of adding "debug=7" to the module command line? What 
+is the equivalent to 
+"echo -1 > /sys/module/firewire_ohci/parameters/debug"?
 
-diff --git a/drivers/firewire/core-transaction.c b/drivers/firewire/core-transaction.c
-index dd3656a0c1ff..c65f491c54d0 100644
---- a/drivers/firewire/core-transaction.c
-+++ b/drivers/firewire/core-transaction.c
-@@ -269,7 +269,7 @@ static void fw_fill_request(struct fw_packet *packet, int tcode, int tlabel,
- }
- 
- static int allocate_tlabel(struct fw_card *card)
--__must_hold(&card->transactions_lock)
-+__must_hold(&card->transactions.lock)
- {
- 	int tlabel;
- 
-
-base-commit: 211ddde0823f1442e4ad052a2f30f050145ccada
--- 
-2.51.0
-
+-- Adam
 
 
 
