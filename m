@@ -1,42 +1,45 @@
-Date: Sat, 25 Oct 2025 08:34:27 +0900
+Date: Sat, 25 Oct 2025 08:29:21 +0900
 From: Takashi Sakamoto <o-takashi@sakamocchi.jp>
-Subject: Re: [PATCH] firewire: init_ohci1394_dma: add missing function
- parameter documentation
-Message-ID: <20251024233427.GB463024@workstation.local>
-References: <20251024203219.101990-2-nirbhay.lkd@gmail.com>
+Subject: Re: [PATCH] firewire: core: fix __must_hold() annotation
+Message-ID: <20251024232921.GA463024@workstation.local>
+References: <20251023104349.415310-1-o-takashi@sakamocchi.jp>
 MIME-Version: 1.0
-In-Reply-To: <20251024203219.101990-2-nirbhay.lkd@gmail.com>
+In-Reply-To: <20251023104349.415310-1-o-takashi@sakamocchi.jp>
 Content-Type: text/plain; charset=us-ascii
 Content-Transfer-Encoding: 8bit
 Content-Disposition: inline
 List-Id: <linux1394-devel.lists.sourceforge.net>
-To: Nirbhay Sharma <nirbhay.lkd@gmail.com>
-Cc: linux1394-devel@lists.sourceforge.net, linux-kernel@vger.kernel.org, skhan@linuxfoundation.org, david.hunter.linux@gmail.com, linux-kernel-mentees@lists.linuxfoundation.org
+To: linux1394-devel@lists.sourceforge.net
+Cc: linux-kernel@vger.kernel.org
 
-On Sat, Oct 25, 2025 at 02:02:19AM +0530, Nirbhay Sharma wrote:
-> Add missing kernel-doc parameter descriptions for five functions
-> in init_ohci1394_dma.c to fix documentation warnings when building
-> with W=1.
+On Thu, Oct 23, 2025 at 07:43:49PM +0900, Takashi Sakamoto wrote:
+> The variable name passed to __must_hold() annotation is invalid.
 > 
-> This patch addresses the following warnings:
-> - init_ohci1394_wait_for_busresets: missing @ohci description
-> - init_ohci1394_enable_physical_dma: missing @ohci description
-> - init_ohci1394_reset_and_init_dma: missing @ohci description
-> - init_ohci1394_controller: missing @num, @slot, @func descriptions
-> - setup_ohci1394_dma: missing @opt description
+> This commit fixes it.
 > 
-> Tested with GCC 13.2.0 and W=1 flag. All documentation warnings
-> for these functions have been resolved.
-> 
-> Signed-off-by: Nirbhay Sharma <nirbhay.lkd@gmail.com>
+> Fixes: 420bd7068cbf ("firewire: core: use spin lock specific to transaction")
+> Signed-off-by: Takashi Sakamoto <o-takashi@sakamocchi.jp>
 > ---
->  drivers/firewire/init_ohci1394_dma.c | 10 ++++++++++
->  1 file changed, 10 insertions(+)
+>  drivers/firewire/core-transaction.c | 2 +-
+>  1 file changed, 1 insertion(+), 1 deletion(-)
+> 
+> diff --git a/drivers/firewire/core-transaction.c b/drivers/firewire/core-transaction.c
+> index dd3656a0c1ff..c65f491c54d0 100644
+> --- a/drivers/firewire/core-transaction.c
+> +++ b/drivers/firewire/core-transaction.c
+> @@ -269,7 +269,7 @@ static void fw_fill_request(struct fw_packet *packet, int tcode, int tlabel,
+>  }
+>  
+>  static int allocate_tlabel(struct fw_card *card)
+> -__must_hold(&card->transactions_lock)
+> +__must_hold(&card->transactions.lock)
+>  {
+>  	int tlabel;
 
 Applied to for-linus branch.
 
 
-Thanks
+Regards
 
 Takashi Sakamoto
 
