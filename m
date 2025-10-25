@@ -1,39 +1,53 @@
-Date: Wed, 29 Oct 2025 02:36:33 -0700
-From: Adam Goldman <adamg@pobox.com>
-Subject: Re: [PATCH 0/4] firewire: ohci: remove obsolete module-level debug
- parameter
-Message-ID: <aQHgIS_mHE2U6P0L@iguana.24-8.net>
-References: <20250821003017.186752-1-o-takashi@sakamocchi.jp>
- <aPh7euUDRQFGeMkz@iguana.24-8.net>
- <20251025004629.GC463024@workstation.local>
+Date: Sat, 25 Oct 2025 19:41:52 +0900
+From: Takashi Sakamoto <o-takashi@sakamocchi.jp>
+Subject: [GIT PULL] firewire fixes for v6.18-rc3
+Message-ID: <20251025104152.GA501617@workstation.local>
 MIME-Version: 1.0
-In-Reply-To: <20251025004629.GC463024@workstation.local>
 Content-Type: text/plain; charset=us-ascii
 Content-Transfer-Encoding: 8bit
 Content-Disposition: inline
 List-Id: <linux1394-devel.lists.sourceforge.net>
-To: Takashi Sakamoto <o-takashi@sakamocchi.jp>
-Cc: linux1394-devel@lists.sourceforge.net
+To: torvalds@linux-foundation.org
+Cc: linux-kernel@vger.kernel.org, linux1394-devel@lists.sourceforge.net
 
-On Sat, Oct 25, 2025 at 09:46:29AM +0900, Takashi Sakamoto wrote:
-> In my opinion, using tracepoints means to leave from the message buffer
-> for printk once. There are several ways to retrieve the content of ring
-> buffer for tracepoints events in userspace, and we have some userspace
-> applications to utilize them.
-> 
-> 1. By debugfs
-> 2. By file descriptor returned from perf_event_open(2) system call
-> 3. By tracefs
-> 4. By printk message buffer
-> 5. By BPF
->
-> [...]
+Hi Linus,
 
-Hi Takashi,
+Please apply the following fixes to your tree for FireWire subsystem.
 
-Thank you for your guidance. It is very helpful.
 
--- Adam
+The following changes since commit 211ddde0823f1442e4ad052a2f30f050145ccada:
+
+  Linux 6.18-rc2 (2025-10-19 15:19:16 -1000)
+
+are available in the Git repository at:
+
+  git://git.kernel.org/pub/scm/linux/kernel/git/ieee1394/linux1394.git tags/firewire-fixes-6.18-rc3
+
+for you to fetch changes up to 73ba88fb04081372a69f0395958ac6b65d53d134:
+
+  firewire: init_ohci1394_dma: add missing function parameter documentation (2025-10-25 08:29:56 +0900)
+
+----------------------------------------------------------------
+firewire fixes for 6.18-rc3
+
+A small collection of FireWire fixes. This includes collections to sparse
+and API documentation.
+
+----------------------------------------------------------------
+Nirbhay Sharma (1):
+      firewire: init_ohci1394_dma: add missing function parameter documentation
+
+Takashi Sakamoto (1):
+      firewire: core: fix __must_hold() annotation
+
+ drivers/firewire/core-transaction.c  |  2 +-
+ drivers/firewire/init_ohci1394_dma.c | 10 ++++++++++
+ 2 files changed, 11 insertions(+), 1 deletion(-)
+
+
+Regards
+
+Takashi Sakamoto
 
 
 
