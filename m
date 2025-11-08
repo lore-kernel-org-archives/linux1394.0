@@ -1,136 +1,85 @@
+Date: Sat, 8 Nov 2025 11:54:16 +0900
 From: Takashi Sakamoto <o-takashi@sakamocchi.jp>
-Subject: [PATCH] firewire: core: clear sources of hardware interrupt at card
- removal
-Date: Sun,  9 Nov 2025 15:55:25 +0900
-Message-ID: <20251109065525.163464-1-o-takashi@sakamocchi.jp>
+Subject: Re: [PATCH] firewire: core: add WQ_PERCPU to alloc_workqueue users
+Message-ID: <20251108025416.GA73420@workstation.local>
+References: <20251107112620.146996-1-marco.crivellari@suse.com>
 MIME-Version: 1.0
-Content-Type: text/plain; charset="utf-8"
+In-Reply-To: <20251107112620.146996-1-marco.crivellari@suse.com>
+Content-Type: text/plain; charset=utf-8
 Content-Transfer-Encoding: 8bit
+Content-Disposition: inline
 List-Id: <linux1394-devel.lists.sourceforge.net>
-To: linux1394-devel@lists.sourceforge.net
-Cc: linux-kernel@vger.kernel.org
+To: Marco Crivellari <marco.crivellari@suse.com>
+Cc: linux-kernel@vger.kernel.org, linux1394-devel@lists.sourceforge.net, Tejun Heo <tj@kernel.org>, Lai Jiangshan <jiangshanlai@gmail.com>, Frederic Weisbecker <frederic@kernel.org>, Sebastian Andrzej Siewior <bigeasy@linutronix.de>, Michal Hocko <mhocko@suse.com>
 
-Due to the factors external to the system, hardware events may still be
-handled while a card instance is being removed. The sources of hardware
-IRQs should be cleared during card removal so that workqueues can be safely
-destroyed.
+Hi,
 
-This commit adds a disable callback to the underlying driver operations.
-After this callback returns, the underlying driver guarantees that it
-will no longer handle hardware events.
+Thanks for the patch.
 
-Signed-off-by: Takashi Sakamoto <o-takashi@sakamocchi.jp>
----
- drivers/firewire/core-card.c |  3 +++
- drivers/firewire/core.h      |  3 +++
- drivers/firewire/ohci.c      | 44 +++++++++++++++++++++++++++++-------
- 3 files changed, 42 insertions(+), 8 deletions(-)
+On Fri, Nov 07, 2025 at 12:26:19PM +0100, Marco Crivellari wrote:
+> Currently if a user enqueues a work item using schedule_delayed_work() the
+> used wq is "system_wq" (per-cpu wq) while queue_delayed_work() use
+> WORK_CPU_UNBOUND (used when a cpu is not specified). The same applies to
+> schedule_work() that is using system_wq and queue_work(), that makes use
+> again of WORK_CPU_UNBOUND.
+> This lack of consistency cannot be addressed without refactoring the API.
+> 
+> alloc_workqueue() treats all queues as per-CPU by default, while unbound
+> workqueues must opt-in via WQ_UNBOUND.
+> 
+> This default is suboptimal: most workloads benefit from unbound queues,
+> allowing the scheduler to place worker threads where they’re needed and
+> reducing noise when CPUs are isolated.
+> 
+> This continues the effort to refactor workqueue APIs, which began with
+> the introduction of new workqueues and a new alloc_workqueue flag in:
+> 
+> commit 128ea9f6ccfb ("workqueue: Add system_percpu_wq and system_dfl_wq")
+> commit 930c2ea566af ("workqueue: Add new WQ_PERCPU flag")
+> 
+> This change adds a new WQ_PERCPU flag to explicitly request alloc_workqueue()
+> to be per-cpu when WQ_UNBOUND has not been specified.
+> 
+> With the introduction of the WQ_PERCPU flag (equivalent to !WQ_UNBOUND),
+> any alloc_workqueue() caller that doesn’t explicitly specify WQ_UNBOUND
+> must now use WQ_PERCPU.
+> 
+> Once migration is complete, WQ_UNBOUND can be removed and unbound will
+> become the implicit default.
+> 
+> Suggested-by: Tejun Heo <tj@kernel.org>
+> Signed-off-by: Marco Crivellari <marco.crivellari@suse.com>
+> ---
+>  drivers/firewire/core-transaction.c | 3 ++-
+>  1 file changed, 2 insertions(+), 1 deletion(-)
+> 
+> diff --git a/drivers/firewire/core-transaction.c b/drivers/firewire/core-transaction.c
+> index c65f491c54d0..c15dbe882cbe 100644
+> --- a/drivers/firewire/core-transaction.c
+> +++ b/drivers/firewire/core-transaction.c
+> @@ -1437,7 +1437,8 @@ static int __init fw_core_init(void)
+>  {
+>  	int ret;
+>  
+> -	fw_workqueue = alloc_workqueue("firewire", WQ_MEM_RECLAIM, 0);
+> +	fw_workqueue = alloc_workqueue("firewire", WQ_MEM_RECLAIM | WQ_PERCPU,
+> +				       0);
+>  	if (!fw_workqueue)
+>  		return -ENOMEM;
 
-diff --git a/drivers/firewire/core-card.c b/drivers/firewire/core-card.c
-index 6979d6a88ae2..65bd9db996c0 100644
---- a/drivers/firewire/core-card.c
-+++ b/drivers/firewire/core-card.c
-@@ -784,9 +784,12 @@ void fw_core_remove_card(struct fw_card *card)
- 	/* Switch off most of the card driver interface. */
- 	dummy_driver.free_iso_context	= card->driver->free_iso_context;
- 	dummy_driver.stop_iso		= card->driver->stop_iso;
-+	dummy_driver.disable		= card->driver->disable;
- 	card->driver = &dummy_driver;
-+
- 	drain_workqueue(card->isoc_wq);
- 	drain_workqueue(card->async_wq);
-+	card->driver->disable(card);
- 
- 	scoped_guard(spinlock_irqsave, &card->lock)
- 		fw_destroy_nodes(card);
-diff --git a/drivers/firewire/core.h b/drivers/firewire/core.h
-index e67395ce26b5..903812b6bb3f 100644
---- a/drivers/firewire/core.h
-+++ b/drivers/firewire/core.h
-@@ -65,6 +65,9 @@ struct fw_card_driver {
- 	int (*enable)(struct fw_card *card,
- 		      const __be32 *config_rom, size_t length);
- 
-+	// After returning the call, any function is no longer triggered to handle hardware event.
-+	void (*disable)(struct fw_card *card);
-+
- 	int (*read_phy_reg)(struct fw_card *card, int address);
- 	int (*update_phy_reg)(struct fw_card *card, int address,
- 			      int clear_bits, int set_bits);
-diff --git a/drivers/firewire/ohci.c b/drivers/firewire/ohci.c
-index 757dd9c64b1c..0625d11dbd74 100644
---- a/drivers/firewire/ohci.c
-+++ b/drivers/firewire/ohci.c
-@@ -2408,6 +2408,41 @@ static int ohci_enable(struct fw_card *card,
- 	return 0;
- }
- 
-+static void ohci_disable(struct fw_card *card)
-+{
-+	struct pci_dev *pdev = to_pci_dev(card->device);
-+	struct fw_ohci *ohci = pci_get_drvdata(pdev);
-+	int i, irq = pci_irq_vector(pdev, 0);
-+
-+	// If the removal is happening from the suspend state, LPS won't be enabled and host
-+	// registers (eg., IntMaskClear) won't be accessible.
-+	if (!(reg_read(ohci, OHCI1394_HCControlSet) & OHCI1394_HCControl_LPS))
-+		return;
-+
-+	reg_write(ohci, OHCI1394_IntMaskClear, ~0);
-+	flush_writes(ohci);
-+
-+	if (irq >= 0)
-+		synchronize_irq(irq);
-+
-+	flush_work(&ohci->ar_request_ctx.work);
-+	flush_work(&ohci->ar_response_ctx.work);
-+	flush_work(&ohci->at_request_ctx.work);
-+	flush_work(&ohci->at_response_ctx.work);
-+
-+	for (i = 0; i < ohci->n_ir; ++i) {
-+		if (!(ohci->ir_context_mask & BIT(i)))
-+			flush_work(&ohci->ir_context_list[i].base.work);
-+	}
-+	for (i = 0; i < ohci->n_it; ++i) {
-+		if (!(ohci->it_context_mask & BIT(i)))
-+			flush_work(&ohci->it_context_list[i].base.work);
-+	}
-+
-+	at_context_flush(&ohci->at_request_ctx);
-+	at_context_flush(&ohci->at_response_ctx);
-+}
-+
- static int ohci_set_config_rom(struct fw_card *card,
- 			       const __be32 *config_rom, size_t length)
- {
-@@ -3442,6 +3477,7 @@ static int ohci_flush_iso_completions(struct fw_iso_context *base)
- 
- static const struct fw_card_driver ohci_driver = {
- 	.enable			= ohci_enable,
-+	.disable		= ohci_disable,
- 	.read_phy_reg		= ohci_read_phy_reg,
- 	.update_phy_reg		= ohci_update_phy_reg,
- 	.set_config_rom		= ohci_set_config_rom,
-@@ -3681,14 +3717,6 @@ static void pci_remove(struct pci_dev *dev)
- 	struct fw_ohci *ohci = pci_get_drvdata(dev);
- 	int irq;
- 
--	/*
--	 * If the removal is happening from the suspend state, LPS won't be
--	 * enabled and host registers (eg., IntMaskClear) won't be accessible.
--	 */
--	if (reg_read(ohci, OHCI1394_HCControlSet) & OHCI1394_HCControl_LPS) {
--		reg_write(ohci, OHCI1394_IntMaskClear, ~0);
--		flush_writes(ohci);
--	}
- 	fw_core_remove_card(&ohci->card);
- 
- 	/*
+As far as I know, there is no specific reason to use per-cpu workqueue
+for this purpose in this subsystem. I believe that using unbound workqueue
+would be more beneficial, since the workqueue users just operate chained
+1394 OHCI DMA descriptor over system memory for asynchronous
+communication.
 
-base-commit: fa2dc27100768a8a994c377051fa17a47cc66c76
--- 
-2.51.0
+Would it be acceptable for you to add WQ_UNBOUND flag to the workqueue?
+If so, I can prepare a patch for the next merge window.
 
+
+Thanks
+
+Takashi Sakamoto
 
 
 
