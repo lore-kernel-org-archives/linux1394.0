@@ -1,53 +1,50 @@
-Date: Mon, 17 Nov 2025 20:31:07 +0900
+Date: Sun, 16 Nov 2025 21:51:20 +0900
 From: Takashi Sakamoto <o-takashi@sakamocchi.jp>
-Subject: Re: [PATCH] firewire: Replace ENOSYS with appropriate error codes
-Message-ID: <20251117113107.GA663208@workstation.local>
-References: <20251117110901.686828-1-nirbhay.lkd@gmail.com>
+Subject: [GIT PULL] firewire fixes for v6.18-rc6
+Message-ID: <20251116125120.GA650456@workstation.local>
 MIME-Version: 1.0
-In-Reply-To: <20251117110901.686828-1-nirbhay.lkd@gmail.com>
-Content-Type: text/plain; charset=us-ascii
+Content-Type: text/plain; charset=iso-8859-1
 Content-Transfer-Encoding: 8bit
 Content-Disposition: inline
 List-Id: <linux1394-devel.lists.sourceforge.net>
-To: Nirbhay Sharma <nirbhay.lkd@gmail.com>
-Cc: linux1394-devel@lists.sourceforge.net, linux-kernel@vger.kernel.org, skhan@linuxfoundation.org, david.hunter.linux@gmail.com, linux-kernel-mentees@lists.linuxfoundation.org
+To: torvalds@linux-foundation.org
+Cc: linux-kernel@vger.kernel.org, linux1394-devel@lists.sourceforge.net
 
-Hi,
+Hi Linus,
 
-On Mon, Nov 17, 2025 at 04:39:01PM +0530, Nirbhay Sharma wrote:
-> ENOSYS is reserved for "invalid syscall number" and should not be used
-> for other error conditions. Replace incorrect usages with more
-> appropriate error codes:
- 
-Yes. The newly-written code should not use ENOSYS for cadual use, indeed.
+Please apply the fixes for FireWire subsystem.
 
-> - In sbp2.c: Use -EOPNOTSUPP for unsupported operation (re-adding
->   logical units via SCSI stack).
-> 
-> - In ohci.c: Use -EINVAL for invalid ISO context types in switch
->   statements, and -EOPNOTSUPP for unsupported Pinnacle MovieBoard
->   hardware.
-> 
-> - In core-cdev.c: Use -EACCES for access policy violations when
->   operations are restricted to local nodes' device files.
->
-> Signed-off-by: Nirbhay Sharma <nirbhay.lkd@gmail.com>
-> ---
->  drivers/firewire/core-cdev.c | 6 +++---
->  drivers/firewire/ohci.c      | 8 ++++----
->  drivers/firewire/sbp2.c      | 2 +-
->  3 files changed, 8 insertions(+), 8 deletions(-)
- 
-There is a rest to discuss when changing existing code in respect to
-this topic, since it brings loss of backward-compatibility to userspace
-software. In this reason, I've left them as is.
+The following changes since commit e9a6fb0bcdd7609be6969112f3fbfcce3b1d4a7c:
 
-If there are any strong and specific reasons to correct them, let us
-change them. Do you have such reasons? For example, Linux kernel
-developer have shared the consensus and decision to ostracize such codes?
+  Linux 6.18-rc5 (2025-11-09 15:10:19 -0800)
+
+are available in the Git repository at:
+
+  git://git.kernel.org/pub/scm/linux/kernel/git/ieee1394/linux1394.git tags/firewire-fixes-6.18-rc6
+
+for you to fetch changes up to 1107aac1ad7f445a83604b14af7be47f1a795c66:
+
+  firewire: core: fix to update generation field in topology map (2025-11-16 21:30:26 +0900)
+
+----------------------------------------------------------------
+firewire fixes for 6.18-rc6
+
+This includes some fixes for bugs to generate topology map, newly
+introduced in v6.18 kernel.
+
+----------------------------------------------------------------
+Takashi Sakamoto (1):
+      firewire: core: fix to update generation field in topology map
+
+Ville Syrjälä (1):
+      firewire: core: Initialize topology_map.lock
+
+ drivers/firewire/core-card.c     | 2 ++
+ drivers/firewire/core-topology.c | 3 ++-
+ 2 files changed, 4 insertions(+), 1 deletion(-)
 
 
-Thanks
+Regards
 
 Takashi Sakamoto
 
