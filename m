@@ -1,110 +1,111 @@
+Date: Sun, 14 Dec 2025 22:49:23 +0900
+From: Takashi Sakamoto <o-takashi@sakamocchi.jp>
+Subject: Re: [PATCH] firewire: core: validate response length to prevent
+ buffer overflow
+Message-ID: <20251214134923.GA737872@workstation.local>
+References: <SYBPR01MB7881ABA3D4B9129FC2E6A3E4AFD9A@SYBPR01MB7881.ausprd01.prod.outlook.com>
 MIME-Version: 1.0
-Date: Fri, 19 Dec 2025 23:16:37 +0900
-From: "Takashi Sakamoto" <o-takashi@sakamocchi.jp>
-Message-Id: <f62dc6e5-12e0-414f-8a7b-0675d95938cb@app.fastmail.com>
-In-Reply-To: <7ffdcfff-0f2f-4563-9051-d398f3c5c6a7@wanadoo.fr>
-References: <20251216165420.38355-2-fourier.thomas@gmail.com>
- <7ffdcfff-0f2f-4563-9051-d398f3c5c6a7@wanadoo.fr>
-Subject: Re: [PATCH] firewire: nosy: Fix dma_free_coherent() size
-Content-Type: text/plain; charset="utf-8"
-Content-Transfer-Encoding: quoted-printable
+In-Reply-To: <SYBPR01MB7881ABA3D4B9129FC2E6A3E4AFD9A@SYBPR01MB7881.ausprd01.prod.outlook.com>
+Content-Type: text/plain; charset=us-ascii
+Content-Transfer-Encoding: 8bit
+Content-Disposition: inline
 List-Id: <linux1394-devel.lists.sourceforge.net>
-To: Christophe JAILLET <christophe.jaillet@wanadoo.fr>, Thomas Fourier <fourier.thomas@gmail.com>
-Cc: linux1394-devel@lists.sourceforge.net, linux-kernel@vger.kernel.org
+To: Junrui Luo <moonafterrain@outlook.com>
+Cc: linux1394-devel@lists.sourceforge.net, linux-kernel@vger.kernel.org, Yuhao Jiang <danisjiang@gmail.com>
 
 Hi,
 
-I'm=20sorry=20to=20be=20late=20for=20reply,=20but=20I'm=20in=20travel=20and=
-=20could=20not=20process=20the
-reviewed=20patches=20for=20my=20tree.=20Please=20wait=20for=20the=20next=20=
-weekend.
+Sorry to be late for reply, but I always postpone patch review during
+merge window. Now 6.19-rc1 has been released, and we can start working
+to fix it.
 
-It's=20our=20misfortune=20that=20Christophe's=20first=20proposal=20has=20be=
-en=20overlooked.
-(The=20patch=20was=20posted=20before=202023,=20when=20I=20took=20over=20the=
-=20role...)
-Let=20us=20put=20it=20for=20next=20merge=20window=20to=20v6.20=20kernel.
+On Wed, Dec 03, 2025 at 10:22:32AM +0800, Junrui Luo wrote:
+> The FireWire core transaction handling code does not validate that
+> the length of a READ_BLOCK_RESPONSE matches the length originally
+> requested in the READ_BLOCK_REQUEST. A malicious FireWire device
+> could respond with more data than requested, causing a buffer overflow
+> in the callback handler when the response data is copied into the
+> caller's buffer.
+> 
+> This issue has been acknowledged by a FIXME comment:
+>   "FIXME: sanity check packet, is length correct, does tcodes
+>    and addresses match to the transaction request queried later."
+> 
+> Fix this by validating the response length against the original request
+> length before passing data to the callback.
+> 
+> Reported-by: Yuhao Jiang <danisjiang@gmail.com>
+> Reported-by: Junrui Luo <moonafterrain@outlook.com>
+> Fixes: 3038e353cfaf ("firewire: Add core firewire stack.")
+> Signed-off-by: Junrui Luo <moonafterrain@outlook.com>
+> ---
+>  drivers/firewire/core-transaction.c | 22 +++++++++++++++++++---
+>  1 file changed, 19 insertions(+), 3 deletions(-)
+ 
+Thanks for your trial to fix the TODO, however I can still find an issue
+in your patch.
 
-On=20Wed,=20Dec=2017,=202025,=20at=2002:47,=20Christophe=20JAILLET=20wrote:
->=20Le=2016/12/2025=20=C3=A0=2017:54,=20Thomas=20Fourier=20a=20=C3=A9crit=
-=C2=A0:
->>=20It=20looks=20like=20the=20buffer=20allocated=20and=20mapped=20in=20add=
-_card()=20is=20done
->>=20with=20size=20RCV_BUFFER_SIZE=20which=20is=2016=20KB=20and=204KB.
->>=20
->>=20Fixes:=20286468210d83=20("firewire:=20new=20driver:=20nosy=20-=20IEEE=
-=201394=20traffic=20sniffer")
->>=20Signed-off-by:=20Thomas=20Fourier=20<fourier.thomas@gmail.com>
->
->=20Reviewed-by:=20Christophe=20JAILLET=20<christophe.jaillet@wanadoo.fr>
->
->=20And=20for=20the=20records,=20see=20[1].
->
->=20CJ
->
->=20[1]:=20
->=20https://lore.kernel.org/lkml/20200625191554.941614-1-christophe.jaillet=
-@wanadoo.fr/
->
->>=20---
->>=20=20=20drivers/firewire/nosy.c=20|=2010=20+++++-----
->>=20=20=201=20file=20changed,=205=20insertions(+),=205=20deletions(-)
->>=20
->>=20diff=20--git=20a/drivers/firewire/nosy.c=20b/drivers/firewire/nosy.c
->>=20index=20ea31ac7ac1ca..f562e82e5438=20100644
->>=20---=20a/drivers/firewire/nosy.c
->>=20+++=20b/drivers/firewire/nosy.c
->>=20@@=20-494,6=20+494,8=20@@=20irq_handler(int=20irq,=20void=20*device)
->>=20=20=20=09return=20IRQ_HANDLED;
->>=20=20=20}
->>=20=20=20
->>=20+#define=20RCV_BUFFER_SIZE=20(16=20*=201024)
->
->=20Maybe=20this=20could=20be=20moved=20at=20the=20top=20of=20the=20file=20=
-when=20#define=20are=20
->=20usually=20placed.
->
->>=20+
->>=20=20=20static=20void
->>=20=20=20remove_card(struct=20pci_dev=20*dev)
->>=20=20=20{
->>=20@@=20-517,16=20+519,14=20@@=20remove_card(struct=20pci_dev=20*dev)
->>=20=20=20=09=09=09=20=20lynx->rcv_start_pcl,=20lynx->rcv_start_pcl_bus);
->>=20=20=20=09dma_free_coherent(&lynx->pci_device->dev,=20sizeof(struct=20p=
-cl),
->>=20=20=20=09=09=09=20=20lynx->rcv_pcl,=20lynx->rcv_pcl_bus);
->>=20-=09dma_free_coherent(&lynx->pci_device->dev,=20PAGE_SIZE,=20lynx->rcv=
-_buffer,
->>=20-=09=09=09=20=20lynx->rcv_buffer_bus);
->>=20+=09dma_free_coherent(&lynx->pci_device->dev,=20RCV_BUFFER_SIZE,
->>=20+=09=09=09=20=20lynx->rcv_buffer,=20lynx->rcv_buffer_bus);
->>=20=20=20
->>=20=20=20=09iounmap(lynx->registers);
->>=20=20=20=09pci_disable_device(dev);
->>=20=20=20=09lynx_put(lynx);
->>=20=20=20}
->>=20=20=20
->>=20-#define=20RCV_BUFFER_SIZE=20(16=20*=201024)
->>=20-
->>=20=20=20static=20int
->>=20=20=20add_card(struct=20pci_dev=20*dev,=20const=20struct=20pci_device_=
-id=20*unused)
->>=20=20=20{
->>=20@@=20-680,7=20+680,7=20@@=20add_card(struct=20pci_dev=20*dev,=20const=
-=20struct=20pci_device_id=20*unused)
->>=20=20=20=09=09dma_free_coherent(&lynx->pci_device->dev,=20sizeof(struct=
-=20pcl),
->>=20=20=20=09=09=09=09=20=20lynx->rcv_pcl,=20lynx->rcv_pcl_bus);
->>=20=20=20=09if=20(lynx->rcv_buffer)
->>=20-=09=09dma_free_coherent(&lynx->pci_device->dev,=20PAGE_SIZE,
->>=20+=09=09dma_free_coherent(&lynx->pci_device->dev,=20RCV_BUFFER_SIZE,
->>=20=20=20=09=09=09=09=20=20lynx->rcv_buffer,=20lynx->rcv_buffer_bus);
->>=20=20=20=09iounmap(lynx->registers);
+> diff --git a/drivers/firewire/core-transaction.c b/drivers/firewire/core-transaction.c
+> index c65f491c54d0..52f05e8f3798 100644
+> --- a/drivers/firewire/core-transaction.c
+> +++ b/drivers/firewire/core-transaction.c
+> @@ -1095,11 +1095,23 @@ void fw_core_handle_request(struct fw_card *card, struct fw_packet *p)
+>  }
+>  EXPORT_SYMBOL(fw_core_handle_request);
+>  
+> +static size_t get_request_data_length(const struct fw_packet *request)
+> +{
+> +	int request_tcode = async_header_get_tcode(request->header);
+> +
+> +	if (request_tcode == TCODE_READ_QUADLET_REQUEST)
+> +		return 4;
+> +	else if (request_tcode == TCODE_READ_BLOCK_REQUEST)
+> +		return async_header_get_data_length(request->header);
+> +	return 0;
+> +}
+> +
+
+The response for lock transaction request can include data. We need to
+check in this case here.
+
+>  void fw_core_handle_response(struct fw_card *card, struct fw_packet *p)
+>  {
+>  	struct fw_transaction *t = NULL, *iter;
+>  	u32 *data;
+>  	size_t data_length;
+> +	size_t request_length;
+>  	int tcode, tlabel, source, rcode;
+>  
+>  	tcode = async_header_get_tcode(p->header);
+> @@ -1107,9 +1119,6 @@ void fw_core_handle_response(struct fw_card *card, struct fw_packet *p)
+>  	source = async_header_get_source(p->header);
+>  	rcode = async_header_get_rcode(p->header);
+>  
+> -	// FIXME: sanity check packet, is length correct, does tcodes
+> -	// and addresses match to the transaction request queried later.
+> -	//
+>  	// For the tracepoints event, let us decode the header here against the concern.
+>  
+>  	switch (tcode) {
+> @@ -1160,6 +1169,13 @@ void fw_core_handle_response(struct fw_card *card, struct fw_packet *p)
+>  		return;
+>  	}
+>  
+> +	request_length = get_request_data_length(&t->packet);
+> +	if (request_length > 0 && data_length > request_length) {
+> +		fw_notice(card, "response length (%zu) exceeds request length (%zu) from node %x, truncating\n",
+> +			  data_length, request_length, source);
+> +		data_length = request_length;
+> +	}
+> +
+>  	/*
+>  	 * The response handler may be executed while the request handler
+>  	 * is still pending.  Cancel the request handler.
 
 
-Cheers
+Thanks
 
-Takashi=20Sakamoto
+Takashi Sakamoto
 
 
 
