@@ -1,46 +1,48 @@
-Date: Sun, 28 Dec 2025 21:38:37 +0900
+Date: Fri, 26 Dec 2025 22:12:45 +0900
 From: Takashi Sakamoto <o-takashi@sakamocchi.jp>
-Subject: [GIT PULL] firewire fixes for v6.19-rc3
-Message-ID: <20251228123837.GA128998@workstation.local>
+Subject: Re: [PATCH] firewire: nosy: Fix dma_free_coherent() size
+Message-ID: <20251226131245.GA92232@workstation.local>
+References: <20251216165420.38355-2-fourier.thomas@gmail.com>
+ <7ffdcfff-0f2f-4563-9051-d398f3c5c6a7@wanadoo.fr>
 MIME-Version: 1.0
-Content-Type: text/plain; charset=us-ascii
+In-Reply-To: <7ffdcfff-0f2f-4563-9051-d398f3c5c6a7@wanadoo.fr>
+Content-Type: text/plain; charset=iso-8859-1
 Content-Transfer-Encoding: 8bit
 Content-Disposition: inline
 List-Id: <linux1394-devel.lists.sourceforge.net>
-To: torvalds@linux-foundation.org
-Cc: linux-kernel@vger.kernel.org, linux1394-devel@lists.sourceforge.net, fourier.thomas@gmail.com, christophe.jaillet@wanadoo.fr
+To: Thomas Fourier <fourier.thomas@gmail.com>, Christophe JAILLET <christophe.jaillet@wanadoo.fr>
+Cc: linux1394-devel@lists.sourceforge.net, linux-kernel@vger.kernel.org
 
-Hi Linus,
+Hi,
 
-The following changes since commit 9448598b22c50c8a5bb77a9103e2d49f134c9578:
+On Tue, Dec 16, 2025 at 06:47:30PM +0100, Christophe JAILLET wrote:
+> Le 16/12/2025 à 17:54, Thomas Fourier a écrit :
+> > It looks like the buffer allocated and mapped in add_card() is done
+> > with size RCV_BUFFER_SIZE which is 16 KB and 4KB.
+> > 
+> > Fixes: 286468210d83 ("firewire: new driver: nosy - IEEE 1394 traffic sniffer")
+> > Signed-off-by: Thomas Fourier <fourier.thomas@gmail.com>
+> 
+> Reviewed-by: Christophe JAILLET <christophe.jaillet@wanadoo.fr>
+> 
+> And for the records, see [1].
+> 
+> CJ
+> 
+> [1]: https://lore.kernel.org/lkml/20200625191554.941614-1-christophe.jaillet@wanadoo.fr/
+> 
+> > ---
+> >   drivers/firewire/nosy.c | 10 +++++-----
+> >   1 file changed, 5 insertions(+), 5 deletions(-)
 
-  Linux 6.19-rc2 (2025-12-21 15:52:04 -0800)
-
-are available in the Git repository at:
-
-  git://git.kernel.org/pub/scm/linux/kernel/git/ieee1394/linux1394.git tags/firewire-fixes-6.19-rc3
-
-for you to fetch changes up to c48c0fd0e19684b6ecdb4108a429e3a4e73f5e21:
-
-  firewire: nosy: Fix dma_free_coherent() size (2025-12-26 22:04:03 +0900)
-
-----------------------------------------------------------------
-firewire fixes for 6.19-rc3
-
-A fix for PCI driver for Texas Instruments PCILyx series. The driver had
-a bug where it allocated a DMA-coherent buffer of 16 KB but released it
-using PAGE_SIZE. This disproportion was reported in 2020, but the fix was
-never merged. It is finally resolved.
-
-----------------------------------------------------------------
-Thomas Fourier (1):
-      firewire: nosy: Fix dma_free_coherent() size
-
- drivers/firewire/nosy.c | 10 +++++-----
- 1 file changed, 5 insertions(+), 5 deletions(-)
+Applied to for-linus branch[1], with my handy modification for the place
+of the macro, using 'Co-developed-by' tags with all of you. I'll send it
+to mainline in this weekend so that it will be included in v6.19-rc3.
 
 
-Regards
+[1] https://git.kernel.org/pub/scm/linux/kernel/git/ieee1394/linux1394.git/log/?h=for-linus
+
+Thanks
 
 Takashi Sakamoto
 
