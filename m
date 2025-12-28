@@ -1,53 +1,48 @@
+Date: Sun, 28 Dec 2025 21:38:37 +0900
 From: Takashi Sakamoto <o-takashi@sakamocchi.jp>
-Subject: [PATCH 1/8] firewire: core: move private function declaration from
- public header to internal header
-Date: Sat, 10 Jan 2026 10:39:04 +0900
-Message-ID: <20260110013911.19160-2-o-takashi@sakamocchi.jp>
-In-Reply-To: <20260110013911.19160-1-o-takashi@sakamocchi.jp>
-References: <20260110013911.19160-1-o-takashi@sakamocchi.jp>
+Subject: [GIT PULL] firewire fixes for v6.19-rc3
+Message-ID: <20251228123837.GA128998@workstation.local>
 MIME-Version: 1.0
-Content-Type: text/plain; charset="utf-8"
+Content-Type: text/plain; charset=us-ascii
 Content-Transfer-Encoding: 8bit
+Content-Disposition: inline
 List-Id: <linux1394-devel.lists.sourceforge.net>
-To: linux1394-devel@lists.sourceforge.net
-Cc: linux-kernel@vger.kernel.org, jgg@nvidia.com
+To: torvalds@linux-foundation.org
+Cc: linux-kernel@vger.kernel.org, linux1394-devel@lists.sourceforge.net, fourier.thomas@gmail.com, christophe.jaillet@wanadoo.fr
 
-The fw_iso_buffer_lookup function is used by core module only, thus no
-need to describe its prototype in kernel internal header.
+Hi Linus,
 
-Signed-off-by: Takashi Sakamoto <o-takashi@sakamocchi.jp>
----
- drivers/firewire/core.h  | 1 +
- include/linux/firewire.h | 1 -
- 2 files changed, 1 insertion(+), 1 deletion(-)
+The following changes since commit 9448598b22c50c8a5bb77a9103e2d49f134c9578:
 
-diff --git a/drivers/firewire/core.h b/drivers/firewire/core.h
-index 41fb39d9a4e6..26868f007131 100644
---- a/drivers/firewire/core.h
-+++ b/drivers/firewire/core.h
-@@ -166,6 +166,7 @@ void fw_node_event(struct fw_card *card, struct fw_node *node, int event);
- int fw_iso_buffer_alloc(struct fw_iso_buffer *buffer, int page_count);
- int fw_iso_buffer_map_dma(struct fw_iso_buffer *buffer, struct fw_card *card,
- 			  enum dma_data_direction direction);
-+size_t fw_iso_buffer_lookup(struct fw_iso_buffer *buffer, dma_addr_t completed);
- 
- static inline void fw_iso_context_init_work(struct fw_iso_context *ctx, work_func_t func)
- {
-diff --git a/include/linux/firewire.h b/include/linux/firewire.h
-index 6143b7d28eac..aa84421b58ac 100644
---- a/include/linux/firewire.h
-+++ b/include/linux/firewire.h
-@@ -533,7 +533,6 @@ struct fw_iso_buffer {
- int fw_iso_buffer_init(struct fw_iso_buffer *buffer, struct fw_card *card,
- 		       int page_count, enum dma_data_direction direction);
- void fw_iso_buffer_destroy(struct fw_iso_buffer *buffer, struct fw_card *card);
--size_t fw_iso_buffer_lookup(struct fw_iso_buffer *buffer, dma_addr_t completed);
- 
- struct fw_iso_context;
- typedef void (*fw_iso_callback_t)(struct fw_iso_context *context,
--- 
-2.51.0
+  Linux 6.19-rc2 (2025-12-21 15:52:04 -0800)
 
+are available in the Git repository at:
+
+  git://git.kernel.org/pub/scm/linux/kernel/git/ieee1394/linux1394.git tags/firewire-fixes-6.19-rc3
+
+for you to fetch changes up to c48c0fd0e19684b6ecdb4108a429e3a4e73f5e21:
+
+  firewire: nosy: Fix dma_free_coherent() size (2025-12-26 22:04:03 +0900)
+
+----------------------------------------------------------------
+firewire fixes for 6.19-rc3
+
+A fix for PCI driver for Texas Instruments PCILyx series. The driver had
+a bug where it allocated a DMA-coherent buffer of 16 KB but released it
+using PAGE_SIZE. This disproportion was reported in 2020, but the fix was
+never merged. It is finally resolved.
+
+----------------------------------------------------------------
+Thomas Fourier (1):
+      firewire: nosy: Fix dma_free_coherent() size
+
+ drivers/firewire/nosy.c | 10 +++++-----
+ 1 file changed, 5 insertions(+), 5 deletions(-)
+
+
+Regards
+
+Takashi Sakamoto
 
 
 
