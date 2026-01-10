@@ -1,8 +1,10 @@
 From: Takashi Sakamoto <o-takashi@sakamocchi.jp>
-Subject: [PATCH 0/8] firewire: core/ohci: code refactoring for pages dedicated
- to DMA
-Date: Sat, 10 Jan 2026 10:39:03 +0900
-Message-ID: <20260110013911.19160-1-o-takashi@sakamocchi.jp>
+Subject: [PATCH 1/8] firewire: core: move private function declaration from
+ public header to internal header
+Date: Sat, 10 Jan 2026 10:39:04 +0900
+Message-ID: <20260110013911.19160-2-o-takashi@sakamocchi.jp>
+In-Reply-To: <20260110013911.19160-1-o-takashi@sakamocchi.jp>
+References: <20260110013911.19160-1-o-takashi@sakamocchi.jp>
 MIME-Version: 1.0
 Content-Type: text/plain; charset="utf-8"
 Content-Transfer-Encoding: 8bit
@@ -10,56 +12,39 @@ List-Id: <linux1394-devel.lists.sourceforge.net>
 To: linux1394-devel@lists.sourceforge.net
 Cc: linux-kernel@vger.kernel.org, jgg@nvidia.com
 
-Hi,
+The fw_iso_buffer_lookup function is used by core module only, thus no
+need to describe its prototype in kernel internal header.
 
-This patchset is to refactor current codes handling pages dedicated to
-DMA.
+Signed-off-by: Takashi Sakamoto <o-takashi@sakamocchi.jp>
+---
+ drivers/firewire/core.h  | 1 +
+ include/linux/firewire.h | 1 -
+ 2 files changed, 1 insertion(+), 1 deletion(-)
 
-There are two cases to acquires pages dedicated to DMA; isochronous
-contexts and AR contexts. The reason of page acquisition is the need to map
-them into VMA. In the former case, they are mapped into userspace VMA. In
-the latter case, they are mapped into kernel VMA with continuous address
-to access to packet content across the page boundaries, especially between
-the end and the beginning of pages. The allocated pages are
-discontiguous, and their cache coherency is managed by DMA streaming
-APIs.
-
-1394 OHCI has no restriction about the size and alignment of memory
-registered for DMA, while the registered DMA address should be within
-32 bit. The DMA mapped addresses can be discontiguous between descriptor,
-thus the above subsystem design is due to the convenience of system side.
-
-I think the recent convention of driver programming relies on DMA-coherent
-buffers, while this code refactoring keeps the uses of DMA streaming
-APIs as is. Also, the acquisition per page is kept as is, even if there
-are some ways to allocate memories wider than the page size. They would be
-future works since it requires to change how to handle the packet content
-across the pages.
-
-
-Takashi Sakamoto (8):
-  firewire: core: move private function declaration from public header
-    to internal header
-  firewire: core: use mutex instead of spinlock for client isochronous
-    context
-  firewire: core: code refactoring with cleanup function for isoc pages
-  firewire: core: use common kernel API to allocate and release a batch
-    of pages
-  firewire: core: stop using page private to store DMA mapping address
-  firewire: ohci: use MAX macro to guarantee minimum count of pages for
-    AR contexts
-  firewire: ohci: split page allocation from dma mapping
-  firewire: ohci: stop using page private to store DMA mapping address
-
- drivers/firewire/core-cdev.c |  41 ++++++------
- drivers/firewire/core-iso.c  |  86 +++++++++++++-----------
- drivers/firewire/core.h      |   1 +
- drivers/firewire/ohci.c      | 124 ++++++++++++++++++++---------------
- include/linux/firewire.h     |   3 +-
- 5 files changed, 141 insertions(+), 114 deletions(-)
-
-
-base-commit: 8f0b4cce4481fb22653697cced8d0d04027cb1e8
+diff --git a/drivers/firewire/core.h b/drivers/firewire/core.h
+index 41fb39d9a4e6..26868f007131 100644
+--- a/drivers/firewire/core.h
++++ b/drivers/firewire/core.h
+@@ -166,6 +166,7 @@ void fw_node_event(struct fw_card *card, struct fw_node *node, int event);
+ int fw_iso_buffer_alloc(struct fw_iso_buffer *buffer, int page_count);
+ int fw_iso_buffer_map_dma(struct fw_iso_buffer *buffer, struct fw_card *card,
+ 			  enum dma_data_direction direction);
++size_t fw_iso_buffer_lookup(struct fw_iso_buffer *buffer, dma_addr_t completed);
+ 
+ static inline void fw_iso_context_init_work(struct fw_iso_context *ctx, work_func_t func)
+ {
+diff --git a/include/linux/firewire.h b/include/linux/firewire.h
+index 6143b7d28eac..aa84421b58ac 100644
+--- a/include/linux/firewire.h
++++ b/include/linux/firewire.h
+@@ -533,7 +533,6 @@ struct fw_iso_buffer {
+ int fw_iso_buffer_init(struct fw_iso_buffer *buffer, struct fw_card *card,
+ 		       int page_count, enum dma_data_direction direction);
+ void fw_iso_buffer_destroy(struct fw_iso_buffer *buffer, struct fw_card *card);
+-size_t fw_iso_buffer_lookup(struct fw_iso_buffer *buffer, dma_addr_t completed);
+ 
+ struct fw_iso_context;
+ typedef void (*fw_iso_callback_t)(struct fw_iso_context *context,
 -- 
 2.51.0
 
