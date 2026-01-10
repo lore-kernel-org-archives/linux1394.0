@@ -1,8 +1,8 @@
 From: Takashi Sakamoto <o-takashi@sakamocchi.jp>
-Subject: [PATCH 8/8] firewire: ohci: stop using page private to store DMA
- mapping address
-Date: Sat, 10 Jan 2026 10:39:11 +0900
-Message-ID: <20260110013911.19160-9-o-takashi@sakamocchi.jp>
+Subject: [PATCH 4/8] firewire: core: use common kernel API to allocate and
+ release a batch of pages
+Date: Sat, 10 Jan 2026 10:39:07 +0900
+Message-ID: <20260110013911.19160-5-o-takashi@sakamocchi.jp>
 In-Reply-To: <20260110013911.19160-1-o-takashi@sakamocchi.jp>
 References: <20260110013911.19160-1-o-takashi@sakamocchi.jp>
 MIME-Version: 1.0
@@ -12,127 +12,72 @@ List-Id: <linux1394-devel.lists.sourceforge.net>
 To: linux1394-devel@lists.sourceforge.net
 Cc: linux-kernel@vger.kernel.org, jgg@nvidia.com
 
-There is a long discussion about the use of private field in page
-structure between Linux kernel developers.
+The pair of alloc_pages_bulk() and release_pages() are convenient to
+allocate and release a batch of pages.
 
-This commit stop using page private to store DMA mapping address for
-AR context, to prepare for mm future change.
+This commit utilizes the pair to maintain pages for isochronous DMA
+context.
 
 Signed-off-by: Takashi Sakamoto <o-takashi@sakamocchi.jp>
 ---
- drivers/firewire/ohci.c | 39 ++++++++++++++++-----------------------
- 1 file changed, 16 insertions(+), 23 deletions(-)
+ drivers/firewire/core-iso.c | 26 ++++++++++++--------------
+ 1 file changed, 12 insertions(+), 14 deletions(-)
 
-diff --git a/drivers/firewire/ohci.c b/drivers/firewire/ohci.c
-index e34965acb925..a43fe680d508 100644
---- a/drivers/firewire/ohci.c
-+++ b/drivers/firewire/ohci.c
-@@ -96,6 +96,7 @@ struct ar_context {
- 	struct fw_ohci *ohci;
- 	struct page *pages[AR_BUFFERS];
- 	void *buffer;
-+	dma_addr_t dma_addrs[AR_BUFFERS];
- 	struct descriptor *descriptors;
- 	dma_addr_t descriptors_bus;
- 	void *pointer;
-@@ -513,11 +514,6 @@ static int ohci_update_phy_reg(struct fw_card *card, int addr,
- 	return update_phy_reg(ohci, addr, clear_bits, set_bits);
- }
- 
--static inline dma_addr_t ar_buffer_bus(struct ar_context *ctx, unsigned int i)
--{
--	return page_private(ctx->pages[i]);
--}
--
- static void ar_context_link_page(struct ar_context *ctx, unsigned int index)
+diff --git a/drivers/firewire/core-iso.c b/drivers/firewire/core-iso.c
+index e678ffba5de2..f2e35ac7a476 100644
+--- a/drivers/firewire/core-iso.c
++++ b/drivers/firewire/core-iso.c
+@@ -31,22 +31,18 @@
+ int fw_iso_buffer_alloc(struct fw_iso_buffer *buffer, int page_count)
  {
- 	struct descriptor *d;
-@@ -544,11 +540,11 @@ static void ar_context_release(struct ar_context *ctx)
- 		return;
+ 	struct page **page_array __free(kfree) = kcalloc(page_count, sizeof(page_array[0]), GFP_KERNEL);
+-	int i;
  
- 	for (int i = 0; i < AR_BUFFERS; ++i) {
--		dma_addr_t dma_addr = page_private(ctx->pages[i]);
+ 	if (!page_array)
+ 		return -ENOMEM;
+ 
+-	for (i = 0; i < page_count; ++i) {
+-		struct page *page = alloc_page(GFP_KERNEL | GFP_DMA32 | __GFP_ZERO);
 -
--		dma_unmap_page(dev, dma_addr, PAGE_SIZE, DMA_FROM_DEVICE);
--		set_page_private(ctx->pages[i], 0);
-+		dma_addr_t dma_addr = ctx->dma_addrs[i];
-+		if (dma_addr)
-+			dma_unmap_page(dev, dma_addr, PAGE_SIZE, DMA_FROM_DEVICE);
- 	}
-+	memset(ctx->dma_addrs, 0, sizeof(ctx->dma_addrs));
- 
- 	vunmap(ctx->buffer);
- 	ctx->buffer = NULL;
-@@ -647,14 +643,12 @@ static void ar_sync_buffers_for_cpu(struct ar_context *ctx,
- 
- 	i = ar_first_buffer_index(ctx);
- 	while (i != end_buffer_index) {
--		dma_sync_single_for_cpu(ctx->ohci->card.device,
--					ar_buffer_bus(ctx, i),
--					PAGE_SIZE, DMA_FROM_DEVICE);
-+		dma_sync_single_for_cpu(ctx->ohci->card.device, ctx->dma_addrs[i], PAGE_SIZE,
-+					DMA_FROM_DEVICE);
- 		i = ar_next_buffer_index(i);
- 	}
- 	if (end_buffer_offset > 0)
--		dma_sync_single_for_cpu(ctx->ohci->card.device,
--					ar_buffer_bus(ctx, i),
-+		dma_sync_single_for_cpu(ctx->ohci->card.device, ctx->dma_addrs[i],
- 					end_buffer_offset, DMA_FROM_DEVICE);
- }
- 
-@@ -795,9 +789,8 @@ static void ar_recycle_buffers(struct ar_context *ctx, unsigned int end_buffer)
- 
- 	i = ar_first_buffer_index(ctx);
- 	while (i != end_buffer) {
--		dma_sync_single_for_device(ctx->ohci->card.device,
--					   ar_buffer_bus(ctx, i),
--					   PAGE_SIZE, DMA_FROM_DEVICE);
-+		dma_sync_single_for_device(ctx->ohci->card.device, ctx->dma_addrs[i], PAGE_SIZE,
-+					   DMA_FROM_DEVICE);
- 		ar_context_link_page(ctx, i);
- 		i = ar_next_buffer_index(i);
- 	}
-@@ -850,6 +843,7 @@ static int ar_context_init(struct ar_context *ctx, struct fw_ohci *ohci,
- 	struct device *dev = ohci->card.device;
- 	unsigned int i;
- 	struct page *pages[AR_BUFFERS + AR_WRAPAROUND_PAGES];
-+	dma_addr_t dma_addrs[AR_BUFFERS];
- 	void *vaddr;
- 	struct descriptor *d;
- 
-@@ -885,19 +879,18 @@ static int ar_context_init(struct ar_context *ctx, struct fw_ohci *ohci,
- 		dma_addr_t dma_addr = dma_map_page(dev, pages[i], 0, PAGE_SIZE, DMA_FROM_DEVICE);
- 		if (dma_mapping_error(dev, dma_addr))
- 			break;
--		set_page_private(pages[i], dma_addr);
-+		dma_addrs[i] = dma_addr;
- 		dma_sync_single_for_device(dev, dma_addr, PAGE_SIZE, DMA_FROM_DEVICE);
- 	}
- 	if (i < AR_BUFFERS) {
--		while (i-- > 0) {
--			dma_addr_t dma_addr = page_private(pages[i]);
--			dma_unmap_page(dev, dma_addr, PAGE_SIZE, DMA_FROM_DEVICE);
--		}
-+		while (i-- > 0)
-+			dma_unmap_page(dev, dma_addrs[i], PAGE_SIZE, DMA_FROM_DEVICE);
- 		vunmap(vaddr);
- 		release_pages(pages, nr_populated);
+-		if (!page)
+-			break;
+-		page_array[i] = page;
+-	}
+-
+-	if (i < page_count) {
+-		while (i-- > 0)
+-			__free_page(page_array[i]);
++	// Retrieve noncontiguous pages. The descriptors for 1394 OHCI isochronous DMA contexts
++	// have a set of address and length per each, while the reason to use pages is the
++	// convenience to map them into virtual address space of user process.
++	unsigned long nr_populated = alloc_pages_bulk(GFP_KERNEL | GFP_DMA32 | __GFP_ZERO,
++						      page_count, page_array);
++	if (nr_populated != page_count) {
++		// Assuming the above call fills page_array sequentially from the beginning.
++		release_pages(page_array, nr_populated);
  		return -ENOMEM;
  	}
  
-+	memcpy(ctx->dma_addrs, dma_addrs, sizeof(ctx->dma_addrs));
- 	ctx->buffer = vaddr;
- 	memcpy(ctx->pages, pages, sizeof(ctx->pages));
+@@ -64,7 +60,10 @@ int fw_iso_buffer_map_dma(struct fw_iso_buffer *buffer, struct fw_card *card,
  
-@@ -910,7 +903,7 @@ static int ar_context_init(struct ar_context *ctx, struct fw_ohci *ohci,
- 		d->control        = cpu_to_le16(DESCRIPTOR_INPUT_MORE |
- 						DESCRIPTOR_STATUS |
- 						DESCRIPTOR_BRANCH_ALWAYS);
--		d->data_address   = cpu_to_le32(ar_buffer_bus(ctx, i));
-+		d->data_address   = cpu_to_le32(ctx->dma_addrs[i]);
- 		d->branch_address = cpu_to_le32(ctx->descriptors_bus +
- 			ar_next_buffer_index(i) * sizeof(struct descriptor));
+ 	buffer->direction = direction;
+ 
++	// Retrieve DMA mapping addresses for the pages. They are not contiguous. Maintain the cache
++	// coherency for the pages by hand.
+ 	for (i = 0; i < buffer->page_count; i++) {
++		// The dma_map_phys() with a physical address per page is available here, instead.
+ 		address = dma_map_page(card->device, buffer->pages[i],
+ 				       0, PAGE_SIZE, direction);
+ 		if (dma_mapping_error(card->device, address))
+@@ -109,8 +108,7 @@ void fw_iso_buffer_destroy(struct fw_iso_buffer *buffer,
+ 	}
+ 
+ 	if (buffer->pages) {
+-		for (int i = 0; i < buffer->page_count; ++i)
+-			__free_page(buffer->pages[i]);
++		release_pages(buffer->pages, buffer->page_count);
+ 		kfree(buffer->pages);
+ 		buffer->pages = NULL;
  	}
 -- 
 2.51.0
