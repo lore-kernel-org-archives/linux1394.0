@@ -1,8 +1,8 @@
 From: Takashi Sakamoto <o-takashi@sakamocchi.jp>
-Subject: [PATCH 8/9] firewire: core: add fw_iso_context_create() variant with
- header storage size
-Date: Sat, 17 Jan 2026 23:28:21 +0900
-Message-ID: <20260117142823.440811-9-o-takashi@sakamocchi.jp>
+Subject: [PATCH 4/9] firewire: ohci: use cleanup helper for isoc context
+ header allocation
+Date: Sat, 17 Jan 2026 23:28:17 +0900
+Message-ID: <20260117142823.440811-5-o-takashi@sakamocchi.jp>
 In-Reply-To: <20260117142823.440811-1-o-takashi@sakamocchi.jp>
 References: <20260117142823.440811-1-o-takashi@sakamocchi.jp>
 MIME-Version: 1.0
@@ -12,36 +12,63 @@ List-Id: <linux1394-devel.lists.sourceforge.net>
 To: linux1394-devel@lists.sourceforge.net
 Cc: linux-kernel@vger.kernel.org, linux-sound@vger.kernel.org
 
-This commit adds a new variant of fw_iso_context_create() that allows
-specifying the size of the isochronous context header storage at
-allocation time.
+Some cleanup helpers are useful in error path after memory allocation for
+header storage.
 
 Signed-off-by: Takashi Sakamoto <o-takashi@sakamocchi.jp>
 ---
- include/linux/firewire.h | 10 ++++++++++
- 1 file changed, 10 insertions(+)
+ drivers/firewire/ohci.c | 17 +++++++----------
+ 1 file changed, 7 insertions(+), 10 deletions(-)
 
-diff --git a/include/linux/firewire.h b/include/linux/firewire.h
-index 8bf568471588..986d712e4d94 100644
---- a/include/linux/firewire.h
-+++ b/include/linux/firewire.h
-@@ -584,6 +584,16 @@ static inline struct fw_iso_context *fw_iso_context_create(struct fw_card *card,
- 				       callback_data);
- }
+diff --git a/drivers/firewire/ohci.c b/drivers/firewire/ohci.c
+index 5d9857cbbd24..6760c8d12637 100644
+--- a/drivers/firewire/ohci.c
++++ b/drivers/firewire/ohci.c
+@@ -2958,6 +2958,7 @@ static struct fw_iso_context *ohci_allocate_iso_context(struct fw_card *card,
+ 				int type, int channel, size_t header_size)
+ {
+ 	struct fw_ohci *ohci = fw_ohci(card);
++	void *header __free(free_page) = NULL;
+ 	struct iso_context *ctx;
+ 	descriptor_callback_t callback;
+ 	u64 *channels;
+@@ -3015,8 +3016,8 @@ static struct fw_iso_context *ohci_allocate_iso_context(struct fw_card *card,
  
-+static inline struct fw_iso_context *fw_iso_context_create_with_header_storage_size(
-+		struct fw_card *card, int type, int channel, int speed, size_t header_size,
-+		size_t header_storage_size, fw_iso_callback_t callback, void *callback_data)
-+{
-+	union fw_iso_callback cb = { .sc = callback };
-+
-+	return __fw_iso_context_create(card, type, channel, speed, header_size, header_storage_size,
-+				       cb, callback_data);
-+}
-+
- /**
-  * fw_iso_context_schedule_flush_completions() - schedule work item to process isochronous context.
-  * @ctx: the isochronous context
+ 	if (type != FW_ISO_CONTEXT_RECEIVE_MULTICHANNEL) {
+ 		ctx->sc.header_length = 0;
+-		ctx->sc.header = (void *) __get_free_page(GFP_KERNEL);
+-		if (!ctx->sc.header) {
++		header = (void *) __get_free_page(GFP_KERNEL);
++		if (!header) {
+ 			ret = -ENOMEM;
+ 			goto out;
+ 		}
+@@ -3024,21 +3025,17 @@ static struct fw_iso_context *ohci_allocate_iso_context(struct fw_card *card,
+ 
+ 	ret = context_init(&ctx->context, ohci, regs, callback);
+ 	if (ret < 0)
+-		goto out_with_header;
++		goto out;
+ 	fw_iso_context_init_work(&ctx->base, ohci_isoc_context_work);
+ 
+-	if (type == FW_ISO_CONTEXT_RECEIVE_MULTICHANNEL) {
++	if (type != FW_ISO_CONTEXT_RECEIVE_MULTICHANNEL) {
++		ctx->sc.header = no_free_ptr(header);
++	} else {
+ 		set_multichannel_mask(ohci, 0);
+ 		ctx->mc.completed = 0;
+ 	}
+ 
+ 	return &ctx->base;
+-
+- out_with_header:
+-	if (type != FW_ISO_CONTEXT_RECEIVE_MULTICHANNEL) {
+-		free_page((unsigned long)ctx->sc.header);
+-		ctx->sc.header = NULL;
+-	}
+  out:
+ 	scoped_guard(spinlock_irq, &ohci->lock) {
+ 		switch (type) {
 -- 
 2.51.0
 
