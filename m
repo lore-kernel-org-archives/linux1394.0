@@ -1,34 +1,39 @@
-Date: Sat, 31 Jan 2026 07:54:27 +0900
+Date: Thu, 29 Jan 2026 08:06:49 +0900
 From: Takashi Sakamoto <o-takashi@sakamocchi.jp>
-Subject: [GIT PULL] firewire fixes for v6.19-rc8
-Message-ID: <20260130225427.GA88593@workstation.local>
+Subject: Re: [PATCH] firewire: core: fix race condition against transaction
+ list
+Message-ID: <20260128230649.GA68719@workstation.local>
+References: <20260127223413.22265-1-o-takashi@sakamocchi.jp>
 MIME-Version: 1.0
+In-Reply-To: <20260127223413.22265-1-o-takashi@sakamocchi.jp>
 Content-Type: text/plain; charset=us-ascii
 Content-Transfer-Encoding: 8bit
 Content-Disposition: inline
 List-Id: <linux1394-devel.lists.sourceforge.net>
-To: torvalds@linux-foundation.org
-Cc: linux-kernel@vger.kernel.org, linux1394-devel@lists.sourceforge.net, andreasp56@outlook.com
+To: linux1394-devel@lists.sourceforge.net
+Cc: Andreas Persson <andreasp56@outlook.com>, linux-kernel@vger.kernel.org, stable@vger.kernel.org
 
-Hi Linus,
+On Wed, Jan 28, 2026 at 07:34:13AM +0900, Takashi Sakamoto wrote:
+> The list of transaction is enumerated without acquiring card lock when
+> processing AR response event. This causes a race condition bug when
+> processing AT request completion event concurrently.
+> 
+> This commit fixes the bug by put timer start for split transaction
+> expiration into the scope of lock. The value of jiffies in card structure
+> is referred before acquiring the lock.
+> 
+> Cc: stable@vger.kernel.org # v6.18
+> Fixes: b5725cfa4120 ("firewire: core: use spin lock specific to timer for split transaction")
+> Reported-by: Andreas Persson <andreasp56@outlook.com>
+> Closes: https://github.com/alsa-project/snd-firewire-ctl-services/issues/209
+> Tested-by: Andreas Persson <andreasp56@outlook.com>
+> Signed-off-by: Takashi Sakamoto <o-takashi@sakamocchi.jp>
+> ---
+>  drivers/firewire/core-transaction.c | 19 ++++++++++---------
+>  1 file changed, 10 insertions(+), 9 deletions(-)
 
-Please accept the following changes to fix a race condition introduced
-in v6.18 kernel.
-
-
-The following changes since commit 20e01bba2ae4898ce65cdcacd1bd6bec5111abd9:
-
-  firewire: core: fix race condition against transaction list (2026-01-29 08:03:55 +0900)
-
-are available in the Git repository at:
-
-  git://git.kernel.org/pub/scm/linux/kernel/git/ieee1394/linux1394.git for-linus
-
-for you to fetch changes up to 20e01bba2ae4898ce65cdcacd1bd6bec5111abd9:
-
-  firewire: core: fix race condition against transaction list (2026-01-29 08:03:55 +0900)
-
-----------------------------------------------------------------
+Applied to for-linus branch. I'll send it to mainline in this weekend in
+time for v6.19-rc8 release.
 
 
 Regards
