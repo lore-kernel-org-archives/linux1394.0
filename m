@@ -1,49 +1,48 @@
-Date: Mon, 30 Mar 2026 09:57:48 +0900
+Date: Sun, 1 Mar 2026 12:04:05 +0900
 From: Takashi Sakamoto <o-takashi@sakamocchi.jp>
-Subject: Re: [PATCH] firewire: core: clean up modalias buffer handling
-Message-ID: <20260330005748.GA115569@sakamocchi.jp>
-References: <20260329211940.371395-2-thorsten.blum@linux.dev>
+Subject: [GIT PULL] firewire fixes for v7.0-rc2
+Message-ID: <20260301030405.GA958286@workstation.local>
 MIME-Version: 1.0
-In-Reply-To: <20260329211940.371395-2-thorsten.blum@linux.dev>
 Content-Type: text/plain; charset=us-ascii
 Content-Transfer-Encoding: 8bit
 Content-Disposition: inline
 List-Id: <linux1394-devel.lists.sourceforge.net>
-To: Thorsten Blum <thorsten.blum@linux.dev>
-Cc: linux1394-devel@lists.sourceforge.net, linux-kernel@vger.kernel.org
+To: torvalds@linux-foundation.org
+Cc: linux-kernel@vger.kernel.org, linux1394-devel@lists.sourceforge.net, john.ogness@linutronix.de
 
-Hi,
+Hi Linus,
 
-Thanks for sending your patch.
-
-On Sun, Mar 29, 2026 at 11:19:40PM +0200, Thorsten Blum wrote:
-> Use scnprintf() in get_modalias() to return the number of characters
-> actually written to the destination buffer.
-> 
-> Also reserve space for the trailing newline in modalias_show() and
-> append it explicitly, instead of using strcpy() and relying on the
-> formatted modalias to fit within PAGE_SIZE.
-> 
-> While the current code is safe, this makes the sysfs buffer handling
-> more explicit and consistent.
-> 
-> Signed-off-by: Thorsten Blum <thorsten.blum@linux.dev>
-> ---
->  drivers/firewire/core-device.c | 11 ++++++-----
->  1 file changed, 6 insertions(+), 5 deletions(-)
-
-I previously considered using sysfs_emit(_at)() in the code, but decided
-against it because the code is called in both sysfs and the workqueue
-context of firewire devices. The buffer size differs between these cases
-(either PAGE_SIZE or 64).
-
-In any case, as you already noted, the current code is enough safe. The
-total length of formatted string is fixed (= 41 + 1) by the format
-template, so it is unlikely to cause issues. I have little motivation to
-change it.
+Please apply a single fix for 1394 OHCI PCI driver.
 
 
-Thanks
+The following changes since commit 6de23f81a5e08be8fbf5e8d7e9febc72a5b5f27f:
+
+  Linux 7.0-rc1 (2026-02-22 13:18:59 -0800)
+
+are available in the Git repository at:
+
+  git://git.kernel.org/pub/scm/linux/kernel/git/ieee1394/linux1394.git tags/firewire-fixes-7.0-rc2
+
+for you to fetch changes up to 7b7a12aec17d5605678e9d170faf8ba3e9f9e42c:
+
+  firewire: ohci: initialize page array to use alloc_pages_bulk() correctly (2026-03-01 11:43:28 +0900)
+
+----------------------------------------------------------------
+firewire fixes for 7.0-rc2
+
+Fix a bug to pass uninitialized pointer for page structure to vmap(). The
+bug was reported by John Ogness with PowerMac7,2 (ppc64be machine) and
+could be regenerated in the other types of machines.
+
+----------------------------------------------------------------
+Takashi Sakamoto (1):
+      firewire: ohci: initialize page array to use alloc_pages_bulk() correctly
+
+ drivers/firewire/ohci.c | 2 +-
+ 1 file changed, 1 insertion(+), 1 deletion(-)
+
+
+Regards
 
 Takashi Sakamoto
 
