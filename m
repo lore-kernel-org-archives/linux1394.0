@@ -1,12 +1,11 @@
-Date: Sat, 4 Apr 2026 20:09:36 +0900
+Date: Wed, 1 Apr 2026 15:57:41 +0900
 From: Takashi Sakamoto <o-takashi@sakamocchi.jp>
-Subject: Re: Re: [BUG] firewire: core-cdev: reference count leak in
- iso_resource_work
-Message-ID: <20260404110936.GA282614@sakamocchi.jp>
-References: <20260401065741.GA99710@sakamocchi.jp>
- <20260401213239.455929-1-dingiso.kernel@gmail.com>
+Subject: Re: [BUG] firewire: core-cdev: refcount leak in iso_resource_work
+ during resource cleanup
+Message-ID: <20260401065741.GA99710@sakamocchi.jp>
+References: <20260331194818.291061-1-dingiso.kernel@gmail.com>
 MIME-Version: 1.0
-In-Reply-To: <20260401213239.455929-1-dingiso.kernel@gmail.com>
+In-Reply-To: <20260331194818.291061-1-dingiso.kernel@gmail.com>
 Content-Type: text/plain; charset=us-ascii
 Content-Transfer-Encoding: 8bit
 Content-Disposition: inline
@@ -16,56 +15,60 @@ Cc: linux1394-devel@lists.sourceforge.net, shuangpeng.kernel@gmail.com
 
 Hi,
 
-On Wed, Apr 01, 2026 at 05:32:39PM -0400, Dingisoul wrote:
-> Hi Takashi,
+On Tue, Mar 31, 2026 at 03:48:18PM -0400, Dingisoul wrote:
+> Hi Kernel maintainers,
 > 
-> Thank you for the quick reply!
+> We found a possible refcount leak in iso_resource_work.
 > 
-> You are correct that the client_put() after the 'out' label,
-> releases the reference for the currently executing work.
+> When an iso_resource is being freed in iso_resource_work,
+> cancel_delayed_work is called. If this call successfully 
+> cancels a pending work item, the client reference acquired
+> when that work was scheduled is never released.
 > 
-> However, the reference leak happens in the pending work that
-> is canceled through cancel_delayed_work. Here is the detailed
-> analysis:
+> static void schedule_iso_resource(struct iso_resource *r,
+>                                    unsigned long delay)
+> {
+>     client_get(r->client); // 1. Reference taken
+>     if (!queue_delayed_work(fw_workqueue, &r->work, delay))
+>         client_put(r->client);
+> }
 > 
->     CPU 0 (Executing)                 CPU 1 (Pending)
->     -------------                     ------------
->     schedule_iso_resource()
->       client_get() // get 1
 > 
->     iso_resource_work()
->                                       schedule_iso_resource()
->                                         client_get() // get 2
-> 
->       cancel_delayed_work()
->       client_put() // put 1
-> 
-> 1. First thread calls schedule_iso_resource. It calls client_get
->    (get 1) and queues r->work.
-> 
-> 2. When first thread runs iso_resource_work, second thread calls 
->    schedule_iso_resource again. It calls client_get (get 2) and 
->    queues a new pending work item.
-> 
-> 3. The first thread calls cancel_delayed_work which removes the 
->    pending work from the queue. Because that work will never run, 
->    the corresponding client_put after the 'out' label is never called.
-> 
-> 4. The first thread call client_put (put 1) and finish the work.
-> 
-> The reference acquired in step 2 is never put, causing a reference leak.
-> 
-> Does this clarify the scenario? I'd be happy to provide more information.
-> 
-> Thanks for your time!
+> static void iso_resource_work(struct work_struct *work)
+> {
+>     struct iso_resource *r = from_work(r, work, work.work);
+>     if (free) {
+>         cancel_delayed_work(&r->work); // 2. Potential leak
+>         kfree(r->e_alloc);
+>         kfree(r->e_dealloc);
+>         kfree(r);
+>     }
+> }
 
-Now I got it. Indeed, we have the issue in current code. The work item
-could be accessible in several contexts by enumerating
-'struct client.resourcew_xa'. The most probable scenario is the call of
-fw_cdev_update() when bus reset occurs.
+We could see the "client_put()" at the line after "out" label.
 
-Hm. As a quick glance, I can not find a quick solution for this issue.
-Let me take more time to fix it (probably it requires code-refactoring).
+$ git show v6.19:drivers/firewire/core-cdev.c | cat -n
+      ...
+1317  static void iso_resource_work(struct work_struct *work)
+1318  {
+          ...
+1321      struct client *client = r->client;
+          ...
+	  (no return statements)
+          ...
+1401      if (free) {
+1402          cancel_delayed_work(&r->work);
+1403          kfree(r->e_alloc);
+1404          kfree(r->e_dealloc);
+1405          kfree(r);
+1406      }
+1407   out:
+1408      client_put(client);
+1409  }
+
+I guess the above lines are not necessarily friendly to any of your
+tools. I would be glad to receive any patches or ideas inspired by your
+testing mindset.
 
 
 Thanks
