@@ -1,92 +1,76 @@
-Date: Mon, 20 Apr 2026 18:08:16 +0900
+Date: Sat, 4 Apr 2026 20:09:36 +0900
 From: Takashi Sakamoto <o-takashi@sakamocchi.jp>
-Subject: Re: [PATCH v1 0/2] firewire: Simplify storing pointers in device id
- struct
-Message-ID: <20260420090816.GA11108@sakamocchi.jp>
-References: <cover.1776579304.git.u.kleine-koenig@baylibre.com>
+Subject: Re: Re: [BUG] firewire: core-cdev: reference count leak in
+ iso_resource_work
+Message-ID: <20260404110936.GA282614@sakamocchi.jp>
+References: <20260401065741.GA99710@sakamocchi.jp>
+ <20260401213239.455929-1-dingiso.kernel@gmail.com>
 MIME-Version: 1.0
-In-Reply-To: <cover.1776579304.git.u.kleine-koenig@baylibre.com>
-Content-Type: text/plain; charset=iso-8859-1
+In-Reply-To: <20260401213239.455929-1-dingiso.kernel@gmail.com>
+Content-Type: text/plain; charset=us-ascii
 Content-Transfer-Encoding: 8bit
 Content-Disposition: inline
 List-Id: <linux1394-devel.lists.sourceforge.net>
-To: Uwe =?iso-8859-1?Q?Kleine-K=F6nig_=28The_Capable_Hub=29?= <u.kleine-koenig@baylibre.com>
-Cc: Clemens Ladisch <clemens@ladisch.de>, Jaroslav Kysela <perex@perex.cz>, Takashi Iwai <tiwai@suse.com>, "Christian A. Ehrhardt" <lk@c--e.de>, "Christian A. Ehrhardt" <christian.ehrhardt@codasip.com>, linux1394-devel@lists.sourceforge.net, linux-sound@vger.kernel.org, Wolfram Sang <wsa+renesas@sang-engineering.com>, Andy Shevchenko <andriy.shevchenko@linux.intel.com>
+To: Dingisoul <dingiso.kernel@gmail.com>
+Cc: linux1394-devel@lists.sourceforge.net, shuangpeng.kernel@gmail.com
 
 Hi,
 
-Thanks for the patches. As far as I can see, they can be applied neither
-any compilation failures and running regressions.
+On Wed, Apr 01, 2026 at 05:32:39PM -0400, Dingisoul wrote:
+> Hi Takashi,
+> 
+> Thank you for the quick reply!
+> 
+> You are correct that the client_put() after the 'out' label,
+> releases the reference for the currently executing work.
+> 
+> However, the reference leak happens in the pending work that
+> is canceled through cancel_delayed_work. Here is the detailed
+> analysis:
+> 
+>     CPU 0 (Executing)                 CPU 1 (Pending)
+>     -------------                     ------------
+>     schedule_iso_resource()
+>       client_get() // get 1
+> 
+>     iso_resource_work()
+>                                       schedule_iso_resource()
+>                                         client_get() // get 2
+> 
+>       cancel_delayed_work()
+>       client_put() // put 1
+> 
+> 1. First thread calls schedule_iso_resource. It calls client_get
+>    (get 1) and queues r->work.
+> 
+> 2. When first thread runs iso_resource_work, second thread calls 
+>    schedule_iso_resource again. It calls client_get (get 2) and 
+>    queues a new pending work item.
+> 
+> 3. The first thread calls cancel_delayed_work which removes the 
+>    pending work from the queue. Because that work will never run, 
+>    the corresponding client_put after the 'out' label is never called.
+> 
+> 4. The first thread call client_put (put 1) and finish the work.
+> 
+> The reference acquired in step 2 is never put, causing a reference leak.
+> 
+> Does this clarify the scenario? I'd be happy to provide more information.
+> 
+> Thanks for your time!
 
-We are in the middle of merge window for v7.2. I had not planned to send any
-changes to upstream for firewire subsystem, but there is still some time
-before it closes. If the sound subsystem maintainer does not mind, I
-would like to proceed.
+Now I got it. Indeed, we have the issue in current code. The work item
+could be accessible in several contexts by enumerating
+'struct client.resourcew_xa'. The most probable scenario is the call of
+fw_cdev_update() when bus reset occurs.
 
-Just out of curiosity, what does the CHERI extension adopted to RISC-V
-architecture require in terms of kernel programming? Is taking extra
-care when storing pointer values in long-type variables sufficient in
-driver code?
+Hm. As a quick glance, I can not find a quick solution for this issue.
+Let me take more time to fix it (probably it requires code-refactoring).
 
 
 Thanks
 
 Takashi Sakamoto
-
-On Sun, Apr 19, 2026 at 08:42:12AM +0200, Uwe Kleine-König (The Capable Hub) wrote:
-> Hello,
-> 
-> <linux/mod_devicetable.h> contains several device_id structs for various
-> device types.
-> 
-> Most of them have one of:
-> 
->  - kernel_ulong_t driver_data (sometimes called "driver_info", sometimes 
->    the type is plain unsigned long)
->  - const void *data (sometimes called "driver_data" or "context", sometimes not const)
-> 
-> A considerable amount of drivers for the first category uses the
-> unsigned long variable to store a pointer. This involves casting both
-> for assignment and usage.
-> 
-> An additional complication exists for the CHERI hardware extension
-> where sizeof(void *) > sizeof(unsigned long). So with that an unsigned
-> long variable cannot be used to store a pointer.
-> 
-> To address both issues this series replaces the unsigned long variable
-> by an anonymous union containing both an unsigned long and a pointer.
-> 
-> For all non-CHERI architectures this isn't an ABI change because all
-> have sizeof(void *) == sizeof(unsigned long).
-> 
-> The first patch changes the definition of struct ieee1394_device_id. The
-> second drops some casts in sound drivers. (There are no other firewire
-> drivers that could benefit.) I adapted all sound drivers in a single
-> patch, tell me if I should split per driver.
-> 
-> For merging I suggest to take the whole series via the ALSA tree in the
-> next merge window, as there are no modified files that are specific to
-> firewire only and the second patch depends on the first.
-> 
-> Best regards
-> Uwe
-> 
-> Uwe Kleine-König (The Capable Hub) (2):
->   firewire: Simplify storing pointers in device id struct
->   ALSA: firewire: Make use of ieee1394's .driver_data_ptr
-> 
->  include/linux/mod_devicetable.h |  5 ++++-
->  sound/firewire/dice/dice.c      | 34 ++++++++++++++++-----------------
->  sound/firewire/fireface/ff.c    | 12 ++++++------
->  sound/firewire/motu/motu.c      |  6 +++---
->  sound/firewire/oxfw/oxfw.c      |  4 ++--
->  5 files changed, 32 insertions(+), 29 deletions(-)
-> 
-> 
-> base-commit: 028ef9c96e96197026887c0f092424679298aae8
-> -- 
-> 2.47.3
-> 
 
 
 
