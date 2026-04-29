@@ -1,72 +1,110 @@
-Date: Thu, 30 Apr 2026 22:05:30 +0900
 From: Takashi Sakamoto <o-takashi@sakamocchi.jp>
-Subject: Re: [PATCH 0/7] firewire: core: separate iso_resource paths
-Message-ID: <20260430130530.GA209193@sakamocchi.jp>
+Subject: [PATCH 7/7] firewire: core: code cleanup for iso resource auto
+ creation
+Date: Wed, 29 Apr 2026 18:34:48 +0900
+Message-ID: <20260429093449.160545-8-o-takashi@sakamocchi.jp>
+In-Reply-To: <20260429093449.160545-1-o-takashi@sakamocchi.jp>
 References: <20260429093449.160545-1-o-takashi@sakamocchi.jp>
 MIME-Version: 1.0
-In-Reply-To: <20260429093449.160545-1-o-takashi@sakamocchi.jp>
-Content-Type: text/plain; charset=us-ascii
+Content-Type: text/plain; charset="utf-8"
 Content-Transfer-Encoding: 8bit
-Content-Disposition: inline
 List-Id: <linux1394-devel.lists.sourceforge.net>
 To: linux1394-devel@lists.sourceforge.net
-Cc: dingiso.kernel@gmail.com, linux-kernel@vger.kernel.org, shuangpeng.kernel@gmail.com
+Cc: shuangpeng.kernel@gmail.com, dingiso.kernel@gmail.com, linux-kernel@vger.kernel.org
 
-On Wed, Apr 29, 2026 at 06:34:41PM +0900, Takashi Sakamoto wrote:
-> Hi,
-> 
-> (Repost since lkml was excluded.)
-> 
-> Dingisoul has reported that a case where the reference count of a
-> client structure is leaked when handling iso_resource in cdev layer[1].
-> Fixing the bug immediately s difficult due to the complexity of
-> per-client resource lifetime.
-> 
-> As a first step toward addressing this issue, this patchset refactors the
-> existing code for isochronous resource operation. Userspace application
-> can allocate and deallocate isochronous resources on IEEE 1394 bus in two
-> ways:
->  * FW_CDEV_IOC_[DE]ALLOCATE_ISO_RESOURCE
->  * FW_CDEV_IOC_[DE]ALLOCATE_ISO_RESOURCE_ONCE
-> 
-> With the former, the application delegates the maintenance of the
-> allocated isochronous resources to kernel and obtain a handle for the
-> client resource. With the latter, the application should maintain
-> isochronous resources every time receiving bus reset event, without
-> relying on a handle.
-> 
-> Currently, both  operations are handled by the same code, although they
-> differ in terms of client resource management.
-> 
-> This patchset separates these two paths. As a result, it becomes clear
-> that the reported issue only affects client resource allocated via the
-> former method. While the actual bug fix is deferred, this refactoring
-> lays the groundwork for it.
-> 
-> [1] https://sourceforge.net/p/linux1394/mailman/linux1394-devel/thread/20260404110936.GA282614%40sakamocchi.jp/#msg59317811
-> 
-> Takashi Sakamoto (7):
->   firewire: core: code refactoring for early return at client resource
->     allocation
->   firewire: core: code refactoring to queue work item for iso_resource
->   firewire: core: code refactoring for helper function to fill
->     iso_resource parameters
->   firewire: core: split functions for iso_resource once operation
->   firewire: core: code cleanup to remove old implementations for once
->     operation
->   firewire: core: append _auto suffix for non-once iso resource
->     operations
->   firewire: core: code cleanup for iso resource auto creation
-> 
->  drivers/firewire/core-cdev.c | 285 +++++++++++++++++++++--------------
->  1 file changed, 176 insertions(+), 109 deletions(-)
+The init_iso_resource function is only called by
+ioctl_allocate_iso_resource(), thus no need to be unique.
 
-Applied to for-next branch.
+This commit unifies them with minor code refactoring.
 
+Signed-off-by: Takashi Sakamoto <o-takashi@sakamocchi.jp>
+---
+ drivers/firewire/core-cdev.c | 53 ++++++++++++++----------------------
+ 1 file changed, 20 insertions(+), 33 deletions(-)
 
-Regards
+diff --git a/drivers/firewire/core-cdev.c b/drivers/firewire/core-cdev.c
+index b3ce34d777c3..bcfb20b770df 100644
+--- a/drivers/firewire/core-cdev.c
++++ b/drivers/firewire/core-cdev.c
+@@ -1424,23 +1424,20 @@ static void release_iso_resource_auto(struct client *client, struct client_resou
+ 	schedule_iso_resource_auto(r, 0);
+ }
+ 
+-static int init_iso_resource(struct client *client, struct fw_cdev_allocate_iso_resource *request)
++static int ioctl_allocate_iso_resource(struct client *client, union ioctl_arg *arg)
+ {
+-	struct iso_resource_event *e1, *e2;
+-	struct iso_resource_auto *r;
+-	int ret;
++	struct fw_cdev_allocate_iso_resource *request = &arg->allocate_iso_resource;
++	struct iso_resource_event *e1 __free(kfree) = kmalloc_obj(*e1);
++	struct iso_resource_event *e2 __free(kfree) = kmalloc_obj(*e2);
++	struct iso_resource_auto *r  __free(kfree) = kmalloc_obj(*r);
++	int err;
+ 
+-	r = kmalloc_obj(*r);
+-	e1 = kmalloc_obj(*e1);
+-	e2 = kmalloc_obj(*e2);
+-	if (r == NULL || e1 == NULL || e2 == NULL) {
+-		ret = -ENOMEM;
+-		goto fail;
+-	}
++	if (!r || !e1 || !e2)
++		return -ENOMEM;
+ 
+-	ret = fill_iso_resource_params(&r->params, request);
+-	if (ret < 0)
+-		goto fail;
++	err = fill_iso_resource_params(&r->params, request);
++	if (err < 0)
++		return  err;
+ 
+ 	INIT_DELAYED_WORK(&r->work, iso_resource_auto_work);
+ 	r->client	= client;
+@@ -1449,31 +1446,21 @@ static int init_iso_resource(struct client *client, struct fw_cdev_allocate_iso_
+ 	r->e_dealloc	= e2;
+ 
+ 	e1->iso_resource.closure = request->closure;
+-	e1->iso_resource.type    = FW_CDEV_EVENT_ISO_RESOURCE_ALLOCATED;
++	e1->iso_resource.type = FW_CDEV_EVENT_ISO_RESOURCE_ALLOCATED;
+ 	e2->iso_resource.closure = request->closure;
+-	e2->iso_resource.type    = FW_CDEV_EVENT_ISO_RESOURCE_DEALLOCATED;
++	e2->iso_resource.type = FW_CDEV_EVENT_ISO_RESOURCE_DEALLOCATED;
+ 
+ 	r->resource.release = release_iso_resource_auto;
+-	ret = add_client_resource(client, &r->resource, GFP_KERNEL);
+-	if (ret < 0)
+-		goto fail;
+-	schedule_iso_resource_auto(r, 0);
+-
++	err = add_client_resource(client, &r->resource, GFP_KERNEL);
++	if (err < 0)
++		return err;
+ 	request->handle = r->resource.handle;
+ 
+-	return 0;
+- fail:
+-	kfree(r);
+-	kfree(e1);
+-	kfree(e2);
+-
+-	return ret;
+-}
++	retain_and_null_ptr(e1);
++	retain_and_null_ptr(e2);
++	schedule_iso_resource_auto(no_free_ptr(r), 0);
+ 
+-static int ioctl_allocate_iso_resource(struct client *client,
+-				       union ioctl_arg *arg)
+-{
+-	return init_iso_resource(client, &arg->allocate_iso_resource);
++	return 0;
+ }
+ 
+ static int ioctl_deallocate_iso_resource(struct client *client,
+-- 
+2.53.0
 
-Takashi Sakamoto
 
 
 
