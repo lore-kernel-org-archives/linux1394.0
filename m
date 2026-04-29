@@ -1,10 +1,7 @@
 From: Takashi Sakamoto <o-takashi@sakamocchi.jp>
-Subject: [PATCH 1/7] firewire: core: code refactoring for early return at
- client resource allocation
-Date: Wed, 29 Apr 2026 15:58:30 +0900
-Message-ID: <20260429065836.155820-2-o-takashi@sakamocchi.jp>
-In-Reply-To: <20260429065836.155820-1-o-takashi@sakamocchi.jp>
-References: <20260429065836.155820-1-o-takashi@sakamocchi.jp>
+Subject: [PATCH 0/7] firewire: core: separate iso_resource paths
+Date: Wed, 29 Apr 2026 15:58:29 +0900
+Message-ID: <20260429065836.155820-1-o-takashi@sakamocchi.jp>
 MIME-Version: 1.0
 Content-Type: text/plain; charset="utf-8"
 Content-Transfer-Encoding: 8bit
@@ -12,69 +9,54 @@ List-Id: <linux1394-devel.lists.sourceforge.net>
 To: linux1394-devel@lists.sourceforge.net
 Cc: shuangpeng.kernel@gmail.com, dingiso.kernel@gmail.com
 
-The add_client_resource() function returns zero at success or negative
-value at error. The critical section is already protected by
-scoped_guard() macro. In this case, the programming pattern of early
-return improves code readability.
+Hi,
 
-Signed-off-by: Takashi Sakamoto <o-takashi@sakamocchi.jp>
----
- drivers/firewire/core-cdev.c | 35 +++++++++++++++++------------------
- 1 file changed, 17 insertions(+), 18 deletions(-)
+Dingisoul has reported that a case where the reference count of a
+client structure is leaked when handling iso_resource in cdev layer[1].
+Fixing the bug immediately s difficult due to the complexity of
+per-client resource lifetime.
 
-diff --git a/drivers/firewire/core-cdev.c b/drivers/firewire/core-cdev.c
-index f791db4c8dff..144625c34be2 100644
---- a/drivers/firewire/core-cdev.c
-+++ b/drivers/firewire/core-cdev.c
-@@ -507,31 +507,30 @@ static int ioctl_get_info(struct client *client, union ioctl_arg *arg)
- static int add_client_resource(struct client *client, struct client_resource *resource,
- 			       gfp_t gfp_mask)
- {
--	int ret;
--
- 	scoped_guard(spinlock_irqsave, &client->lock) {
- 		u32 index;
-+		int ret;
-+
-+		if (client->in_shutdown)
-+			return  -ECANCELED;
- 
--		if (client->in_shutdown) {
--			ret = -ECANCELED;
-+		if (gfpflags_allow_blocking(gfp_mask)) {
-+			ret = xa_alloc(&client->resource_xa, &index, resource, xa_limit_32b,
-+				       GFP_NOWAIT);
- 		} else {
--			if (gfpflags_allow_blocking(gfp_mask)) {
--				ret = xa_alloc(&client->resource_xa, &index, resource, xa_limit_32b,
--					       GFP_NOWAIT);
--			} else {
--				ret = xa_alloc_bh(&client->resource_xa, &index, resource,
--						  xa_limit_32b, GFP_NOWAIT);
--			}
--		}
--		if (ret >= 0) {
--			resource->handle = index;
--			client_get(client);
--			if (is_iso_resource(resource))
--				schedule_iso_resource(to_iso_resource(resource), 0);
-+			ret = xa_alloc_bh(&client->resource_xa, &index, resource,
-+					  xa_limit_32b, GFP_NOWAIT);
- 		}
-+		if (ret < 0)
-+			return ret;
-+
-+		resource->handle = index;
-+		client_get(client);
-+		if (is_iso_resource(resource))
-+			schedule_iso_resource(to_iso_resource(resource), 0);
- 	}
- 
--	return ret < 0 ? ret : 0;
-+	return 0;
- }
- 
- static int release_client_resource(struct client *client, u32 handle,
+As a first step toward addressing this issue, this patchset refactors the
+existing code for isochronous resource operation. Userspace application
+can allocate and deallocate isochronous resources on IEEE 1394 bus in two
+ways:
+ * FW_CDEV_IOC_[DE]ALLOCATE_ISO_RESOURCE
+ * FW_CDEV_IOC_[DE]ALLOCATE_ISO_RESOURCE_ONCE
+
+With the former, the application delegates the maintenance of the
+allocated isochronous resources to kernel and obtain a handle for the
+client resource. With the latter, the application should maintain
+isochronous resources every time receiving bus reset event, without
+relying on a handle.
+
+Currently, both  operations are handled by the same code, although they
+differ in terms of client resource management.
+
+This patchset separates these two paths. As a result, it becomes clear
+that the reported issue only affects client resource allocated via the
+former method. While the actual bug fix is deferred, this refactoring
+lays the groundwork for it.
+
+[1] https://sourceforge.net/p/linux1394/mailman/linux1394-devel/thread/20260404110936.GA282614%40sakamocchi.jp/#msg59317811
+
+Takashi Sakamoto (7):
+  firewire: core: code refactoring for early return at client resource
+    allocation
+  firewire: core: code refactoring to queue work item for iso_resource
+  firewire: core: code refactoring for helper function to fill
+    iso_resource parameters
+  firewire: core: split functions for iso_resource once operation
+  firewire: core: code cleanup to remove old implementations for once
+    operation
+  firewire: core: append _auto suffix for non-once iso resource
+    operations
+  firewire: core: code cleanup for iso resource auto creation
+
+ drivers/firewire/core-cdev.c | 285 +++++++++++++++++++++--------------
+ 1 file changed, 176 insertions(+), 109 deletions(-)
+
+
+base-commit: 254f49634ee16a731174d2ae34bc50bd5f45e731
 -- 
 2.53.0
 
