@@ -1,8 +1,8 @@
 From: Takashi Sakamoto <o-takashi@sakamocchi.jp>
-Subject: [PATCH 3/4] firewire: core: refactor notification type determination
- after isoc resource management in cdev
-Date: Fri,  1 May 2026 22:58:22 +0900
-Message-ID: <20260501135823.241940-4-o-takashi@sakamocchi.jp>
+Subject: [PATCH 1/4] firewire: core: reduce critical section duration in
+ pre-processing of isoc resource management in cdev
+Date: Fri,  1 May 2026 22:58:20 +0900
+Message-ID: <20260501135823.241940-2-o-takashi@sakamocchi.jp>
 In-Reply-To: <20260501135823.241940-1-o-takashi@sakamocchi.jp>
 References: <20260501135823.241940-1-o-takashi@sakamocchi.jp>
 MIME-Version: 1.0
@@ -12,59 +12,75 @@ List-Id: <linux1394-devel.lists.sourceforge.net>
 To: linux1394-devel@lists.sourceforge.net
 Cc: linux-kernel@vger.kernel.org
 
-After managing the actual isochronous resources, there is
-post-processing logic to determine what type of event should be
-notified. However, there is room for improvement.
+It is preferable for the critical section to be as small as possible.
+Current implementation of iso_resource_auto_work() function uses a
+spinlock to control concurrent access to members of fw_card, fw_device,
+iso_resource_auto structures, however the locking duration could be
+reduced.
 
-This commit refactors the logic.
+This commit refactors to shorten that duration.
 
 Signed-off-by: Takashi Sakamoto <o-takashi@sakamocchi.jp>
 ---
- drivers/firewire/core-cdev.c | 27 +++++++++++++++++----------
- 1 file changed, 17 insertions(+), 10 deletions(-)
+ drivers/firewire/core-cdev.c | 34 +++++++++++++++++++---------------
+ 1 file changed, 19 insertions(+), 15 deletions(-)
 
 diff --git a/drivers/firewire/core-cdev.c b/drivers/firewire/core-cdev.c
-index 0d57b61ade12..4ce8754da93f 100644
+index bcfb20b770df..887783e4bd52 100644
 --- a/drivers/firewire/core-cdev.c
 +++ b/drivers/firewire/core-cdev.c
-@@ -1390,20 +1390,27 @@ static void iso_resource_auto_work(struct work_struct *work)
- 		}
+@@ -1329,32 +1329,36 @@ static void iso_resource_auto_work(struct work_struct *work)
+ 	struct iso_resource_auto *r = from_work(r, work, work.work);
+ 	struct client *client = r->client;
+ 	unsigned long index = r->resource.handle;
+-	int generation, channel, bandwidth, todo;
++	int current_generation, resource_generation, channel, bandwidth, todo;
++	u64 reset_jiffies;
+ 	bool skip, free, success;
+ 
+ 	scoped_guard(spinlock_irq, &client->lock) {
+-		generation = client->device->generation;
++		reset_jiffies = client->device->card->reset_jiffies;
++		current_generation = client->device->generation;
++		resource_generation = r->params.generation;
++		r->params.generation = current_generation;
+ 		todo = r->todo;
+-		// Allow 1000ms grace period for other reallocations.
+-		if (todo == ISO_RES_AUTO_ALLOC &&
+-		    time_is_after_jiffies64(client->device->card->reset_jiffies + secs_to_jiffies(1))) {
+-			schedule_iso_resource_auto(r, msecs_to_jiffies(333));
+-			skip = true;
+-		} else {
+-			// We could be called twice within the same generation.
+-			skip = todo == ISO_RES_AUTO_REALLOC &&
+-			       r->params.generation == generation;
+-		}
+-		free = todo == ISO_RES_AUTO_DEALLOC;
+-		r->params.generation = generation;
  	}
  
--	if (todo == ISO_RES_AUTO_ALLOC && channel >= 0)
--		r->params.channels = 1ULL << channel;
--
--	if (todo == ISO_RES_AUTO_REALLOC && success)
--		goto out;
--
--	if (todo == ISO_RES_AUTO_ALLOC) {
--		e = r->e_alloc;
--		r->e_alloc = NULL;
--	} else {
-+	if (todo == ISO_RES_AUTO_DEALLOC) {
- 		free = true;
- 		e = r->e_dealloc;
- 		r->e_dealloc = NULL;
++	// Allow 1000ms grace period for other reallocations.
++	if (todo == ISO_RES_AUTO_ALLOC &&
++	    time_is_after_jiffies64(reset_jiffies + secs_to_jiffies(1))) {
++		schedule_iso_resource_auto(r, msecs_to_jiffies(333));
++		skip = true;
 +	} else {
-+		if (todo == ISO_RES_AUTO_REALLOC) {
-+			if (success)
-+				goto out;
++		// We could be called twice within the same generation.
++		skip = todo == ISO_RES_AUTO_REALLOC &&
++		       resource_generation == current_generation;
++	}
++	free = todo == ISO_RES_AUTO_DEALLOC;
 +
-+			// Notify the userspace client of the failure through a deallocation event.
-+			e = r->e_dealloc;
-+			r->e_dealloc = NULL;
-+		} else {
-+			if (channel >= 0)
-+				r->params.channels = 1ULL << channel;
-+
-+			e = r->e_alloc;
-+			r->e_alloc = NULL;
-+		}
- 	}
-+
- 	e->iso_resource.handle    = r->resource.handle;
- 	e->iso_resource.channel   = channel;
- 	e->iso_resource.bandwidth = bandwidth;
+ 	if (skip)
+ 		goto out;
+ 
+ 	bandwidth = r->params.bandwidth;
+ 
+-	fw_iso_resource_manage(client->device->card, generation,
++	fw_iso_resource_manage(client->device->card, current_generation,
+ 			r->params.channels, &channel, &bandwidth,
+ 			todo == ISO_RES_AUTO_ALLOC ||
+ 			todo == ISO_RES_AUTO_REALLOC);
 -- 
 2.53.0
 
