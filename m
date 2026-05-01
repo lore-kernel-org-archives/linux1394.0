@@ -1,52 +1,73 @@
-Date: Sun, 3 May 2026 20:47:14 +0900
 From: Takashi Sakamoto <o-takashi@sakamocchi.jp>
-Subject: Re: [PATCH 0/4] firewire: core: code refactoring for isoc resource
- management work in cdev layer
-Message-ID: <20260503114714.GA353219@sakamocchi.jp>
+Subject: [PATCH 3/4] firewire: core: refactor notification type determination
+ after isoc resource management in cdev
+Date: Fri,  1 May 2026 22:58:22 +0900
+Message-ID: <20260501135823.241940-4-o-takashi@sakamocchi.jp>
+In-Reply-To: <20260501135823.241940-1-o-takashi@sakamocchi.jp>
 References: <20260501135823.241940-1-o-takashi@sakamocchi.jp>
 MIME-Version: 1.0
-In-Reply-To: <20260501135823.241940-1-o-takashi@sakamocchi.jp>
-Content-Type: text/plain; charset=us-ascii
+Content-Type: text/plain; charset="utf-8"
 Content-Transfer-Encoding: 8bit
-Content-Disposition: inline
 List-Id: <linux1394-devel.lists.sourceforge.net>
 To: linux1394-devel@lists.sourceforge.net
 Cc: linux-kernel@vger.kernel.org
 
-On Fri, May 01, 2026 at 10:58:19PM +0900, Takashi Sakamoto wrote:
-> Hi,
-> 
-> In the cdev layer of this subsystem, there are two ways to manage
-> isochronous resources. My previous work separated the logic for these
-> approaches[1]. However, there is still room to improve the current
-> implementation, particularly in the code path that maintains
-> isochronous resources managed by the kernel, where the current code can
-> be simplified.
-> 
-> This patchset refactors the relevant code accordingly.
-> 
-> 
-> [1] https://lore.kernel.org/lkml/20260429093449.160545-1-o-takashi@sakamocchi.jp/
-> 
-> Takashi Sakamoto (4):
->   firewire: core: reduce critical section duration in pre-processing of
->     isoc resource management in cdev
->   firewire: core: use switch statement for post-processing of isoc
->     resource management in cdev
->   firewire: core: refactor notification type determination after isoc
->     resource management in cdev
->   firewire: core: move allocation/reallocation paths into specific branch
->     after isoc resource management in cdev
-> 
->  drivers/firewire/core-cdev.c | 115 +++++++++++++++++++----------------
->  1 file changed, 64 insertions(+), 51 deletions(-)
+After managing the actual isochronous resources, there is
+post-processing logic to determine what type of event should be
+notified. However, there is room for improvement.
 
-Applied to for-next branch.
+This commit refactors the logic.
 
+Signed-off-by: Takashi Sakamoto <o-takashi@sakamocchi.jp>
+---
+ drivers/firewire/core-cdev.c | 27 +++++++++++++++++----------
+ 1 file changed, 17 insertions(+), 10 deletions(-)
 
-Regards
+diff --git a/drivers/firewire/core-cdev.c b/drivers/firewire/core-cdev.c
+index 0d57b61ade12..4ce8754da93f 100644
+--- a/drivers/firewire/core-cdev.c
++++ b/drivers/firewire/core-cdev.c
+@@ -1390,20 +1390,27 @@ static void iso_resource_auto_work(struct work_struct *work)
+ 		}
+ 	}
+ 
+-	if (todo == ISO_RES_AUTO_ALLOC && channel >= 0)
+-		r->params.channels = 1ULL << channel;
+-
+-	if (todo == ISO_RES_AUTO_REALLOC && success)
+-		goto out;
+-
+-	if (todo == ISO_RES_AUTO_ALLOC) {
+-		e = r->e_alloc;
+-		r->e_alloc = NULL;
+-	} else {
++	if (todo == ISO_RES_AUTO_DEALLOC) {
+ 		free = true;
+ 		e = r->e_dealloc;
+ 		r->e_dealloc = NULL;
++	} else {
++		if (todo == ISO_RES_AUTO_REALLOC) {
++			if (success)
++				goto out;
++
++			// Notify the userspace client of the failure through a deallocation event.
++			e = r->e_dealloc;
++			r->e_dealloc = NULL;
++		} else {
++			if (channel >= 0)
++				r->params.channels = 1ULL << channel;
++
++			e = r->e_alloc;
++			r->e_alloc = NULL;
++		}
+ 	}
++
+ 	e->iso_resource.handle    = r->resource.handle;
+ 	e->iso_resource.channel   = channel;
+ 	e->iso_resource.bandwidth = bandwidth;
+-- 
+2.53.0
 
-Takashi Sakamoto
 
 
 
