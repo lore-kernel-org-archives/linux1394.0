@@ -1,8 +1,8 @@
 From: Takashi Sakamoto <o-takashi@sakamocchi.jp>
-Subject: [PATCH 2/3] firewire: core: rename member name for channel mask of
- isoc resource
-Date: Wed, 20 May 2026 22:08:39 +0900
-Message-ID: <20260520130840.629934-3-o-takashi@sakamocchi.jp>
+Subject: [PATCH 3/3] firewire: core: cancel using delayed work for
+ iso_resource_once management
+Date: Wed, 20 May 2026 22:08:40 +0900
+Message-ID: <20260520130840.629934-4-o-takashi@sakamocchi.jp>
 In-Reply-To: <20260520130840.629934-1-o-takashi@sakamocchi.jp>
 References: <20260520130840.629934-1-o-takashi@sakamocchi.jp>
 MIME-Version: 1.0
@@ -12,65 +12,64 @@ List-Id: <linux1394-devel.lists.sourceforge.net>
 To: linux1394-devel@lists.sourceforge.net
 Cc: linux-kernel@vger.kernel.org
 
-The iso_resource_params structure has a member for channel mask, while
-the name of field is easy to misinterpret.
-
-Append _mask to the member name.
+There is no need to use deferrable type of work for iso_resource_once
+management because the work is queued to run immediately.
 
 Signed-off-by: Takashi Sakamoto <o-takashi@sakamocchi.jp>
 ---
- drivers/firewire/core-cdev.c | 10 +++++-----
- 1 file changed, 5 insertions(+), 5 deletions(-)
+ drivers/firewire/core-cdev.c | 11 +++++------
+ 1 file changed, 5 insertions(+), 6 deletions(-)
 
 diff --git a/drivers/firewire/core-cdev.c b/drivers/firewire/core-cdev.c
-index c669c9e42d34..56c21cabc20c 100644
+index 56c21cabc20c..e49d8a58be09 100644
 --- a/drivers/firewire/core-cdev.c
 +++ b/drivers/firewire/core-cdev.c
-@@ -129,7 +129,7 @@ struct descriptor_resource {
- };
+@@ -150,8 +150,7 @@ struct iso_resource_auto {
  
- struct iso_resource_params {
--	u64 channels;
-+	u64 channels_mask;
- 	s32 bandwidth;
- };
+ struct iso_resource_once {
+ 	struct client *client;
+-	// Schedule work and access todo only with client->lock held.
+-	struct delayed_work work;
++	struct work_struct work;
+ 	enum {
+ 		ISO_RES_ONCE_ALLOC,
+ 		ISO_RES_ONCE_DEALLOC,
+@@ -1486,7 +1485,7 @@ static int ioctl_deallocate_iso_resource(struct client *client,
  
-@@ -1316,7 +1316,7 @@ static int fill_iso_resource_params(struct iso_resource_params *params,
- 	    request->bandwidth > BANDWIDTH_AVAILABLE_INITIAL)
- 		return -EINVAL;
+ static void iso_resource_once_work(struct work_struct *work)
+ {
+-	struct iso_resource_once *r = from_work(r, work, work.work);
++	struct iso_resource_once *r = from_work(r, work, work);
+ 	struct client *client = r->client;
+ 	struct iso_resource_event *e = r->event;
+ 	int generation, channel, bandwidth;
+@@ -1505,7 +1504,7 @@ static void iso_resource_once_work(struct work_struct *work)
  
--	params->channels = request->channels;
-+	params->channels_mask = request->channels;
- 	params->bandwidth = request->bandwidth;
+ 	queue_event(client, &e->event, &e->iso_resource, sizeof(e->iso_resource), NULL, 0);
  
- 	return 0;
-@@ -1360,7 +1360,7 @@ static void iso_resource_auto_work(struct work_struct *work)
+-	cancel_delayed_work(&r->work);
++	cancel_work(&r->work);
+ 	kfree(r);
  
- 	bandwidth = r->params.bandwidth;
+ 	client_put(client);
+@@ -1525,7 +1524,7 @@ static int init_iso_resource_once(struct client *client,
+ 	if (err < 0)
+ 		return err;
  
--	fw_iso_resource_manage(client->device->card, current_generation, r->params.channels,
-+	fw_iso_resource_manage(client->device->card, current_generation, r->params.channels_mask,
- 			       &channel, &bandwidth, todo != ISO_RES_AUTO_DEALLOC);
+-	INIT_DELAYED_WORK(&r->work, iso_resource_once_work);
++	INIT_WORK(&r->work, iso_resource_once_work);
+ 	r->client = client;
+ 	r->todo	= todo;
  
- 	if (todo == ISO_RES_AUTO_DEALLOC) {
-@@ -1402,7 +1402,7 @@ static void iso_resource_auto_work(struct work_struct *work)
- 				r->todo = ISO_RES_AUTO_REALLOC;
+@@ -1539,7 +1538,7 @@ static int init_iso_resource_once(struct client *client,
+ 	// Keep the client until work item finishing.
+ 	client_get(r->client);
  
- 			if (channel >= 0)
--				r->params.channels = 1ULL << channel;
-+				r->params.channels_mask = BIT_ULL(channel);
+-	queue_delayed_work(fw_workqueue, &no_free_ptr(r)->work, 0);
++	queue_work(fw_workqueue, &no_free_ptr(r)->work);
  
- 			e = r->e_alloc;
- 			r->e_alloc = NULL;
-@@ -1496,7 +1496,7 @@ static void iso_resource_once_work(struct work_struct *work)
+ 	request->handle = UNAVAILABLE_HANDLE;
  
- 	bandwidth = r->params.bandwidth;
- 
--	fw_iso_resource_manage(client->device->card, generation, r->params.channels, &channel,
-+	fw_iso_resource_manage(client->device->card, generation, r->params.channels_mask, &channel,
- 			       &bandwidth, r->todo == ISO_RES_ONCE_ALLOC);
- 
- 	e->iso_resource.handle = UNAVAILABLE_HANDLE;
 -- 
 2.53.0
 
