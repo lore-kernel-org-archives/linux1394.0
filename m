@@ -1,8 +1,8 @@
 From: Takashi Sakamoto <o-takashi@sakamocchi.jp>
-Subject: [PATCH 3/3] firewire: core: cancel using delayed work for
- iso_resource_once management
-Date: Wed, 20 May 2026 22:08:40 +0900
-Message-ID: <20260520130840.629934-4-o-takashi@sakamocchi.jp>
+Subject: [PATCH 1/3] firewire: core: minor code refactoring for case-dependent
+ parameters of iso resources management
+Date: Wed, 20 May 2026 22:08:38 +0900
+Message-ID: <20260520130840.629934-2-o-takashi@sakamocchi.jp>
 In-Reply-To: <20260520130840.629934-1-o-takashi@sakamocchi.jp>
 References: <20260520130840.629934-1-o-takashi@sakamocchi.jp>
 MIME-Version: 1.0
@@ -12,64 +12,63 @@ List-Id: <linux1394-devel.lists.sourceforge.net>
 To: linux1394-devel@lists.sourceforge.net
 Cc: linux-kernel@vger.kernel.org
 
-There is no need to use deferrable type of work for iso_resource_once
-management because the work is queued to run immediately.
+The generation parameter is specific to the auto case of iso resources
+management, while it is in the common parameter structure.
+
+Move the generation member to the structure specific to auto case.
 
 Signed-off-by: Takashi Sakamoto <o-takashi@sakamocchi.jp>
 ---
- drivers/firewire/core-cdev.c | 11 +++++------
- 1 file changed, 5 insertions(+), 6 deletions(-)
+ drivers/firewire/core-cdev.c | 8 +++-----
+ 1 file changed, 3 insertions(+), 5 deletions(-)
 
 diff --git a/drivers/firewire/core-cdev.c b/drivers/firewire/core-cdev.c
-index 56c21cabc20c..e49d8a58be09 100644
+index c166e7617d2a..c669c9e42d34 100644
 --- a/drivers/firewire/core-cdev.c
 +++ b/drivers/firewire/core-cdev.c
-@@ -150,8 +150,7 @@ struct iso_resource_auto {
+@@ -129,7 +129,6 @@ struct descriptor_resource {
+ };
  
- struct iso_resource_once {
- 	struct client *client;
--	// Schedule work and access todo only with client->lock held.
--	struct delayed_work work;
-+	struct work_struct work;
- 	enum {
- 		ISO_RES_ONCE_ALLOC,
- 		ISO_RES_ONCE_DEALLOC,
-@@ -1486,7 +1485,7 @@ static int ioctl_deallocate_iso_resource(struct client *client,
+ struct iso_resource_params {
+-	int generation;
+ 	u64 channels;
+ 	s32 bandwidth;
+ };
+@@ -144,6 +143,7 @@ struct iso_resource_auto {
+ 		ISO_RES_AUTO_REALLOC,
+ 		ISO_RES_AUTO_DEALLOC,
+ 	} todo;
++	int generation;
+ 	struct iso_resource_params params;
+ 	struct iso_resource_event *e_alloc, *e_dealloc;
+ };
+@@ -1316,7 +1316,6 @@ static int fill_iso_resource_params(struct iso_resource_params *params,
+ 	    request->bandwidth > BANDWIDTH_AVAILABLE_INITIAL)
+ 		return -EINVAL;
  
- static void iso_resource_once_work(struct work_struct *work)
- {
--	struct iso_resource_once *r = from_work(r, work, work.work);
-+	struct iso_resource_once *r = from_work(r, work, work);
- 	struct client *client = r->client;
- 	struct iso_resource_event *e = r->event;
- 	int generation, channel, bandwidth;
-@@ -1505,7 +1504,7 @@ static void iso_resource_once_work(struct work_struct *work)
+-	params->generation = -1;
+ 	params->channels = request->channels;
+ 	params->bandwidth = request->bandwidth;
  
- 	queue_event(client, &e->event, &e->iso_resource, sizeof(e->iso_resource), NULL, 0);
+@@ -1336,8 +1335,8 @@ static void iso_resource_auto_work(struct work_struct *work)
+ 	scoped_guard(spinlock_irq, &client->lock) {
+ 		reset_jiffies = client->device->card->reset_jiffies;
+ 		current_generation = client->device->generation;
+-		resource_generation = r->params.generation;
+-		r->params.generation = current_generation;
++		resource_generation = r->generation;
++		r->generation = current_generation;
+ 		todo = r->todo;
+ 	}
  
--	cancel_delayed_work(&r->work);
-+	cancel_work(&r->work);
- 	kfree(r);
+@@ -1495,7 +1494,6 @@ static void iso_resource_once_work(struct work_struct *work)
+ 	scoped_guard(spinlock_irq, &client->lock)
+ 		generation = client->device->generation;
  
- 	client_put(client);
-@@ -1525,7 +1524,7 @@ static int init_iso_resource_once(struct client *client,
- 	if (err < 0)
- 		return err;
+-	r->params.generation = generation;
+ 	bandwidth = r->params.bandwidth;
  
--	INIT_DELAYED_WORK(&r->work, iso_resource_once_work);
-+	INIT_WORK(&r->work, iso_resource_once_work);
- 	r->client = client;
- 	r->todo	= todo;
- 
-@@ -1539,7 +1538,7 @@ static int init_iso_resource_once(struct client *client,
- 	// Keep the client until work item finishing.
- 	client_get(r->client);
- 
--	queue_delayed_work(fw_workqueue, &no_free_ptr(r)->work, 0);
-+	queue_work(fw_workqueue, &no_free_ptr(r)->work);
- 
- 	request->handle = UNAVAILABLE_HANDLE;
- 
+ 	fw_iso_resource_manage(client->device->card, generation, r->params.channels, &channel,
 -- 
 2.53.0
 
