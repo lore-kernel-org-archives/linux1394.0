@@ -1,82 +1,83 @@
-Date: Sat, 20 Jun 2026 17:10:47 +0900
+Date: Mon, 15 Jun 2026 20:11:22 +0900
 From: Takashi Sakamoto <o-takashi@sakamocchi.jp>
-Subject: [GIT PULL] firewire updates for v7.2
-Message-ID: <20260620081047.GA304347@sakamocchi.jp>
+Subject: Re: [PATCH] firewire: core: propagate cycle-timer read failure in
+ legacy ioctl
+Message-ID: <20260615111122.GA176369@sakamocchi.jp>
+References: <20260614151543.2976015-1-michael.bommarito@gmail.com>
 MIME-Version: 1.0
-Content-Type: text/plain; charset=iso-8859-1
+In-Reply-To: <20260614151543.2976015-1-michael.bommarito@gmail.com>
+Content-Type: text/plain; charset=us-ascii
 Content-Transfer-Encoding: 8bit
 Content-Disposition: inline
 List-Id: <linux1394-devel.lists.sourceforge.net>
-To: torvalds@linux-foundation.org
-Cc: linux-kernel@vger.kernel.org, linux1394-devel@lists.sourceforge.net, linux-sound@vger.kernel.org
+To: Michael Bommarito <michael.bommarito@gmail.com>
+Cc: linux1394-devel@lists.sourceforge.net, linux-kernel@vger.kernel.org
 
-The following changes since commit 254f49634ee16a731174d2ae34bc50bd5f45e731:
+Hi,
 
-  Linux 7.1-rc1 (2026-04-26 14:19:00 -0700)
+Thanks for the patch, however I can see some subtle gotchas.
 
-are available in the Git repository at:
+On Sun, Jun 14, 2026 at 11:15:43AM -0400, Michael Bommarito wrote:
+> The legacy FW_CDEV_IOC_GET_CYCLE_TIMER handler ioctl_get_cycle_timer()
+> reads into a local struct fw_cdev_get_cycle_timer2 via
+> ioctl_get_cycle_timer2() and then copies tv_sec, tv_nsec and cycle_timer
+> into the user-visible output, but it ignores the helper's return value.
+> Since commit bacf921c42bb ("firewire: core: use guard macro to disable
+> local IRQ") the helper returns early on fw_card_read_cycle_time()
+> failure (for example -ENODEV after the dummy card driver is swapped in
+> during controller removal) without writing those fields, so the wrapper
+> copies out the uninitialized local: 12 of the 16 user-visible bytes are
+> uninitialized kernel stack. The non-legacy ioctl already returns the
+> error on this path.
+> 
+> Propagate the helper return value so no output is copied on failure.
+> 
+> Reproduced under KMSAN; the legacy wrapper no longer returns
+> uninitialized cycle-timer bytes after this change.
+> 
+> Fixes: bacf921c42bb ("firewire: core: use guard macro to disable local IRQ")
+> Cc: stable@vger.kernel.org # v6.12+
+> Assisted-by: Claude:claude-opus-4-8
+> Signed-off-by: Michael Bommarito <michael.bommarito@gmail.com>
+> ---
+> Reproduction (v7.1-rc4, x86_64 QEMU, CONFIG_KMSAN=y, stack auto-init off):
+> 
+> With fw_card_read_cycle_time() forced to fail, the stock legacy handler
+> returns 0 and KMSAN reports the uninitialized local being stored to the
+> output:
+> 
+>   BUG: KMSAN: uninit-value in ioctl_get_cycle_timer
+>   Local variable ct2 created at: ioctl_get_cycle_timer
+> 
+> The leaked output is local_time (8 bytes, bytes 0-7, computed from the
+> uninitialized tv_sec/tv_nsec) and cycle_timer (4 bytes, bytes 8-11,
+> copied verbatim). After this change the handler returns -ENODEV and the
+> KMSAN reports are gone; a success-path control stays clean.
+> 
+>  drivers/firewire/core-cdev.c | 5 ++++-
+>  1 file changed, 4 insertions(+), 1 deletion(-)
 
-  git://git.kernel.org/pub/scm/linux/kernel/git/ieee1394/linux1394.git tags/firewire-updates-7.2
+The issued function, ioctl_get_cycle_timer() was introduced by a commit
+abfe5a01ef1e ("firewire: cdev: add more flexible cycle timer ioctl")[1].
+We can see in this time the function has already ignored the return value
+of get_cycle_timer2(). The issue is independent of the later commit
+bacf921c42bb ("firewire: core: use guard macro to disable local IRQ").
 
-for you to fetch changes up to e954726de56963754c8ac9d9e76b3f59d12fef17:
+Besides, userspace applications can unbind 1394 OHCI driver in any time,
+so it is possible to use the vulnerability reading small part of kernel
+stack. (Understandably, if the attacker is successful to install 1394
+OHCI device to the target hardware, he or she can accomplish more jobs
+regardless of the issue.)
 
-  firewire: core: Open-code topology list walk (2026-06-13 11:10:23 +0900)
+Anyway, the leak of kernel stack to userspace is not preferable itself.
+I would like to see your revised patch, writing on your own.
 
-----------------------------------------------------------------
-firewire updates for v7.2
+[1] https://git.kernel.org/pub/scm/linux/kernel/git/torvalds/linux.git/commit/?id=abfe5a01ef1e4
 
-This update includes the following changes.
 
-Unit drivers have been able to assign an arbitrary value in the mod_device
-entry, which is typed as kernel_ulong_t. While storing the pointer value
-is legitimate, conversion back to a pointer has been performed without
-preserving const qualifier. Uwe Kleine-König introduced an union to
-provide safer and more robust conversions, as part of the ongoing CHERI
-enhancement work for ARM and RISC-V architectures. This update includes
-changes in the sound subsystem, since the conversion pattern is widely
-used in ALSA firewire stack.
+Thanks
 
-The userspace applications can request the core function to perform
-isochronous resource management procedures. Dingsoul reported
-reference-count leak when these procedures are processed in workqueue
-contexts. This update refactors the relevant code paths following a divide
-and conquer approach. Consequently, it became clear that the issue still
-remain only in the path when userspace applications delegate automatic
-resource reallocation after bus resets to the core. In practice, the leak
-is rarely triggered, and a complete fix is still in progress.
-
-----------------------------------------------------------------
-Kaitao Cheng (1):
-      firewire: core: Open-code topology list walk
-
-Takashi Sakamoto (14):
-      firewire: core: code refactoring for early return at client resource allocation
-      firewire: core: code refactoring to queue work item for iso_resource
-      firewire: core: code refactoring for helper function to fill iso_resource parameters
-      firewire: core: split functions for iso_resource once operation
-      firewire: core: code cleanup to remove old implementations for once operation
-      firewire: core: append _auto suffix for non-once iso resource operations
-      firewire: core: code cleanup for iso resource auto creation
-      firewire: core: reduce critical section duration in pre-processing of isoc resource management in cdev
-      firewire: core: use switch statement for post-processing of isoc resource management in cdev
-      firewire: core: refactor notification type determination after isoc resource management in cdev
-      firewire: core: move allocation/reallocation paths into specific branch after isoc resource management in cdev
-      firewire: core: minor code refactoring for case-dependent parameters of iso resources management
-      firewire: core: rename member name for channel mask of isoc resource
-      firewire: core: cancel using delayed work for iso_resource_once management
-
-Uwe Kleine-König (The Capable Hub) (2):
-      firewire: Simplify storing pointers in device id struct
-      ALSA: firewire: Make use of ieee1394's .driver_data_ptr
-
- drivers/firewire/core-cdev.c     | 361 ++++++++++++++++++++++++---------------
- drivers/firewire/core-topology.c |   4 +-
- include/linux/mod_devicetable.h  |   5 +-
- sound/firewire/dice/dice.c       |  34 ++--
- sound/firewire/fireface/ff.c     |  12 +-
- sound/firewire/motu/motu.c       |   6 +-
- sound/firewire/oxfw/oxfw.c       |   4 +-
- 7 files changed, 254 insertions(+), 172 deletions(-)
+Takashi Sakamoto
 
 
 
