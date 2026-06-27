@@ -1,93 +1,65 @@
-Date: Mon, 13 Jul 2026 19:45:40 +0900
+Date: Sat, 27 Jun 2026 22:46:31 +0900
 From: Takashi Sakamoto <o-takashi@sakamocchi.jp>
-Subject: Re: [RFC PATCH] firewire: ohci: disable MSI on Agere/LSI FW643 rev 8
-Message-ID: <20260713104540.GA21068@sakamocchi.jp>
-References: <CAEaDZPyoFMScWqZs+4gUo68pF3pvuaZL+9z_Br=xdXs28POfoQ@mail.gmail.com>
+Subject: Re: [PATCH] fix: firewire: report_lost_node: unconditional
+ fw_node_put after   conditional fw_node_event causes excess put
+Message-ID: <20260627134631.GA386463@sakamocchi.jp>
+References: <20260626123743.36388-1-vulab@iscas.ac.cn>
 MIME-Version: 1.0
-In-Reply-To: <CAEaDZPyoFMScWqZs+4gUo68pF3pvuaZL+9z_Br=xdXs28POfoQ@mail.gmail.com>
+In-Reply-To: <20260626123743.36388-1-vulab@iscas.ac.cn>
 Content-Type: text/plain; charset=us-ascii
 Content-Transfer-Encoding: 8bit
 Content-Disposition: inline
 List-Id: <linux1394-devel.lists.sourceforge.net>
-To: Tchirek Afra <yhyhyhyhgsgsgsgs@gmail.com>
-Cc: linux1394-devel@lists.sourceforge.net
+To: WenTao Liang <vulab@iscas.ac.cn>
+Cc: linux1394-devel@lists.sourceforge.net, linux-kernel@vger.kernel.org, stable@vger.kernel.org
 
 Hi,
 
-On Sat, Jul 11, 2026 at 10:52:22AM -0400, Tchirek Afra wrote:
-> Sent as RFC because the failure is so far characterized on a single
-> machine; if scoping the quirk to Apple systems is preferred, I am
-> happy to rework it.
+Thanks for the patch.
 
-When I faced the issue caused by a specific combination of hardware[1],
-I utilized CPU feature flag (X86_FEATURE_ZEN), the PCI ID for the specific
-1394 OHCI hardware (PCI_VENDOR_ID_VIA/PCI_DEVICE_ID_VIA_VT630X), and the
-PCI ID for bus bridge (PCI_VENDOR_ID_ASMEDIA/PCI_DEVICE_ID_ASMEDIA_ASM108X).
+On Fri, Jun 26, 2026 at 08:37:43PM +0800, WenTao Liang wrote:
+> report_lost_node unconditionally calls fw_node_put after fw_node_event,
+>   but fw_node_event does not unconditionally acquire a reference. Since
+>   for_each_fw_node already holds a reference on the node during traversal,
+>   the extra fw_node_put over-decrements the refcount. The sibling callback
+>   report_found_node does not call fw_node_put, confirming the extra put is
+>   erroneous.
+> 
+> Cc: stable@vger.kernel.org
+> Fixes: 3038e353cfaf ("firewire: Add core firewire stack.")
+> Signed-off-by: WenTao Liang <vulab@iscas.ac.cn>
+> ---
+>  drivers/firewire/core-topology.c | 1 -
+>  1 file changed, 1 deletion(-)
+ 
+As you note, in for_each_fw_node(), the reference count is incremented
+for safe traversing over the topology tree once, and it is decremented
+surely at the end. So the decrement of reference count in report_lost_node()
+is the different purpose.
 
-I don't know exactly how to predict your issue on runtime, however the
-combination of hardware ID check would be more preferable change than the
-change applied widely.
+> diff --git a/drivers/firewire/core-topology.c b/drivers/firewire/core-topology.c
+> index bb2d2db30795..49820e4a34ff 100644
+> --- a/drivers/firewire/core-topology.c
+> +++ b/drivers/firewire/core-topology.c
+> @@ -298,7 +298,6 @@ static void report_lost_node(struct fw_card *card,
+>  			     struct fw_node *node, struct fw_node *parent)
+>  {
+>  	fw_node_event(card, node, FW_NODE_DESTROYED);
+> -	fw_node_put(node);
+ 
+It corresponds to the initial increment of reference count when creating
+the node instance. It is the part of node removal process in the tree,
+and is required just in the line.
+  
+>  	/* Topology has changed - reset bus manager retry counter */
+>  	card->bm_retries = 0;
+> -- 
+> 2.39.5 (Apple Git-154)
 
-Does the machine (Apple MacBookPro 9.1) have any specific PCIe bus
-hardware?
 
-[1]https://git.kernel.org/pub/scm/linux/kernel/git/ieee1394/linux1394.git/commit/?id=ac9184fbb847
-
-
-Regards
+Thanks
 
 Takashi Sakamoto
-
-> The system also reports an incomplete firmware DMAR table:
-> 
->   DMAR-IR: [Firmware Bug]: ioapic 2 has no mapping iommu,
->   interrupt remapping will be disabled
-> 
-> Therefore, a platform-specific interaction cannot yet be excluded.
-> 
-> Tested on:
->   Apple MacBookPro9,1, Debian 13, kernel 6.12.85+deb13-amd64,
->   default kernel parameters (IOMMU enabled)
->   03:00.0 FireWire (IEEE 1394) [0c00]: LSI Corporation FW643 [TrueFire]
->     PCIe 1394b Controller [11c1:5901] (rev 08)
-> 
-> Failure signature while MSI is enabled:
->   IntEvent = 0x04738071 (busReset, selfIDComplete, RQPkt pending)
->   firewire_ohci count in /proc/interrupts frozen (78079 -> 78079 / 4s)
->   PhyControl register reads and writes keep completing
-> 
-> During all three tests the local recovery scripts deployed on this
-> machine were present but took no action (their logs show only
-> "already healthy"), so the results are attributable to the quirk
-> alone.
-> 
-> With firewire_ohci.quirks=0x10 (INTx):
->   cold boot enumeration: pass (device visible within 7s)
->   cable unplug/replug re-enumeration: pass (about 1s)
->   suspend/resume rediscovery: pass
-> 
-> Based on mainline commit dd3210c47e8d3ac6b4e9141fc68acc03b38c0ba3.
-> 
->  drivers/firewire/ohci.c | 4 ++++
->  1 file changed, 4 insertions(+)
-> 
-> diff --git a/drivers/firewire/ohci.c b/drivers/firewire/ohci.c
-> index 8153d62..175d6ad 100644
-> --- a/drivers/firewire/ohci.c
-> +++ b/drivers/firewire/ohci.c
-> @@ -3624,6 +3624,10 @@ static int pci_probe(struct pci_dev *dev,
->  			ohci->quirks = ohci_quirks[i].flags;
->  			break;
->  		}
-> +	if (dev->vendor == PCI_VENDOR_ID_ATT &&
-> +	    dev->device == PCI_DEVICE_ID_AGERE_FW643 &&
-> +	    dev->revision == 8)
-> +		ohci->quirks |= QUIRK_NO_MSI;
->  	if (param_quirks)
->  		ohci->quirks = param_quirks;
-> 
-> -- 
-> 2.47.3
 
 
 
