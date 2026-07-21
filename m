@@ -1,115 +1,46 @@
-Date: Sat, 25 Jul 2026 16:28:33 +0900
+Date: Tue, 21 Jul 2026 23:53:27 +0900
 From: Takashi Sakamoto <o-takashi@sakamocchi.jp>
-Subject: Re: [PATCH v2] firewire: core: validate descriptor bounds in
- fw_core_add_descriptor()
-Message-ID: <20260725072833.GA46151@sakamocchi.jp>
-References: <20260724101406.18673-1-sreekuttan2156239@gmail.com>
+Subject: Re: [RFC PATCH] firewire: ohci: disable MSI on Agere/LSI FW643 rev 8
+Message-ID: <20260721145327.GA7853@sakamocchi.jp>
+References: <CAEaDZPyoFMScWqZs+4gUo68pF3pvuaZL+9z_Br=xdXs28POfoQ@mail.gmail.com>
+ <20260713104540.GA21068@sakamocchi.jp>
+ <7FE68ABC-ABF9-4F36-BEC2-7BBF7CC9ED7E@paranoici.org>
+ <CAEaDZPxLYduYoFTHOPKuH8d5jyAkMpxKcR2qgChpkPBx0ewa5w@mail.gmail.com>
+ <940B5028-4827-4293-9215-B628ED086AC5@paranoici.org>
+ <CAEaDZPxw71F=aomWOTimEQnR6gfe7M9tKDM_HO4XV8qDp3B5Tw@mail.gmail.com>
 MIME-Version: 1.0
-In-Reply-To: <20260724101406.18673-1-sreekuttan2156239@gmail.com>
+In-Reply-To: <CAEaDZPxw71F=aomWOTimEQnR6gfe7M9tKDM_HO4XV8qDp3B5Tw@mail.gmail.com>
 Content-Type: text/plain; charset=us-ascii
 Content-Transfer-Encoding: 8bit
 Content-Disposition: inline
 List-Id: <linux1394-devel.lists.sourceforge.net>
-To: Sreeraj S Kurup <sreekuttan2156239@gmail.com>
-Cc: linux1394-devel@lists.sourceforge.net, linux-kernel@vger.kernel.org
+To: Tchirek Afra <yhyhyhyhgsgsgsgs@gmail.com>
+Cc: areyouloco@paranoici.org, linux1394-devel@lists.sourceforge.net
 
 Hi,
 
-Sorry to be late for reply.
-
-On Fri, Jul 24, 2026 at 10:14:06AM +0000, Sreeraj S Kurup wrote:
-> In fw_core_add_descriptor(), incoming descriptor data is processed without
-> prior bounds verification of individual sub-block headers. A malformed or
-> corrupted descriptor containing an oversized block length field can cause
-> the parsing loop to read past the end of the desc->data buffer, leading to
-> an out-of-bounds memory access.
+On Sun, Jul 19, 2026 at 01:22:40PM -0700, Tchirek Afra wrote:
+> While reading ohci.c, I also found commit 0d12f095b439:
 > 
-> Add validation logic at the start of fw_core_add_descriptor() to:
-> 1. Reject empty descriptors (length == 0) or descriptors exceeding the
->    maximum configuration ROM size (256 quadlets).
-> 2. Validate each sub-block header's embedded length against the remaining
->    descriptor length before advancing the loop pointer.
-> 3. Ensure the inner loop explicitly increments by (block_len + 1) quadlets
->    to prevent hangs or buffer overflows.
+> https://github.com/torvalds/linux/commit/0d12f095b439
 > 
-> Signed-off-by: Sreeraj S Kurup <sreekuttan2156239@gmail.com>
-> ---
-> v2:
->  - Fixed tab indentation to 8-space tabs per kernel coding style.
->  - Added explicit loop increment (i += block_len + 1) to prevent kernel hangs.
->  - Isolated changes strictly to drivers/firewire/core-card.c.
->  - Added descriptor bounds validation in fw_core_add_descriptor().
-> 
->  drivers/firewire/core-card.c | 57 +++++++++++++++++++++---------------
->  1 file changed, 34 insertions(+), 23 deletions(-)
- 
-This v2 patch conflicts on my tree (7.2-rc4). I guess that v2 was
-written on the tree to which v1 patch is applied, so my comments are
-provided to the squashed patch below.
+> It enabled busReset in the initial interrupt setup. My failed dump had
+> busReset and selfIDComplete pending after the MSI counter stopped, so
+> there may be a timing issue there as well. I want to understand that
+> before sending a v2.
 
-======== 8< --------
-diff --git a/drivers/firewire/core-card.c b/drivers/firewire/core-card.c
-index a754c6366b97..cb8ce491fe9d 100644
---- a/drivers/firewire/core-card.c
-+++ b/drivers/firewire/core-card.c
-@@ -143,7 +143,11 @@ static void generate_config_rom(struct fw_card *card, __be32 *config_rom)
- 	for (i = 0; i < j; i += length + 1)
- 		length = fw_compute_block_crc(config_rom + i);
- 
--	WARN_ON(j != config_rom_length);
-+     if (j != config_rom_length) {
-+        pr_warn("FireWire ROM length mismatch: expected %zu, got %d\n",
-+            config_rom_length, j);
-+        config_rom_length = j;
-+     }
- }
- 
- static void update_config_roms(void)
-@@ -167,15 +171,29 @@ int fw_core_add_descriptor(struct fw_descriptor *desc)
- {
- 	size_t i;
- 
-+	/* Reject empty or oversized descriptors early */
-+	if (desc->length == 0 || desc->length > 256)
+It's the part of series to support tracepoints events[1]. The reason is
+to handle the busReset event in 'trace_irq()'[2] for 'irq' event of
+'firewire_ohci' subsystem in Linux tracepoints framework. It depends on
+userspace operation, and to obsolete the 'debug' module parameter.
 
-For the above check, in_range() macro in include/linux/minmax.h is also
-available.
+As you know, during handling selfIDComplete event, the busReset event
+should be suppressed. But except for the suppression, it has no side
+effect to enable busReset event as long as I know. However, I'll check
+1394 OHCI specification later so that there is no overlooking.
 
-+		return -EINVAL;
-+	i = 0;
- 	/*
--	 * Check descriptor is valid; the length of all blocks in the
--	 * descriptor has to add up to exactly the length of the
--	 * block.
-+	 * Validate internal block structures within the descriptor. Each sub-block
-+	 * encodes its length in the top 16 bits of its header quadlet.
- 	 */
--	i = 0;
--	while (i < desc->length)
--		i += (desc->data[i] >> 16) + 1;
-+	while (i < desc->length) {
-+		u16 block_len = desc->data[i] >> 16;
-+
-+		/*
-+		 * Guard against corrupted descriptors where an individual block length
-+		 * claims to extend past the allocated end of desc->data, avoiding
-+		 * out-of-bounds reads.
-+		 */
-+		if (block_len >= desc->length - i)
-+			return -EINVAL;
-+
-+		i += block_len + 1;
-+	}
- 
-+	/* The sum of sub-block lengths must match total descriptor length */
- 	if (i != desc->length)
- 		return -EINVAL;
-======== 8< --------
-
-I think the above changes could be split into two patches:
-
-* Overall length validation.
-* Descriptor length validation.
+[1] https://lore.kernel.org/lkml/20240501073238.72769-1-o-takashi@sakamocchi.jp/
+[2] https://git.kernel.org/pub/scm/linux/kernel/git/torvalds/linux.git/tree/drivers/firewire/ohci.c?h=v7.1#n2076
 
 
 Thanks
