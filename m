@@ -1,61 +1,73 @@
-Date: Sat, 8 Aug 2026 08:38:33 +0900
+Date: Mon, 3 Aug 2026 23:34:25 +0900
 From: Takashi Sakamoto <o-takashi@sakamocchi.jp>
-Subject: Re: [PATCH] firewire: ohci: fix NULL pointer dereference in
- ar_context_release
-Message-ID: <20260807233833.GA479199@sakamocchi.jp>
-References: <90c5db71-dd1f-4d46-b9d3-2f1046cbd5ea@mail.kernel.org>
+Subject: Re: [PATCH v2] firewire: core: fix possible memory leak in
+ build_tree()
+Message-ID: <20260803143425.GA331475@sakamocchi.jp>
+References: <20260801110915.82561-1-nihaal@cse.iitm.ac.in>
 MIME-Version: 1.0
-In-Reply-To: <90c5db71-dd1f-4d46-b9d3-2f1046cbd5ea@mail.kernel.org>
+In-Reply-To: <20260801110915.82561-1-nihaal@cse.iitm.ac.in>
 Content-Type: text/plain; charset=us-ascii
 Content-Transfer-Encoding: 8bit
 Content-Disposition: inline
 List-Id: <linux1394-devel.lists.sourceforge.net>
-To: syzbot <syzbot@kernel.org>
-Cc: syzkaller-bugs@googlegroups.com, Aleksandr Nogikh <nogikh@google.com>, linux1394-devel@lists.sourceforge.net, linux-kernel@vger.kernel.org, syzbot@lists.linux.dev
+To: Abdun Nihaal <nihaal@cse.iitm.ac.in>
+Cc: linux1394-devel@lists.sourceforge.net, linux-kernel@vger.kernel.org, stable@vger.kernel.org
 
 Hi,
 
-On Fri, Aug 07, 2026 at 02:25:26PM +0000, syzbot wrote:
-> From: Aleksandr Nogikh <nogikh@google.com>
-> 
-> During the error handling path of the driver's probe function, a NULL
-> pointer dereference can occur in ar_context_release().
-> 
-> When pci_probe() fails early (e.g., if pcim_enable_device() or MMIO mapping
-> fails), the devres cleanup mechanism invokes release_ohci(). This function
-> unconditionally calls ar_context_release() to clean up the asynchronous
-> receive contexts. However, if ar_context_init() was not yet called,
-> ctx->ohci remains NULL (as the fw_ohci structure is zero-initialized by
-> devres_alloc()).
-> 
-> ar_context_release() immediately dereferences ctx->ohci to get the dev
-> pointer before checking if the context was actually initialized, leading to
-> a crash:
-> 
-> Oops: general protection fault, probably for non-canonical address
-> 0xdffffc0000000001: 0000 [#1] SMP KASAN NOPTI
-> KASAN: null-ptr-deref in range [0x0000000000000008-0x000000000000000f]
-> RIP: 0010:ar_context_release+0x3f/0x380 drivers/firewire/ohci.c:543
-> Call Trace:
->  release_ohci+0x3f/0x60 drivers/firewire/ohci.c:3567
->  release_nodes drivers/base/devres.c:546 [inline]
->  devres_release_all+0x1a8/0x260 drivers/base/devres.c:576
->  device_unbind_cleanup drivers/base/dd.c:597 [inline]
->  really_probe+0x451/0xae0 drivers/base/dd.c:772
-> 
-> To fix this, move the assignment of the dev pointer after the !ctx->buffer
-> check. If ctx->buffer is NULL, it indicates that the context was never
-> successfully initialized and there is nothing to release, safely avoiding
-> the dereference of the uninitialized ctx->ohci pointer.
-> 
-> Fixes: 5716e58aecdd ("firewire: ohci: release buffer for AR req/resp contexts when managed resource is released")
-> Assisted-by: Gemini:gemini-3.5-flash Gemini:gemini-3.1-pro-preview syzbot
-> Reported-by: syzbot+d30aad27833a559defab@syzkaller.appspotmail.com
-> Closes: https://syzkaller.appspot.com/bug?extid=d30aad27833a559defab
-> Link: https://syzkaller.appspot.com/ai_job?id=10a18617-7893-42dd-bf1c-cd49e19e95d9
-> Signed-off-by: Aleksandr Nogikh <nogikh@google.com>
+Thanks you for sending the patch.
 
-Applied to for-linus branch.
+On Sat, Aug 01, 2026 at 04:39:13PM +0530, Abdun Nihaal wrote:
+> The memory allocated for node in fw_node_create() is not freed when a
+> parent port inconsistency error occurs. Fix that by invalidating
+> references to the node, and then calling fw_node_put() on it.
+> 
+> Fixes: 3038e353cfaf ("firewire: Add core firewire stack.")
+> Cc: stable@vger.kernel.org
+> Signed-off-by: Abdun Nihaal <nihaal@cse.iitm.ac.in>
+> ---
+> Compile tested only. Issue found using static analysis
+> 
+> v1->v2:
+> - Invalidate references to the node in the child nodes,
+>   as suggested by Takashi Sakamoto.
+> - Use fw_node_put() instead of kfree() for consistency
+> 
+> v1 link: https://lore.kernel.org/all/20260727095955.104972-1-nihaal@cse.iitm.ac.in/
+> 
+>  drivers/firewire/core-topology.c | 9 +++++++++
+>  1 file changed, 9 insertions(+)
+> 
+> diff --git a/drivers/firewire/core-topology.c b/drivers/firewire/core-topology.c
+> index df2ac0dab106..3d0109c3ed90 100644
+> --- a/drivers/firewire/core-topology.c
+> +++ b/drivers/firewire/core-topology.c
+> @@ -227,6 +227,15 @@ static struct fw_node *build_tree(struct fw_card *card, const u32 *sid, int self
+>  		    (enumerator.quadlet_count > 0 && parent_count != 1)) {
+>  			fw_err(card, "parent port inconsistency for node %d: "
+>  			       "parent_count=%d\n", phy_id, parent_count);
+> +			while (h != &stack) {
+
+This line would be replaced with '!list_is_head(h, &stack)' in
+include/linux/list.h.
+
+> +				child = fw_node(h);
+> +				for (i = 0; i < child->port_count; i++) {
+> +					if (child->ports[i] == node)
+> +						child->ports[i] = NULL;
+> +				}
+> +				h = h->next;
+> +			}
+> +			fw_node_put(node);
+>  			return NULL;
+>  		}
+
+After my further investigation, I realized that the memory leak still
+remains if the above error is detected in the middle of selfID sequence
+traversal, since the stack can include some node instances unlinked to
+their parent, or the issued node instance has the references to some child
+nodes which are deleted from the stack. We need more careful method to
+release all of the intermediate state of tree.
 
 
 Thanks
