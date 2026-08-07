@@ -1,106 +1,66 @@
+Date: Sat, 8 Aug 2026 08:38:33 +0900
 From: Takashi Sakamoto <o-takashi@sakamocchi.jp>
-Subject: [PATCH 1/3] firewire: core: add KUnit test skeleton for node tree
-Date: Mon, 10 Aug 2026 15:41:17 +0900
-Message-ID: <20260810064119.410324-2-o-takashi@sakamocchi.jp>
-In-Reply-To: <20260810064119.410324-1-o-takashi@sakamocchi.jp>
-References: <20260810064119.410324-1-o-takashi@sakamocchi.jp>
+Subject: Re: [PATCH] firewire: ohci: fix NULL pointer dereference in
+ ar_context_release
+Message-ID: <20260807233833.GA479199@sakamocchi.jp>
+References: <90c5db71-dd1f-4d46-b9d3-2f1046cbd5ea@mail.kernel.org>
 MIME-Version: 1.0
-Content-Type: text/plain; charset="utf-8"
+In-Reply-To: <90c5db71-dd1f-4d46-b9d3-2f1046cbd5ea@mail.kernel.org>
+Content-Type: text/plain; charset=us-ascii
 Content-Transfer-Encoding: 8bit
+Content-Disposition: inline
 List-Id: <linux1394-devel.lists.sourceforge.net>
-To: nihaal@cse.iitm.ac.in, linux1394-devel@lists.sourceforge.net
-Cc: linux-kernel@vger.kernel.org
+To: syzbot <syzbot@kernel.org>
+Cc: syzkaller-bugs@googlegroups.com, Aleksandr Nogikh <nogikh@google.com>, linux1394-devel@lists.sourceforge.net, linux-kernel@vger.kernel.org, syzbot@lists.linux.dev
 
-Some issues have been reported in node tree management. Refactoring
-the topology-related code in the core is required. Adding unit tests
-would help ensure that the refactoring does not introduce regressions.
+Hi,
 
-This commit adds a KUnit test skeleton for this purpose.
+On Fri, Aug 07, 2026 at 02:25:26PM +0000, syzbot wrote:
+> From: Aleksandr Nogikh <nogikh@google.com>
+> 
+> During the error handling path of the driver's probe function, a NULL
+> pointer dereference can occur in ar_context_release().
+> 
+> When pci_probe() fails early (e.g., if pcim_enable_device() or MMIO mapping
+> fails), the devres cleanup mechanism invokes release_ohci(). This function
+> unconditionally calls ar_context_release() to clean up the asynchronous
+> receive contexts. However, if ar_context_init() was not yet called,
+> ctx->ohci remains NULL (as the fw_ohci structure is zero-initialized by
+> devres_alloc()).
+> 
+> ar_context_release() immediately dereferences ctx->ohci to get the dev
+> pointer before checking if the context was actually initialized, leading to
+> a crash:
+> 
+> Oops: general protection fault, probably for non-canonical address
+> 0xdffffc0000000001: 0000 [#1] SMP KASAN NOPTI
+> KASAN: null-ptr-deref in range [0x0000000000000008-0x000000000000000f]
+> RIP: 0010:ar_context_release+0x3f/0x380 drivers/firewire/ohci.c:543
+> Call Trace:
+>  release_ohci+0x3f/0x60 drivers/firewire/ohci.c:3567
+>  release_nodes drivers/base/devres.c:546 [inline]
+>  devres_release_all+0x1a8/0x260 drivers/base/devres.c:576
+>  device_unbind_cleanup drivers/base/dd.c:597 [inline]
+>  really_probe+0x451/0xae0 drivers/base/dd.c:772
+> 
+> To fix this, move the assignment of the dev pointer after the !ctx->buffer
+> check. If ctx->buffer is NULL, it indicates that the context was never
+> successfully initialized and there is nothing to release, safely avoiding
+> the dereference of the uninitialized ctx->ohci pointer.
+> 
+> Fixes: 5716e58aecdd ("firewire: ohci: release buffer for AR req/resp contexts when managed resource is released")
+> Assisted-by: Gemini:gemini-3.5-flash Gemini:gemini-3.1-pro-preview syzbot
+> Reported-by: syzbot+d30aad27833a559defab@syzkaller.appspotmail.com
+> Closes: https://syzkaller.appspot.com/bug?extid=d30aad27833a559defab
+> Link: https://syzkaller.appspot.com/ai_job?id=10a18617-7893-42dd-bf1c-cd49e19e95d9
+> Signed-off-by: Aleksandr Nogikh <nogikh@google.com>
 
-Signed-off-by: Takashi Sakamoto <o-takashi@sakamocchi.jp>
----
- drivers/firewire/.kunitconfig     |  1 +
- drivers/firewire/Kconfig          | 15 +++++++++++++++
- drivers/firewire/core-topology.c  |  4 ++++
- drivers/firewire/node-tree-test.c | 19 +++++++++++++++++++
- 4 files changed, 39 insertions(+)
- create mode 100644 drivers/firewire/node-tree-test.c
+Applied to for-linus branch.
 
-diff --git a/drivers/firewire/.kunitconfig b/drivers/firewire/.kunitconfig
-index 21b7e9eef63d..7406acb00478 100644
---- a/drivers/firewire/.kunitconfig
-+++ b/drivers/firewire/.kunitconfig
-@@ -6,3 +6,4 @@ CONFIG_FIREWIRE_KUNIT_DEVICE_ATTRIBUTE_TEST=y
- CONFIG_FIREWIRE_KUNIT_PACKET_SERDES_TEST=y
- CONFIG_FIREWIRE_KUNIT_SELF_ID_SEQUENCE_HELPER_TEST=y
- CONFIG_FIREWIRE_KUNIT_OHCI_SERDES_TEST=y
-+CONFIG_FIREWIRE_KUNIT_NODE_TREE_TEST=y
-diff --git a/drivers/firewire/Kconfig b/drivers/firewire/Kconfig
-index a5f5e250223a..b5abe00accc9 100644
---- a/drivers/firewire/Kconfig
-+++ b/drivers/firewire/Kconfig
-@@ -81,6 +81,21 @@ config FIREWIRE_KUNIT_SELF_ID_SEQUENCE_HELPER_TEST
- 	  For more information on KUnit and unit tests in general, refer
- 	  to the KUnit documentation in Documentation/dev-tools/kunit/.
- 
-+config FIREWIRE_KUNIT_NODE_TREE_TEST
-+	tristate "KUnit tests for node tree" if !KUNIT_ALL_TESTS
-+	depends on FIREWIRE && KUNIT
-+	default KUNIT_ALL_TESTS
-+	help
-+	  This builds the KUnit tests for node tree.
-+
-+	  KUnit tests run during boot and output the results to the debug
-+	  log in TAP format (https://testanything.org/). Only useful for
-+	  kernel devs running KUnit test harness and are not for inclusion
-+	  into a production build.
-+
-+	  For more information on KUnit and unit tests in general, refer
-+	  to the KUnit documentation in Documentation/dev-tools/kunit/.
-+
- config FIREWIRE_OHCI
- 	tristate "OHCI-1394 controllers"
- 	depends on PCI && FIREWIRE
-diff --git a/drivers/firewire/core-topology.c b/drivers/firewire/core-topology.c
-index df2ac0dab106..1d3a4419f554 100644
---- a/drivers/firewire/core-topology.c
-+++ b/drivers/firewire/core-topology.c
-@@ -507,3 +507,7 @@ void fw_core_handle_bus_reset(struct fw_card *card, int node_id, int generation,
- 	}
- }
- EXPORT_SYMBOL(fw_core_handle_bus_reset);
-+
-+#ifdef CONFIG_FIREWIRE_KUNIT_NODE_TREE_TEST
-+#include "node-tree-test.c"
-+#endif
-diff --git a/drivers/firewire/node-tree-test.c b/drivers/firewire/node-tree-test.c
-new file mode 100644
-index 000000000000..fca71dd99b25
---- /dev/null
-+++ b/drivers/firewire/node-tree-test.c
-@@ -0,0 +1,19 @@
-+// SPDX-License-Identifier: GPL-2.0-only
-+//
-+// node-tree-test.c - An application of Kunit to test node tree.
-+//
-+// Copyright (c) 2026 Takashi Sakamoto
-+//
-+// This file can not be built independently since it is intentionally included in core-topology.c.
-+
-+#include <kunit/test.h>
-+
-+static struct kunit_case node_tree_test_cases[] = {
-+	{}
-+};
-+
-+static struct kunit_suite node_tree_test_suite = {
-+	.name = "firewire-node-tree",
-+	.test_cases = node_tree_test_cases,
-+};
-+kunit_test_suite(node_tree_test_suite);
--- 
-2.53.0
 
+Thanks
+
+Takashi Sakamoto
 
 
 
