@@ -1,92 +1,136 @@
-Date: Tue, 11 Aug 2026 17:13:55 +0900
 From: Takashi Sakamoto <o-takashi@sakamocchi.jp>
-Subject: Re: [PATCH 0/3] firewire: core: add KUnit tests for tree building
-Message-ID: <20260811081355.GA512665@sakamocchi.jp>
+Subject: [PATCH 3/3] firewire: core: add KUnit tests for failure of tree
+ building
+Date: Mon, 10 Aug 2026 15:41:19 +0900
+Message-ID: <20260810064119.410324-4-o-takashi@sakamocchi.jp>
+In-Reply-To: <20260810064119.410324-1-o-takashi@sakamocchi.jp>
 References: <20260810064119.410324-1-o-takashi@sakamocchi.jp>
 MIME-Version: 1.0
-In-Reply-To: <20260810064119.410324-1-o-takashi@sakamocchi.jp>
-Content-Type: text/plain; charset=us-ascii
+Content-Type: text/plain; charset="utf-8"
 Content-Transfer-Encoding: 8bit
-Content-Disposition: inline
 List-Id: <linux1394-devel.lists.sourceforge.net>
 To: nihaal@cse.iitm.ac.in, linux1394-devel@lists.sourceforge.net
 Cc: linux-kernel@vger.kernel.org
 
-On Mon, Aug 10, 2026 at 03:41:16PM +0900, Takashi Sakamoto wrote:
-> Hi,
-> 
-> The core function builds internal node tree by parsing self ID sequence
-> at bus reset. Abdun Nihaal points to a memory leak in this process at
-> encountering a failure in the middle of self ID sequence enumeration[1].
-> This issue is not yet solved, and some unit tests make it easier to work
-> for it, mainly to avoid some regressions when refactoring codes.
-> 
-> This patchset adds some KUnit tests for the purpose. Especially, the
-> tests added at the last patch includes actual cases to hit the memory
-> leak.
-> 
-> In my development environment (Ubuntu 26.04, amd64), I can see the
-> memory leak by enabling and redirecting some tracepoints events to kmsg
-> on the qemu process for KUnit tests execution:
-> 
-> ```
-> $ python3 tools/testing/kunit/kunit.py run \
->   --arch=x86_64 \
->   --cross_compile=x86_64-linux-gnu- \
->   --kunitconfig=drivers/firewire/ \
->   --kconfig_add=CONFIG_FTRACE=y \
->   --kernel_args=tp_printk=1 \
->   --kernel_args=trace_event=kmem:kmalloc,kmem:kfree \
->   --kernel_args=hash_pointers=never \
->   --raw_output=all
-> ```
-> 
-> In the KUnit tests for successful cases, the allocated memory objects
-> are released successfully in the test side, like:
-> 
-> ```
-> kmalloc: call_site=build_tree+0x203/0x5d0 ptr=ffff8e10413f0b80 bytes_req=48 bytes_alloc=64 gfp_flags=GFP_ATOMIC|__GFP_ZERO node=-1 accounted=false
-> kmalloc: call_site=build_tree+0x203/0x5d0 ptr=ffff8e10413f0b40 bytes_req=64 bytes_alloc=64 gfp_flags=GFP_ATOMIC|__GFP_ZERO node=-1 accounted=false
-> kfree: call_site=for_each_fw_node+0x17c/0x230 ptr=ffff8e10413f0b40
-> kfree: call_site=for_each_fw_node+0x17c/0x230 ptr=ffff8e10413f0b80
-> ```
-> 
-> For the issued cases, we can see no kfree events corresponding to the
-> allocated memory objects, like: 
-> 
-> ```
-> kmalloc: call_site=build_tree+0x203/0x5d0 ptr=ffff8e10413f0940 bytes_req=64 bytes_alloc=64 gfp_flags=GFP_ATOMIC|__GFP_ZERO node=-1 accounted=false
-> kmalloc: call_site=build_tree+0x203/0x5d0 ptr=ffff8e10413f0900 bytes_req=48 bytes_alloc=64 gfp_flags=GFP_ATOMIC|__GFP_ZERO node=-1 accounted=false
-> kmalloc: call_site=build_tree+0x203/0x5d0 ptr=ffff8e10413f08c0 bytes_req=64 bytes_alloc=64 gfp_flags=GFP_ATOMIC|__GFP_ZERO node=-1 accounted=false
-> kmalloc: call_site=build_tree+0x203/0x5d0 ptr=ffff8e10413f0880 bytes_req=64 bytes_alloc=64 gfp_flags=GFP_ATOMIC|__GFP_ZERO node=-1 accounted=false
-> firewire_core node_tree_test_invalid_parent_port_count.dummy-device: parent port inconsistency for node 3: parent_count=2
-> ...
-> ```
-> 
-> The memory objects remain in the build_tree() function and should be
-> released internally. This is the addressing issue.
-> 
-> [1] https://lore.kernel.org/lkml/20260801110915.82561-1-nihaal@cse.iitm.ac.in/
-> 
-> 
-> Takashi Sakamoto (3):
->   firewire: core: add KUnit test skeleton for node tree
->   firewire: core: add KUnit tests for successful tree building
->   firewire: core: add KUnit tests for failure of tree building
-> 
->  drivers/firewire/.kunitconfig     |   1 +
->  drivers/firewire/Kconfig          |  15 +
->  drivers/firewire/core-topology.c  |   4 +
->  drivers/firewire/node-tree-test.c | 611 ++++++++++++++++++++++++++++++
->  4 files changed, 631 insertions(+)
->  create mode 100644 drivers/firewire/node-tree-test.c
+Abdun Nihaal has reported a memory leak when tree building fails in the
+middle of self ID sequence enumeration. This is caused by an invalid
+self ID sequence and is not a common occurrence.
 
-Applied to for-next branch.
+This commit is intended to assist in fixing the issue by adding KUnit
+tests to show the cases in which the memory leak is triggered. The leak
+occurs internally in the build_tree() function, therefore it cannot be
+detected directly by the tests.
 
+Signed-off-by: Takashi Sakamoto <o-takashi@sakamocchi.jp>
+---
+ drivers/firewire/node-tree-test.c | 84 +++++++++++++++++++++++++++++++
+ 1 file changed, 84 insertions(+)
 
-Regards
+diff --git a/drivers/firewire/node-tree-test.c b/drivers/firewire/node-tree-test.c
+index 6f404df3d50e..251c0113639f 100644
+--- a/drivers/firewire/node-tree-test.c
++++ b/drivers/firewire/node-tree-test.c
+@@ -506,6 +506,86 @@ static void node_tree_test_four_nodes_case3(struct kunit *test)
+ 	KUNIT_EXPECT_EQ(test, data->release_count, 4);
+ }
+ 
++static void node_tree_test_invalid_extended_self_id_sequence(struct kunit *test)
++{
++	// Use the same node tree as node_tree_test_four_nodes_case1, except for the invalid
++	// content of self ID packet for the phy 3.
++	static const u32 self_id_sequence[] = {
++		0x80000094,
++		0x81000080,
++		0x820000bc,
++		0x830000d1, // Invalid.
++	};
++	struct private_data *data = test->priv;
++	struct fw_card *card = data->card;
++
++	card->node_id = LOCAL_BUS | 0x03;
++
++	// TODO: Memory leak.
++	card->local_node = build_tree(card, self_id_sequence, ARRAY_SIZE(self_id_sequence), 123);
++	KUNIT_EXPECT_NULL(test, card->local_node);
++}
++
++static void node_tree_test_invalid_phy_id(struct kunit *test)
++{
++	// Use the same node tree as node_tree_test_four_nodes_case1, except for the invalid
++	// phy ID for phy 3.
++	static const u32 self_id_sequence[] = {
++		0x80000094,
++		0x81000080,
++		0x820000bc,
++		0x8f0000d0, // Invalid.
++	};
++	struct private_data *data = test->priv;
++	struct fw_card *card = data->card;
++
++	card->node_id = LOCAL_BUS | 0x03;
++
++	// TODO: Memory leak.
++	card->local_node = build_tree(card, self_id_sequence, ARRAY_SIZE(self_id_sequence), 123);
++	KUNIT_EXPECT_NULL(test, card->local_node);
++}
++
++static void node_tree_test_invalid_child_port_count(struct kunit *test)
++{
++	// Use the same node tree as node_tree_test_four_nodes_case1, except for the invalid
++	// count of child ports for phy 3.
++	static const u32 self_id_sequence[] = {
++		0x80000094,
++		0x81000080,
++		0x820000bc,
++		0x830000fc, // Invalid.
++	};
++	struct private_data *data = test->priv;
++	struct fw_card *card = data->card;
++
++	card->node_id = LOCAL_BUS | 0x03;
++
++	// TODO: Memory leak.
++	card->local_node = build_tree(card, self_id_sequence, ARRAY_SIZE(self_id_sequence), 123);
++	KUNIT_EXPECT_NULL(test, card->local_node);
++}
++
++static void node_tree_test_invalid_parent_port_count(struct kunit *test)
++{
++	// Use the same node tree as node_tree_test_four_nodes_case1, except for the invalid
++	// count of parent ports for phy 3.
++	static const u32 self_id_sequence[] = {
++		0x80000094,
++		0x81000080,
++		0x820000bc,
++		0x830000e8, // Invalid.
++	};
++	struct private_data *data = test->priv;
++	struct fw_card *card = data->card;
++
++	card->node_id = LOCAL_BUS | 0x03;
++
++	// TODO: Memory leak.
++	card->local_node = build_tree(card, self_id_sequence, ARRAY_SIZE(self_id_sequence), 123);
++	KUNIT_EXPECT_NULL(test, card->local_node);
++}
++
+ static struct kunit_case node_tree_test_cases[] = {
+ 	KUNIT_CASE(node_tree_test_two_nodes),
+ 	KUNIT_CASE(node_tree_test_two_nodes_1394a),
+@@ -515,6 +595,10 @@ static struct kunit_case node_tree_test_cases[] = {
+ 	KUNIT_CASE(node_tree_test_four_nodes_case1),
+ 	KUNIT_CASE(node_tree_test_four_nodes_case2),
+ 	KUNIT_CASE(node_tree_test_four_nodes_case3),
++	KUNIT_CASE(node_tree_test_invalid_extended_self_id_sequence),
++	KUNIT_CASE(node_tree_test_invalid_phy_id),
++	KUNIT_CASE(node_tree_test_invalid_child_port_count),
++	KUNIT_CASE(node_tree_test_invalid_parent_port_count),
+ 	{}
+ };
+ 
+-- 
+2.53.0
 
-Takashi Sakamoto
 
 
 
