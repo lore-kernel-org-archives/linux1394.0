@@ -1,59 +1,79 @@
-Date: Sat, 22 Aug 2026 08:41:42 +0900
+Date: Sat, 22 Aug 2026 08:31:27 +0900
 From: Takashi Sakamoto <o-takashi@sakamocchi.jp>
-Subject: Re: [PATCH] tools/firewire: nosy-dump: guard close(fd) when reading
- from input file
-Message-ID: <20260821234142.GB243355@sakamocchi.jp>
-References: <20260818022034.1895-1-yanlonglong@kylinos.cn>
+Subject: Re: [PATCH] firewire: ohci: Convert to DEFINE_SIMPLE_DEV_PM_OPS()
+Message-ID: <20260821233127.GA243355@sakamocchi.jp>
+References: <20260820083034.2087217-1-triet.hoang.dev@gmail.com>
 MIME-Version: 1.0
-In-Reply-To: <20260818022034.1895-1-yanlonglong@kylinos.cn>
+In-Reply-To: <20260820083034.2087217-1-triet.hoang.dev@gmail.com>
 Content-Type: text/plain; charset=us-ascii
 Content-Transfer-Encoding: 8bit
 Content-Disposition: inline
 List-Id: <linux1394-devel.lists.sourceforge.net>
-To: longlong yan <yanlonglong@kylinos.cn>
-Cc: linux1394-devel@lists.sourceforge.net, takaswie@kernel.org
+To: Triet Hoang <triet.hoang.dev@gmail.com>
+Cc: linux1394-devel@lists.sourceforge.net, linux-kernel@vger.kernel.org
 
 Hi,
 
-Thanks for the patch, but we are currently in the middle of the merge
-window. The patch looks good to me on its own, but the addressed
-issue is not so critical, since close(2) for negative (or invalid)
-file descriptor just returns -EBADF without a slight side effect
-(just setting errno, I guess) and looks to have less disadvantage
-in current case.
+Thanks for the patch, however we are currently in the middle of merge
+window, while the change is not for the urgent issue. I'll postpone
+applying it until the merge window closes. This means it will go into the
+post-v7.3 kernel.
 
-I'll postpone applying it until closing the merge window.
-
-On Tue, Aug 18, 2026 at 10:20:34AM +0800, longlong yan wrote:
-> The file descriptor fd is initialized to -1 and only opened via open()
-> when the --input option is not used. However, close(fd) is called
-> unconditionally at the end of main(), which results in close(-1) and
-> a spurious EBADF error when nosy-dump reads from an input file.
+On Thu, Aug 20, 2026 at 03:30:34PM +0700, Triet Hoang wrote:
+> Convert the deprecated SIMPLE_DEV_PM_OPS
+> to DEFINE_SIMPLE_DEV_PM_OPS and pm_sleep_ptr().
 > 
-> Guard the close() call with "if (fd >= 0)" to match the existing
-> conditional cleanup pattern used for the output file handle.
+> This lets us drop the __maybe_unused annotations from the suspend and
+> resume callbacks, and reduces kernel size in case CONFIG_PM or
+> CONFIG_PM_SLEEP is disabled.
 > 
-> Signed-off-by: longlong yan <yanlonglong@kylinos.cn>
+> Signed-off-by: Triet Hoang <triet.hoang.dev@gmail.com>
 > ---
->  tools/firewire/nosy-dump.c | 3 ++-
->  1 file changed, 2 insertions(+), 1 deletion(-)
+>  drivers/firewire/ohci.c | 8 ++++----
+>  1 file changed, 4 insertions(+), 4 deletions(-)
 > 
-> diff --git a/tools/firewire/nosy-dump.c b/tools/firewire/nosy-dump.c
-> index 9a906de3a9ef..9cc8626a7e94 100644
-> --- a/tools/firewire/nosy-dump.c
-> +++ b/tools/firewire/nosy-dump.c
-> @@ -1014,7 +1014,8 @@ int main(int argc, const char *argv[])
->  	if (output != NULL)
->  		fclose(output);
+> diff --git a/drivers/firewire/ohci.c b/drivers/firewire/ohci.c
+> index 46dd53ecedc7..b7df280bec51 100644
+> --- a/drivers/firewire/ohci.c
+> +++ b/drivers/firewire/ohci.c
+> @@ -3761,7 +3761,7 @@ static void pci_remove(struct pci_dev *dev)
+>  	dev_notice(&dev->dev, "removing fw-ohci device\n");
+>  }
 >  
-> -	close(fd);
-> +	if (fd >= 0)
-> +		close(fd);
+> -static int __maybe_unused pci_suspend(struct device *dev)
+> +static int pci_suspend(struct device *dev)
+>  {
+>  	struct pci_dev *pdev = to_pci_dev(dev);
+>  	struct fw_ohci *ohci = pci_get_drvdata(pdev);
+> @@ -3773,7 +3773,7 @@ static int __maybe_unused pci_suspend(struct device *dev)
+>  }
 >  
->  	poptFreeContext(con);
 >  
+> -static int __maybe_unused pci_resume(struct device *dev)
+> +static int pci_resume(struct device *dev)
+>  {
+>  	struct pci_dev *pdev = to_pci_dev(dev);
+>  	struct fw_ohci *ohci = pci_get_drvdata(pdev);
+> @@ -3804,14 +3804,14 @@ static const struct pci_device_id pci_table[] = {
+>  
+>  MODULE_DEVICE_TABLE(pci, pci_table);
+>  
+> -static SIMPLE_DEV_PM_OPS(pci_pm_ops, pci_suspend, pci_resume);
+> +static DEFINE_SIMPLE_DEV_PM_OPS(pci_pm_ops, pci_suspend, pci_resume);
+>  
+>  static struct pci_driver fw_ohci_pci_driver = {
+>  	.name		= ohci_driver_name,
+>  	.id_table	= pci_table,
+>  	.probe		= pci_probe,
+>  	.remove		= pci_remove,
+> -	.driver.pm	= &pci_pm_ops,
+> +	.driver.pm	= pm_sleep_ptr(&pci_pm_ops),
+>  };
+>  
+>  static int __init fw_ohci_init(void)
 > -- 
-> 2.43.0
+> 2.53.0
+
 
 Thanks
 
