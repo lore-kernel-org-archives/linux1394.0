@@ -1,66 +1,63 @@
-Date: Sat, 22 Aug 2026 14:16:06 +0900
+Date: Sat, 22 Aug 2026 08:41:42 +0900
 From: Takashi Sakamoto <o-takashi@sakamocchi.jp>
-Subject: [GIT PULL] firewire updates for v7.3
-Message-ID: <20260822051606.GA299935@sakamocchi.jp>
+Subject: Re: [PATCH] tools/firewire: nosy-dump: guard close(fd) when reading
+ from input file
+Message-ID: <20260821234142.GB243355@sakamocchi.jp>
+References: <20260818022034.1895-1-yanlonglong@kylinos.cn>
 MIME-Version: 1.0
+In-Reply-To: <20260818022034.1895-1-yanlonglong@kylinos.cn>
 Content-Type: text/plain; charset=us-ascii
 Content-Transfer-Encoding: 8bit
 Content-Disposition: inline
 List-Id: <linux1394-devel.lists.sourceforge.net>
-To: torvalds@linux-foundation.org
-Cc: linux-kernel@vger.kernel.org, linux1394-devel@lists.sourceforge.net, nihaal@cse.iitm.ac.in, sreekuttan2156239@gmail.com
+To: longlong yan <yanlonglong@kylinos.cn>
+Cc: linux1394-devel@lists.sourceforge.net, takaswie@kernel.org
 
-Hi Linus,
+Hi,
 
-Please pull firewire changes for 7.3 to your tree.
+Thanks for the patch, but we are currently in the middle of the merge
+window. The patch looks good to me on its own, but the addressed
+issue is not so critical, since close(2) for negative (or invalid)
+file descriptor just returns -EBADF without a slight side effect
+(just setting errno, I guess) and looks to have less disadvantage
+in current case.
 
-The following changes since commit f5098b6bae761e346ebcd9da7f95622c04733cff:
+I'll postpone applying it until closing the merge window.
 
-  Linux 7.2-rc5 (2026-07-26 14:45:48 -0700)
+On Tue, Aug 18, 2026 at 10:20:34AM +0800, longlong yan wrote:
+> The file descriptor fd is initialized to -1 and only opened via open()
+> when the --input option is not used. However, close(fd) is called
+> unconditionally at the end of main(), which results in close(-1) and
+> a spurious EBADF error when nosy-dump reads from an input file.
+> 
+> Guard the close() call with "if (fd >= 0)" to match the existing
+> conditional cleanup pattern used for the output file handle.
+> 
+> Signed-off-by: longlong yan <yanlonglong@kylinos.cn>
+> ---
+>  tools/firewire/nosy-dump.c | 3 ++-
+>  1 file changed, 2 insertions(+), 1 deletion(-)
+> 
+> diff --git a/tools/firewire/nosy-dump.c b/tools/firewire/nosy-dump.c
+> index 9a906de3a9ef..9cc8626a7e94 100644
+> --- a/tools/firewire/nosy-dump.c
+> +++ b/tools/firewire/nosy-dump.c
+> @@ -1014,7 +1014,8 @@ int main(int argc, const char *argv[])
+>  	if (output != NULL)
+>  		fclose(output);
+>  
+> -	close(fd);
+> +	if (fd >= 0)
+> +		close(fd);
+>  
+>  	poptFreeContext(con);
+>  
+> -- 
+> 2.43.0
 
-are available in the Git repository at:
+Thanks
 
-  git://git.kernel.org/pub/scm/linux/kernel/git/ieee1394/linux1394.git tags/firewire-updates-7.3
-
-for you to fetch changes up to 05bfb1327dc5fb61528bab31cd8f0c1e4bddec23:
-
-  firewire: core: fix memory leak in error path of build_tree() (2026-08-12 07:50:06 +0900)
-
-----------------------------------------------------------------
-firewire updates for v7.3
-
-This update includes error checks, a potential bug fix, and KUnit tests.
-
-Sreeraj S Kurup addressed an error case when generating the contents of
-the configuration ROM with parameters supplied by in-kernel
-implementations such as unit drivers. Some error checks were added to
-handle failures in this path.
-
-Abdun Nihaal identified a potential memory leak when an invalid self-ID
-sequence causes an error while building the internal node tree. KUnit
-tests have been added to trigger this case. This memory leak has existed
-since the first commit and has now been fixed.
-
-----------------------------------------------------------------
-Sreeraj S Kurup (2):
-      firewire: core: validate overall descriptor length in fw_core_add_descriptor()
-      firewire: core: validate sub-block lengths in fw_core_add_descriptor()
-
-Takashi Sakamoto (6):
-      firewire: core: add KUnit test skeleton for node tree
-      firewire: core: add KUnit tests for successful tree building
-      firewire: core: add KUnit tests for failure of tree building
-      firewire: core: consolidate port counting in build_tree()
-      firewire: core: validate parent port count before allocating nodes in build_tree()
-      firewire: core: fix memory leak in error path of build_tree()
-
- drivers/firewire/.kunitconfig     |   1 +
- drivers/firewire/Kconfig          |  15 +
- drivers/firewire/core-card.c      |  28 +-
- drivers/firewire/core-topology.c  |  62 ++--
- drivers/firewire/node-tree-test.c | 607 ++++++++++++++++++++++++++++++++++++++
- 5 files changed, 685 insertions(+), 28 deletions(-)
- create mode 100644 drivers/firewire/node-tree-test.c
+Takashi Sakamoto
 
 
 
