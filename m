@@ -1,111 +1,36 @@
 From: Takashi Sakamoto <o-takashi@sakamocchi.jp>
-Subject: [PATCH 00/13] firewire: core: add KUnit tests for config ROM parser
- and generator
-Date: Tue,  1 Sep 2026 22:31:56 +0900
-Message-ID: <20260901133209.2385911-1-o-takashi@sakamocchi.jp>
+Subject: [PATCH] firewire: core: fix wrong git hash in code comment
+Date: Mon, 31 Aug 2026 19:12:53 +0900
+Message-ID: <20260831101253.1810143-1-o-takashi@sakamocchi.jp>
 MIME-Version: 1.0
 Content-Type: text/plain; charset="utf-8"
 Content-Transfer-Encoding: 8bit
 List-Id: <linux1394-devel.lists.sourceforge.net>
 To: linux1394-devel@lists.sourceforge.net
-Cc: linux-kernel@vger.kernel, mistermidi@gmail.com, sreekuttan2156239@gmail.com
+Cc: linux-kernel@vger.kernel.org
 
-Hi,
+When refactoring device quirk code, the wrong git hash from my local
+repository slipped into the common header.
 
-This series adds KUnit tests for the configuration ROM parser and
-generator in the core function.
+Fixes: 5a43dc9f4ee0 ("firewire: core: detect device quirk when reading configuration ROM")
+Signed-off-by: Takashi Sakamoto <o-takashi@sakamocchi.jp>
+---
+ include/linux/firewire.h | 2 +-
+ 1 file changed, 1 insertion(+), 1 deletion(-)
 
-The parser tests cover existing device quirks and malformed configuration
-ROMs, including out-of-bounds directory/leaf entries.
-
-The generator tests cover AV/C and IIDC devices layouts, combinations of
-units, and invalid or oversized extension data.
-
-The tests are intended to document existing behavior and provide regression
-coverage for the parser and generator.
-
-The test execution samples:
-
-```
-$ python3 tools/testing/kunit/kunit.py run \
-  --kunitconfig=drivers/firewire/ \
-  'firewire-config-rom-*'
-[22:12:56] Configuring KUnit Kernel ...
-[22:12:56] Building KUnit Kernel ...
-Populating config with:
-$ make ARCH=um O=.kunit olddefconfig
-Building with:
-$ make all compile_commands.json scripts_gdb ARCH=um O=.kunit --jobs=16
-[22:12:59] Starting KUnit Kernel (1/1)...
-[22:12:59] ============================================================
-Running tests with:
-$ .kunit/linux 'kunit.filter_glob=firewire-config-rom-*' kunit.enable=1 mem=1G console=tty kunit_shutdown=halt
-[22:12:59] ======== firewire-config-rom-generator (4 subtests) ========
-[22:12:59] ================ test_config_rom_generator  ================
-[22:12:59] [PASSED] bare
-[22:12:59] [PASSED] with_avc_unit
-[22:12:59] [PASSED] with_iidc_unit
-[22:12:59] [PASSED] with_avc_and_iidc_unit
-[22:12:59] ============ [PASSED] test_config_rom_generator ============
-[22:12:59] [PASSED] add_descriptor_with_invalid_length
-[22:12:59] [PASSED] add_descriptor_with_invalid_data
-[22:12:59] [PASSED] add_descriptor_beyond_upper_limit
-[22:12:59] ========== [PASSED] firewire-config-rom-generator ==========
-[22:12:59] ========= firewire-config-rom-parser (2 subtests) ==========
-[22:12:59] ============= test_parser_with_regular_cases  ==============
-[22:12:59] [PASSED] detect_irm_is_1394_1995_only_quirk
-[22:12:59] [PASSED] detect_irm_ignores_bus_manager_quirk
-[22:12:59] [PASSED] detect_ack_packet_with_invalid_pending_code_quirk
-[22:12:59] [PASSED] detect_unstable_at_s400_quirk
-[22:12:59] ========= [PASSED] test_parser_with_regular_cases ==========
-[22:12:59] [PASSED] test_parser_with_overflowed_case
-[22:12:59] =========== [PASSED] firewire-config-rom-parser ============
-[22:12:59] ============================================================
-[22:12:59] Testing complete. Ran 12 tests: passed: 12
-[22:12:59] Elapsed time: 2.743s total, 0.001s configuring, 2.625s building, 0.085s running
-```
-
-Regards
-
-
-Takashi Sakamoto (13):
-  firewire: core: add KUnit test skeleton for config ROM parser and
-    generator
-  firewire: core: add test to detect irm-is-1394-1995-only quirk in
-    config ROM parser
-  firewire: core: add test to detect irm-ignores-bus-manager quirk in
-    config ROM parser
-  firewire: core: add test to detect
-    ack-packet-with-invalid-pending-code quirk in config ROM parser
-  firewire: core: add test to detect unstable-at-s400 quirk in config
-    ROM parser
-  firewire: core: add test to avoid excessive configuration ROM length
-  firewire: core: add test for root directory generation in config ROM
-    generator
-  firewire: core: add test to generate with AV/C unit in config ROM
-    generator
-  firewire: core: add test to generate with IIDC unit in config ROM
-    generator
-  firewire: core: add test to generate with both AV/C and IIDC units in
-    config ROM generator
-  firewire: core: add test for invalid length in config ROM generator
-  firewire: core: add invalid block test for config ROM generator
-  firewire: core: add test for beyond-boundary case in config ROM
-    generator
-
- drivers/firewire/.kunitconfig                |   1 +
- drivers/firewire/Kconfig                     |  16 +
- drivers/firewire/config-rom-generator-test.c | 407 +++++++++++++++++++
- drivers/firewire/config-rom-parser-test.c    | 355 ++++++++++++++++
- drivers/firewire/core-card.c                 |   4 +
- drivers/firewire/core-device.c               |   4 +
- drivers/firewire/core-transaction.c          |   4 +
- 7 files changed, 791 insertions(+)
- create mode 100644 drivers/firewire/config-rom-generator-test.c
- create mode 100644 drivers/firewire/config-rom-parser-test.c
-
-
-base-commit: 61defa04bf0578ff9f7a52a8c74a9cb5acd8fced
+diff --git a/include/linux/firewire.h b/include/linux/firewire.h
+index fd35a6570cd8..b41af502bd89 100644
+--- a/include/linux/firewire.h
++++ b/include/linux/firewire.h
+@@ -172,7 +172,7 @@ struct fw_attribute_group {
+ };
+ 
+ enum fw_device_quirk {
+-	// See afa1282a35d3 ("firewire: core: check for 1394a compliant IRM, fix inaccessibility of Sony camcorder").
++	// See 10389536742c ("firewire: core: check for 1394a compliant IRM, fix inaccessibility of Sony camcorder").
+ 	FW_DEVICE_QUIRK_IRM_IS_1394_1995_ONLY = BIT(0),
+ 
+ 	// See a509e43ff338 ("firewire: core: fix unstable I/O with Canon camcorder").
 -- 
 2.53.0
 
