@@ -1,39 +1,38 @@
+Date: Mon, 31 Aug 2026 18:41:59 +0900
 From: Takashi Sakamoto <o-takashi@sakamocchi.jp>
-Subject: [PATCH] firewire: core: fix wrong git hash in code comment
-Date: Mon, 31 Aug 2026 19:12:53 +0900
-Message-ID: <20260831101253.1810143-1-o-takashi@sakamocchi.jp>
+Subject: Re: [PATCH] firewire: ohci: Convert to DEFINE_SIMPLE_DEV_PM_OPS()
+Message-ID: <20260831094159.GB1799124@sakamocchi.jp>
+References: <20260820083034.2087217-1-triet.hoang.dev@gmail.com>
 MIME-Version: 1.0
-Content-Type: text/plain; charset="utf-8"
+In-Reply-To: <20260820083034.2087217-1-triet.hoang.dev@gmail.com>
+Content-Type: text/plain; charset=us-ascii
 Content-Transfer-Encoding: 8bit
+Content-Disposition: inline
 List-Id: <linux1394-devel.lists.sourceforge.net>
-To: linux1394-devel@lists.sourceforge.net
-Cc: linux-kernel@vger.kernel.org
+To: Triet Hoang <triet.hoang.dev@gmail.com>
+Cc: linux1394-devel@lists.sourceforge.net, linux-kernel@vger.kernel.org
 
-When refactoring device quirk code, the wrong git hash from my local
-repository slipped into the common header.
+Hi,
 
-Fixes: 5a43dc9f4ee0 ("firewire: core: detect device quirk when reading configuration ROM")
-Signed-off-by: Takashi Sakamoto <o-takashi@sakamocchi.jp>
----
- include/linux/firewire.h | 2 +-
- 1 file changed, 1 insertion(+), 1 deletion(-)
+On Thu, Aug 20, 2026 at 03:30:34PM +0700, Triet Hoang wrote:
+> Convert the deprecated SIMPLE_DEV_PM_OPS
+> to DEFINE_SIMPLE_DEV_PM_OPS and pm_sleep_ptr().
+> 
+> This lets us drop the __maybe_unused annotations from the suspend and
+> resume callbacks, and reduces kernel size in case CONFIG_PM or
+> CONFIG_PM_SLEEP is disabled.
+> 
+> Signed-off-by: Triet Hoang <triet.hoang.dev@gmail.com>
+> ---
+>  drivers/firewire/ohci.c | 8 ++++----
+>  1 file changed, 4 insertions(+), 4 deletions(-)
 
-diff --git a/include/linux/firewire.h b/include/linux/firewire.h
-index fd35a6570cd8..b41af502bd89 100644
---- a/include/linux/firewire.h
-+++ b/include/linux/firewire.h
-@@ -172,7 +172,7 @@ struct fw_attribute_group {
- };
- 
- enum fw_device_quirk {
--	// See afa1282a35d3 ("firewire: core: check for 1394a compliant IRM, fix inaccessibility of Sony camcorder").
-+	// See 10389536742c ("firewire: core: check for 1394a compliant IRM, fix inaccessibility of Sony camcorder").
- 	FW_DEVICE_QUIRK_IRM_IS_1394_1995_ONLY = BIT(0),
- 
- 	// See a509e43ff338 ("firewire: core: fix unstable I/O with Canon camcorder").
--- 
-2.53.0
+Applied to for-next branch.
 
+
+Thanks
+
+Takashi Sakamoto
 
 
 
