@@ -1,10 +1,8 @@
 From: Takashi Sakamoto <o-takashi@sakamocchi.jp>
-Subject: [PATCH 02/13] firewire: core: add test to detect
- irm-is-1394-1995-only quirk in config ROM parser
-Date: Tue,  1 Sep 2026 22:31:58 +0900
-Message-ID: <20260901133209.2385911-3-o-takashi@sakamocchi.jp>
-In-Reply-To: <20260901133209.2385911-1-o-takashi@sakamocchi.jp>
-References: <20260901133209.2385911-1-o-takashi@sakamocchi.jp>
+Subject: [PATCH 00/13] firewire: core: add KUnit tests for config ROM parser
+ and generator
+Date: Tue,  1 Sep 2026 22:31:56 +0900
+Message-ID: <20260901133209.2385911-1-o-takashi@sakamocchi.jp>
 MIME-Version: 1.0
 Content-Type: text/plain; charset="utf-8"
 Content-Transfer-Encoding: 8bit
@@ -12,213 +10,102 @@ List-Id: <linux1394-devel.lists.sourceforge.net>
 To: linux1394-devel@lists.sourceforge.net
 Cc: linux-kernel@vger.kernel, mistermidi@gmail.com, sreekuttan2156239@gmail.com
 
-Some Sony DV cameras have a quirk where their IRM functionality does not
-comply with IEEE 1394a:2000. This quirk was supported by commit
-10389536742c ("firewire: core: check for 1394a compliant IRM, fix
-inaccessibility of Sony camcorder") and refactored by commit 5a43dc9f4ee0
-("firewire: core: detect device quirk when reading configuration ROM").
+Hi,
 
-Add a KUnit test to check detection of the quirk. The configuration ROM
-content is retrieved from the following discussion:
-https://github.com/systemd/systemd/issues/25029.
+This series adds KUnit tests for the configuration ROM parser and
+generator in the core function.
 
-Signed-off-by: Takashi Sakamoto <o-takashi@sakamocchi.jp>
----
- drivers/firewire/config-rom-parser-test.c | 151 ++++++++++++++++++++++
- drivers/firewire/core-transaction.c       |   4 +
- 2 files changed, 155 insertions(+)
+The parser tests cover existing device quirks and malformed configuration
+ROMs, including out-of-bounds directory/leaf entries.
 
-diff --git a/drivers/firewire/config-rom-parser-test.c b/drivers/firewire/config-rom-parser-test.c
-index 632f24e68692..131c7aa3b224 100644
---- a/drivers/firewire/config-rom-parser-test.c
-+++ b/drivers/firewire/config-rom-parser-test.c
-@@ -7,13 +7,164 @@
- // This file can not be built independently since it is intentionally included in core-device.c.
- 
- #include <kunit/test.h>
-+#include <kunit/static_stub.h>
-+#include <kunit/device.h>
-+
-+static const u32 sony_dcr_trv310k_config_rom[] = {
-+	0x0404e552,
-+	0x31333934,
-+	0xe0648100,
-+	0x00008500,
-+	0x005eb597,
-+	0x0007cdd0,
-+	0x03000085,
-+	0x8100000d,
-+	0x17000002,
-+	0x81000010,
-+	0x0c0083c0,
-+	0xd8000002,
-+	0xd1000003,
-+	0x0001ce96,
-+	0xd1000001,
-+	0x0004bbee,
-+	0x1200a02d,
-+	0x13010001,
-+	0x17000002,
-+	0x81000006,
-+	0x00046dc8,
-+	0x00000000,
-+	0x00000000,
-+	0x43616e6f,
-+	0x6e000000,
-+	0x000621ee,
-+	0x00000000,
-+	0x00000000,
-+	0x4d563569,
-+	0x204d4300,
-+	0x00000000,
-+	0x00000000,
-+};
-+
-+static const struct parser_test_case {
-+	const char *name;
-+	const u32 *quadlets;
-+	size_t quadlet_length;
-+	int phy_speed_in_self_id;
-+	int expected_speed;
-+	int expected_quirk;
-+	unsigned int expected_max_rec;
-+	bool expected_cmc;
-+	bool expected_irmc;
-+} parser_test_cases[] = {
-+	{
-+		.name = "detect_irm_is_1394_1995_only_quirk",
-+		.quadlets = sony_dcr_trv310k_config_rom,
-+		.quadlet_length = ARRAY_SIZE(sony_dcr_trv310k_config_rom),
-+		.phy_speed_in_self_id = SCODE_100,
-+		.expected_speed = SCODE_100,
-+		.expected_quirk = FW_DEVICE_QUIRK_IRM_IS_1394_1995_ONLY,
-+		.expected_max_rec = 8,
-+		.expected_cmc = true,
-+		.expected_irmc = true,
-+	},
-+};
-+
-+// Define parser_test_gen_params.
-+KUNIT_ARRAY_PARAM_DESC(parser_test, parser_test_cases, name);
-+
-+static int stub_run_regular_transaction(struct fw_card *card, int tcode, int destination_id,
-+					int generation, int speed, unsigned long long offset,
-+					void *payload, size_t length)
-+{
-+	struct kunit *test = kunit_get_current_test();
-+	const struct parser_test_case *param = test->param_value;
-+
-+	KUNIT_ASSERT_GE(test, offset, CSR_REGISTER_BASE | CSR_CONFIG_ROM);
-+	KUNIT_ASSERT_LT(test, offset, CSR_REGISTER_BASE | CSR_CONFIG_ROM_END);
-+	KUNIT_ASSERT_NOT_NULL(test, payload);
-+	KUNIT_ASSERT_EQ(test, length, 4);
-+
-+	unsigned int index = (offset - (CSR_REGISTER_BASE | CSR_CONFIG_ROM)) / sizeof(u32);
-+	u32 *quadlet = payload;
-+
-+	KUNIT_EXPECT_LE(test, speed, param->expected_speed);
-+	KUNIT_EXPECT_LT(test, index, param->quadlet_length);
-+
-+	*quadlet = cpu_to_be32(param->quadlets[index]);
-+
-+	return RCODE_COMPLETE;
-+}
-+
-+static void test_parser_with_regular_cases(struct kunit *test)
-+{
-+	struct fw_device *device = test->priv;
-+	const struct parser_test_case *param = test->param_value;
-+
-+	kunit_activate_static_stub(test, fw_run_transaction, stub_run_regular_transaction);
-+
-+	device->card->link_speed = SCODE_BETA;
-+	device->node->max_speed = param->phy_speed_in_self_id;
-+
-+	KUNIT_EXPECT_EQ(test, read_config_rom(device, 0), RCODE_COMPLETE);
-+
-+	KUNIT_EXPECT_EQ(test, device->config_rom_length, param->quadlet_length);
-+	KUNIT_EXPECT_MEMEQ(test, device->config_rom, param->quadlets, param->quadlet_length);
-+
-+	KUNIT_EXPECT_TRUE(test, device->quirks & param->expected_quirk);
-+	KUNIT_EXPECT_EQ(test, device->max_speed, param->expected_speed);
-+	KUNIT_EXPECT_EQ(test, (unsigned int)device->max_rec, param->expected_max_rec);
-+	KUNIT_EXPECT_EQ(test, (bool)device->cmc, param->expected_cmc);
-+	KUNIT_EXPECT_EQ(test, (bool)device->irmc, param->expected_irmc);
-+
-+	kunit_deactivate_static_stub(test, fw_run_transaction);
-+}
-+
-+static const struct fw_card_driver dummy_card_driver;
-+
-+static int config_rom_parser_test_init(struct kunit *test)
-+{
-+	struct fw_device *device;
-+	struct device *dev;
-+
-+	device = kunit_kzalloc(test, sizeof(*device), GFP_KERNEL);
-+	KUNIT_ASSERT_NOT_NULL(test, device);
-+
-+	device->node = kunit_kzalloc(test, sizeof(*device->node), GFP_KERNEL);
-+	KUNIT_ASSERT_NOT_NULL(test, device->node);
-+	kref_init(&device->node->kref);
-+
-+	device->card = kunit_kzalloc(test, sizeof(*device->card), GFP_KERNEL);
-+	KUNIT_ASSERT_NOT_NULL(test, device->card);
-+
-+	dev = kunit_device_register(test, "dummy-device");
-+	KUNIT_ASSERT_NOT_ERR_OR_NULL(test, dev);
-+
-+	fw_card_initialize(device->card, &dummy_card_driver, dev);
-+
-+	test->priv = device;
-+
-+	return 0;
-+}
-+
-+static void config_rom_parser_test_exit(struct kunit *test)
-+{
-+	struct fw_device *device = test->priv;
-+
-+	kunit_device_unregister(test, device->card->device);
-+	kunit_kfree(test, device->card);
-+	kunit_kfree(test, device->node);
-+	kunit_kfree(test, device);
-+}
- 
- static struct kunit_case config_rom_parser_test_cases[] = {
-+	KUNIT_CASE_PARAM(test_parser_with_regular_cases, parser_test_gen_params),
- 	{}
- };
- 
- static struct kunit_suite config_rom_parser_test_suite = {
- 	.name = "firewire-config-rom-parser",
-+	.init = config_rom_parser_test_init,
-+	.exit = config_rom_parser_test_exit,
- 	.test_cases = config_rom_parser_test_cases,
- };
- kunit_test_suite(config_rom_parser_test_suite);
-diff --git a/drivers/firewire/core-transaction.c b/drivers/firewire/core-transaction.c
-index 22ae387ae03c..995c2001bee0 100644
---- a/drivers/firewire/core-transaction.c
-+++ b/drivers/firewire/core-transaction.c
-@@ -24,6 +24,7 @@
- #include <linux/timer.h>
- #include <linux/types.h>
- #include <linux/workqueue.h>
-+#include <kunit/static_stub.h>
- 
- #include <asm/byteorder.h>
- 
-@@ -481,6 +482,9 @@ int fw_run_transaction(struct fw_card *card, int tcode, int destination_id,
- 		       int generation, int speed, unsigned long long offset,
- 		       void *payload, size_t length)
- {
-+	KUNIT_STATIC_STUB_REDIRECT(fw_run_transaction, card, tcode, destination_id, generation,
-+				   speed, offset, payload, length);
-+
- 	struct transaction_callback_data d;
- 	struct fw_transaction t;
- 
+The generator tests cover AV/C and IIDC devices layouts, combinations of
+units, and invalid or oversized extension data.
+
+The tests are intended to document existing behavior and provide regression
+coverage for the parser and generator.
+
+The test execution samples:
+
+```
+$ python3 tools/testing/kunit/kunit.py run \
+  --kunitconfig=drivers/firewire/ \
+  'firewire-config-rom-*'
+[22:12:56] Configuring KUnit Kernel ...
+[22:12:56] Building KUnit Kernel ...
+Populating config with:
+$ make ARCH=um O=.kunit olddefconfig
+Building with:
+$ make all compile_commands.json scripts_gdb ARCH=um O=.kunit --jobs=16
+[22:12:59] Starting KUnit Kernel (1/1)...
+[22:12:59] ============================================================
+Running tests with:
+$ .kunit/linux 'kunit.filter_glob=firewire-config-rom-*' kunit.enable=1 mem=1G console=tty kunit_shutdown=halt
+[22:12:59] ======== firewire-config-rom-generator (4 subtests) ========
+[22:12:59] ================ test_config_rom_generator  ================
+[22:12:59] [PASSED] bare
+[22:12:59] [PASSED] with_avc_unit
+[22:12:59] [PASSED] with_iidc_unit
+[22:12:59] [PASSED] with_avc_and_iidc_unit
+[22:12:59] ============ [PASSED] test_config_rom_generator ============
+[22:12:59] [PASSED] add_descriptor_with_invalid_length
+[22:12:59] [PASSED] add_descriptor_with_invalid_data
+[22:12:59] [PASSED] add_descriptor_beyond_upper_limit
+[22:12:59] ========== [PASSED] firewire-config-rom-generator ==========
+[22:12:59] ========= firewire-config-rom-parser (2 subtests) ==========
+[22:12:59] ============= test_parser_with_regular_cases  ==============
+[22:12:59] [PASSED] detect_irm_is_1394_1995_only_quirk
+[22:12:59] [PASSED] detect_irm_ignores_bus_manager_quirk
+[22:12:59] [PASSED] detect_ack_packet_with_invalid_pending_code_quirk
+[22:12:59] [PASSED] detect_unstable_at_s400_quirk
+[22:12:59] ========= [PASSED] test_parser_with_regular_cases ==========
+[22:12:59] [PASSED] test_parser_with_overflowed_case
+[22:12:59] =========== [PASSED] firewire-config-rom-parser ============
+[22:12:59] ============================================================
+[22:12:59] Testing complete. Ran 12 tests: passed: 12
+[22:12:59] Elapsed time: 2.743s total, 0.001s configuring, 2.625s building, 0.085s running
+```
+
+Regards
+
+
+Takashi Sakamoto (13):
+  firewire: core: add KUnit test skeleton for config ROM parser and
+    generator
+  firewire: core: add test to detect irm-is-1394-1995-only quirk in
+    config ROM parser
+  firewire: core: add test to detect irm-ignores-bus-manager quirk in
+    config ROM parser
+  firewire: core: add test to detect
+    ack-packet-with-invalid-pending-code quirk in config ROM parser
+  firewire: core: add test to detect unstable-at-s400 quirk in config
+    ROM parser
+  firewire: core: add test to avoid excessive configuration ROM length
+  firewire: core: add test for root directory generation in config ROM
+    generator
+  firewire: core: add test to generate with AV/C unit in config ROM
+    generator
+  firewire: core: add test to generate with IIDC unit in config ROM
+    generator
+  firewire: core: add test to generate with both AV/C and IIDC units in
+    config ROM generator
+  firewire: core: add test for invalid length in config ROM generator
+  firewire: core: add invalid block test for config ROM generator
+  firewire: core: add test for beyond-boundary case in config ROM
+    generator
+
+ drivers/firewire/.kunitconfig                |   1 +
+ drivers/firewire/Kconfig                     |  16 +
+ drivers/firewire/config-rom-generator-test.c | 407 +++++++++++++++++++
+ drivers/firewire/config-rom-parser-test.c    | 355 ++++++++++++++++
+ drivers/firewire/core-card.c                 |   4 +
+ drivers/firewire/core-device.c               |   4 +
+ drivers/firewire/core-transaction.c          |   4 +
+ 7 files changed, 791 insertions(+)
+ create mode 100644 drivers/firewire/config-rom-generator-test.c
+ create mode 100644 drivers/firewire/config-rom-parser-test.c
+
+
+base-commit: 61defa04bf0578ff9f7a52a8c74a9cb5acd8fced
 -- 
 2.53.0
 
