@@ -1,36 +1,67 @@
 From: Takashi Sakamoto <o-takashi@sakamocchi.jp>
-Subject: [PATCH] firewire: core: fix wrong git hash in code comment
-Date: Tue,  1 Sep 2026 22:49:21 +0900
-Message-ID: <20260901134921.2386739-1-o-takashi@sakamocchi.jp>
+Subject: [PATCH 13/13] firewire: core: add test for beyond-boundary case in
+ config ROM generator
+Date: Tue,  1 Sep 2026 22:45:34 +0900
+Message-ID: <20260901134534.2386577-14-o-takashi@sakamocchi.jp>
+In-Reply-To: <20260901134534.2386577-1-o-takashi@sakamocchi.jp>
+References: <20260901134534.2386577-1-o-takashi@sakamocchi.jp>
 MIME-Version: 1.0
 Content-Type: text/plain; charset="utf-8"
 Content-Transfer-Encoding: 8bit
 List-Id: <linux1394-devel.lists.sourceforge.net>
 To: linux1394-devel@lists.sourceforge.net
-Cc: linux-kernel@vger.kernel.org
+Cc: linux-kernel@vger.kernel.org, mistermidi@gmail.com, sreekuttan2156239@gmail.com
 
-When refactoring device quirk code, the wrong git hash from my local
-repository slipped into the common header.
+Although unit drivers and userspace applications are allowed to extend
+the system configuration ROM, they could provide invalid extension data.
 
-Fixes: 5a43dc9f4ee0 ("firewire: core: detect device quirk when reading configuration ROM")
+Add a KUnit test to verify that the generator does not write beyond the
+boundary of the configuration ROM when handling an extension.
+
 Signed-off-by: Takashi Sakamoto <o-takashi@sakamocchi.jp>
 ---
- include/linux/firewire.h | 2 +-
- 1 file changed, 1 insertion(+), 1 deletion(-)
+ drivers/firewire/config-rom-generator-test.c | 21 ++++++++++++++++++++
+ 1 file changed, 21 insertions(+)
 
-diff --git a/include/linux/firewire.h b/include/linux/firewire.h
-index b41af502bd89..7fa1a3fc8ed4 100644
---- a/include/linux/firewire.h
-+++ b/include/linux/firewire.h
-@@ -175,7 +175,7 @@ enum fw_device_quirk {
- 	// See 10389536742c ("firewire: core: check for 1394a compliant IRM, fix inaccessibility of Sony camcorder").
- 	FW_DEVICE_QUIRK_IRM_IS_1394_1995_ONLY = BIT(0),
+diff --git a/drivers/firewire/config-rom-generator-test.c b/drivers/firewire/config-rom-generator-test.c
+index 3114110307b5..212dbdcd43ba 100644
+--- a/drivers/firewire/config-rom-generator-test.c
++++ b/drivers/firewire/config-rom-generator-test.c
+@@ -342,6 +342,26 @@ static void add_descriptor_with_invalid_data(struct kunit *test)
+ 	KUNIT_EXPECT_EQ(test, fw_core_add_descriptor(&entry_with_invalid_data), -EINVAL);
+ }
  
--	// See a509e43ff338 ("firewire: core: fix unstable I/O with Canon camcorder").
-+	// See 6044565af458 ("firewire: core: fix unstable I/O with Canon camcorder").
- 	FW_DEVICE_QUIRK_IRM_IGNORES_BUS_MANAGER = BIT(1),
++static void add_descriptor_beyond_upper_limit(struct kunit *test)
++{
++	// Use kernel stack since they should be mutable for doubly linked-list.
++	struct fw_descriptor entry_beyond_upper_limit = {
++		.length = 255,
++		.key = (CSR_DIRECTORY | CSR_UNIT) << 24,
++		.data = NULL,
++	};
++	u32 *data;
++
++	data = kunit_kzalloc(test, entry_beyond_upper_limit.length, GFP_KERNEL);
++	KUNIT_ASSERT_NOT_NULL(test, data);
++
++	data[0] = (entry_beyond_upper_limit.length - 1) << 16;
++	entry_beyond_upper_limit.data = data;
++	KUNIT_EXPECT_EQ(test, fw_core_add_descriptor(&entry_beyond_upper_limit), -EBUSY);
++
++	kunit_kfree(test, data);
++}
++
+ static const struct fw_card_driver dummy_card_driver;
  
- 	// MOTU Audio Express transfers acknowledge packet with 0x10 for pending state.
+ static int config_rom_generator_test_init(struct kunit *test)
+@@ -374,6 +394,7 @@ static struct kunit_case config_rom_generator_test_cases[] = {
+ 	KUNIT_CASE_PARAM(test_config_rom_generator, generator_test_gen_params),
+ 	KUNIT_CASE(add_descriptor_with_invalid_length),
+ 	KUNIT_CASE(add_descriptor_with_invalid_data),
++	KUNIT_CASE(add_descriptor_beyond_upper_limit),
+ 	{}
+ };
+ 
 -- 
 2.53.0
 
