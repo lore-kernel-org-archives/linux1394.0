@@ -1,8 +1,8 @@
 From: Takashi Sakamoto <o-takashi@sakamocchi.jp>
-Subject: [PATCH 04/13] firewire: core: add test to detect
- ack-packet-with-invalid-pending-code quirk in config ROM parser
-Date: Tue,  1 Sep 2026 22:32:00 +0900
-Message-ID: <20260901133209.2385911-5-o-takashi@sakamocchi.jp>
+Subject: [PATCH 03/13] firewire: core: add test to detect
+ irm-ignores-bus-manager quirk in config ROM parser
+Date: Tue,  1 Sep 2026 22:31:59 +0900
+Message-ID: <20260901133209.2385911-4-o-takashi@sakamocchi.jp>
 In-Reply-To: <20260901133209.2385911-1-o-takashi@sakamocchi.jp>
 References: <20260901133209.2385911-1-o-takashi@sakamocchi.jp>
 MIME-Version: 1.0
@@ -12,66 +12,82 @@ List-Id: <linux1394-devel.lists.sourceforge.net>
 To: linux1394-devel@lists.sourceforge.net
 Cc: linux-kernel@vger.kernel, mistermidi@gmail.com, sreekuttan2156239@gmail.com
 
-MOTU Audio Express has a quirk where it transfers an invalid pending
-code when receiving an asynchronous request. This quirk was originally
-reported by commit 3a93d082bacf ("ALSA: firewire-motu: add support for
-MOTU Audio Express") and later supported by commit 15f9610fc96a
-("firewire: core: handle device quirk of MOTU Audio Express").
+Some Canon DV cameras have a quirk where they malfunction as non-root
+nodes by ignoring the bus manager. This quirk was supported by commit
+6044565af458e ("firewire: core: fix unstable I/O with Canon camcorder")
+and refactored by commit 5a43dc9f4ee0 ("firewire: core: detect device
+quirk when reading configuration ROM").
 
 Add a KUnit test to verify that the configuration ROM parser detects the
 quirk correctly. The configuration ROM content is retrieved from the
-commit mentioned above.
+following discussion:
+https://bugzilla.redhat.com/show_bug.cgi?id=633260
 
 Signed-off-by: Takashi Sakamoto <o-takashi@sakamocchi.jp>
 ---
- drivers/firewire/config-rom-parser-test.c | 31 +++++++++++++++++++++++
- 1 file changed, 31 insertions(+)
+ drivers/firewire/config-rom-parser-test.c | 46 +++++++++++++++++++++++
+ 1 file changed, 46 insertions(+)
 
 diff --git a/drivers/firewire/config-rom-parser-test.c b/drivers/firewire/config-rom-parser-test.c
-index 11c01ef9efd9..35ebe8a6b611 100644
+index 131c7aa3b224..11c01ef9efd9 100644
 --- a/drivers/firewire/config-rom-parser-test.c
 +++ b/drivers/firewire/config-rom-parser-test.c
-@@ -80,6 +80,26 @@ static const u32 canon_mv5i_mc_config_rom[] = {
+@@ -45,6 +45,41 @@ static const u32 sony_dcr_trv310k_config_rom[] = {
  	0x00000000,
  };
  
-+static const u32 motu_audioexpress_config_rom[] = {
-+	0x0410a756,
++static const u32 canon_mv5i_mc_config_rom[] = {
++	0x0404e552,
 +	0x31333934,
-+	0x20ff7000,
-+	0x0001f200,
-+	0x000a8a7b,
-+	0x0004ef04,
-+	0x030001f2,
++	0xe0648100,
++	0x00008500,
++	0x005eb597,
++	0x0007cdd0,
++	0x03000085,
++	0x8100000d,
++	0x17000002,
++	0x81000010,
 +	0x0c0083c0,
-+	0xd1000002,
-+	0x8d000005,
-+	0x00031680,
-+	0x120001f2,
-+	0x13000033,
-+	0x17104800,
-+	0x00025ef3,
-+	0x0001f200,
-+	0x000a8a7b,
++	0xd8000002,
++	0xd1000003,
++	0x0001ce96,
++	0xd1000001,
++	0x0004bbee,
++	0x1200a02d,
++	0x13010001,
++	0x17000002,
++	0x81000006,
++	0x00046dc8,
++	0x00000000,
++	0x00000000,
++	0x43616e6f,
++	0x6e000000,
++	0x000621ee,
++	0x00000000,
++	0x00000000,
++	0x4d563569,
++	0x204d4300,
++	0x00000000,
++	0x00000000,
 +};
 +
  static const struct parser_test_case {
  	const char *name;
  	const u32 *quadlets;
-@@ -113,6 +133,17 @@ static const struct parser_test_case {
+@@ -67,6 +102,17 @@ static const struct parser_test_case {
  		.expected_cmc = true,
  		.expected_irmc = true,
  	},
 +	{
-+		.name = "detect_ack_packet_with_invalid_pending_code_quirk",
-+		.quadlets = motu_audioexpress_config_rom,
-+		.quadlet_length = ARRAY_SIZE(motu_audioexpress_config_rom),
-+		.phy_speed_in_self_id = SCODE_400,
-+		.expected_speed = SCODE_400,
-+		.expected_quirk = FW_DEVICE_QUIRK_ACK_PACKET_WITH_INVALID_PENDING_CODE,
-+		.expected_max_rec = 7,
-+		.expected_cmc = false,
-+		.expected_irmc = false,
++		.name = "detect_irm_ignores_bus_manager_quirk",
++		.quadlets = canon_mv5i_mc_config_rom,
++		.quadlet_length = ARRAY_SIZE(canon_mv5i_mc_config_rom),
++		.phy_speed_in_self_id = SCODE_100,
++		.expected_speed = SCODE_100,
++		.expected_quirk = FW_DEVICE_QUIRK_IRM_IGNORES_BUS_MANAGER,
++		.expected_max_rec = 8,
++		.expected_cmc = true,
++		.expected_irmc = true,
 +	},
  };
  
