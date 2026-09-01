@@ -1,8 +1,8 @@
 From: Takashi Sakamoto <o-takashi@sakamocchi.jp>
-Subject: [PATCH 06/13] firewire: core: add test to avoid excessive
- configuration ROM length
-Date: Tue,  1 Sep 2026 22:32:02 +0900
-Message-ID: <20260901133209.2385911-7-o-takashi@sakamocchi.jp>
+Subject: [PATCH 07/13] firewire: core: add test for root directory generation
+ in config ROM generator
+Date: Tue,  1 Sep 2026 22:32:03 +0900
+Message-ID: <20260901133209.2385911-8-o-takashi@sakamocchi.jp>
 In-Reply-To: <20260901133209.2385911-1-o-takashi@sakamocchi.jp>
 References: <20260901133209.2385911-1-o-takashi@sakamocchi.jp>
 MIME-Version: 1.0
@@ -12,122 +12,136 @@ List-Id: <linux1394-devel.lists.sourceforge.net>
 To: linux1394-devel@lists.sourceforge.net
 Cc: linux-kernel@vger.kernel, mistermidi@gmail.com, sreekuttan2156239@gmail.com
 
-The configuration ROM parser needs to handle malformed ROM contents
-safely. In particular, malformed directory and leaf offsets and block
-lengths should not result in accesses beyond the available configuration
-ROM data.
+The core function allows both the unit drivers and the userspace
+applications to extend the system configuration ROM. Without any
+extensions, the generator produces a root directory accompanied by two
+descriptor leaves.
 
-Add a KUnit test with malformed configuration ROM content to verify that
-the parser sanitizes entries that would cause accesses beyond the
-available configuration ROM data.
+Add a KUnit test to verify the configuration ROM generated in this case.
 
-Reported-by: Aleksandr Shabelnikov <mistermidi@gmail.com>
-Link: https://lore.kernel.org/lkml/20250901171547.47065-1-mistermidi@gmail.com/
 Signed-off-by: Takashi Sakamoto <o-takashi@sakamocchi.jp>
 ---
- drivers/firewire/config-rom-parser-test.c | 68 ++++++++++++++++++++++-
- 1 file changed, 66 insertions(+), 2 deletions(-)
+ drivers/firewire/config-rom-generator-test.c | 100 +++++++++++++++++++
+ 1 file changed, 100 insertions(+)
 
-diff --git a/drivers/firewire/config-rom-parser-test.c b/drivers/firewire/config-rom-parser-test.c
-index d7c58c7fb995..e5c173353057 100644
---- a/drivers/firewire/config-rom-parser-test.c
-+++ b/drivers/firewire/config-rom-parser-test.c
-@@ -193,7 +193,7 @@ static const struct parser_test_case {
- // Define parser_test_gen_params.
- KUNIT_ARRAY_PARAM_DESC(parser_test, parser_test_cases, name);
+diff --git a/drivers/firewire/config-rom-generator-test.c b/drivers/firewire/config-rom-generator-test.c
+index 9a901eef7b0a..02477300c1df 100644
+--- a/drivers/firewire/config-rom-generator-test.c
++++ b/drivers/firewire/config-rom-generator-test.c
+@@ -7,13 +7,113 @@
+ // This file can not be built independently since it is intentionally included in core-card.c.
  
--static int stub_run_regular_transaction(struct fw_card *card, int tcode, int destination_id,
-+static int stub_run_transaction_regular(struct fw_card *card, int tcode, int destination_id,
- 					int generation, int speed, unsigned long long offset,
- 					void *payload, size_t length)
- {
-@@ -221,7 +221,7 @@ static void test_parser_with_regular_cases(struct kunit *test)
- 	struct fw_device *device = test->priv;
- 	const struct parser_test_case *param = test->param_value;
- 
--	kunit_activate_static_stub(test, fw_run_transaction, stub_run_regular_transaction);
-+	kunit_activate_static_stub(test, fw_run_transaction, stub_run_transaction_regular);
- 
- 	device->card->link_speed = SCODE_BETA;
- 	device->node->max_speed = param->phy_speed_in_self_id;
-@@ -240,6 +240,69 @@ static void test_parser_with_regular_cases(struct kunit *test)
- 	kunit_deactivate_static_stub(test, fw_run_transaction);
- }
- 
-+static int stub_run_transaction_malformed(struct fw_card *card, int tcode, int destination_id,
-+					  int generation, int speed, unsigned long long offset,
-+					  void *payload, size_t length)
+ #include <kunit/test.h>
++#include <kunit/device.h>
++
++static const u32 config_rom_bare[] = {
++	cpu_to_be32(0x0404921b), // bus info
++	cpu_to_be32(0x31333934), // |
++	cpu_to_be32(0xf000b223), // |
++	cpu_to_be32(0x01234567), // |
++	cpu_to_be32(0x89abcdef), // v
++	cpu_to_be32(0x00051b70), // root directory
++	cpu_to_be32(0x0c0083c0), // |
++	cpu_to_be32(0x03001f11), // |
++	cpu_to_be32(0x81000003), // |
++	cpu_to_be32(0x17023901), // |
++	cpu_to_be32(0x81000008), // v
++	cpu_to_be32(0x00064cb7), // text descriptor leaf (from root)
++	cpu_to_be32(0x00000000), // |
++	cpu_to_be32(0x00000000), // |
++	cpu_to_be32(0x4c696e75), // |
++	cpu_to_be32(0x78204669), // |
++	cpu_to_be32(0x72657769), // |
++	cpu_to_be32(0x72650000), // v
++	cpu_to_be32(0x0003ff1c), // text descriptor leaf (from root)
++	cpu_to_be32(0x00000000), // |
++	cpu_to_be32(0x00000000), // |
++	cpu_to_be32(0x4a756a75), // v Juju is a code name at the development time of this stack.
++};
++
++static const struct generator_test_case {
++	const char *const name;
++	int config_rom_generation;
++	const __be32 *const expected;
++	unsigned int quadlet_length;
++} generator_test_cases[] = {
++	{
++		.name = "bare",
++		.config_rom_generation = 0,
++		.expected = config_rom_bare,
++		.quadlet_length = ARRAY_SIZE(config_rom_bare),
++	},
++};
++
++// Define generator_test_gen_params.
++KUNIT_ARRAY_PARAM_DESC(generator_test, generator_test_cases, name);
++
++struct state_data {
++	struct fw_card card;
++	__be32 config_rom[(CSR_CONFIG_ROM_END - CSR_CONFIG_ROM) / sizeof(__be32)];
++};
++
++static void test_config_rom_generator(struct kunit *test)
 +{
-+	static const u32 config_rom_first_part[] = {
-+		0x04000000,
-+		0x31333934,
-+		0x00008002,
-+		0x00000000,
-+		0x00000000,
-+		0x00030000,
-+		(CSR_VENDOR << 24) | 0x00123456,	// Regular entry.
-+		((CSR_LEAF | CSR_DESCRIPTOR) << 24) | 0x000000f9,	// Beyond the upper limit.
-+		((CSR_DIRECTORY | CSR_UNIT) << 24) | 0x00000001,
-+		0xffff0000,	// Over the upper limit.
-+	};
-+	struct kunit *test = kunit_get_current_test();
++	const struct generator_test_case *test_case = test->param_value;
++	struct state_data *state = test->priv;
++	struct fw_card *card = &state->card;
++	__be32 *config_rom = state->config_rom;
 +
-+	KUNIT_ASSERT_GE(test, offset, CSR_REGISTER_BASE | CSR_CONFIG_ROM);
-+	KUNIT_ASSERT_LT(test, offset, CSR_REGISTER_BASE | CSR_CONFIG_ROM_END);
-+	KUNIT_ASSERT_NOT_NULL(test, payload);
-+	KUNIT_ASSERT_EQ(test, length, 4);
++	card->config_rom_generation = test_case->config_rom_generation;
++	card->link_speed = SCODE_800;
++	card->max_receive = 11;
++	card->guid = 0x0123456789abcdefULL;
 +
-+	unsigned int index = (offset - (CSR_REGISTER_BASE | CSR_CONFIG_ROM)) / sizeof(u32);
-+	u32 *quadlet = payload;
++	scoped_guard(mutex, &card_mutex) {
++		generate_config_rom(card, config_rom);
++		KUNIT_EXPECT_EQ(test, config_rom_length, test_case->quadlet_length);
++	}
 +
-+	if (index < ARRAY_SIZE(config_rom_first_part))
-+		*quadlet = cpu_to_be32(config_rom_first_part[index]);
-+	else
-+		*quadlet = 0;
-+
-+	return RCODE_COMPLETE;
++	KUNIT_EXPECT_MEMEQ(test, config_rom, test_case->expected,
++			   sizeof(*test_case->expected) * test_case->quadlet_length);
 +}
 +
-+static void test_parser_with_overflowed_case(struct kunit *test)
++static const struct fw_card_driver dummy_card_driver;
++
++static int config_rom_generator_test_init(struct kunit *test)
 +{
-+	static const u32 corrected_config_rom[] = {
-+		0x04000000,
-+		0x31333934,
-+		0x00008002,
-+		0x00000000,
-+		0x00000000,
-+		0x00030000,
-+		0x03123456,
-+		0x00000000,	// Sanitized.
-+		0xd1000001,
-+		0x00000000,	// Sanitized.
-+	};
-+	struct fw_device *device = test->priv;
++	struct state_data *state = kunit_kzalloc(test, sizeof(*state), GFP_KERNEL);
 +
-+	kunit_activate_static_stub(test, fw_run_transaction, stub_run_transaction_malformed);
++	KUNIT_ASSERT_NOT_NULL(test, state);
 +
-+	device->card->link_speed = SCODE_BETA;
++	struct device *dev = kunit_device_register(test, "dummy-device");
 +
-+	KUNIT_EXPECT_EQ(test, read_config_rom(device, 0), RCODE_COMPLETE);
++	KUNIT_ASSERT_NOT_ERR_OR_NULL(test, dev);
 +
-+	KUNIT_EXPECT_EQ(test, device->config_rom_length, ARRAY_SIZE(corrected_config_rom));
-+	KUNIT_EXPECT_MEMEQ(test, device->config_rom, corrected_config_rom,
-+			   sizeof(corrected_config_rom));
++	fw_card_initialize(&state->card, &dummy_card_driver, dev);
 +
-+	kunit_deactivate_static_stub(test, fw_run_transaction);
++	test->priv = state;
++
++	return 0;
 +}
 +
- static const struct fw_card_driver dummy_card_driver;
++static void config_rom_generator_test_exit(struct kunit *test)
++{
++	struct state_data *state = test->priv;
++
++	kunit_device_unregister(test, state->card.device);
++	kunit_kfree(test, state);
++}
++
  
- static int config_rom_parser_test_init(struct kunit *test)
-@@ -279,6 +342,7 @@ static void config_rom_parser_test_exit(struct kunit *test)
- 
- static struct kunit_case config_rom_parser_test_cases[] = {
- 	KUNIT_CASE_PARAM(test_parser_with_regular_cases, parser_test_gen_params),
-+	KUNIT_CASE(test_parser_with_overflowed_case),
+ static struct kunit_case config_rom_generator_test_cases[] = {
++	KUNIT_CASE_PARAM(test_config_rom_generator, generator_test_gen_params),
  	{}
  };
  
+ static struct kunit_suite config_rom_generator_test_suite = {
+ 	.name = "firewire-config-rom-generator",
++	.init = config_rom_generator_test_init,
++	.exit = config_rom_generator_test_exit,
+ 	.test_cases = config_rom_generator_test_cases,
+ };
+ kunit_test_suite(config_rom_generator_test_suite);
 -- 
 2.53.0
 
