@@ -1,68 +1,123 @@
+Date: Thu, 3 Sep 2026 09:01:26 +0900
 From: Takashi Sakamoto <o-takashi@sakamocchi.jp>
-Subject: [PATCH] firewire: core: fix source bus ID detection for AT context in
- big-endian systems
-Date: Tue,  8 Sep 2026 21:28:40 +0900
-Message-ID: <20260908122840.2886621-1-o-takashi@sakamocchi.jp>
+Subject: Re: [PATCH 00/13] firewire: core: add KUnit tests for config ROM
+ parser and generator
+Message-ID: <20260903000126.GC2393579@sakamocchi.jp>
+References: <20260901134534.2386577-1-o-takashi@sakamocchi.jp>
 MIME-Version: 1.0
-Content-Type: text/plain; charset="utf-8"
+In-Reply-To: <20260901134534.2386577-1-o-takashi@sakamocchi.jp>
+Content-Type: text/plain; charset=us-ascii
 Content-Transfer-Encoding: 8bit
+Content-Disposition: inline
 List-Id: <linux1394-devel.lists.sourceforge.net>
 To: linux1394-devel@lists.sourceforge.net
-Cc: linux-kernel@vger.kernel.org, stable@vger.kernel.org
+Cc: sreekuttan2156239@gmail.com, mistermidi@gmail.com, linux-kernel@vger.kernel.org
 
-The source bus ID bit in AT DMA context is not detected correctly on
-big-endian systems because the little-endian data is not converted to
-CPU endianness.
+Hi,
 
-Fix the bug. The helper functions related to this are never used in
-driver code, so extend the test to check the field instead.
+On Tue, Sep 01, 2026 at 10:45:21PM +0900, Takashi Sakamoto wrote:
+> Hi,
+> 
+> (Resent because the previous email was sent to the wrong address...)
+> 
+> This series adds KUnit tests for the configuration ROM parser and
+> generator in the core function.
+> 
+> The parser tests cover existing device quirks and malformed configuration
+> ROMs, including out-of-bounds directory/leaf entries.
+> 
+> The generator tests cover AV/C and IIDC devices layouts, combinations of
+> units, and invalid or oversized extension data.
+> 
+> The tests are intended to document existing behavior and provide regression
+> coverage for the parser and generator.
+> 
+> The test execution samples:
+> 
+> ```
+> $ python3 tools/testing/kunit/kunit.py run \
+>   --kunitconfig=drivers/firewire/ \
+>   'firewire-config-rom-*'
+> [22:12:56] Configuring KUnit Kernel ...
+> [22:12:56] Building KUnit Kernel ...
+> Populating config with:
+> $ make ARCH=um O=.kunit olddefconfig
+> Building with:
+> $ make all compile_commands.json scripts_gdb ARCH=um O=.kunit --jobs=16
+> [22:12:59] Starting KUnit Kernel (1/1)...
+> [22:12:59] ============================================================
+> Running tests with:
+> $ .kunit/linux 'kunit.filter_glob=firewire-config-rom-*' kunit.enable=1 mem=1G console=tty kunit_shutdown=halt
+> [22:12:59] ======== firewire-config-rom-generator (4 subtests) ========
+> [22:12:59] ================ test_config_rom_generator  ================
+> [22:12:59] [PASSED] bare
+> [22:12:59] [PASSED] with_avc_unit
+> [22:12:59] [PASSED] with_iidc_unit
+> [22:12:59] [PASSED] with_avc_and_iidc_unit
+> [22:12:59] ============ [PASSED] test_config_rom_generator ============
+> [22:12:59] [PASSED] add_descriptor_with_invalid_length
+> [22:12:59] [PASSED] add_descriptor_with_invalid_data
+> [22:12:59] [PASSED] add_descriptor_beyond_upper_limit
+> [22:12:59] ========== [PASSED] firewire-config-rom-generator ==========
+> [22:12:59] ========= firewire-config-rom-parser (2 subtests) ==========
+> [22:12:59] ============= test_parser_with_regular_cases  ==============
+> [22:12:59] [PASSED] detect_irm_is_1394_1995_only_quirk
+> [22:12:59] [PASSED] detect_irm_ignores_bus_manager_quirk
+> [22:12:59] [PASSED] detect_ack_packet_with_invalid_pending_code_quirk
+> [22:12:59] [PASSED] detect_unstable_at_s400_quirk
+> [22:12:59] ========= [PASSED] test_parser_with_regular_cases ==========
+> [22:12:59] [PASSED] test_parser_with_overflowed_case
+> [22:12:59] =========== [PASSED] firewire-config-rom-parser ============
+> [22:12:59] ============================================================
+> [22:12:59] Testing complete. Ran 12 tests: passed: 12
+> [22:12:59] Elapsed time: 2.743s total, 0.001s configuring, 2.625s building, 0.085s running
+> ```
+> 
+> Regards
+> 
+> 
+> Takashi Sakamoto (13):
+>   firewire: core: add KUnit test skeleton for config ROM parser and
+>     generator
+>   firewire: core: add test to detect irm-is-1394-1995-only quirk in
+>     config ROM parser
+>   firewire: core: add test to detect irm-ignores-bus-manager quirk in
+>     config ROM parser
+>   firewire: core: add test to detect
+>     ack-packet-with-invalid-pending-code quirk in config ROM parser
+>   firewire: core: add test to detect unstable-at-s400 quirk in config
+>     ROM parser
+>   firewire: core: add test to avoid excessive configuration ROM length
+>   firewire: core: add test for root directory generation in config ROM
+>     generator
+>   firewire: core: add test to generate with AV/C unit in config ROM
+>     generator
+>   firewire: core: add test to generate with IIDC unit in config ROM
+>     generator
+>   firewire: core: add test to generate with both AV/C and IIDC units in
+>     config ROM generator
+>   firewire: core: add test for invalid length in config ROM generator
+>   firewire: core: add invalid block test for config ROM generator
+>   firewire: core: add test for beyond-boundary case in config ROM
+>     generator
+> 
+>  drivers/firewire/.kunitconfig                |   1 +
+>  drivers/firewire/Kconfig                     |  16 +
+>  drivers/firewire/config-rom-generator-test.c | 407 +++++++++++++++++++
+>  drivers/firewire/config-rom-parser-test.c    | 355 ++++++++++++++++
+>  drivers/firewire/core-card.c                 |   4 +
+>  drivers/firewire/core-device.c               |   4 +
+>  drivers/firewire/core-transaction.c          |   4 +
+>  7 files changed, 791 insertions(+)
+>  create mode 100644 drivers/firewire/config-rom-generator-test.c
+>  create mode 100644 drivers/firewire/config-rom-parser-test.c
 
-Cc: stable@vger.kernel.org # v6.12
-Fixes: 8db9d1557122 ("firewire: ohci: add static inline functions to serialize/deserialize data of AT DMA")
-Signed-off-by: Takashi Sakamoto <o-takashi@sakamocchi.jp>
----
- drivers/firewire/ohci-serdes-test.c | 4 ++--
- drivers/firewire/ohci.h             | 2 +-
- 2 files changed, 3 insertions(+), 3 deletions(-)
+Applied to for-next branch.
 
-diff --git a/drivers/firewire/ohci-serdes-test.c b/drivers/firewire/ohci-serdes-test.c
-index 258f668619ef..87b136e041de 100644
---- a/drivers/firewire/ohci-serdes-test.c
-+++ b/drivers/firewire/ohci-serdes-test.c
-@@ -43,7 +43,7 @@ static void test_self_id_receive_buffer_deserialization(struct kunit *test)
- static void test_at_data_serdes(struct kunit *test)
- {
- 	static const __le32 expected[] = {
--		cpu_to_le32(0x00020e80),
-+		cpu_to_le32(0x00820e80),
- 		cpu_to_le32(0xffc2ffff),
- 		cpu_to_le32(0xe0000000),
- 	};
-@@ -56,7 +56,7 @@ static void test_at_data_serdes(struct kunit *test)
- 	unsigned int destination_id = ohci1394_at_data_get_destination_id(expected);
- 	u64 destination_offset = ohci1394_at_data_get_destination_offset(expected);
- 
--	KUNIT_EXPECT_FALSE(test, has_src_bus_id);
-+	KUNIT_EXPECT_TRUE(test, has_src_bus_id);
- 	KUNIT_EXPECT_EQ(test, 0x02, speed);
- 	KUNIT_EXPECT_EQ(test, 0x03, tlabel);
- 	KUNIT_EXPECT_EQ(test, 0x02, retry);
-diff --git a/drivers/firewire/ohci.h b/drivers/firewire/ohci.h
-index 218666cfe14a..63ccf2f44504 100644
---- a/drivers/firewire/ohci.h
-+++ b/drivers/firewire/ohci.h
-@@ -178,7 +178,7 @@
- 
- static inline bool ohci1394_at_data_get_src_bus_id(const __le32 *data)
- {
--	return !!((data[0] & OHCI1394_AT_DATA_Q0_srcBusID_MASK) >> OHCI1394_AT_DATA_Q0_srcBusID_SHIFT);
-+	return !!((le32_to_cpu(data[0]) & OHCI1394_AT_DATA_Q0_srcBusID_MASK) >> OHCI1394_AT_DATA_Q0_srcBusID_SHIFT);
- }
- 
- static inline void ohci1394_at_data_set_src_bus_id(__le32 *data, bool src_bus_id)
--- 
-2.53.0
 
+Regards
+
+Takashi Sakamoto
 
 
 
