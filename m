@@ -1,8 +1,8 @@
 From: Takashi Sakamoto <o-takashi@sakamocchi.jp>
-Subject: [PATCH 5/5] firewire: ohci: refactor handling of local AT
- request/response packets
-Date: Sun, 13 Sep 2026 19:13:56 +0900
-Message-ID: <20260913101356.156420-6-o-takashi@sakamocchi.jp>
+Subject: [PATCH 3/5] firewire: ohci: refactor multiple calls to
+ fw_fill_response()
+Date: Sun, 13 Sep 2026 19:13:54 +0900
+Message-ID: <20260913101356.156420-4-o-takashi@sakamocchi.jp>
 In-Reply-To: <20260913101356.156420-1-o-takashi@sakamocchi.jp>
 References: <20260913101356.156420-1-o-takashi@sakamocchi.jp>
 MIME-Version: 1.0
@@ -12,91 +12,54 @@ List-Id: <linux1394-devel.lists.sourceforge.net>
 To: linux1394-devel@lists.sourceforge.net
 Cc: linux-kernel@vger.kernel.org
 
-For an asynchronous transaction to one of the two CSR address ranges on
-the local node, the current implementation generates the packet data for
-the response subaction internally while handling the request subaction.
-Unlike transactions to other addresses, there is no need to submit the new
-packet for the response subaction.
-
-The current implementation handles both subactions in a single helper
-function with conditional statements. This makes it difficult to see why
-the two subactions should be handled differently.
-
-Split the helper function into two helper functions, one for the request
-subaction and the other for the response subaction.
+The handle_local_rom() function calls fw_fill_response() in each
+conditional branch. Using local variables for the function parameters
+allows the function to be called from a single place.
 
 Signed-off-by: Takashi Sakamoto <o-takashi@sakamocchi.jp>
 ---
- drivers/firewire/ohci.c | 39 +++++++++++++++++++++++----------------
- 1 file changed, 23 insertions(+), 16 deletions(-)
+ drivers/firewire/ohci.c | 17 ++++++++++-------
+ 1 file changed, 10 insertions(+), 7 deletions(-)
 
 diff --git a/drivers/firewire/ohci.c b/drivers/firewire/ohci.c
-index 8a0aedf50a92..bd3e01b2f450 100644
+index 290bac5112b7..ec069657ea8b 100644
 --- a/drivers/firewire/ohci.c
 +++ b/drivers/firewire/ohci.c
-@@ -1536,14 +1536,11 @@ static bool in_bus_management_csr_registers(u64 offset)
- 	return in_range(offset, CSR_BUS_MANAGER_ID, 0x22c - CSR_BUS_MANAGER_ID);
- }
- 
--static void handle_local_request(struct at_context *ctx, struct fw_packet *packet)
-+static void handle_local_at_request_packet(struct fw_ohci *ohci, struct fw_packet *packet)
+@@ -1459,7 +1459,8 @@ static void handle_local_rom(struct fw_ohci *ohci,
+ 			     struct fw_packet *packet, u32 csr)
  {
--	struct fw_ohci *ohci = ctx->context.ohci;
--
--	if (ctx == &ohci->at_request_ctx) {
--		packet->ack = ACK_PENDING;
--		packet->callback(packet, &ohci->card, packet->ack);
--	}
-+	// Emulate split transaction.
-+	packet->ack = ACK_PENDING;
-+	packet->callback(packet, &ohci->card, packet->ack);
+ 	struct fw_packet response;
+-	int tcode, length, i;
++	int tcode, rcode, length, i;
++	void *payload = NULL;
  
- 	u64 csr_offset = async_header_get_offset(packet->header) - CSR_REGISTER_BASE;
+ 	tcode = async_header_get_tcode(packet->header);
+ 	if (tcode_is_block_packet(tcode))
+@@ -1469,16 +1470,18 @@ static void handle_local_rom(struct fw_ohci *ohci,
  
-@@ -1563,16 +1560,23 @@ static void handle_local_request(struct at_context *ctx, struct fw_packet *packe
- 		// Finish the transaction immediately.
- 		fw_core_handle_response(&ohci->card, &response);
+ 	i = csr - CSR_CONFIG_ROM;
+ 	if (i + length > CONFIG_ROM_SIZE) {
+-		fw_fill_response(&response, packet->header,
+-				 RCODE_ADDRESS_ERROR, NULL, 0);
++		rcode = RCODE_ADDRESS_ERROR;
++		length = 0;
+ 	} else if (!tcode_is_read_request(tcode)) {
+-		fw_fill_response(&response, packet->header,
+-				 RCODE_TYPE_ERROR, NULL, 0);
++		rcode = RCODE_TYPE_ERROR;
++		length = 0;
  	} else {
--		if (ctx == &ohci->at_request_ctx)
--			fw_core_handle_request(&ohci->card, packet);
--		else
--			fw_core_handle_response(&ohci->card, packet);
-+		fw_core_handle_request(&ohci->card, packet);
- 	}
-+}
- 
--	if (ctx == &ohci->at_response_ctx) {
--		packet->ack = ACK_COMPLETE;
--		packet->callback(packet, &ohci->card, packet->ack);
--	}
-+static void handle_local_at_response_packet(struct fw_ohci *ohci, struct fw_packet *packet)
-+{
-+	u64 csr_offset = async_header_get_offset(packet->header) - CSR_REGISTER_BASE;
-+
-+	// The transaction is already finished by handle_local_at_request_packet().
-+	if (WARN_ON(in_config_rom_csr_registers(csr_offset)) ||
-+	    WARN_ON(in_bus_management_csr_registers(csr_offset)))
-+		return;
-+
-+	fw_core_handle_response(&ohci->card, packet);
-+
-+	packet->ack = ACK_COMPLETE;
-+	packet->callback(packet, &ohci->card, packet->ack);
- }
- 
- static bool destination_is_local(const struct fw_packet *packet, const struct fw_ohci *ohci)
-@@ -1598,7 +1602,10 @@ static void at_context_transmit(struct at_context *ctx, struct fw_packet *packet
- 		// Timestamping on behalf of the hardware.
- 		packet->timestamp = cycle_time_to_ohci_tstamp(get_cycle_time(ohci));
- 
--		handle_local_request(ctx, packet);
-+		if (ctx == &ohci->at_request_ctx)
-+			handle_local_at_request_packet(ohci, packet);
-+		else
-+			handle_local_at_response_packet(ohci, packet);
- 		return;
+-		fw_fill_response(&response, packet->header, RCODE_COMPLETE,
+-				 (void *) ohci->config_rom + i, length);
++		rcode = RCODE_COMPLETE;
++		payload = (u8 *)ohci->config_rom + i;
  	}
  
++	fw_fill_response(&response, packet->header, rcode, payload, length);
++
+ 	// Timestamping on behalf of the hardware.
+ 	response.timestamp = cycle_time_to_ohci_tstamp(get_cycle_time(ohci));
+ 	fw_core_handle_response(&ohci->card, &response);
 -- 
 2.53.0
 
