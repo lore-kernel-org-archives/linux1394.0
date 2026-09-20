@@ -1,8 +1,8 @@
 From: Takashi Sakamoto <o-takashi@sakamocchi.jp>
-Subject: [PATCH 5/5] firewire: cdev: add KUnit test for bus reset event UAPI
- structure
-Date: Sun, 20 Sep 2026 16:15:01 +0900
-Message-ID: <20260920071501.77785-6-o-takashi@sakamocchi.jp>
+Subject: [PATCH 4/5] firewire: cdev: add annotations and comments about race
+ condition of bus_reset_closure
+Date: Sun, 20 Sep 2026 16:15:00 +0900
+Message-ID: <20260920071501.77785-5-o-takashi@sakamocchi.jp>
 In-Reply-To: <20260920071501.77785-1-o-takashi@sakamocchi.jp>
 References: <20260920071501.77785-1-o-takashi@sakamocchi.jp>
 MIME-Version: 1.0
@@ -12,69 +12,43 @@ List-Id: <linux1394-devel.lists.sourceforge.net>
 To: linux1394-devel@lists.sourceforge.net
 Cc: linux-kernel@vger.kernel.org
 
-The bus reset event structure exposed through the UAPI has a different
-size depending on the target architecture. Extra care is required when
-copying it to/from userspace.
+There is a race condition involving the bus_reset_closure member of the
+fw_cdev_event_bus_reset structure, which was addressed by commit
+93b37905f70 ("firewire: cdev: prevent race between first get_info ioctl
+and bus reset event queuing").
 
-Add a KUnit test for the structure to ensure that it has the expected
-size and offsets.
+Add code comments and annotations to document it.
 ---
- drivers/firewire/core-cdev.c |  5 ++++-
- drivers/firewire/uapi-test.c | 20 ++++++++++++++++++++
- 2 files changed, 24 insertions(+), 1 deletion(-)
+ drivers/firewire/core-cdev.c | 8 ++++++++
+ 1 file changed, 8 insertions(+)
 
 diff --git a/drivers/firewire/core-cdev.c b/drivers/firewire/core-cdev.c
-index 50c675113d5c..6d91a6e7ad0d 100644
+index 25590580b993..50c675113d5c 100644
 --- a/drivers/firewire/core-cdev.c
 +++ b/drivers/firewire/core-cdev.c
-@@ -524,7 +524,10 @@ static int ioctl_get_info(struct client *client, union ioctl_arg *arg)
- 			memset(&bus_reset, 0, sizeof(bus_reset));
- 			fill_bus_reset_event(&bus_reset, client);
+@@ -398,7 +398,12 @@ static ssize_t fw_device_op_read(struct file *file, char __user *buffer,
  
--			/* unaligned size of bus_reset is 36 bytes */
-+			// This structure has 4 bytes of trailing padding under the System V ABI
-+			// on most architectures (due to 8-byte alignment of the long long type),
-+			// except for Intel386 (where long long type is aligned to 4 bytes). In
-+			// either case, the effective length is 36 bytes.
- 			if (copy_to_user(u64_to_uptr(a->bus_reset), &bus_reset, 36))
- 				return -EFAULT;
- 		}
-diff --git a/drivers/firewire/uapi-test.c b/drivers/firewire/uapi-test.c
-index bc3f10a2e516..0bdacb1caeb8 100644
---- a/drivers/firewire/uapi-test.c
-+++ b/drivers/firewire/uapi-test.c
-@@ -72,11 +72,31 @@ static void structure_layout_event_phy_packet2(struct kunit *test)
- 	KUNIT_EXPECT_EQ(test, 24, offsetof(struct fw_cdev_event_phy_packet2, data));
- }
- 
-+static void structure_layout_event_bus_reset(struct kunit *test)
-+{
-+#if defined(CONFIG_X86_32)
-+       // 4 bytes alignment for aggregate type including 8 bytes storage types.
-+       KUNIT_EXPECT_EQ(test, 36, sizeof(struct fw_cdev_event_bus_reset));
-+#else
-+       KUNIT_EXPECT_EQ(test, 40, sizeof(struct fw_cdev_event_bus_reset));
-+#endif
+ static void fill_bus_reset_event(struct fw_cdev_event_bus_reset *event,
+ 				 struct client *client)
++__must_hold(&client->device->client_list_mutex)
+ {
++	lockdep_assert_held(&client->device->client_list_mutex);
 +
-+       KUNIT_EXPECT_EQ(test, 0, offsetof(struct fw_cdev_event_bus_reset, closure));
-+       KUNIT_EXPECT_EQ(test, 8, offsetof(struct fw_cdev_event_bus_reset, type));
-+       KUNIT_EXPECT_EQ(test, 12, offsetof(struct fw_cdev_event_bus_reset, node_id));
-+       KUNIT_EXPECT_EQ(test, 16, offsetof(struct fw_cdev_event_bus_reset, local_node_id));
-+       KUNIT_EXPECT_EQ(test, 20, offsetof(struct fw_cdev_event_bus_reset, bm_node_id));
-+       KUNIT_EXPECT_EQ(test, 24, offsetof(struct fw_cdev_event_bus_reset, irm_node_id));
-+       KUNIT_EXPECT_EQ(test, 28, offsetof(struct fw_cdev_event_bus_reset, root_node_id));
-+       KUNIT_EXPECT_EQ(test, 32, offsetof(struct fw_cdev_event_bus_reset, generation));
-+}
-+
- static struct kunit_case structure_layout_test_cases[] = {
- 	KUNIT_CASE(structure_layout_event_response),
- 	KUNIT_CASE(structure_layout_event_request3),
- 	KUNIT_CASE(structure_layout_event_response2),
- 	KUNIT_CASE(structure_layout_event_phy_packet2),
-+	KUNIT_CASE(structure_layout_event_bus_reset),
- 	{}
- };
++	// This member is related to the above mutex. In detail, see 93b37905f70 ("firewire: cdev:
++	// prevent race between first get_info ioctl and bus reset event queuing").
+ 	event->closure	     = client->bus_reset_closure;
+ 	event->type          = FW_CDEV_EVENT_BUS_RESET;
  
+@@ -508,6 +513,9 @@ static int ioctl_get_info(struct client *client, union ioctl_arg *arg)
+ 	}
+ 
+ 	scoped_guard(mutex, &client->device->client_list_mutex) {
++		// Coordinate concurrent access to this member with bus reset event handling, see
++		// 93b37905f70 ("firewire: cdev: prevent race between first get_info ioctl and bus
++		// reset event queuing").
+ 		client->bus_reset_closure = a->bus_reset_closure;
+ 
+ 		if (a->bus_reset != 0) {
 -- 
 2.53.0
 
