@@ -1,47 +1,78 @@
-Date: Mon, 21 Sep 2026 11:32:21 +0900
 From: Takashi Sakamoto <o-takashi@sakamocchi.jp>
-Subject: Re: [PATCH 0/5] firewire: cdev: refactor for bus reset event filling
-Message-ID: <20260921023221.GA279001@sakamocchi.jp>
-References: <20260920071501.77785-1-o-takashi@sakamocchi.jp>
+Subject: [PATCH] firewire: core: consolidate lock scopes for event waiting in
+ dequeue function
+Date: Sun, 20 Sep 2026 19:47:45 +0900
+Message-ID: <20260920104745.212753-1-o-takashi@sakamocchi.jp>
 MIME-Version: 1.0
-In-Reply-To: <20260920071501.77785-1-o-takashi@sakamocchi.jp>
-Content-Type: text/plain; charset=us-ascii
+Content-Type: text/plain; charset="utf-8"
 Content-Transfer-Encoding: 8bit
-Content-Disposition: inline
 List-Id: <linux1394-devel.lists.sourceforge.net>
 To: linux1394-devel@lists.sourceforge.net
 Cc: linux-kernel@vger.kernel.org
 
-On Sun, Sep 20, 2026 at 04:14:56PM +0900, Takashi Sakamoto wrote:
-> Hi,
-> 
-> In the cdev layer, there are two places where bus reset events are filed;
-> the update path for the associated fw_device instance and the get_info
-> ioctl call. There is still some code that can be refactored in these
-> paths.
-> 
-> This series refactors the code to make the memory ordering and locking
-> scope more explicit, and adds a KUnit test for the bus reset event UAPI
-> structure.
-> 
-> Takashi Sakamoto (5):
->   firewire: cdev: use memory barrier to access fw_device members
->   firewire: cdev: refactor using scoped_guard() for get_info ioctl call
->   firewire: cdev: refactor copy_to_user() in get_info ioctl call
->   firewire: cdev: add annotations and comments about race condition of
->     bus_reset_closure
->   firewire: cdev: add KUnit test for bus reset event UAPI structure
-> 
->  drivers/firewire/core-cdev.c | 63 +++++++++++++++++++++++-------------
->  drivers/firewire/uapi-test.c | 20 ++++++++++++
->  2 files changed, 60 insertions(+), 23 deletions(-)
+Current implementation uses the spinlock in the card structure to
+serialize accesses to the event list. The dequeue_event() function yields
+the CPU while waiting for the condition to become true, but checks the
+list without acquiring the spinlock. It acquires the spinlock when
+operating the list, however it assumes that the list has at least one
+entry.
 
-Applied to for-next branch.
+This can cause problems when multiple threads execute read(2) system calls
+concurrently, since the list can become empty after rescheduling but before
+the list operation, depending on the scheduling order of the two threads.
 
+Use a wait_event variant that reacquires the lock after being
+rescheduled, before checking the condition.
 
-Regards
+Signed-off-by: Takashi Sakamoto <o-takashi@sakamocchi.jp>
+---
+ drivers/firewire/core-cdev.c | 26 +++++++++++++++++---------
+ 1 file changed, 17 insertions(+), 9 deletions(-)
 
-Takashi Sakamoto
+diff --git a/drivers/firewire/core-cdev.c b/drivers/firewire/core-cdev.c
+index e49d8a58be09..54f7376ef1f5 100644
+--- a/drivers/firewire/core-cdev.c
++++ b/drivers/firewire/core-cdev.c
+@@ -356,19 +356,27 @@ static int dequeue_event(struct client *client,
+ 	size_t size, total;
+ 	int i, ret;
+ 
+-	ret = wait_event_interruptible(client->wait,
+-			!list_empty(&client->event_list) ||
+-			fw_device_is_shutdown(client->device));
+-	if (ret < 0)
+-		return ret;
++	// After the following block, the event pointer above is guaranteed to have a correct value.
++	{
++		spin_lock_irq(&client->lock);
+ 
+-	if (list_empty(&client->event_list) &&
+-		       fw_device_is_shutdown(client->device))
+-		return -ENODEV;
++		int ret = wait_event_interruptible_lock_irq(client->wait,
++			!list_empty(&client->event_list) || fw_device_is_shutdown(client->device),
++			client->lock);
++		if (ret < 0) {
++			spin_unlock_irq(&client->lock);
++			return ret;
++		}
++
++		if (fw_device_is_shutdown(client->device)) {
++			spin_unlock_irq(&client->lock);
++			return -ENODEV;
++		}
+ 
+-	scoped_guard(spinlock_irq, &client->lock) {
+ 		event = list_first_entry(&client->event_list, struct event, link);
+ 		list_del(&event->link);
++
++		spin_unlock_irq(&client->lock);
+ 	}
+ 
+ 	total = 0;
+-- 
+2.53.0
+
 
 
 
