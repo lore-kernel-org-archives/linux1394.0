@@ -1,11 +1,11 @@
-Date: Mon, 21 Sep 2026 12:02:08 +0900
+Date: Mon, 21 Sep 2026 12:00:29 +0900
 From: Takashi Sakamoto <o-takashi@sakamocchi.jp>
-Subject: Re: [PATCH] firewire: core: consolidate lock scopes for event
- waiting in dequeue function
-Message-ID: <20260921030208.GB283306@sakamocchi.jp>
-References: <20260920104745.212753-1-o-takashi@sakamocchi.jp>
+Subject: Re: [PATCH 0/5] firewire: cdev: refactor packet callbacks in process
+ context
+Message-ID: <20260921030029.GA283306@sakamocchi.jp>
+References: <20260920083659.191855-1-o-takashi@sakamocchi.jp>
 MIME-Version: 1.0
-In-Reply-To: <20260920104745.212753-1-o-takashi@sakamocchi.jp>
+In-Reply-To: <20260920083659.191855-1-o-takashi@sakamocchi.jp>
 Content-Type: text/plain; charset=us-ascii
 Content-Transfer-Encoding: 8bit
 Content-Disposition: inline
@@ -13,25 +13,33 @@ List-Id: <linux1394-devel.lists.sourceforge.net>
 To: linux1394-devel@lists.sourceforge.net
 Cc: linux-kernel@vger.kernel.org
 
-On Sun, Sep 20, 2026 at 07:47:45PM +0900, Takashi Sakamoto wrote:
-> Current implementation uses the spinlock in the card structure to
-> serialize accesses to the event list. The dequeue_event() function yields
-> the CPU while waiting for the condition to become true, but checks the
-> list without acquiring the spinlock. It acquires the spinlock when
-> operating the list, however it assumes that the list has at least one
-> entry.
+On Sun, Sep 20, 2026 at 05:36:54PM +0900, Takashi Sakamoto wrote:
+> Hi,
 > 
-> This can cause problems when multiple threads execute read(2) system calls
-> concurrently, since the list can become empty after rescheduling but before
-> the list operation, depending on the scheduling order of the two threads.
+> The address handlers in the cdev layer are now invoked in process context,
+> following the change to use a workqueue for all packet callbacks in the
+> 1394 OHCI driver[1]. This allows the cdev layer to use GFP_KERNEL for
+> memory allocation and replace a spinlock with a mutex where appropriate.
 > 
-> Use a wait_event variant that reacquires the lock after being
-> rescheduled, before checking the condition.
+> This series first updates the kerneldoc for the address handler, and then
+> refactors the cdev layer accordingly.
 > 
-> Signed-off-by: Takashi Sakamoto <o-takashi@sakamocchi.jp>
-> ---
->  drivers/firewire/core-cdev.c | 26 +++++++++++++++++---------
->  1 file changed, 17 insertions(+), 9 deletions(-)
+> [1] https://lore.kernel.org/lkml/20260919115017.859169-1-o-takashi@sakamocchi.jp/
+> 
+> 
+> Takashi Sakamoto (5):
+>   firewire: core: fulfill kerneldoc for address handler
+>   firewire: cdev: use mutex for phy receiver list
+>   firewire: cdev: use GFP_KERNEL in address handler
+>   firewire: cdev: refactor add_client_resource() to drop GFP flags
+>     argument
+>   firewire: cdev: refactor add_client_resource() to have release
+>     callback function
+> 
+>  drivers/firewire/core-cdev.c        | 50 +++++++++--------------------
+>  drivers/firewire/core-transaction.c |  8 ++---
+>  include/linux/firewire.h            | 22 +++++++++----
+>  3 files changed, 34 insertions(+), 46 deletions(-)
 
 Applied to for-next branch.
 
