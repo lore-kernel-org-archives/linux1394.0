@@ -1,8 +1,8 @@
 From: Takashi Sakamoto <o-takashi@sakamocchi.jp>
-Subject: [PATCH 4/4] firewire: cdev: refactor event copying to remove goto
- statement
-Date: Sun, 27 Sep 2026 12:43:43 +0900
-Message-ID: <20260927034343.28076-5-o-takashi@sakamocchi.jp>
+Subject: [PATCH 1/4] firewire: cdev: remove unnecessary client locking for
+ fw_device members
+Date: Sun, 27 Sep 2026 12:43:40 +0900
+Message-ID: <20260927034343.28076-2-o-takashi@sakamocchi.jp>
 In-Reply-To: <20260927034343.28076-1-o-takashi@sakamocchi.jp>
 References: <20260927034343.28076-1-o-takashi@sakamocchi.jp>
 MIME-Version: 1.0
@@ -12,58 +12,60 @@ List-Id: <linux1394-devel.lists.sourceforge.net>
 To: linux1394-devel@lists.sourceforge.net
 Cc: linux-kernel@vger.kernel.org
 
-Arrange the local variables to avoid a goto statement when copying events
-to the userspace buffer.
+Some accesses to fw_device members unnecessarily use the client-level
+lock. Remove the locking from these accesses.
 
 Signed-off-by: Takashi Sakamoto <o-takashi@sakamocchi.jp>
 ---
- drivers/firewire/core-cdev.c | 20 ++++++++------------
- 1 file changed, 8 insertions(+), 12 deletions(-)
+ drivers/firewire/core-cdev.c | 24 +++++++++++-------------
+ 1 file changed, 11 insertions(+), 13 deletions(-)
 
 diff --git a/drivers/firewire/core-cdev.c b/drivers/firewire/core-cdev.c
-index 73a940d40b39..e017086ff641 100644
+index a626468b4b0f..5020895c42a0 100644
 --- a/drivers/firewire/core-cdev.c
 +++ b/drivers/firewire/core-cdev.c
-@@ -348,12 +348,9 @@ static void queue_event(struct client *client, struct event *event,
- 	}
- }
+@@ -1350,17 +1350,17 @@ static void iso_resource_auto_work(struct work_struct *work)
+ 	struct iso_resource_auto *r = from_work(r, work, work.work);
+ 	struct client *client = r->client;
+ 	unsigned long index = r->resource.handle;
+-	int current_generation, resource_generation, channel, bandwidth, todo;
+-	u64 reset_jiffies;
++	int channel, bandwidth, todo;
+ 	bool free;
  
--static int dequeue_event(struct client *client,
--			 char __user *buffer, size_t count)
-+static ssize_t dequeue_event(struct client *client, char __user *buffer, size_t count)
- {
- 	struct event *event;
--	size_t size, total;
--	int i, ret;
- 
- 	// After the following block, the event pointer above is guaranteed to have a correct value.
- 	{
-@@ -378,18 +375,17 @@ static int dequeue_event(struct client *client,
- 		spin_unlock_irq(&client->lock);
- 	}
- 
--	total = 0;
--	for (i = 0; i < ARRAY_SIZE(event->v) && total < count; i++) {
--		size = min(event->v[i].size, count - total);
--		if (copy_to_user(buffer + total, event->v[i].data, size)) {
-+	ssize_t ret = 0;
+-	scoped_guard(spinlock_irq, &client->lock) {
+-		reset_jiffies = client->device->card->reset_jiffies;
+-		current_generation = client->device->generation;
+-		resource_generation = r->generation;
+-		r->generation = current_generation;
++	u64 reset_jiffies = client->device->card->reset_jiffies;
++	int current_generation = client->device->generation;
 +
-+	for (int i = 0; i < ARRAY_SIZE(event->v) && ret < count; i++) {
-+		size_t size = min(event->v[i].size, count - ret);
-+		if (copy_to_user(buffer + ret, event->v[i].data, size)) {
- 			ret = -EFAULT;
--			goto out;
-+			break;
- 		}
--		total += size;
-+		ret += size;
- 	}
--	ret = total;
++	int resource_generation = r->generation;
++	r->generation = current_generation;
++
++	scoped_guard(spinlock_irq, &client->lock)
+ 		todo = r->todo;
+-	}
  
-- out:
- 	kfree(event);
+ 	switch (todo) {
+ 	case ISO_RES_AUTO_ALLOC:
+@@ -1514,12 +1514,10 @@ static void iso_resource_once_work(struct work_struct *work)
+ 	struct iso_resource_once *r = from_work(r, work, work);
+ 	struct client *client = r->client;
+ 	struct iso_resource_event *e = r->event;
+-	int generation, channel, bandwidth;
+-
+-	scoped_guard(spinlock_irq, &client->lock)
+-		generation = client->device->generation;
++	int channel;
  
- 	return ret;
+-	bandwidth = r->params.bandwidth;
++	int generation = client->device->generation;
++	int bandwidth = r->params.bandwidth;
+ 
+ 	fw_iso_resource_manage(client->device->card, generation, r->params.channels_mask, &channel,
+ 			       &bandwidth, r->todo == ISO_RES_ONCE_ALLOC);
 -- 
 2.53.0
 
