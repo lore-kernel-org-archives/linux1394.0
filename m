@@ -1,71 +1,50 @@
+Date: Sun, 27 Sep 2026 10:49:26 +0900
 From: Takashi Sakamoto <o-takashi@sakamocchi.jp>
-Subject: [PATCH 3/4] firewire: cdev: use xchg() to exchange pointer value
-Date: Sun, 27 Sep 2026 12:43:42 +0900
-Message-ID: <20260927034343.28076-4-o-takashi@sakamocchi.jp>
-In-Reply-To: <20260927034343.28076-1-o-takashi@sakamocchi.jp>
-References: <20260927034343.28076-1-o-takashi@sakamocchi.jp>
+Subject: Re: [PATCH] firewire: core: add __counted_by_ptr attribute to struct
+ fw_device
+Message-ID: <20260927014926.GC9201@sakamocchi.jp>
+References: <20260925212552.125652-1-morbo@google.com>
 MIME-Version: 1.0
-Content-Type: text/plain; charset="utf-8"
+In-Reply-To: <20260925212552.125652-1-morbo@google.com>
+Content-Type: text/plain; charset=us-ascii
 Content-Transfer-Encoding: 8bit
+Content-Disposition: inline
 List-Id: <linux1394-devel.lists.sourceforge.net>
-To: linux1394-devel@lists.sourceforge.net
-Cc: linux-kernel@vger.kernel.org
+To: Bill Wendling <morbo@google.com>
+Cc: Kees Cook <kees@kernel.org>, "Gustavo A. R. Silva" <gustavoars@kernel.org>, Nathan Chancellor <nathan@kernel.org>, Nick Desaulniers <ndesaulniers@google.com>, Justin Stitt <justinstitt@google.com>, linux1394-devel@lists.sourceforge.net, linux-kernel@vger.kernel.org, linux-hardening@vger.kernel.org, llvm@lists.linux.dev, codemender-patching+linux@google.com
 
-xchg() is useful for exchanging a pointer and returning the old value,
-even when atomicity is not required.
+On Fri, Sep 25, 2026 at 09:25:52PM +0000, Bill Wendling wrote:
+> The GCC and Clang attribute '__counted_by_ptr' associates a pointer
+> field with an integer field holding its element count. This enables
+> runtime bounds checking by KASAN and UBSAN to prevent out-of-bounds
+> accesses to the pointer.
+> 
+> In 'struct fw_device' (defined in 'include/linux/firewire.h'), the
+> field 'config_rom' is a pointer to the device's Configuration ROM data,
+> and its associated element count is stored in 'config_rom_length'.
+> 
+> Additionally, update the existing KUnit test in
+> 'drivers/firewire/device-attribute-test.c' where 'config_rom_length'
+> was incorrectly initialized with the byte size
+> ('sizeof(simple_avc_config_rom)') instead of the element count
+> ('ARRAY_SIZE(simple_avc_config_rom)'). This ensures the
+> '__counted_by_ptr' bounds-checking annotation does not trigger any
+> false-positive panics or compile/runtime checks.
+> 
+> Cc: codemender-patching+linux@google.com
+> Assisted-by: LLM
+> Signed-off-by: Bill Wendling <morbo@google.com>
+> ---
+>  drivers/firewire/device-attribute-test.c | 4 ++--
+>  include/linux/firewire.h                 | 2 +-
+>  2 files changed, 3 insertions(+), 3 deletions(-)
 
-Signed-off-by: Takashi Sakamoto <o-takashi@sakamocchi.jp>
----
- drivers/firewire/core-cdev.c | 12 ++++--------
- 1 file changed, 4 insertions(+), 8 deletions(-)
+Thank you to correct the KUnit tests as well. Applied to for-next branch.
 
-diff --git a/drivers/firewire/core-cdev.c b/drivers/firewire/core-cdev.c
-index 9a539de9b0a1..73a940d40b39 100644
---- a/drivers/firewire/core-cdev.c
-+++ b/drivers/firewire/core-cdev.c
-@@ -1357,8 +1357,7 @@ static void iso_resource_auto_work(struct work_struct *work)
- 	u64 reset_jiffies = client->device->card->reset_jiffies;
- 	int current_generation = client->device->generation;
- 
--	int resource_generation = r->generation;
--	r->generation = current_generation;
-+	int resource_generation = xchg(&r->generation, current_generation); // But no need to be atomic.
- 
- 	scoped_guard(spinlock_irq, &client->lock)
- 		todo = r->todo;
-@@ -1388,8 +1387,7 @@ static void iso_resource_auto_work(struct work_struct *work)
- 
- 	if (todo == ISO_RES_AUTO_DEALLOC) {
- 		free = true;
--		e = r->e_dealloc;
--		r->e_dealloc = NULL;
-+		e = xchg(&r->e_dealloc, NULL); // But no need to be atomic.
- 	} else {
- 		free = false;
- 
-@@ -1417,8 +1415,7 @@ static void iso_resource_auto_work(struct work_struct *work)
- 				return;
- 
- 			// Notify the userspace client of the failure through a deallocation event.
--			e = r->e_dealloc;
--			r->e_dealloc = NULL;
-+			e = xchg(&r->e_dealloc, NULL); // But no need to be atomic.
- 		} else {
- 			// Transit from allocation to reallocation, except if the client requested
- 			// deallocation in the meantime.
-@@ -1428,8 +1425,7 @@ static void iso_resource_auto_work(struct work_struct *work)
- 			if (channel >= 0)
- 				r->params.channels_mask = BIT_ULL(channel);
- 
--			e = r->e_alloc;
--			r->e_alloc = NULL;
-+			e = xchg(&r->e_alloc, NULL); // But no need to be atomic.
- 		}
- 	}
- 
--- 
-2.53.0
 
+Thanks
+
+Takashi Sakamoto
 
 
 
