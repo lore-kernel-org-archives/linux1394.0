@@ -1,42 +1,43 @@
-Date: Sun, 27 Sep 2026 10:48:17 +0900
+Date: Sun, 27 Sep 2026 10:37:35 +0900
 From: Takashi Sakamoto <o-takashi@sakamocchi.jp>
-Subject: Re: [PATCH] firewire: core: add __counted_by_ptr to struct fw_packet
-Message-ID: <20260927014817.GB9201@sakamocchi.jp>
-References: <20260925210912.113052-1-morbo@google.com>
+Subject: Re: [PATCH 0/2] firewire: cdev: fix client refcount leak in
+ iso_resource_auto_work()
+Message-ID: <20260927013735.GA9201@sakamocchi.jp>
+References: <20260923172328.277232-1-o-takashi@sakamocchi.jp>
 MIME-Version: 1.0
-In-Reply-To: <20260925210912.113052-1-morbo@google.com>
+In-Reply-To: <20260923172328.277232-1-o-takashi@sakamocchi.jp>
 Content-Type: text/plain; charset=us-ascii
 Content-Transfer-Encoding: 8bit
 Content-Disposition: inline
 List-Id: <linux1394-devel.lists.sourceforge.net>
-To: Bill Wendling <morbo@google.com>
-Cc: Kees Cook <kees@kernel.org>, "Gustavo A. R. Silva" <gustavoars@kernel.org>, linux1394-devel@lists.sourceforge.net, linux-kernel@vger.kernel.org, linux-hardening@vger.kernel.org, codemender-patching+linux@google.com
+To: linux1394-devel@lists.sourceforge.net
+Cc: linux-kernel@vger.kernel.org, dingiso.kernel@gmail.com
 
-On Fri, Sep 25, 2026 at 09:09:12PM +0000, Bill Wendling wrote:
-> In 'struct fw_packet', the 'payload' field points to a buffer of size
-> 'payload_length' bytes. To enable compiler bounds checking (via KASAN
-> and __builtin_dynamic_object_size), add the '__counted_by_ptr' attribute
-> to the 'payload' pointer, associated with the 'payload_length' count.
+On Thu, Sep 24, 2026 at 02:23:26AM +0900, Takashi Sakamoto wrote:
+> Hi,
 > 
-> A thorough analysis of all allocation and initialization points for
-> 'struct fw_packet' was conducted. The pointer and its length are
-> assigned together.
+> This series fixes client reference counting for fw_iso_resource_auto
+> objects, reported by Dingisoul[1].
 > 
-> Because the count field is always correctly initialized before the
-> pointer is accessed, the '__counted_by_ptr' attribute is fully safe and
-> will not cause runtime false positives or panics.
+> The issue is caused by ad-hoc client reference counting when scheduling a
+> work item to handle the iso_resource_auto client resource. This series
+> holds a client reference for the lifetime of the fw_iso_resource_auto
+> object instead.
 > 
-> Cc: codemender-patching+linux@google.com
-> Assisted-by: LLM
-> Signed-off-by: Bill Wendling <morbo@google.com>
-> ---
->  include/linux/firewire.h | 2 +-
->  1 file changed, 1 insertion(+), 1 deletion(-)
+> [1] https://sourceforge.net/p/linux1394/mailman/message/59317811/
+> 
+> Takashi Sakamoto (2):
+>   firewire: cdev: hold client reference for fw_iso_resource_auto
+>     lifetime
+>   firewire: cdev: fix client refcount leak in iso_resource_auto_work()
+> 
+>  drivers/firewire/core-cdev.c | 19 ++++++++++---------
+>  1 file changed, 10 insertions(+), 9 deletions(-)
 
 Applied to for-next branch.
 
 
-Thanks
+Regards
 
 Takashi Sakamoto
 
