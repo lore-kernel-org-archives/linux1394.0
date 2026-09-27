@@ -1,34 +1,39 @@
+Date: Mon, 28 Sep 2026 07:34:35 +0900
 From: Takashi Sakamoto <o-takashi@sakamocchi.jp>
-Subject: [PATCH 0/2] firewire: cdev: replace spin lock with mutex
-Date: Mon, 28 Sep 2026 08:07:22 +0900
-Message-ID: <20260927230724.119305-1-o-takashi@sakamocchi.jp>
+Subject: Re: [PATCH 0/2] firewire: core/ohci: misc fixes for transaction
+ cancellation
+Message-ID: <20260927223435.GB90046@sakamocchi.jp>
+References: <20260927044407.65497-1-o-takashi@sakamocchi.jp>
 MIME-Version: 1.0
-Content-Type: text/plain; charset="utf-8"
+In-Reply-To: <20260927044407.65497-1-o-takashi@sakamocchi.jp>
+Content-Type: text/plain; charset=us-ascii
 Content-Transfer-Encoding: 8bit
+Content-Disposition: inline
 List-Id: <linux1394-devel.lists.sourceforge.net>
 To: linux1394-devel@lists.sourceforge.net
 Cc: linux-kernel@vger.kernel.org
 
-Hi,
+On Sun, Sep 27, 2026 at 01:44:05PM +0900, Takashi Sakamoto wrote:
+> Hi,
+> 
+> This series includes the misc fixes for the transaction cancellation.
+> 
+> Takashi Sakamoto (2):
+>   firewire: ohci: remove unnecessary branch for timestamping when
+>     cancelling transaction request packets
+>   firewire: ohci: run work immediately when re-enabled in packet
+>     cancellation
+> 
+>  drivers/firewire/core-transaction.c | 17 ++++++-----------
+>  drivers/firewire/ohci.c             |  2 +-
+>  2 files changed, 7 insertions(+), 12 deletions(-)
 
-All execution paths in the cdev layer now run in process context.
-
-This series replaces the spin lock with mutex to avoid CPU consumption
-while waiting for the lock.
+Applied to for-next branch.
 
 
-Takashi Sakamoto (2):
-  firewire: cdev: use atomic_t for iso_resource_auto todo member
-  firewire: cdev: use mutex for client locking
+Regards
 
- drivers/firewire/core-cdev.c | 89 ++++++++++++++++++------------------
- 1 file changed, 45 insertions(+), 44 deletions(-)
-
-
-base-commit: a781263c292e7bda50812ba2347459e8ce9d778b
--- 
-2.53.0
-
+Takashi Sakamoto
 
 
 
