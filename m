@@ -1,39 +1,42 @@
-Date: Tue, 29 Sep 2026 07:57:01 +0900
 From: Takashi Sakamoto <o-takashi@sakamocchi.jp>
-Subject: Re: [PATCH 0/2] firewire: cdev: replace spin lock with mutex
-Message-ID: <20260928225701.GA25983@sakamocchi.jp>
-References: <20260927230724.119305-1-o-takashi@sakamocchi.jp>
+Subject: [PATCH 3/3] firewire: cdev: use kzalloc_flex() to allocate structure
+ with byte array
+Date: Mon, 28 Sep 2026 21:57:17 +0900
+Message-ID: <20260928125718.50974-4-o-takashi@sakamocchi.jp>
+In-Reply-To: <20260928125718.50974-1-o-takashi@sakamocchi.jp>
+References: <20260928125718.50974-1-o-takashi@sakamocchi.jp>
 MIME-Version: 1.0
-In-Reply-To: <20260927230724.119305-1-o-takashi@sakamocchi.jp>
-Content-Type: text/plain; charset=us-ascii
+Content-Type: text/plain; charset="utf-8"
 Content-Transfer-Encoding: 8bit
-Content-Disposition: inline
 List-Id: <linux1394-devel.lists.sourceforge.net>
 To: linux1394-devel@lists.sourceforge.net
 Cc: linux-kernel@vger.kernel.org
 
-On Mon, Sep 28, 2026 at 08:07:22AM +0900, Takashi Sakamoto wrote:
-> Hi,
-> 
-> All execution paths in the cdev layer now run in process context.
-> 
-> This series replaces the spin lock with mutex to avoid CPU consumption
-> while waiting for the lock.
-> 
-> 
-> Takashi Sakamoto (2):
->   firewire: cdev: use atomic_t for iso_resource_auto todo member
->   firewire: cdev: use mutex for client locking
-> 
->  drivers/firewire/core-cdev.c | 89 ++++++++++++++++++------------------
->  1 file changed, 45 insertions(+), 44 deletions(-)
+Some event structures have a trailing flexible array member of bytes to
+store event-specific data. Use kzalloc_flex() to allocate the structure
+together with storage for the flexible array member.
 
-Applied to for-next branch.
+Signed-off-by: Takashi Sakamoto <o-takashi@sakamocchi.jp>
+---
+ drivers/firewire/core-cdev.c | 2 +-
+ 1 file changed, 1 insertion(+), 1 deletion(-)
 
+diff --git a/drivers/firewire/core-cdev.c b/drivers/firewire/core-cdev.c
+index caabaaf99cb7..60067c5b1973 100644
+--- a/drivers/firewire/core-cdev.c
++++ b/drivers/firewire/core-cdev.c
+@@ -1020,7 +1020,7 @@ static void iso_callback(struct fw_iso_context *context, u32 cycle,
+ 	struct client *client = data;
+ 	struct iso_interrupt_event *e;
+ 
+-	e = kmalloc(sizeof(*e) + header_length, GFP_KERNEL);
++	e = kzalloc_flex(*e, interrupt.header, header_length);
+ 	if (e == NULL)
+ 		return;
+ 
+-- 
+2.53.0
 
-Regards
-
-Takashi Sakamoto
 
 
 
