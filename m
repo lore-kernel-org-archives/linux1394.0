@@ -1,58 +1,45 @@
+Date: Tue, 29 Sep 2026 07:57:32 +0900
 From: Takashi Sakamoto <o-takashi@sakamocchi.jp>
-Subject: [PATCH 0/5] firewire: core/ohci: defer cancellation callbacks to
- workqueue
-Date: Mon,  5 Oct 2026 20:25:39 +0900
-Message-ID: <20261005112544.240552-1-o-takashi@sakamocchi.jp>
+Subject: Re: [PATCH 0/3] firewire: core/cdev: use kzalloc_flex() to allocate
+ structure with flexible array
+Message-ID: <20260928225732.GB25983@sakamocchi.jp>
+References: <20260928125718.50974-1-o-takashi@sakamocchi.jp>
 MIME-Version: 1.0
-Content-Type: text/plain; charset="utf-8"
+In-Reply-To: <20260928125718.50974-1-o-takashi@sakamocchi.jp>
+Content-Type: text/plain; charset=us-ascii
 Content-Transfer-Encoding: 8bit
+Content-Disposition: inline
 List-Id: <linux1394-devel.lists.sourceforge.net>
 To: linux1394-devel@lists.sourceforge.net
 Cc: linux-kernel@vger.kernel.org
 
-Hi,
+On Mon, Sep 28, 2026 at 09:57:14PM +0900, Takashi Sakamoto wrote:
+> Hi,
+> 
+> Some structures are defined with a trailing flexible array member to store
+> data. kmalloc_flex() and its variants are useful for allocating these
+> structures.
+> 
+> This series replaces kmalloc() with kzalloc_flex() where appropriate.
+> 
+> Takashi Sakamoto (3):
+>   firewire: core: use kzalloc_flex() to allocate structure with quadlet
+>     array
+>   firewire: cdev: use kzalloc_flex() to allocate structure with quadlet
+>     array
+>   firewire: cdev: use kzalloc_flex() to allocate structure with byte
+>     array
+> 
+>  drivers/firewire/core-cdev.c        | 11 ++++++-----
+>  drivers/firewire/core-transaction.c |  4 ++--
+>  2 files changed, 8 insertions(+), 7 deletions(-)
 
-The current implementation invokes both packet and transaction callbacks
-from a workqueue when they complete normally[1][2]. In contrast, the
-cancellation paths invoke the callbacks synchronously while cancelling
-them.
-
-Although the cancellation paths are guaranteed to run in process context,
-invoking the callbacks synchronously is undesirable because it makes
-callback execution depends on the context in which cancellation is
-executed.
-
-This series defers the callbacks to a workqueue when cancelling the
-packets and transactions, so that callbacks are invoked from a workqueue
-in both normal completion and cancellation paths.
-
-This also allows local AT packets to be cancelled. Local packets currently
-use a separate path and cannot be cancelled once queued. Make them use
-the same cancellation mechanism as remote packets.
-
-[1] [PATCH 0/5] firewire: ohci: invoke all AT packet callbacks from a workqueue
-https://lore.kernel.org/lkml/20260919115017.859169-1-o-takashi@sakamocchi.jp/
-[2] [PATCH 0/3] firewire: core: invoke transaction callbacks in process context
-https://lore.kernel.org/lkml/20260921031931.287429-1-o-takashi@sakamocchi.jp/
-
-Takashi Sakamoto (5):
-  firewire: core: expand close_transaction() into its callers and remove
-    it
-  firewire: ohci: schedule callback on workqueue when cancelling AT
-    request packet
-  firewire: ohci: allow AT local packet cancellation
-  firewire: core: schedule callback when cancelling pending transactions
-  firewire: core: fulfill kerneldoc for fw_cancel_transaction()
-
- drivers/firewire/core-transaction.c | 91 ++++++++++++++---------------
- drivers/firewire/ohci.c             | 57 +++++++++++++-----
- 2 files changed, 88 insertions(+), 60 deletions(-)
+Applied to for-next branch.
 
 
-base-commit: a6e7c3836b81235df08814bd409f7a23efcfb34d
--- 
-2.53.0
+Regards
 
+Takashi Sakamoto
 
 
 
