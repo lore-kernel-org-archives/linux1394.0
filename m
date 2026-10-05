@@ -1,8 +1,7 @@
 From: Takashi Sakamoto <o-takashi@sakamocchi.jp>
-Subject: [PATCH 4/5] firewire: core: schedule callback when cancelling pending
- transactions
-Date: Mon,  5 Oct 2026 20:25:43 +0900
-Message-ID: <20261005112544.240552-5-o-takashi@sakamocchi.jp>
+Subject: [PATCH 3/5] firewire: ohci: allow AT local packet cancellation
+Date: Mon,  5 Oct 2026 20:25:42 +0900
+Message-ID: <20261005112544.240552-4-o-takashi@sakamocchi.jp>
 In-Reply-To: <20261005112544.240552-1-o-takashi@sakamocchi.jp>
 References: <20261005112544.240552-1-o-takashi@sakamocchi.jp>
 MIME-Version: 1.0
@@ -12,44 +11,76 @@ List-Id: <linux1394-devel.lists.sourceforge.net>
 To: linux1394-devel@lists.sourceforge.net
 Cc: linux-kernel@vger.kernel.org
 
-The current implementation invokes the transaction callback in the
-context where transaction cancellation is requested. This is
-inconvenient because the context can affect the transaction callback.
+The current implementation uses a different path for local packets than
+for remote packets, and local packets cannot be cancelled once they have
+been queued.
 
-Invoke the transaction callback from a workqueue instead. Use the
-workqueue for error handling.
+Allow local packets to be cancelled.
 
 Signed-off-by: Takashi Sakamoto <o-takashi@sakamocchi.jp>
 ---
- drivers/firewire/core-transaction.c | 7 +++----
- 1 file changed, 3 insertions(+), 4 deletions(-)
+ drivers/firewire/ohci.c | 16 ++++++++++++++--
+ 1 file changed, 14 insertions(+), 2 deletions(-)
 
-diff --git a/drivers/firewire/core-transaction.c b/drivers/firewire/core-transaction.c
-index 8c30a476f9fd..90419760d8b4 100644
---- a/drivers/firewire/core-transaction.c
-+++ b/drivers/firewire/core-transaction.c
-@@ -106,8 +106,6 @@ void fw_cancel_pending_transactions(struct fw_card *card)
- int fw_cancel_transaction(struct fw_card *card,
- 			  struct fw_transaction *transaction)
- {
--	u32 tstamp;
--
- 	// Cancel the packet transmission if it's still queued. That will schedule the packet
- 	// transmission callback which cancels the transaction.
- 	if (card->driver->cancel_packet(card, &transaction->packet) == 0)
-@@ -127,9 +125,10 @@ int fw_cancel_transaction(struct fw_card *card,
+diff --git a/drivers/firewire/ohci.c b/drivers/firewire/ohci.c
+index 896d0cb9a895..c06e8d87239c 100644
+--- a/drivers/firewire/ohci.c
++++ b/drivers/firewire/ohci.c
+@@ -1597,7 +1597,7 @@ static void handle_at_local_packets(struct at_local *local, struct fw_ohci *ohci
+ 	spin_lock(&local->lock);
  
- 	// Timestamping on behalf of hardware.
- 	(void)fw_card_read_cycle_time(card, &curr_cycle_time);
--	tstamp = cycle_time_to_ohci_tstamp(curr_cycle_time);
-+	transaction->response_timestamp = cycle_time_to_ohci_tstamp(curr_cycle_time);
-+	transaction->rcode = RCODE_CANCELLED;
+ 	while ((packet = list_first_entry_or_null(&local->list, typeof(*packet), link_for_local))) {
+-		list_del(&packet->link_for_local);
++		list_del_init(&packet->link_for_local);
+ 		spin_unlock(&local->lock);
  
--	invoke_callback(transaction, RCODE_CANCELLED, tstamp, NULL, 0);
-+	enable_and_queue_work(card->async_wq, &transaction->error_work);
+ 		if (unlikely(packet->ack != 0)) {
+@@ -1671,6 +1671,7 @@ static void at_context_transmit(struct at_context *ctx, struct fw_packet *packet
  
- 	return 0;
+ 	// These members are used to cancel the packet.
+ 	packet->driver_data = NULL;
++	INIT_LIST_HEAD(&packet->link_for_local);
+ 
+ 	scoped_guard(spinlock_irqsave, &ohci->lock) {
+ 		if (!destination_is_local(packet, ohci)) {
+@@ -2658,6 +2659,10 @@ static int ohci_cancel_packet(struct fw_card *card, struct fw_packet *packet)
+ 	struct at_local *local = &ohci->at_request_local;
+ 	int ret = -ENOENT;
+ 
++	// handle_at_request_local_packet() can reach here by calling fw_core_handle_response().
++	if (current_work() != &local->work)
++		disable_work_sync(&local->work);
++
+ 	// Avoid dead lock due to programming mistake.
+ 	if (WARN_ON_ONCE(current_work() == &ctx->work))
+ 		return 0;
+@@ -2681,6 +2686,11 @@ static int ohci_cancel_packet(struct fw_card *card, struct fw_packet *packet)
+ 			scoped_guard(spinlock_irqsave, &local->lock)
+ 				list_add_tail(&packet->link_for_local, &local->list);
+ 			use_local_work = true;
++		} else {
++			scoped_guard(spinlock_irqsave, &local->lock) {
++				if (!list_empty(&packet->link_for_local))
++					use_local_work = true;
++			}
+ 		}
+ 	}
+ 
+@@ -2690,11 +2700,13 @@ static int ohci_cancel_packet(struct fw_card *card, struct fw_packet *packet)
+ 		// Timestamping on behalf of the hardware.
+ 		packet->timestamp = cycle_time_to_ohci_tstamp(get_cycle_time(ohci));
+ 		packet->ack = RCODE_CANCELLED;
+-		queue_work(card->async_wq, &local->work);
+ 
+ 		ret = 0;
+ 	}
+ 
++	if (current_work() != &local->work)
++		enable_and_queue_work(card->async_wq, &local->work);
++
+ 	return ret;
  }
+ 
 -- 
 2.53.0
 
