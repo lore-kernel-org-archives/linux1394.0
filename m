@@ -1,7 +1,8 @@
 From: Takashi Sakamoto <o-takashi@sakamocchi.jp>
-Subject: [PATCH 3/5] firewire: ohci: allow AT local packet cancellation
-Date: Mon,  5 Oct 2026 20:25:42 +0900
-Message-ID: <20261005112544.240552-4-o-takashi@sakamocchi.jp>
+Subject: [PATCH 1/5] firewire: core: expand close_transaction() into its
+ callers and remove it
+Date: Mon,  5 Oct 2026 20:25:40 +0900
+Message-ID: <20261005112544.240552-2-o-takashi@sakamocchi.jp>
 In-Reply-To: <20261005112544.240552-1-o-takashi@sakamocchi.jp>
 References: <20261005112544.240552-1-o-takashi@sakamocchi.jp>
 MIME-Version: 1.0
@@ -11,76 +12,136 @@ List-Id: <linux1394-devel.lists.sourceforge.net>
 To: linux1394-devel@lists.sourceforge.net
 Cc: linux-kernel@vger.kernel.org
 
-The current implementation uses a different path for local packets than
-for remote packets, and local packets cannot be cancelled once they have
-been queued.
+The return value from close_transaction() is useful only in
+fw_cancel_transaction(). The other caller,
+transmit_complete_callback(), simply discards it.
 
-Allow local packets to be cancelled.
+Additionally, the pending transaction queue should be enumerated as soon
+as possible to prevent the issued transaction from completing.
+
+Expand close_transaction() into its callers, and remove it.
 
 Signed-off-by: Takashi Sakamoto <o-takashi@sakamocchi.jp>
 ---
- drivers/firewire/ohci.c | 16 ++++++++++++++--
- 1 file changed, 14 insertions(+), 2 deletions(-)
+ drivers/firewire/core-transaction.c | 66 ++++++++++++++---------------
+ 1 file changed, 31 insertions(+), 35 deletions(-)
 
-diff --git a/drivers/firewire/ohci.c b/drivers/firewire/ohci.c
-index 896d0cb9a895..c06e8d87239c 100644
---- a/drivers/firewire/ohci.c
-+++ b/drivers/firewire/ohci.c
-@@ -1597,7 +1597,7 @@ static void handle_at_local_packets(struct at_local *local, struct fw_ohci *ohci
- 	spin_lock(&local->lock);
+diff --git a/drivers/firewire/core-transaction.c b/drivers/firewire/core-transaction.c
+index b4fccabb8fb2..35f3a11ab2bb 100644
+--- a/drivers/firewire/core-transaction.c
++++ b/drivers/firewire/core-transaction.c
+@@ -99,24 +99,6 @@ void fw_cancel_pending_transactions(struct fw_card *card)
+ 	t;								\
+ })
  
- 	while ((packet = list_first_entry_or_null(&local->list, typeof(*packet), link_for_local))) {
--		list_del(&packet->link_for_local);
-+		list_del_init(&packet->link_for_local);
- 		spin_unlock(&local->lock);
- 
- 		if (unlikely(packet->ack != 0)) {
-@@ -1671,6 +1671,7 @@ static void at_context_transmit(struct at_context *ctx, struct fw_packet *packet
- 
- 	// These members are used to cancel the packet.
- 	packet->driver_data = NULL;
-+	INIT_LIST_HEAD(&packet->link_for_local);
- 
- 	scoped_guard(spinlock_irqsave, &ohci->lock) {
- 		if (!destination_is_local(packet, ohci)) {
-@@ -2658,6 +2659,10 @@ static int ohci_cancel_packet(struct fw_card *card, struct fw_packet *packet)
- 	struct at_local *local = &ohci->at_request_local;
- 	int ret = -ENOENT;
- 
-+	// handle_at_request_local_packet() can reach here by calling fw_core_handle_response().
-+	if (current_work() != &local->work)
-+		disable_work_sync(&local->work);
-+
- 	// Avoid dead lock due to programming mistake.
- 	if (WARN_ON_ONCE(current_work() == &ctx->work))
+-static int close_transaction(struct fw_transaction *transaction, struct fw_card *card, int rcode,
+-			     u32 response_tstamp)
+-{
+-	struct fw_transaction *t;
+-
+-	// NOTE: This can be without irqsave when we can guarantee that __fw_send_request() for
+-	// local destination never runs in any type of IRQ context.
+-	scoped_guard(spinlock_irqsave, &card->transactions.lock) {
+-		t = find_and_pop_transaction_entry(card, iter == transaction);
+-		if (!t)
+-			return -ENOENT;
+-	}
+-
+-	invoke_callback(t, rcode, response_tstamp, NULL, 0);
+-
+-	return 0;
+-}
+-
+ /*
+  * Only valid for transactions that are potentially pending (ie have
+  * been sent).
+@@ -135,17 +117,25 @@ int fw_cancel_transaction(struct fw_card *card,
+ 	if (card->driver->cancel_packet(card, &transaction->packet) == 0)
  		return 0;
-@@ -2681,6 +2686,11 @@ static int ohci_cancel_packet(struct fw_card *card, struct fw_packet *packet)
- 			scoped_guard(spinlock_irqsave, &local->lock)
- 				list_add_tail(&packet->link_for_local, &local->list);
- 			use_local_work = true;
-+		} else {
-+			scoped_guard(spinlock_irqsave, &local->lock) {
-+				if (!list_empty(&packet->link_for_local))
-+					use_local_work = true;
-+			}
- 		}
- 	}
  
-@@ -2690,11 +2700,13 @@ static int ohci_cancel_packet(struct fw_card *card, struct fw_packet *packet)
- 		// Timestamping on behalf of the hardware.
- 		packet->timestamp = cycle_time_to_ohci_tstamp(get_cycle_time(ohci));
- 		packet->ack = RCODE_CANCELLED;
--		queue_work(card->async_wq, &local->work);
- 
- 		ret = 0;
- 	}
- 
-+	if (current_work() != &local->work)
-+		enable_and_queue_work(card->async_wq, &local->work);
++	// If the request packet has already been sent, we need to see if the transaction is still
++	// pending and remove it in that case (e.g. the split transaction).
++	//
++	// NOTE: This can be without irqsave when we can guarantee that __fw_send_request() for
++	// local destination never runs in any type of IRQ context.
++	scoped_guard(spinlock_irqsave, &card->transactions.lock) {
++		if (!find_and_pop_transaction_entry(card, iter == transaction))
++			return -ENOENT;
++	}
 +
- 	return ret;
+ 	u32 curr_cycle_time = 0;
+ 
+ 	// Timestamping on behalf of hardware.
+ 	(void)fw_card_read_cycle_time(card, &curr_cycle_time);
+ 	tstamp = cycle_time_to_ohci_tstamp(curr_cycle_time);
+ 
+-	/*
+-	 * If the request packet has already been sent, we need to see
+-	 * if the transaction is still pending and remove it in that case.
+-	 */
+-	return close_transaction(transaction, card, RCODE_CANCELLED, tstamp);
++	invoke_callback(transaction, RCODE_CANCELLED, tstamp, NULL, 0);
++
++	return 0;
+ }
+ EXPORT_SYMBOL(fw_cancel_transaction);
+ 
+@@ -201,9 +191,6 @@ static void transmit_complete_callback(struct fw_packet *packet,
+ 					      packet->speed, status, packet->timestamp);
+ 
+ 	switch (status) {
+-	case ACK_COMPLETE:
+-		close_transaction(t, card, RCODE_COMPLETE, packet->timestamp);
+-		break;
+ 	case ACK_PENDING:
+ 	{
+ 		unsigned int delta;
+@@ -218,27 +205,36 @@ static void transmit_complete_callback(struct fw_packet *packet,
+ 		// local destination never runs in any type of IRQ context.
+ 		scoped_guard(spinlock_irqsave, &card->transactions.lock)
+ 			start_split_transaction_timeout(t, delta);
+-		break;
++		return;
+ 	}
++	case ACK_COMPLETE:
++		status = RCODE_COMPLETE;
++		break;
+ 	case ACK_BUSY_X:
+ 	case ACK_BUSY_A:
+ 	case ACK_BUSY_B:
+-		close_transaction(t, card, RCODE_BUSY, packet->timestamp);
++		status = RCODE_BUSY;
+ 		break;
+ 	case ACK_DATA_ERROR:
+-		close_transaction(t, card, RCODE_DATA_ERROR, packet->timestamp);
++		status = RCODE_DATA_ERROR;
+ 		break;
+ 	case ACK_TYPE_ERROR:
+-		close_transaction(t, card, RCODE_TYPE_ERROR, packet->timestamp);
++		status = RCODE_TYPE_ERROR;
+ 		break;
+ 	default:
+-		/*
+-		 * In this case the ack is really a juju specific
+-		 * rcode, so just forward that to the callback.
+-		 */
+-		close_transaction(t, card, status, packet->timestamp);
++		// In this case the ack is really a juju specific rcode, so just forward that to
++		// the callback.
+ 		break;
+ 	}
++
++	// NOTE: This can be without irqsave when we can guarantee that __fw_send_request() for
++	// local destination never runs in any type of IRQ context.
++	scoped_guard(spinlock_irqsave, &card->transactions.lock) {
++		if (!find_and_pop_transaction_entry(card, iter == t))
++			return;
++	}
++
++	invoke_callback(t, status, packet->timestamp, NULL, 0);
  }
  
+ static void fw_fill_request(struct fw_packet *packet, int tcode, int tlabel,
 -- 
 2.53.0
 
