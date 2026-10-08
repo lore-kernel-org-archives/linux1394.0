@@ -1,7 +1,8 @@
 From: Takashi Sakamoto <o-takashi@sakamocchi.jp>
-Subject: [PATCH 2/6] firewire: core: add might_sleep() checks
-Date: Fri,  9 Oct 2026 08:44:28 +0900
-Message-ID: <20261008234432.251412-3-o-takashi@sakamocchi.jp>
+Subject: [PATCH 6/6] firewire: core: narrow the card lock scope when accessing
+ node_id
+Date: Fri,  9 Oct 2026 08:44:32 +0900
+Message-ID: <20261008234432.251412-7-o-takashi@sakamocchi.jp>
 In-Reply-To: <20261008234432.251412-1-o-takashi@sakamocchi.jp>
 References: <20261008234432.251412-1-o-takashi@sakamocchi.jp>
 MIME-Version: 1.0
@@ -11,81 +12,40 @@ List-Id: <linux1394-devel.lists.sourceforge.net>
 To: linux1394-devel@lists.sourceforge.net
 Cc: linux-kernel@vger.kernel.org
 
-Some functions are now guaranteed to run in process context.
+When preparing the request subaction for an asynchronous transaction,
+the node_id field in the fw_card structure is accessed under the
+card-level spinlock. However, the lock is held across a call to a helper
+function, unnecessarily extending the critical section.
 
-Add might_sleep() calls to these functions to document and check this
-requirement.
+Narrow the critical section to cover only the access to node_id.
 
 Signed-off-by: Takashi Sakamoto <o-takashi@sakamocchi.jp>
 ---
- drivers/firewire/core-transaction.c | 19 +++++++++++++++++++
- 1 file changed, 19 insertions(+)
+ drivers/firewire/core-transaction.c | 11 ++++++-----
+ 1 file changed, 6 insertions(+), 5 deletions(-)
 
 diff --git a/drivers/firewire/core-transaction.c b/drivers/firewire/core-transaction.c
-index 39715cf79ab9..ac7a9bde6fef 100644
+index 7d512defdeb3..4da4686fb28c 100644
 --- a/drivers/firewire/core-transaction.c
 +++ b/drivers/firewire/core-transaction.c
-@@ -112,6 +112,9 @@ void fw_cancel_pending_transactions(struct fw_card *card)
-  */
- int fw_cancel_transaction(struct fw_card *card, struct fw_transaction *transaction)
- {
-+	// Allow the call of struct fw_card_driver.cancel_packet() to wait any event.
-+	might_sleep();
-+
- 	// Cancel the packet transmission if it's still queued. That will schedule the packet
- 	// transmission callback which cancels the transaction.
- 	if (card->driver->cancel_packet(card, &transaction->packet) == 0)
-@@ -473,6 +476,9 @@ int fw_run_transaction(struct fw_card *card, int tcode, int destination_id,
- 	struct transaction_callback_data d;
- 	struct fw_transaction t;
+@@ -439,11 +439,12 @@ __must_not_hold(&card->transactions.lock)
+ 	timer_setup(&t->split_timeout_timer, split_transaction_timeout_callback, 0);
+ 	t->packet.callback = transmit_complete_callback;
  
-+	// Due to the call of wait_for_completion().
-+	might_sleep();
-+
- 	timer_setup_on_stack(&t.split_timeout_timer, NULL, 0);
- 	init_completion(&d.done);
- 	d.payload = payload;
-@@ -509,6 +515,9 @@ void fw_send_phy_config(struct fw_card *card,
- 	long timeout = msecs_to_jiffies(100);
- 	u32 data = 0;
+-	scoped_guard(spinlock_irqsave, &card->lock) {
+-		// The node_id field of fw_card can be updated when handling SelfIDComplete.
+-		fw_fill_request(&t->packet, tcode, t->tlabel, destination_id, card->node_id,
+-				generation, speed, offset, payload, length);
+-	}
++	// The node_id field of fw_card can be updated when handling SelfIDComplete.
++	int node_id;
++	scoped_guard(spinlock_irqsave, &card->lock)
++		node_id = card->node_id;
++	fw_fill_request(&t->packet, tcode, t->tlabel, destination_id, node_id, generation, speed,
++			offset, payload, length);
  
-+	// Due to the call of wait_for_completion_timeout().
-+	might_sleep();
-+
- 	phy_packet_set_packet_identifier(&data, PHY_PACKET_PACKET_IDENTIFIER_PHY_CONFIG);
- 
- 	if (node_id != FW_PHY_CONFIG_NO_NODE_ID) {
-@@ -682,6 +691,9 @@ EXPORT_SYMBOL(fw_core_add_address_handler);
-  */
- void fw_core_remove_address_handler(struct fw_address_handler *handler)
- {
-+	// Due to synchronize_rcu().
-+	might_sleep();
-+
- 	scoped_guard(spinlock, &address_handler_list_lock)
- 		list_del_rcu(&handler->link);
- 
-@@ -1089,6 +1101,10 @@ void fw_core_handle_request(struct fw_card *card, struct fw_packet *p)
- 	unsigned long long offset;
- 	unsigned int tcode;
- 
-+	// Allow the call of allocate_request() to perform object allocation with GFP_KERNEL,
-+	// as well as the address handlers to work with the sleepable lock primitives.
-+	might_sleep();
-+
- 	if (p->ack != ACK_PENDING && p->ack != ACK_COMPLETE)
- 		return;
- 
-@@ -1127,6 +1143,9 @@ void fw_core_handle_response(struct fw_card *card, struct fw_packet *p)
- 	size_t data_length;
- 	int tcode, tlabel, source, rcode;
- 
-+	// Allow the call of struct fw_card_driver.cancel_packet() to wait any event.
-+	might_sleep();
-+
- 	tcode = async_header_get_tcode(p->header);
- 	tlabel = async_header_get_tlabel(p->header);
- 	source = async_header_get_source(p->header);
+ 	scoped_guard(spinlock_irqsave, &card->transactions.lock)
+ 		list_add_tail(&t->link, &card->transactions.list);
 -- 
 2.53.0
 
