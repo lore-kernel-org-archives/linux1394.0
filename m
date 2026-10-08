@@ -1,122 +1,70 @@
+Date: Fri, 9 Oct 2026 06:53:33 +0900
 From: Takashi Sakamoto <o-takashi@sakamocchi.jp>
-Subject: [PATCH 1/6] firewire: core: use spinlock_irqsave() appropriately for
- transaction list lock
-Date: Fri,  9 Oct 2026 08:44:27 +0900
-Message-ID: <20261008234432.251412-2-o-takashi@sakamocchi.jp>
-In-Reply-To: <20261008234432.251412-1-o-takashi@sakamocchi.jp>
-References: <20261008234432.251412-1-o-takashi@sakamocchi.jp>
+Subject: Re: [PATCH v2 0/5] firewire: core/ohci: defer cancellation callbacks
+ to workqueue
+Message-ID: <20261008215333.GA216733@sakamocchi.jp>
+References: <20261007093235.175742-1-o-takashi@sakamocchi.jp>
 MIME-Version: 1.0
-Content-Type: text/plain; charset="utf-8"
+In-Reply-To: <20261007093235.175742-1-o-takashi@sakamocchi.jp>
+Content-Type: text/plain; charset=us-ascii
 Content-Transfer-Encoding: 8bit
+Content-Disposition: inline
 List-Id: <linux1394-devel.lists.sourceforge.net>
 To: linux1394-devel@lists.sourceforge.net
 Cc: linux-kernel@vger.kernel.org
 
-The transaction.lock in the fw_card structure protects the transaction
-list from concurrent access. The list is mostly accessed from process
-context, with two exceptions: split_transaction_timeout_callback()
-acquires the lock in softIRQ context for the timer wheel, and
-__fw_send_request() acquires it in the caller's context, which can
-include hardIRQ context.
+On Wed, Oct 07, 2026 at 06:32:30PM +0900, Takashi Sakamoto wrote:
+> Hi,
+> 
+> This series is take 2 of the previous one[1].
+> 
+> The current implementation invokes both packet and transaction callbacks
+> from a workqueue when they complete normally[2][3]. In contrast, the
+> cancellation paths invoke the callbacks synchronously while cancelling
+> them.
+> 
+> Although the cancellation paths are guaranteed to run in process context,
+> invoking the callbacks synchronously is undesirable because it makes
+> callback execution depends on the context in which cancellation is
+> executed.
+> 
+> This series defers the callbacks to a workqueue when cancelling the
+> packets and transactions, so that callbacks are invoked from a workqueue
+> in both normal completion and cancellation paths.
+> 
+> This also allows local AT packets to be cancelled. Local packets currently
+> use a separate path and cannot be cancelled once queued. Make them use
+> the same cancellation mechanism as remote packets.
+> 
+> Changes from v1:
+> * Use prefixed local variable in the issued macro
+> 
+> [1] [PATCH 0/5] firewire: core/ohci: defer cancellation callbacks to workqueue
+> https://lore.kernel.org/lkml/20261005112544.240552-1-o-takashi@sakamocchi.jp/
+> [2] [PATCH 0/5] firewire: ohci: invoke all AT packet callbacks from a workqueue
+> https://lore.kernel.org/lkml/20260919115017.859169-1-o-takashi@sakamocchi.jp/
+> [3] [PATCH 0/3] firewire: core: invoke transaction callbacks in process context
+> https://lore.kernel.org/lkml/20260921031931.287429-1-o-takashi@sakamocchi.jp/
+> 
+> Takashi Sakamoto (5):
+>   firewire: core: expand close_transaction() into its callers and remove
+>     it
+>   firewire: ohci: schedule callback on workqueue when cancelling AT
+>     request packet
+>   firewire: ohci: allow AT local packet cancellation
+>   firewire: core: schedule callback when cancelling pending transactions
+>   firewire: core: fulfill kerneldoc for fw_cancel_transaction()
+> 
+>  drivers/firewire/core-transaction.c | 101 ++++++++++++++--------------
+>  drivers/firewire/ohci.c             |  57 ++++++++++++----
+>  2 files changed, 93 insertions(+), 65 deletions(-)
 
-Use spinlock_irq() in process context and spinlock_irqsave() in the other
-contexts. Update the relevant scoped_guard() invocations accordingly and
-remove the unnecessary comments.
+Applied fo for-next branch.
 
-Signed-off-by: Takashi Sakamoto <o-takashi@sakamocchi.jp>
----
- drivers/firewire/core-transaction.c | 27 +++++----------------------
- 1 file changed, 5 insertions(+), 22 deletions(-)
 
-diff --git a/drivers/firewire/core-transaction.c b/drivers/firewire/core-transaction.c
-index a0379fc3e60e..39715cf79ab9 100644
---- a/drivers/firewire/core-transaction.c
-+++ b/drivers/firewire/core-transaction.c
-@@ -69,9 +69,7 @@ void fw_cancel_pending_transactions(struct fw_card *card)
- 	struct fw_transaction *t, *tmp;
- 	LIST_HEAD(pending_list);
- 
--	// NOTE: This can be without irqsave when we can guarantee that __fw_send_request() for
--	// local destination never runs in any type of IRQ context.
--	scoped_guard(spinlock_irqsave, &card->transactions.lock) {
-+	scoped_guard(spinlock_irq, &card->transactions.lock) {
- 		list_for_each_entry_safe(t, tmp, &card->transactions.list, link) {
- 			if (try_cancel_split_timeout(t))
- 				list_move(&t->link, &pending_list);
-@@ -121,10 +119,7 @@ int fw_cancel_transaction(struct fw_card *card, struct fw_transaction *transacti
- 
- 	// If the request packet has already been sent, we need to see if the transaction is still
- 	// pending and remove it in that case (e.g. the split transaction).
--	//
--	// NOTE: This can be without irqsave when we can guarantee that __fw_send_request() for
--	// local destination never runs in any type of IRQ context.
--	scoped_guard(spinlock_irqsave, &card->transactions.lock) {
-+	scoped_guard(spinlock_irq, &card->transactions.lock) {
- 		if (!find_and_pop_transaction_entry(card, iter == transaction))
- 			return -ENOENT;
- 	}
-@@ -204,9 +199,7 @@ static void transmit_complete_callback(struct fw_packet *packet,
- 			delta = card->split_timeout.jiffies;
- 		}
- 
--		// NOTE: This can be without irqsave when we can guarantee that __fw_send_request() for
--		// local destination never runs in any type of IRQ context.
--		scoped_guard(spinlock_irqsave, &card->transactions.lock)
-+		scoped_guard(spinlock_irq, &card->transactions.lock)
- 			start_split_transaction_timeout(t, delta);
- 		return;
- 	}
-@@ -230,9 +223,7 @@ static void transmit_complete_callback(struct fw_packet *packet,
- 		break;
- 	}
- 
--	// NOTE: This can be without irqsave when we can guarantee that __fw_send_request() for
--	// local destination never runs in any type of IRQ context.
--	scoped_guard(spinlock_irqsave, &card->transactions.lock) {
-+	scoped_guard(spinlock_irq, &card->transactions.lock) {
- 		if (!find_and_pop_transaction_entry(card, iter == t))
- 			return;
- 	}
-@@ -399,8 +390,6 @@ void __fw_send_request(struct fw_card *card, struct fw_transaction *t, int tcode
- 	 * the list while holding the card spinlock.
- 	 */
- 
--	// NOTE: This can be without irqsave when we can guarantee that __fw_send_request() for
--	// local destination never runs in any type of IRQ context.
- 	scoped_guard(spinlock_irqsave, &card->transactions.lock)
- 		tlabel = allocate_tlabel(card);
- 	if (tlabel < 0) {
-@@ -423,16 +412,12 @@ void __fw_send_request(struct fw_card *card, struct fw_transaction *t, int tcode
- 	timer_setup(&t->split_timeout_timer, split_transaction_timeout_callback, 0);
- 	t->packet.callback = transmit_complete_callback;
- 
--	// NOTE: This can be without irqsave when we can guarantee that __fw_send_request() for
--	// local destination never runs in any type of IRQ context.
- 	scoped_guard(spinlock_irqsave, &card->lock) {
- 		// The node_id field of fw_card can be updated when handling SelfIDComplete.
- 		fw_fill_request(&t->packet, tcode, t->tlabel, destination_id, card->node_id,
- 				generation, speed, offset, payload, length);
- 	}
- 
--	// NOTE: This can be without irqsave when we can guarantee that __fw_send_request() for
--	// local destination never runs in any type of IRQ context.
- 	scoped_guard(spinlock_irqsave, &card->transactions.lock)
- 		list_add_tail(&t->link, &card->transactions.list);
- 
-@@ -1176,9 +1161,7 @@ void fw_core_handle_response(struct fw_card *card, struct fw_packet *p)
- 		break;
- 	}
- 
--	// NOTE: This can be without irqsave when we can guarantee that __fw_send_request() for
--	// local destination never runs in any type of IRQ context.
--	scoped_guard(spinlock_irqsave, &card->transactions.lock) {
-+	scoped_guard(spinlock_irq, &card->transactions.lock) {
- 		t = find_and_pop_transaction_entry(card,
- 				iter->node_id == source && iter->tlabel == tlabel);
- 	}
--- 
-2.53.0
+Regards
 
+Takashi Sakamoto
 
 
 
