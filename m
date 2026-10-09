@@ -1,65 +1,64 @@
-Date: Sat, 10 Oct 2026 10:29:25 +0900
 From: Takashi Sakamoto <o-takashi@sakamocchi.jp>
-Subject: Re: [PATCH v2 0/5] firewire: core: make execution context
- assumptions explicit
-Message-ID: <20261010012925.GA300419@sakamocchi.jp>
+Subject: [PATCH v2 3/5] firewire: core: use sparse annotations and lockdep
+ checks for topology map lock
+Date: Fri,  9 Oct 2026 21:10:46 +0900
+Message-ID: <20261009121048.282982-4-o-takashi@sakamocchi.jp>
+In-Reply-To: <20261009121048.282982-1-o-takashi@sakamocchi.jp>
 References: <20261009121048.282982-1-o-takashi@sakamocchi.jp>
 MIME-Version: 1.0
-In-Reply-To: <20261009121048.282982-1-o-takashi@sakamocchi.jp>
-Content-Type: text/plain; charset=us-ascii
+Content-Type: text/plain; charset="utf-8"
 Content-Transfer-Encoding: 8bit
-Content-Disposition: inline
 List-Id: <linux1394-devel.lists.sourceforge.net>
 To: linux1394-devel@lists.sourceforge.net
 Cc: linux-kernel@vger.kernel.org
 
-Hi,
+The spinlock protects the topology map from concurrent access.
 
-On Fri, Oct 09, 2026 at 09:10:43PM +0900, Takashi Sakamoto wrote:
-> Hi,
-> 
-> This series is take 2 of the previous series[1].
-> 
-> Recent code changes have guaranteed the execution contexts of several
-> functions in the transaction layer. Based on this, this series adds
-> might_sleep() calls where appropriate. It also adds sparse annotations
-> and lockdep checks for several locks to document the expected locking
-> context and help detect incorrect locking behavior.
-> 
-> Chanes from v1:
-> * drop a patch to arrange spinlock usages for reconsideration
-> 
-> [1] https://lore.kernel.org/lkml/20261008234432.251412-1-o-takashi@sakamocchi.jp/
-> 
-> 
-> Takashi Sakamoto (5):
->   firewire: core: add might_sleep() checks
->   firewire: core: use sparse annotations and lockdep checks for
->     transaction lock
->   firewire: core: use sparse annotations and lockdep checks for topology
->     map lock
->   firewire: core: use sparse annotations and lockdep checks for split
->     timeout lock
->   firewire: core: narrow the card lock scope when accessing node_id
-> 
->  drivers/firewire/core-topology.c    |  3 ++
->  drivers/firewire/core-transaction.c | 70 ++++++++++++++++++++++++++---
->  2 files changed, 66 insertions(+), 7 deletions(-)
+Add sparse annotations and lockdep checks for this lock.
 
-I realized that Sparse nowadays seems to be excluded from in-kernel
-context analysis[1]. Clang took over this function with more sophisticated
-features.
+Signed-off-by: Takashi Sakamoto <o-takashi@sakamocchi.jp>
+---
+ drivers/firewire/core-topology.c    | 3 +++
+ drivers/firewire/core-transaction.c | 3 +++
+ 2 files changed, 6 insertions(+)
 
-Let me work for refining this series with Compiler-based Context
-Analysis[2].
+diff --git a/drivers/firewire/core-topology.c b/drivers/firewire/core-topology.c
+index ee6b54f89859..512b7e4473af 100644
+--- a/drivers/firewire/core-topology.c
++++ b/drivers/firewire/core-topology.c
+@@ -474,9 +474,12 @@ static void update_topology_map(__be32 *buffer, size_t buffer_size, int root_nod
+ 
+ void fw_core_handle_bus_reset(struct fw_card *card, int node_id, int generation,
+ 			      int self_id_count, u32 *self_ids, bool bm_abdicate)
++__must_not_hold(&card->topology_map.lock)
+ {
+ 	struct fw_node *local_node;
+ 
++	lockdep_assert_not_held(&card->topology_map.lock);
++
+ 	trace_bus_reset_handle(card->index, generation, node_id, bm_abdicate, self_ids, self_id_count);
+ 
+ 	scoped_guard(spinlock, &card->lock) {
+diff --git a/drivers/firewire/core-transaction.c b/drivers/firewire/core-transaction.c
+index 2692e875b00a..e7cff597855b 100644
+--- a/drivers/firewire/core-transaction.c
++++ b/drivers/firewire/core-transaction.c
+@@ -1280,9 +1280,12 @@ static void handle_topology_map(struct fw_card *card, struct fw_request *request
+ 		int tcode, int destination, int source, int generation,
+ 		unsigned long long offset, void *payload, size_t length,
+ 		void *callback_data)
++__must_not_hold(&card->topology_map.lock)
+ {
+ 	int start;
+ 
++	lockdep_assert_not_held(&card->topology_map.lock);
++
+ 	if (!tcode_is_read_request(tcode)) {
+ 		fw_send_response(card, request, RCODE_TYPE_ERROR);
+ 		return;
+-- 
+2.53.0
 
-[1] https://git.kernel.org/pub/scm/linux/kernel/git/torvalds/linux.git/commit/?id=5b63d0ae94cc
-[2] https://docs.kernel.org/dev-tools/context-analysis.html
-
-
-Regards
-
-Takashi Sakamoto
 
 
 
