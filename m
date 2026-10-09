@@ -1,50 +1,43 @@
+Date: Fri, 9 Oct 2026 09:22:16 +0900
 From: Takashi Sakamoto <o-takashi@sakamocchi.jp>
-Subject: [PATCH v2 0/5] firewire: core: make execution context assumptions
- explicit
-Date: Fri,  9 Oct 2026 21:10:43 +0900
-Message-ID: <20261009121048.282982-1-o-takashi@sakamocchi.jp>
+Subject: Re: [PATCH 1/6] firewire: core: use spinlock_irqsave() appropriately
+ for transaction list lock
+Message-ID: <20261009002216.GA258845@sakamocchi.jp>
+References: <20261008234432.251412-1-o-takashi@sakamocchi.jp>
+ <20261008234432.251412-2-o-takashi@sakamocchi.jp>
 MIME-Version: 1.0
-Content-Type: text/plain; charset="utf-8"
+In-Reply-To: <20261008234432.251412-2-o-takashi@sakamocchi.jp>
+Content-Type: text/plain; charset=us-ascii
 Content-Transfer-Encoding: 8bit
+Content-Disposition: inline
 List-Id: <linux1394-devel.lists.sourceforge.net>
 To: linux1394-devel@lists.sourceforge.net
 Cc: linux-kernel@vger.kernel.org
 
-Hi,
+On Fri, Oct 09, 2026 at 08:44:27AM +0900, Takashi Sakamoto wrote:
+> The transaction.lock in the fw_card structure protects the transaction
+> list from concurrent access. The list is mostly accessed from process
+> context, with two exceptions: split_transaction_timeout_callback()
+> acquires the lock in softIRQ context for the timer wheel, and
+> __fw_send_request() acquires it in the caller's context, which can
+> include hardIRQ context.
+> 
+> Use spinlock_irq() in process context and spinlock_irqsave() in the other
+> contexts. Update the relevant scoped_guard() invocations accordingly and
+> remove the unnecessary comments.
+> 
+> Signed-off-by: Takashi Sakamoto <o-takashi@sakamocchi.jp>
+> ---
+>  drivers/firewire/core-transaction.c | 27 +++++----------------------
+>  1 file changed, 5 insertions(+), 22 deletions(-)
 
-This series is take 2 of the previous series[1].
-
-Recent code changes have guaranteed the execution contexts of several
-functions in the transaction layer. Based on this, this series adds
-might_sleep() calls where appropriate. It also adds sparse annotations
-and lockdep checks for several locks to document the expected locking
-context and help detect incorrect locking behavior.
-
-Chanes from v1:
-* drop a patch to arrange spinlock usages for reconsideration
-
-[1] https://lore.kernel.org/lkml/20261008234432.251412-1-o-takashi@sakamocchi.jp/
-
-
-Takashi Sakamoto (5):
-  firewire: core: add might_sleep() checks
-  firewire: core: use sparse annotations and lockdep checks for
-    transaction lock
-  firewire: core: use sparse annotations and lockdep checks for topology
-    map lock
-  firewire: core: use sparse annotations and lockdep checks for split
-    timeout lock
-  firewire: core: narrow the card lock scope when accessing node_id
-
- drivers/firewire/core-topology.c    |  3 ++
- drivers/firewire/core-transaction.c | 70 ++++++++++++++++++++++++++---
- 2 files changed, 66 insertions(+), 7 deletions(-)
+I realized that the change is incorrect in the way to use these spin_lock
+variants. Drop this from the series.
 
 
-base-commit: a8cf19ce243bf2cd0d338823fa79cd927e34b830
--- 
-2.53.0
+Regards
 
+Takashi Sakamoto
 
 
 
