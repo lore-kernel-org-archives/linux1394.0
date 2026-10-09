@@ -1,8 +1,8 @@
 From: Takashi Sakamoto <o-takashi@sakamocchi.jp>
-Subject: [PATCH v2 3/5] firewire: core: use sparse annotations and lockdep
- checks for topology map lock
-Date: Fri,  9 Oct 2026 21:10:46 +0900
-Message-ID: <20261009121048.282982-4-o-takashi@sakamocchi.jp>
+Subject: [PATCH v2 5/5] firewire: core: narrow the card lock scope when
+ accessing node_id
+Date: Fri,  9 Oct 2026 21:10:48 +0900
+Message-ID: <20261009121048.282982-6-o-takashi@sakamocchi.jp>
 In-Reply-To: <20261009121048.282982-1-o-takashi@sakamocchi.jp>
 References: <20261009121048.282982-1-o-takashi@sakamocchi.jp>
 MIME-Version: 1.0
@@ -12,50 +12,43 @@ List-Id: <linux1394-devel.lists.sourceforge.net>
 To: linux1394-devel@lists.sourceforge.net
 Cc: linux-kernel@vger.kernel.org
 
-The spinlock protects the topology map from concurrent access.
+When preparing the request subaction for an asynchronous transaction,
+the node_id field in the fw_card structure is accessed under the
+card-level spinlock. However, the lock is held across a call to a helper
+function, unnecessarily extending the critical section.
 
-Add sparse annotations and lockdep checks for this lock.
+Narrow the critical section to cover only the access to node_id.
 
 Signed-off-by: Takashi Sakamoto <o-takashi@sakamocchi.jp>
 ---
- drivers/firewire/core-topology.c    | 3 +++
- drivers/firewire/core-transaction.c | 3 +++
- 2 files changed, 6 insertions(+)
+ drivers/firewire/core-transaction.c | 12 +++++++-----
+ 1 file changed, 7 insertions(+), 5 deletions(-)
 
-diff --git a/drivers/firewire/core-topology.c b/drivers/firewire/core-topology.c
-index ee6b54f89859..512b7e4473af 100644
---- a/drivers/firewire/core-topology.c
-+++ b/drivers/firewire/core-topology.c
-@@ -474,9 +474,12 @@ static void update_topology_map(__be32 *buffer, size_t buffer_size, int root_nod
- 
- void fw_core_handle_bus_reset(struct fw_card *card, int node_id, int generation,
- 			      int self_id_count, u32 *self_ids, bool bm_abdicate)
-+__must_not_hold(&card->topology_map.lock)
- {
- 	struct fw_node *local_node;
- 
-+	lockdep_assert_not_held(&card->topology_map.lock);
-+
- 	trace_bus_reset_handle(card->index, generation, node_id, bm_abdicate, self_ids, self_id_count);
- 
- 	scoped_guard(spinlock, &card->lock) {
 diff --git a/drivers/firewire/core-transaction.c b/drivers/firewire/core-transaction.c
-index 2692e875b00a..e7cff597855b 100644
+index f290ce25facc..1c07fd0d2dd8 100644
 --- a/drivers/firewire/core-transaction.c
 +++ b/drivers/firewire/core-transaction.c
-@@ -1280,9 +1280,12 @@ static void handle_topology_map(struct fw_card *card, struct fw_request *request
- 		int tcode, int destination, int source, int generation,
- 		unsigned long long offset, void *payload, size_t length,
- 		void *callback_data)
-+__must_not_hold(&card->topology_map.lock)
- {
- 	int start;
+@@ -450,13 +450,15 @@ __must_not_hold(&card->transactions.lock)
+ 	timer_setup(&t->split_timeout_timer, split_transaction_timeout_callback, 0);
+ 	t->packet.callback = transmit_complete_callback;
  
-+	lockdep_assert_not_held(&card->topology_map.lock);
++	// The node_id field of fw_card can be updated when handling SelfIDComplete.
++	int node_id;
 +
- 	if (!tcode_is_read_request(tcode)) {
- 		fw_send_response(card, request, RCODE_TYPE_ERROR);
- 		return;
+ 	// NOTE: This can be without irqsave when we can guarantee that __fw_send_request() for
+ 	// local destination never runs in any type of IRQ context.
+-	scoped_guard(spinlock_irqsave, &card->lock) {
+-		// The node_id field of fw_card can be updated when handling SelfIDComplete.
+-		fw_fill_request(&t->packet, tcode, t->tlabel, destination_id, card->node_id,
+-				generation, speed, offset, payload, length);
+-	}
++	scoped_guard(spinlock_irqsave, &card->lock)
++		node_id = card->node_id;
++	fw_fill_request(&t->packet, tcode, t->tlabel, destination_id, node_id, generation, speed,
++			offset, payload, length);
+ 
+ 	// NOTE: This can be without irqsave when we can guarantee that __fw_send_request() for
+ 	// local destination never runs in any type of IRQ context.
 -- 
 2.53.0
 
