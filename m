@@ -1,95 +1,65 @@
+Date: Sat, 10 Oct 2026 10:29:25 +0900
 From: Takashi Sakamoto <o-takashi@sakamocchi.jp>
-Subject: [PATCH v3 1/6] firewire: core: add might_sleep() checks to
- transaction layer
-Date: Sun, 11 Oct 2026 15:31:41 +0900
-Message-ID: <20261011063146.497455-2-o-takashi@sakamocchi.jp>
-In-Reply-To: <20261011063146.497455-1-o-takashi@sakamocchi.jp>
-References: <20261011063146.497455-1-o-takashi@sakamocchi.jp>
+Subject: Re: [PATCH v2 0/5] firewire: core: make execution context
+ assumptions explicit
+Message-ID: <20261010012925.GA300419@sakamocchi.jp>
+References: <20261009121048.282982-1-o-takashi@sakamocchi.jp>
 MIME-Version: 1.0
-Content-Type: text/plain; charset="utf-8"
+In-Reply-To: <20261009121048.282982-1-o-takashi@sakamocchi.jp>
+Content-Type: text/plain; charset=us-ascii
 Content-Transfer-Encoding: 8bit
+Content-Disposition: inline
 List-Id: <linux1394-devel.lists.sourceforge.net>
 To: linux1394-devel@lists.sourceforge.net
 Cc: linux-kernel@vger.kernel.org
 
-Some functions are now guaranteed to run in process context.
+Hi,
 
-Add might_sleep() calls to these functions to document and check this
-requirement.
+On Fri, Oct 09, 2026 at 09:10:43PM +0900, Takashi Sakamoto wrote:
+> Hi,
+> 
+> This series is take 2 of the previous series[1].
+> 
+> Recent code changes have guaranteed the execution contexts of several
+> functions in the transaction layer. Based on this, this series adds
+> might_sleep() calls where appropriate. It also adds sparse annotations
+> and lockdep checks for several locks to document the expected locking
+> context and help detect incorrect locking behavior.
+> 
+> Chanes from v1:
+> * drop a patch to arrange spinlock usages for reconsideration
+> 
+> [1] https://lore.kernel.org/lkml/20261008234432.251412-1-o-takashi@sakamocchi.jp/
+> 
+> 
+> Takashi Sakamoto (5):
+>   firewire: core: add might_sleep() checks
+>   firewire: core: use sparse annotations and lockdep checks for
+>     transaction lock
+>   firewire: core: use sparse annotations and lockdep checks for topology
+>     map lock
+>   firewire: core: use sparse annotations and lockdep checks for split
+>     timeout lock
+>   firewire: core: narrow the card lock scope when accessing node_id
+> 
+>  drivers/firewire/core-topology.c    |  3 ++
+>  drivers/firewire/core-transaction.c | 70 ++++++++++++++++++++++++++---
+>  2 files changed, 66 insertions(+), 7 deletions(-)
 
-Signed-off-by: Takashi Sakamoto <o-takashi@sakamocchi.jp>
----
- drivers/firewire/core-transaction.c | 19 +++++++++++++++++++
- 1 file changed, 19 insertions(+)
+I realized that Sparse nowadays seems to be excluded from in-kernel
+context analysis[1]. Clang took over this function with more sophisticated
+features.
 
-diff --git a/drivers/firewire/core-transaction.c b/drivers/firewire/core-transaction.c
-index a0379fc3e60e..1b9c642abe43 100644
---- a/drivers/firewire/core-transaction.c
-+++ b/drivers/firewire/core-transaction.c
-@@ -114,6 +114,9 @@ void fw_cancel_pending_transactions(struct fw_card *card)
-  */
- int fw_cancel_transaction(struct fw_card *card, struct fw_transaction *transaction)
- {
-+	// Allow the call of struct fw_card_driver.cancel_packet() to wait for any event.
-+	might_sleep();
-+
- 	// Cancel the packet transmission if it's still queued. That will schedule the packet
- 	// transmission callback which cancels the transaction.
- 	if (card->driver->cancel_packet(card, &transaction->packet) == 0)
-@@ -488,6 +491,9 @@ int fw_run_transaction(struct fw_card *card, int tcode, int destination_id,
- 	struct transaction_callback_data d;
- 	struct fw_transaction t;
- 
-+	// Due to the call of wait_for_completion().
-+	might_sleep();
-+
- 	timer_setup_on_stack(&t.split_timeout_timer, NULL, 0);
- 	init_completion(&d.done);
- 	d.payload = payload;
-@@ -524,6 +530,9 @@ void fw_send_phy_config(struct fw_card *card,
- 	long timeout = msecs_to_jiffies(100);
- 	u32 data = 0;
- 
-+	// Due to the call of wait_for_completion_timeout().
-+	might_sleep();
-+
- 	phy_packet_set_packet_identifier(&data, PHY_PACKET_PACKET_IDENTIFIER_PHY_CONFIG);
- 
- 	if (node_id != FW_PHY_CONFIG_NO_NODE_ID) {
-@@ -697,6 +706,9 @@ EXPORT_SYMBOL(fw_core_add_address_handler);
-  */
- void fw_core_remove_address_handler(struct fw_address_handler *handler)
- {
-+	// Due to synchronize_rcu().
-+	might_sleep();
-+
- 	scoped_guard(spinlock, &address_handler_list_lock)
- 		list_del_rcu(&handler->link);
- 
-@@ -1104,6 +1116,10 @@ void fw_core_handle_request(struct fw_card *card, struct fw_packet *p)
- 	unsigned long long offset;
- 	unsigned int tcode;
- 
-+	// Allow the call of allocate_request() to perform object allocation with GFP_KERNEL,
-+	// as well as the address handlers to work with mutexes.
-+	might_sleep();
-+
- 	if (p->ack != ACK_PENDING && p->ack != ACK_COMPLETE)
- 		return;
- 
-@@ -1142,6 +1158,9 @@ void fw_core_handle_response(struct fw_card *card, struct fw_packet *p)
- 	size_t data_length;
- 	int tcode, tlabel, source, rcode;
- 
-+	// Allow the call of struct fw_card_driver.cancel_packet() to wait for any event.
-+	might_sleep();
-+
- 	tcode = async_header_get_tcode(p->header);
- 	tlabel = async_header_get_tlabel(p->header);
- 	source = async_header_get_source(p->header);
--- 
-2.53.0
+Let me work for refining this series with Compiler-based Context
+Analysis[2].
 
+[1] https://git.kernel.org/pub/scm/linux/kernel/git/torvalds/linux.git/commit/?id=5b63d0ae94cc
+[2] https://docs.kernel.org/dev-tools/context-analysis.html
+
+
+Regards
+
+Takashi Sakamoto
 
 
 
