@@ -1,36 +1,41 @@
+Date: Tue, 13 Oct 2026 08:48:41 +0900
 From: Takashi Sakamoto <o-takashi@sakamocchi.jp>
-Subject: [PATCH 0/2] firewire: core: Add kerneldoc for transaction-related
- symbols
-Date: Tue, 13 Oct 2026 20:15:07 +0900
-Message-ID: <20261013111509.612518-1-o-takashi@sakamocchi.jp>
+Subject: Re: [PATCH] firewire: core: use appropriate spinlock variants for
+ transaction-related locks
+Message-ID: <20261012234841.GA569901@sakamocchi.jp>
+References: <20261012015739.530731-1-o-takashi@sakamocchi.jp>
 MIME-Version: 1.0
-Content-Type: text/plain; charset="utf-8"
+In-Reply-To: <20261012015739.530731-1-o-takashi@sakamocchi.jp>
+Content-Type: text/plain; charset=us-ascii
 Content-Transfer-Encoding: 8bit
+Content-Disposition: inline
 List-Id: <linux1394-devel.lists.sourceforge.net>
 To: linux1394-devel@lists.sourceforge.net
 Cc: linux-kernel@vger.kernel.org
 
-The core provides helper functions and structures for handling outbound
-and inbound asynchronous transactions, but some of the related symbols
-lack sufficient kerneldoc comments.
+On Mon, Oct 12, 2026 at 10:57:39AM +0900, Takashi Sakamoto wrote:
+> The spinlocks in the fw_card structure protect transaction-related state
+> from concurrent access. They are acquired mostly from process context.
+> The exceptions are split_transaction_timeout_callback(), which runs in
+> softirq context for the timer wheel, and __fw_send_request(), which may
+> also be called from interrupt context.
+> 
+> Use spin_lock() in split_transaction_timeout_callback() and
+> spin_lock_irqsave() in the other functions. The latter preserves and
+> restores the caller's interrupt state, as the callers are not guaranteed
+> to have interrupts enabled.
+> 
+> Signed-off-by: Takashi Sakamoto <o-takashi@sakamocchi.jp>
+> ---
+>  drivers/firewire/core-transaction.c | 21 ++-------------------
+>  1 file changed, 2 insertions(+), 19 deletions(-)
 
-Add kerneldoc comments for these symbols and document them in the FireWire
-driver API documentation.
-
-Takashi Sakamoto (2):
-  firewire: core: add kerneldoc for outbound transaction-related symbols
-  firewire: core: add kerneldoc for inbound transaction-related symbols
-
- Documentation/driver-api/firewire.rst |  5 ++
- drivers/firewire/core-transaction.c   | 39 +++++++-----
- include/linux/firewire.h              | 89 +++++++++++++++++++++++++--
- 3 files changed, 113 insertions(+), 20 deletions(-)
+Applied to for-next branch.
 
 
-base-commit: 74706ef1a0c26432ec4d19b540117f83e4b3d206
--- 
-2.53.0
+Regards
 
+Takashi Sakamoto
 
 
 
