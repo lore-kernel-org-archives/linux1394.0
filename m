@@ -1,303 +1,166 @@
+Date: Sat, 17 Oct 2026 13:02:16 +0900
 From: Takashi Sakamoto <o-takashi@sakamocchi.jp>
-Subject: [PATCH] firewire: core: use release/acquire pair when replacing
- underlying driver on card removal
-Date: Sat, 17 Oct 2026 17:17:20 +0900
-Message-ID: <20261017081720.186688-1-o-takashi@sakamocchi.jp>
+Subject: Re: [PATCH] firewire: core: invoke packet callback from workqueue
+ when removing card instance
+Message-ID: <20261017040216.GA145683@sakamocchi.jp>
+References: <20261016135948.85343-1-o-takashi@sakamocchi.jp>
 MIME-Version: 1.0
-Content-Type: text/plain; charset="utf-8"
+In-Reply-To: <20261016135948.85343-1-o-takashi@sakamocchi.jp>
+Content-Type: text/plain; charset=us-ascii
 Content-Transfer-Encoding: 8bit
+Content-Disposition: inline
 List-Id: <linux1394-devel.lists.sourceforge.net>
 To: linux1394-devel@lists.sourceforge.net
 Cc: linux-kernel@vger.kernel.org
 
-When removing a card instance, the underlying driver is replaced to handle
-closing operations. Without proper memory reordering, other CPUs may
-observe the driver before it is fully initialized.
+I found that some issues are reported by Sashiko.dev[1].
 
-Use a release/acquire pair to ensure that the driver's initialization is
-visible before the driver is accessed for close operations.
+On Fri, Oct 16, 2026 at 10:59:48PM +0900, Takashi Sakamoto wrote:
+> Current implementation switches the underlying driver of a card instance
+> to the dummy driver in the kernel stack when removing the card. The dummy
+> driver simply invokes callbacks when sending request and response
+> packets.
+> 
+> Recent changes for the 1394 OHCI driver and core transaction layer ensure
+> that callbacks are invoked in process context from a workqueue. This
+> guarantees a consistent execution context for callbacks. However, card
+> removel is currently an exception.
+> 
+> Invoke packet callbacks from a workqueue during card removal.
+> 
+> Signed-off-by: Takashi Sakamoto <o-takashi@sakamocchi.jp>
+> ---
+>  drivers/firewire/core-card.c | 57 +++++++++++++++++++++++++++++++-----
+>  1 file changed, 49 insertions(+), 8 deletions(-)
+> 
+> diff --git a/drivers/firewire/core-card.c b/drivers/firewire/core-card.c
+> index be6f18d67ece..a26b5e380c6c 100644
+> --- a/drivers/firewire/core-card.c
+> +++ b/drivers/firewire/core-card.c
+> @@ -688,6 +688,15 @@ EXPORT_SYMBOL(fw_card_add);
+>   * .set_config_rom() is never called since the card is taken out of card_list
+>   * before switching to the dummy driver.
+>   */
+> +struct fw_card_driver_closer {
+> +	struct fw_card_driver driver;
+> +
+> +	// For closing operations.
+> +	struct fw_card *card;
+> +	struct list_head packet_list;
+> +	spinlock_t packet_list_lock;
+> +	struct work_struct work;
+> +};
+>  
+>  static int dummy_read_phy_reg(struct fw_card *card, int address)
+>  {
+> @@ -700,14 +709,39 @@ static int dummy_update_phy_reg(struct fw_card *card, int address,
+>  	return -ENODEV;
+>  }
+>  
+> +static void dummy_packet_callback_work(struct work_struct *work)
+> +{
+> +	struct fw_card_driver_closer *closer = container_of(work, typeof(*closer), work);
+> +	struct fw_packet *p;
+> +
+> +	spin_lock(&closer->packet_list_lock);
+> +	while ((p = list_first_entry_or_null(&closer->packet_list, typeof(*p), link_for_local))) {
+> +		list_del(&p->link_for_local);
+> +		spin_unlock(&closer->packet_list_lock);
+> +
+> +		p->callback(p, closer->card, RCODE_CANCELLED);
+> +
+> +		spin_lock(&closer->packet_list_lock);
+> +	}
+> +	spin_unlock(&closer->packet_list_lock);
+> +}
 
-Signed-off-by: Takashi Sakamoto <o-takashi@sakamocchi.jp>
----
- drivers/firewire/core-card.c        | 16 ++++++++-------
- drivers/firewire/core-cdev.c        |  2 +-
- drivers/firewire/core-device.c      |  8 ++++----
- drivers/firewire/core-iso.c         | 32 +++++++++++++++++++++--------
- drivers/firewire/core-transaction.c | 20 +++++++++---------
- 5 files changed, 47 insertions(+), 31 deletions(-)
+They should be 'spinlock_irqsave' since the packet_list_lock is acquired
+by dummy_send_request(), which can run in interrupt context.
 
-diff --git a/drivers/firewire/core-card.c b/drivers/firewire/core-card.c
-index be6f18d67ece..83c29a487d86 100644
---- a/drivers/firewire/core-card.c
-+++ b/drivers/firewire/core-card.c
-@@ -153,8 +153,8 @@ static void update_config_roms(void)
- 
- 	list_for_each_entry (card, &card_list, link) {
- 		generate_config_rom(card, tmp_config_rom);
--		card->driver->set_config_rom(card, tmp_config_rom,
--					     config_rom_length);
-+		smp_load_acquire(&card->driver)->set_config_rom(card, tmp_config_rom,
-+								config_rom_length);
- 	}
- }
- 
-@@ -231,7 +231,7 @@ static int reset_bus(struct fw_card *card, bool short_reset)
- 
- 	trace_bus_reset_initiate(card->index, card->generation, short_reset);
- 
--	return card->driver->update_phy_reg(card, reg, 0, bit);
-+	return smp_load_acquire(&card->driver)->update_phy_reg(card, reg, 0, bit);
- }
- 
- void fw_schedule_bus_reset(struct fw_card *card, bool delayed, bool short_reset)
-@@ -660,7 +660,8 @@ int fw_card_add(struct fw_card *card, u32 max_receive, u32 link_speed, u64 guid,
- 
- 	scoped_guard(mutex, &card_mutex) {
- 		generate_config_rom(card, tmp_config_rom);
--		ret = card->driver->enable(card, tmp_config_rom, config_rom_length);
-+		ret = smp_load_acquire(&card->driver)->enable(card, tmp_config_rom,
-+							      config_rom_length);
- 		if (ret < 0) {
- 			card->isoc_wq = NULL;
- 			card->async_wq = NULL;
-@@ -804,7 +805,8 @@ void fw_core_remove_card(struct fw_card *card)
- 	dummy_driver.free_iso_context	= card->driver->free_iso_context;
- 	dummy_driver.stop_iso		= card->driver->stop_iso;
- 	dummy_driver.disable		= card->driver->disable;
--	card->driver = &dummy_driver;
-+	// Ensure the entire contents of the driver are visible to other CPUs.
-+	smp_store_release(&card->driver, &dummy_driver);
- 
- 	drain_workqueue(card->isoc_wq);
- 	drain_workqueue(card->async_wq);
-@@ -843,12 +845,12 @@ EXPORT_SYMBOL(fw_core_remove_card);
-  */
- int fw_card_read_cycle_time(struct fw_card *card, u32 *cycle_time)
- {
--	if (card->driver->read_csr == dummy_read_csr)
-+	if (smp_load_acquire(&card->driver)->read_csr == dummy_read_csr)
- 		return -ENODEV;
- 
- 	// It's possible to switch to dummy driver between the above and the below. This is the best
- 	// effort to return -ENODEV.
--	*cycle_time = card->driver->read_csr(card, CSR_CYCLE_TIME);
-+	*cycle_time = smp_load_acquire(&card->driver)->read_csr(card, CSR_CYCLE_TIME);
- 	return 0;
- }
- EXPORT_SYMBOL_GPL(fw_card_read_cycle_time);
-diff --git a/drivers/firewire/core-cdev.c b/drivers/firewire/core-cdev.c
-index 60067c5b1973..87efd65e6b00 100644
---- a/drivers/firewire/core-cdev.c
-+++ b/drivers/firewire/core-cdev.c
-@@ -1731,7 +1731,7 @@ static int ioctl_send_phy_packet(struct client *client, union ioctl_arg *arg)
- 	trace_async_phy_outbound_initiate((uintptr_t)&e->p, card->index, e->p.generation,
- 					  e->p.header[1], e->p.header[2]);
- 
--	card->driver->send_request(card, &e->p);
-+	smp_load_acquire(&card->driver)->send_request(card, &e->p);
- 
- 	return 0;
- }
-diff --git a/drivers/firewire/core-device.c b/drivers/firewire/core-device.c
-index 4e79c57263ff..a68100d3da0b 100644
---- a/drivers/firewire/core-device.c
-+++ b/drivers/firewire/core-device.c
-@@ -261,14 +261,14 @@ EXPORT_SYMBOL(fw_bus_type);
- 
- int fw_device_enable_phys_dma(struct fw_device *device)
- {
--	int generation = device->generation;
-+	struct fw_card *card = device->card;
- 
- 	/* device->node_id, accessed below, must not be older than generation */
-+	int generation = device->generation;
- 	smp_rmb();
-+	int node_id = device->node_id;
- 
--	return device->card->driver->enable_phys_dma(device->card,
--						     device->node_id,
--						     generation);
-+	return smp_load_acquire(&card->driver)->enable_phys_dma(device->card, node_id, generation);
- }
- EXPORT_SYMBOL(fw_device_enable_phys_dma);
- 
-diff --git a/drivers/firewire/core-iso.c b/drivers/firewire/core-iso.c
-index d2b40a1a565e..fd6cbbf79d0b 100644
---- a/drivers/firewire/core-iso.c
-+++ b/drivers/firewire/core-iso.c
-@@ -144,8 +144,8 @@ struct fw_iso_context *__fw_iso_context_create(struct fw_card *card, int type, i
- {
- 	struct fw_iso_context *ctx;
- 
--	ctx = card->driver->allocate_iso_context(card, type, channel, header_size,
--						 header_storage_size);
-+	ctx = smp_load_acquire(&card->driver)->allocate_iso_context(card, type, channel,
-+							header_size, header_storage_size);
- 	if (IS_ERR(ctx))
- 		return ctx;
- 
-@@ -173,7 +173,9 @@ void fw_iso_context_destroy(struct fw_iso_context *ctx)
- 	trace_isoc_inbound_single_destroy(ctx);
- 	trace_isoc_inbound_multiple_destroy(ctx);
- 
--	ctx->card->driver->free_iso_context(ctx);
-+	struct fw_card *card = ctx->card;
-+
-+	smp_load_acquire(&card->driver)->free_iso_context(ctx);
- }
- EXPORT_SYMBOL(fw_iso_context_destroy);
- 
-@@ -184,7 +186,9 @@ int fw_iso_context_start(struct fw_iso_context *ctx,
- 	trace_isoc_inbound_single_start(ctx, cycle, sync, tags);
- 	trace_isoc_inbound_multiple_start(ctx, cycle, sync, tags);
- 
--	return ctx->card->driver->start_iso(ctx, cycle, sync, tags);
-+	struct fw_card *card = ctx->card;
-+
-+	return smp_load_acquire(&card->driver)->start_iso(ctx, cycle, sync, tags);
- }
- EXPORT_SYMBOL(fw_iso_context_start);
- 
-@@ -192,7 +196,9 @@ int fw_iso_context_set_channels(struct fw_iso_context *ctx, u64 *channels)
- {
- 	trace_isoc_inbound_multiple_channels(ctx, *channels);
- 
--	return ctx->card->driver->set_iso_channels(ctx, channels);
-+	struct fw_card *card = ctx->card;
-+
-+	return smp_load_acquire(&card->driver)->set_iso_channels(ctx, channels);
- }
- 
- int fw_iso_context_queue(struct fw_iso_context *ctx,
-@@ -204,7 +210,9 @@ int fw_iso_context_queue(struct fw_iso_context *ctx,
- 	trace_isoc_inbound_single_queue(ctx, payload, packet);
- 	trace_isoc_inbound_multiple_queue(ctx, payload, packet);
- 
--	return ctx->card->driver->queue_iso(ctx, packet, buffer, payload);
-+	struct fw_card *card = ctx->card;
-+
-+	return smp_load_acquire(&card->driver)->queue_iso(ctx, packet, buffer, payload);
- }
- EXPORT_SYMBOL(fw_iso_context_queue);
- 
-@@ -214,7 +222,9 @@ void fw_iso_context_queue_flush(struct fw_iso_context *ctx)
- 	trace_isoc_inbound_single_flush(ctx);
- 	trace_isoc_inbound_multiple_flush(ctx);
- 
--	ctx->card->driver->flush_queue_iso(ctx);
-+	struct fw_card *card = ctx->card;
-+
-+	smp_load_acquire(&card->driver)->flush_queue_iso(ctx);
- }
- EXPORT_SYMBOL(fw_iso_context_queue_flush);
- 
-@@ -248,7 +258,9 @@ int fw_iso_context_flush_completions(struct fw_iso_context *ctx)
- 
- 	disable_work_sync(&ctx->work);
- 
--	err = ctx->card->driver->flush_iso_completions(ctx);
-+	struct fw_card *card = ctx->card;
-+
-+	err = smp_load_acquire(&card->driver)->flush_iso_completions(ctx);
- 
- 	enable_work(&ctx->work);
- 
-@@ -270,7 +282,9 @@ int fw_iso_context_stop(struct fw_iso_context *ctx)
- 	if (WARN_ON_ONCE(current_work() == &ctx->work))
- 		return 0;
- 
--	err = ctx->card->driver->stop_iso(ctx);
-+	struct fw_card *card = ctx->card;
-+
-+	err = smp_load_acquire(&card->driver)->stop_iso(ctx);
- 
- 	cancel_work_sync(&ctx->work);
- 
-diff --git a/drivers/firewire/core-transaction.c b/drivers/firewire/core-transaction.c
-index 48558857e726..c2050b23b7eb 100644
---- a/drivers/firewire/core-transaction.c
-+++ b/drivers/firewire/core-transaction.c
-@@ -129,7 +129,7 @@ __must_not_hold(&card->transactions.lock)
- 
- 	// Cancel the packet transmission if it's still queued. That will schedule the packet
- 	// transmission callback which cancels the transaction.
--	if (card->driver->cancel_packet(card, &transaction->packet) == 0)
-+	if (smp_load_acquire(&card->driver)->cancel_packet(card, &transaction->packet) == 0)
- 		return 0;
- 
- 	// If the request packet has already been sent, we need to see if the transaction is still
-@@ -458,7 +458,7 @@ __must_not_hold(&card->transactions.lock)
- 					      t->packet.header, payload,
- 					      tcode_is_read_request(tcode) ? 0 : length / 4);
- 
--	card->driver->send_request(card, &t->packet);
-+	smp_load_acquire(&card->driver)->send_request(card, &t->packet);
- }
- EXPORT_SYMBOL_GPL(__fw_send_request);
- 
-@@ -555,7 +555,7 @@ void fw_send_phy_config(struct fw_card *card,
- 	}
- 
- 	if (gap_count == FW_PHY_CONFIG_CURRENT_GAP_COUNT) {
--		gap_count = card->driver->read_phy_reg(card, 1);
-+		gap_count = smp_load_acquire(&card->driver)->read_phy_reg(card, 1);
- 		if (gap_count < 0)
- 			return;
- 
-@@ -578,7 +578,7 @@ void fw_send_phy_config(struct fw_card *card,
- 					  phy_config_packet.generation, phy_config_packet.header[1],
- 					  phy_config_packet.header[2]);
- 
--	card->driver->send_request(card, &phy_config_packet);
-+	smp_load_acquire(&card->driver)->send_request(card, &phy_config_packet);
- 	wait_for_completion_timeout(&phy_config_done, timeout);
- }
- 
-@@ -987,7 +987,7 @@ void fw_send_response(struct fw_card *card,
- 					       request->response.header, data,
- 					       data ? data_length / 4 : 0);
- 
--	card->driver->send_response(card, &request->response);
-+	smp_load_acquire(&card->driver)->send_response(card, &request->response);
- }
- EXPORT_SYMBOL(fw_send_response);
- 
-@@ -1238,7 +1238,7 @@ __must_not_hold(&card->transactions.lock)
- 	 * The response handler may be executed while the request handler
- 	 * is still pending.  Cancel the request handler.
- 	 */
--	card->driver->cancel_packet(card, &t->packet);
-+	smp_load_acquire(&card->driver)->cancel_packet(card, &t->packet);
- 
- 	invoke_callback(t, rcode, p->timestamp, data, data_length);
- }
-@@ -1357,17 +1357,17 @@ static void handle_registers(struct fw_card *card, struct fw_request *request,
- 	case CSR_BUS_TIME:
- 	case CSR_BUSY_TIMEOUT:
- 		if (tcode == TCODE_READ_QUADLET_REQUEST)
--			*data = cpu_to_be32(card->driver->read_csr(card, reg));
-+			*data = cpu_to_be32(smp_load_acquire(&card->driver)->read_csr(card, reg));
- 		else if (tcode == TCODE_WRITE_QUADLET_REQUEST)
--			card->driver->write_csr(card, reg, be32_to_cpu(*data));
-+			smp_load_acquire(&card->driver)->write_csr(card, reg, be32_to_cpu(*data));
- 		else
- 			rcode = RCODE_TYPE_ERROR;
- 		break;
- 
- 	case CSR_RESET_START:
- 		if (tcode == TCODE_WRITE_QUADLET_REQUEST)
--			card->driver->write_csr(card, CSR_STATE_CLEAR,
--						CSR_STATE_BIT_ABDICATE);
-+			smp_load_acquire(&card->driver)->write_csr(card, CSR_STATE_CLEAR,
-+								   CSR_STATE_BIT_ABDICATE);
- 		else
- 			rcode = RCODE_TYPE_ERROR;
- 		break;
+Additionally, an issue has been reported that the packet cancelling and
+the transaction cancelling by fw_cancel_pending_transactions() would conflict, since
+the fw_packet structure is the part of the fw_transaction structure.
 
-base-commit: 82d59eb7f5431771cfc6fb074b74f466cd4e3353
--- 
-2.53.0
+>  static void dummy_send_request(struct fw_card *card, struct fw_packet *packet)
+>  {
+> -	packet->callback(packet, card, RCODE_CANCELLED);
+> +	struct fw_card_driver_closer *closer = container_of(card->driver, typeof(*closer), driver);
+> +
+> +	scoped_guard(spinlock_irqsave, &closer->packet_list_lock)
+> +		list_add_tail(&packet->link_for_local, &closer->packet_list);
+> +	queue_work(card->async_wq, &closer->work);
+>  }
+>  
+>  static void dummy_send_response(struct fw_card *card, struct fw_packet *packet)
+>  {
+> -	packet->callback(packet, card, RCODE_CANCELLED);
+> +	struct fw_card_driver_closer *closer = container_of(card->driver, typeof(*closer), driver);
+> +
+> +	scoped_guard(spinlock_irqsave, &closer->packet_list_lock)
+> +		list_add_tail(&packet->link_for_local, &closer->packet_list);
+> +	queue_work(card->async_wq, &closer->work);
+>  }
+>  
+>  static int dummy_cancel_packet(struct fw_card *card, struct fw_packet *packet)
+> @@ -789,7 +823,7 @@ EXPORT_SYMBOL_GPL(fw_card_release);
+>  
+>  void fw_core_remove_card(struct fw_card *card)
+>  {
+> -	struct fw_card_driver dummy_driver = dummy_driver_template;
+> +	struct fw_card_driver_closer closer;
+>  
+>  	might_sleep();
+>  
+> @@ -800,11 +834,17 @@ void fw_core_remove_card(struct fw_card *card)
+>  	scoped_guard(mutex, &card_mutex)
+>  		list_del_init(&card->link);
+>  
+> -	/* Switch off most of the card driver interface. */
+> -	dummy_driver.free_iso_context	= card->driver->free_iso_context;
+> -	dummy_driver.stop_iso		= card->driver->stop_iso;
+> -	dummy_driver.disable		= card->driver->disable;
+> -	card->driver = &dummy_driver;
+> +	closer.card = card;
+> +	INIT_LIST_HEAD(&closer.packet_list);
+> +	spin_lock_init(&closer.packet_list_lock);
+> +	INIT_WORK(&closer.work, dummy_packet_callback_work);
+> +
+> +	// Switch off most of the card driver interface.
+> +	closer.driver = dummy_driver_template;
+> +	closer.driver.free_iso_context	= card->driver->free_iso_context;
+> +	closer.driver.stop_iso = card->driver->stop_iso;
+> +	closer.driver.disable = card->driver->disable;
+> +	card->driver = &closer.driver;
 
+There is a concern about the reordering. When the assigned pointer
+value of card->driver is visible in any processor core, there is no
+guarantee that the content of fw_card_driver_closer structure is filled
+as expected.
+
+Here any memory barrier is required. It is a potential problem that
+the original code has.
+
+>  	drain_workqueue(card->isoc_wq);
+>  	drain_workqueue(card->async_wq);
+> @@ -821,6 +861,7 @@ void fw_core_remove_card(struct fw_card *card)
+>  	destroy_workqueue(card->isoc_wq);
+>  	destroy_workqueue(card->async_wq);
+>  
+> +	WARN_ON(!list_empty(&closer.packet_list));
+>  	WARN_ON(!list_empty(&card->transactions.list));
+>  }
+>  EXPORT_SYMBOL(fw_core_remove_card);
+
+Although we are nearing the end of the current release cycle, let me put
+in some more work on them.
+
+
+[1] https://sashiko.dev/#/patchset/20261016135948.85343-1-o-takashi%40sakamocchi.jp
+
+
+Regards
+
+Takashi Sakamoto
 
 
 
