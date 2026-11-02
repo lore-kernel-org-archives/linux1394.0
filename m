@@ -1,46 +1,45 @@
 From: Takashi Sakamoto <o-takashi@sakamocchi.jp>
-Subject: [PATCH 0/9] firewire: cdev: add annotations for compiler-based
- context analysis
-Date: Mon,  2 Nov 2026 13:19:04 +0900
-Message-ID: <20261102041913.1187814-1-o-takashi@sakamocchi.jp>
+Subject: [PATCH] ALSA: firewire: fix inverted streaming speed between tx and
+ rx streams
+Date: Mon,  2 Nov 2026 12:36:52 +0900
+Message-ID: <20261102033652.1184893-1-o-takashi@sakamocchi.jp>
 MIME-Version: 1.0
 Content-Type: text/plain; charset="utf-8"
 Content-Transfer-Encoding: 8bit
 List-Id: <linux1394-devel.lists.sourceforge.net>
-To: linux1394-devel@lists.sourceforge.net
-Cc: linux-kernel@vger.kernel.org
+To: tiwai@suse.de
+Cc: linux-sound@vger.kernel.org, linux1394-devel@lists.sourceforge.net
 
-Hi,
+ALSA firewire-tascam driver uses inverted streaming speed when reserving
+isochronous resources between tx and rx streams.
 
-This series prepares the cdev layer for compiler-based context analysis
-by adding the necessary annotations.
+Correct the streaming speeds. This has no impact on existing
+functionality, as both streams are always reserved together when handling
+PCM substreams.
 
-It also adds a __counted_by() annotation as well as cleanup functions to
-simplify resource allocation and error handling.
+Fixes: dbd0cf204fe6 ("ALSA: firewire-tascam: reserve resources for transferred isochronous packets at S400")
+Signed-off-by: Takashi Sakamoto <o-takashi@sakamocchi.jp>
+---
+ sound/firewire/tascam/tascam-stream.c | 4 ++--
+ 1 file changed, 2 insertions(+), 2 deletions(-)
 
-Thanks
-
-Takashi Sakamoto (9):
-  firewire: core: add context analysis annotations for address handler
-  firewire: cdev: add context analysis annotations for phy_receiver_list
-  firewire: cdev: add context analysis annotations for isochronous
-    context
-  firewire: cdev: annotate data length in inbound_transaction_resource
-  firewire: core: add context analysis annotation to
-    queue_bus_reset_event()
-  firewire: cdev: add context analysis annotations for client shutdown
-    flag and event list
-  firewire: cdev: use cleanup function for outbound transaction event
-    allocation
-  firewire: cdev: use cleanup function for descriptor_resource
-    allocation
-  firewire: cdev: enable compiler-based context analysis
-
- drivers/firewire/Makefile           |  1 +
- drivers/firewire/core-cdev.c        | 87 +++++++++++++++--------------
- drivers/firewire/core-transaction.c | 12 ++--
- 3 files changed, 55 insertions(+), 45 deletions(-)
-
+diff --git a/sound/firewire/tascam/tascam-stream.c b/sound/firewire/tascam/tascam-stream.c
+index 4ecd151a46c1..462766946e94 100644
+--- a/sound/firewire/tascam/tascam-stream.c
++++ b/sound/firewire/tascam/tascam-stream.c
+@@ -287,10 +287,10 @@ static int keep_resources(struct snd_tscm *tscm, unsigned int rate,
+ 
+ 	if (stream == &tscm->tx_stream) {
+ 		resources = &tscm->tx_resources;
+-		speed = fw_parent_device(tscm->unit)->max_speed;
++		speed = SCODE_400;
+ 	} else {
+ 		resources = &tscm->rx_resources;
+-		speed = SCODE_400;
++		speed = fw_parent_device(tscm->unit)->max_speed;
+ 	}
+ 
+ 	err = amdtp_tscm_set_parameters(stream, rate);
 
 base-commit: 6628e7d4c6b25c8d18f1345e3a20d21829aae7e4
 -- 
