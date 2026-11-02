@@ -1,45 +1,65 @@
 From: Takashi Sakamoto <o-takashi@sakamocchi.jp>
-Subject: [PATCH] ALSA: firewire: fix inverted streaming speed between tx and
- rx streams
-Date: Mon,  2 Nov 2026 12:36:52 +0900
-Message-ID: <20261102033652.1184893-1-o-takashi@sakamocchi.jp>
+Subject: [PATCH] firewire: ohci: avoid potential deadlock when queueing AT
+ local requests
+Date: Mon,  2 Nov 2026 12:30:58 +0900
+Message-ID: <20261102033058.1184485-1-o-takashi@sakamocchi.jp>
 MIME-Version: 1.0
 Content-Type: text/plain; charset="utf-8"
 Content-Transfer-Encoding: 8bit
 List-Id: <linux1394-devel.lists.sourceforge.net>
-To: tiwai@suse.de
-Cc: linux-sound@vger.kernel.org, linux1394-devel@lists.sourceforge.net
+To: linux1394-devel@lists.sourceforge.net
+Cc: linux-kernel@vger.kernel.org
 
-ALSA firewire-tascam driver uses inverted streaming speed when reserving
-isochronous resources between tx and rx streams.
+AT local requests are retrieved from the queue in process context
+(workqueue), while requests can be added to the queue from any context
+through __fw_send_request(). The queue is protected by a spinlock, but
+interrupts are still enabled when acquiring the lock in the former case.
 
-Correct the streaming speeds. This has no impact on existing
-functionality, as both streams are always reserved together when handling
-PCM substreams.
+This can lead to a deadlock if the same lock is acquired from interrupt
+context while it is already held.
 
-Fixes: dbd0cf204fe6 ("ALSA: firewire-tascam: reserve resources for transferred isochronous packets at S400")
+Avoid the deadlock by using a pair of spin_lock_irqsave() and
+spin_unlock_irqrestore() to protect access to the queue.
+
+Fixes: 5fe52c6aa28e ("firewire: ohci: use workqueue to handle error case of AT request/response packet queueing")
 Signed-off-by: Takashi Sakamoto <o-takashi@sakamocchi.jp>
 ---
- sound/firewire/tascam/tascam-stream.c | 4 ++--
- 1 file changed, 2 insertions(+), 2 deletions(-)
+ drivers/firewire/ohci.c | 9 +++++----
+ 1 file changed, 5 insertions(+), 4 deletions(-)
 
-diff --git a/sound/firewire/tascam/tascam-stream.c b/sound/firewire/tascam/tascam-stream.c
-index 4ecd151a46c1..462766946e94 100644
---- a/sound/firewire/tascam/tascam-stream.c
-+++ b/sound/firewire/tascam/tascam-stream.c
-@@ -287,10 +287,10 @@ static int keep_resources(struct snd_tscm *tscm, unsigned int rate,
+diff --git a/drivers/firewire/ohci.c b/drivers/firewire/ohci.c
+index c06e8d87239c..cf49910fa900 100644
+--- a/drivers/firewire/ohci.c
++++ b/drivers/firewire/ohci.c
+@@ -1593,12 +1593,13 @@ static void handle_at_local_packets(struct at_local *local, struct fw_ohci *ohci
+ 			void (*handle_at_local_packet)(struct fw_ohci *, struct fw_packet *))
+ {
+ 	struct fw_packet *packet;
++	unsigned long flags;
  
- 	if (stream == &tscm->tx_stream) {
- 		resources = &tscm->tx_resources;
--		speed = fw_parent_device(tscm->unit)->max_speed;
-+		speed = SCODE_400;
- 	} else {
- 		resources = &tscm->rx_resources;
--		speed = SCODE_400;
-+		speed = fw_parent_device(tscm->unit)->max_speed;
+-	spin_lock(&local->lock);
++	spin_lock_irqsave(&local->lock, flags);
+ 
+ 	while ((packet = list_first_entry_or_null(&local->list, typeof(*packet), link_for_local))) {
+ 		list_del_init(&packet->link_for_local);
+-		spin_unlock(&local->lock);
++		spin_unlock_irqrestore(&local->lock, flags);
+ 
+ 		if (unlikely(packet->ack != 0)) {
+ 			// This case is active when the call of at_context_queue_packet() returns
+@@ -1608,10 +1609,10 @@ static void handle_at_local_packets(struct at_local *local, struct fw_ohci *ohci
+ 			handle_at_local_packet(ohci, packet);
+ 		}
+ 
+-		spin_lock(&local->lock);
++		spin_lock_irqsave(&local->lock, flags);
  	}
  
- 	err = amdtp_tscm_set_parameters(stream, rate);
+-	spin_unlock(&local->lock);
++	spin_unlock_irqrestore(&local->lock, flags);
+ }
+ 
+ static void at_request_local_work(struct work_struct *work)
 
 base-commit: 6628e7d4c6b25c8d18f1345e3a20d21829aae7e4
 -- 
