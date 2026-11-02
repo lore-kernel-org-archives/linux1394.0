@@ -1,10 +1,8 @@
 From: Takashi Sakamoto <o-takashi@sakamocchi.jp>
-Subject: [PATCH 2/9] firewire: cdev: add context analysis annotations for
- phy_receiver_list
-Date: Mon,  2 Nov 2026 13:19:06 +0900
-Message-ID: <20261102041913.1187814-3-o-takashi@sakamocchi.jp>
-In-Reply-To: <20261102041913.1187814-1-o-takashi@sakamocchi.jp>
-References: <20261102041913.1187814-1-o-takashi@sakamocchi.jp>
+Subject: [PATCH 0/9] firewire: cdev: add annotations for compiler-based
+ context analysis
+Date: Mon,  2 Nov 2026 13:19:04 +0900
+Message-ID: <20261102041913.1187814-1-o-takashi@sakamocchi.jp>
 MIME-Version: 1.0
 Content-Type: text/plain; charset="utf-8"
 Content-Transfer-Encoding: 8bit
@@ -12,47 +10,39 @@ List-Id: <linux1394-devel.lists.sourceforge.net>
 To: linux1394-devel@lists.sourceforge.net
 Cc: linux-kernel@vger.kernel.org
 
-The phy receiver list is protected by a mutex.
+Hi,
 
-Use guard annotations for both list and entry to describe the
-synchronization requirements for accessing them.
+This series prepares the cdev layer for compiler-based context analysis
+by adding the necessary annotations.
 
-Signed-off-by: Takashi Sakamoto <o-takashi@sakamocchi.jp>
----
- drivers/firewire/core-cdev.c | 6 +++---
- 1 file changed, 3 insertions(+), 3 deletions(-)
+It also adds a __counted_by() annotation as well as cleanup functions to
+simplify resource allocation and error handling.
 
-diff --git a/drivers/firewire/core-cdev.c b/drivers/firewire/core-cdev.c
-index 87efd65e6b00..512afa589e2e 100644
---- a/drivers/firewire/core-cdev.c
-+++ b/drivers/firewire/core-cdev.c
-@@ -48,7 +48,7 @@
- #define FW_CDEV_VERSION_EVENT_ASYNC_TSTAMP	6
- 
- static DEFINE_MUTEX(phy_receiver_list_mutex);
--static LIST_HEAD(phy_receiver_list);
-+static LIST_HEAD_GUARDED(phy_receiver_list, phy_receiver_list_mutex);
- 
- struct client {
- 	u32 version;
-@@ -68,7 +68,7 @@ struct client {
- 	struct fw_iso_buffer buffer;
- 	unsigned long vm_start;
- 
--	struct list_head phy_receiver_link;
-+	struct list_head phy_receiver_link __guarded_by(phy_receiver_list_mutex);
- 	u64 phy_receiver_closure;
- 
- 	struct list_head link;
-@@ -320,7 +320,7 @@ static int fw_device_op_open(struct inode *inode, struct file *file)
- 	INIT_LIST_HEAD(&client->event_list);
- 	init_waitqueue_head(&client->wait);
- 	init_waitqueue_head(&client->tx_flush_wait);
--	INIT_LIST_HEAD(&client->phy_receiver_link);
-+	context_unsafe(INIT_LIST_HEAD(&client->phy_receiver_link));
- 	INIT_LIST_HEAD(&client->link);
- 	kref_init(&client->kref);
- 	mutex_init(&client->iso_context_mutex);
+Thanks
+
+Takashi Sakamoto (9):
+  firewire: core: add context analysis annotations for address handler
+  firewire: cdev: add context analysis annotations for phy_receiver_list
+  firewire: cdev: add context analysis annotations for isochronous
+    context
+  firewire: cdev: annotate data length in inbound_transaction_resource
+  firewire: core: add context analysis annotation to
+    queue_bus_reset_event()
+  firewire: cdev: add context analysis annotations for client shutdown
+    flag and event list
+  firewire: cdev: use cleanup function for outbound transaction event
+    allocation
+  firewire: cdev: use cleanup function for descriptor_resource
+    allocation
+  firewire: cdev: enable compiler-based context analysis
+
+ drivers/firewire/Makefile           |  1 +
+ drivers/firewire/core-cdev.c        | 87 +++++++++++++++--------------
+ drivers/firewire/core-transaction.c | 12 ++--
+ 3 files changed, 55 insertions(+), 45 deletions(-)
+
+
+base-commit: 6628e7d4c6b25c8d18f1345e3a20d21829aae7e4
 -- 
 2.53.0
 
