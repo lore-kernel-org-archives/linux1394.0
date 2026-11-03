@@ -1,30 +1,44 @@
-Message-ID: <20021012032251.22592.qmail@escalade.vistahp.com>
-From: "Brian Jackson" <brian@mdrx.com>
-Subject: [patch] add OpenGFS to comments of exclusive login
-Mime-Version: 1.0
-Sender: linux1394-devel-admin@lists.sourceforge.net
-Date: Fri Oct 11 20:15:02 2002
-Content-Type: text/plain; format=flowed; charset="iso-8859-1"
-Content-Transfer-Encoding: 7bit
+From: Takashi Sakamoto <o-takashi@sakamocchi.jp>
+Subject: [PATCH v2 8/8] firewire: cdev: enable compiler-based context analysis
+Date: Tue,  3 Nov 2026 13:29:39 +0900
+Message-ID: <20261103042939.1231773-9-o-takashi@sakamocchi.jp>
+In-Reply-To: <20261103042939.1231773-1-o-takashi@sakamocchi.jp>
+References: <20261102041913.1187814-1-o-takashi@sakamocchi.jp>
+ <20261103042939.1231773-1-o-takashi@sakamocchi.jp>
+MIME-Version: 1.0
+Content-Type: text/plain; charset="utf-8"
+Content-Transfer-Encoding: 8bit
 List-Id: <linux1394-devel.lists.sourceforge.net>
 To: linux1394-devel@lists.sourceforge.net
+Cc: linux-kernel@vger.kernel.org
 
-this is a patch to add the address for the OpenGFS project to the comment 
-for the exclusive login section of sbp2.c 
+The kernel is transitioning from Sparse-based context analysis to
+compiler-based context analysis, which requires LLVM/Clang 23 or later.
+Individual compilation units can opt in to this analysis through their
+Makefiles.
 
-* etc.). If you're running an sbp2 device that supports multiple logins,
-* and you're either running read-only filesystems or some sort of special
- - * filesystem supporting multiple hosts, then set sbp2_exclusive_login to
-+ * filesystem supporting multiple hosts (you can try OpenGFS. See
-+ * opengfs.sourceforge.net for more info), then set sbp2_exclusive_login to
-* zero. Note: The Oxsemi OXFW911 sbp2 chipset supports up to four
-* concurrent logins. 
+Enable compiler-based context analysis for the cdev layer.
 
-I figured since you mention filesystems maybe you could give an example. 
-Please consider applying this. 
+Signed-off-by: Takashi Sakamoto <o-takashi@sakamocchi.jp>
+---
+ drivers/firewire/Makefile | 1 +
+ 1 file changed, 1 insertion(+)
 
- --Brian Jackson
-OpenGFS Project
+diff --git a/drivers/firewire/Makefile b/drivers/firewire/Makefile
+index e27fca37b4b2..0e5e7027f22e 100644
+--- a/drivers/firewire/Makefile
++++ b/drivers/firewire/Makefile
+@@ -4,6 +4,7 @@
+ #
+ 
+ CONTEXT_ANALYSIS_core-transaction.o := y
++CONTEXT_ANALYSIS_core-cdev.o := y
+ 
+ firewire-core-y += core-trace.o core-card.o core-cdev.o core-device.o \
+                    core-iso.o core-topology.o core-transaction.o
+-- 
+2.53.0
+
 
 
 
