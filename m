@@ -1,95 +1,73 @@
-Date: Sun, 22 Nov 2026 22:49:51 +0900
+Date: Sun, 22 Nov 2026 21:34:04 +0900
 From: Takashi Sakamoto <o-takashi@sakamocchi.jp>
-Subject: Re: [PATCH v2 0/2] firewire: Fix out-of-bounds access in CSR iterator
-Message-ID: <20261122134947.GB503983@sakamocchi.jp>
-References: <20261103042408.GB1229640@sakamocchi.jp>
- <20261103151421.7248-1-sreekuttan2156239@gmail.com>
+Subject: Re: [RFC PATCH] firewire: keep the request alive while the event is
+ queued
+Message-ID: <20261122123358.GA500423@sakamocchi.jp>
+References: <20261119083205.3437874-1-shunsheng1218@gmail.com>
 MIME-Version: 1.0
 Content-Type: text/plain; charset=us-ascii
 Content-Disposition: inline
-In-Reply-To: <20261103151421.7248-1-sreekuttan2156239@gmail.com>
-Content-Length: 2853
+In-Reply-To: <20261119083205.3437874-1-shunsheng1218@gmail.com>
+Content-Length: 2448
 List-Id: <linux1394-devel.lists.sourceforge.net>
-To: Sreeraj S Kurup <sreekuttan2156239@gmail.com>
-Cc: linux-kernel@vger.kernel.org, linux1394-devel@lists.sourceforge.net
+To: Yaohan Li <shunsheng1218@gmail.com>
+Cc: linux1394-devel@lists.sourceforge.net, linux-kernel@vger.kernel.org
 
 Hi,
 
-Sorry for the delayed response. I wanted to take some time to carefully
-consider the issue that this patch is intended to address.
+Thanks for the patch. However, I'm not convinced that I understand what
+problem it is intended to address.
 
-On Tue, Nov 03, 2026 at 03:14:19PM +0000, Sreeraj S Kurup wrote:
-> Hi Takashi,
+On Thu, Nov 19, 2026 at 04:32:05PM +0800, Yaohan Li wrote:
+> handle_request() builds an event whose payload points into the
+> fw_request that carries the packet.  The reference that keeps that
+> request alive belongs to the client resource, which can be released
+> from another thread with FW_CDEV_IOC_SEND_RESPONSE as soon as the event
+> header, including the handle, has been copied to userspace.
 > 
-> This series fixes an out-of-bounds read in fw_csr_iterator_next() and
-> adds KUnit tests for the CSR iterator.
+> dequeue_event() copies the header and the payload with two separate
+> copy_to_user() calls, so the request can be freed between them and the
+> payload copy then reads freed memory.  The same happens for an event
+> that is still on the client list when the request is released.
 > 
-> The first patch fixes the iterator by checking its position before
-> dereferencing the current entry.
+> Let the event hold its own reference to the request and release it in
+> the event destructor, which the three paths that free an event now use.
+> The other event types are allocated with kzalloc_obj() so that the new
+> release hook is NULL for them.
 > 
-> The second patch adds a separate KUnit test suite covering:
+> Signed-off-by: Yaohan Li <shunsheng1218@gmail.com>
 > 
-> - Iteration over valid entries.
-> - Calling the iterator after reaching the end.
-> - Iteration over an empty directory.
-> 
-> It also adds a separate Kconfig option for the iterator tests.
-> 
-> Testing:
-> 
-> - Ran the FireWire KUnit tests using:
->   python3 tools/testing/kunit/kunit.py run
->   --kunitconfig=drivers/firewire/.kunitconfig
-> 
-> - All tests passed.
-> 
-> - Results:
->   [14:47:14] ======== firewire-config-rom-iterator (3 subtests) =========
->   [14:47:14] [PASSED] test_csr_iterator_with_valid_entries
->   [14:47:14] [PASSED] test_csr_iterator_at_end
->   [14:47:14] [PASSED] test_csr_iterator_empty_directory
->   [14:47:14] ========== [PASSED] firewire-config-rom-iterator ===========
-> 
-> Please review the patches.
-> 
-> Regards,
-> Sreeraj
- 
-At this point, I would like to reject this patchset, as I believe it
-attempts to address problems that are unlikely to occur in practice.
+> ---
+> (snip)
+> ---
+>  drivers/firewire/core-cdev.c | 44 ++++++++++++++++++++++++++++--------
+>  1 file changed, 35 insertions(+), 9 deletions(-)
 
-In my review of the previous patchset, I mentioned the KUnit tests for
-configuration ROM parser (read_config_rom() function). I hope these tests
-have helped demonstrate that the parser can detect structurally malformed
-configuration ROMs.
+In the UAPI design of this subsystem, FW_CDEV_IOC_SEND_RESPONSE works
+correctly as long as its argument, struct fw_cdev_send_response.handle,
+contains the correct handle for the target client resource.
 
-Consequently, the parser copies the content of well-formed configuration
-ROM to the cache, after which the CSR iterator operates on that cached
-data. Therefore, an out-of-bounds access is unlikely as long as the
-iterator is used as intended, i.e. initialized directly with either
-'struct fw_node.config_rom' or 'struct fw_unit.directory'.
+The client resource is allocated in handle_request(), which queues a
+struct fw_cdev_event_request{,2,3} event containing the handle. Once a
+userspace application retrieves this event through read(2), it can proceed
+to issue the FW_CDEV_IOC_SEND_RESPONSE ioctl(2).
 
-I think it would be preferable to document the preconditions of
-fw_csr_iterator_init() in the kernel documentation rather than add more
-code to the function.
+At first glance, I see little opportunity for a well-behaved application
+to issue FW_CDEV_IOC_SEND_RESPONSE between the two copy_to_user() calls.
 
-Of course, there is still room for discussion from the perspective of
-defensive programming. However, I think it is also worth considering the
-principle of Design by Contract.
+However, I can imagine two ways to trigger this situation:
 
-> Sreeraj S Kurup (2):
->   firewire: Fix out-of-bounds access in CSR iterator
->   firewire: Add KUnit tests for CSR iterator
-> 
->  drivers/firewire/.kunitconfig               |  1 +
->  drivers/firewire/Kconfig                    | 12 +++
->  drivers/firewire/config-rom-iterator-test.c | 93 +++++++++++++++++++++
->  drivers/firewire/core-device.c              | 10 ++-
->  4 files changed, 115 insertions(+), 1 deletion(-)
->  create mode 100644 drivers/firewire/config-rom-iterator-test.c
-> 
-> -- 
-> 2.55.0
+* Busy-polling the memory region used by read(2) and immediately issuing the
+  ioctl when the event data becomes visible, before the second
+  copy_to_user() is executed.
+* Repeatedly issuing FW_CDEV_IOC_SEND_RESPONSE speculatively with
+  arbitrary handle values.
+
+In both cases, an address handler must be allocated in advance, and
+another node (or application) on the IEEE 1394 bus must send an
+asynchronous request to that address region.
+
+Is the patch intended to address this scenario?
 
 
 Thanks
