@@ -1,100 +1,95 @@
-Date: Mon, 23 Nov 2026 18:49:53 +0900
+Date: Sun, 22 Nov 2026 22:49:51 +0900
 From: Takashi Sakamoto <o-takashi@sakamocchi.jp>
-Subject: Re: [RFC PATCH] firewire: keep the request alive while the event is
- queued
-Message-ID: <20261123094949.GA545623@sakamocchi.jp>
-References: <20261119083205.3437874-1-shunsheng1218@gmail.com>
- <20261122123358.GA500423@sakamocchi.jp>
- <179540050657.417371.5230551399496711422@gmail.com>
+Subject: Re: [PATCH v2 0/2] firewire: Fix out-of-bounds access in CSR iterator
+Message-ID: <20261122134947.GB503983@sakamocchi.jp>
+References: <20261103042408.GB1229640@sakamocchi.jp>
+ <20261103151421.7248-1-sreekuttan2156239@gmail.com>
 MIME-Version: 1.0
 Content-Type: text/plain; charset=us-ascii
 Content-Disposition: inline
-In-Reply-To: <179540050657.417371.5230551399496711422@gmail.com>
-Content-Length: 3859
+In-Reply-To: <20261103151421.7248-1-sreekuttan2156239@gmail.com>
+Content-Length: 2853
 List-Id: <linux1394-devel.lists.sourceforge.net>
-To: Yaohan Li <shunsheng1218@gmail.com>
-Cc: linux1394-devel@lists.sourceforge.net, linux-kernel@vger.kernel.org
+To: Sreeraj S Kurup <sreekuttan2156239@gmail.com>
+Cc: linux-kernel@vger.kernel.org, linux1394-devel@lists.sourceforge.net
 
 Hi,
 
-On Mon, Nov 23, 2026 at 10:21:46AM +0800, Yaohan Li wrote:
+Sorry for the delayed response. I wanted to take some time to carefully
+consider the issue that this patch is intended to address.
+
+On Tue, Nov 03, 2026 at 03:14:19PM +0000, Sreeraj S Kurup wrote:
 > Hi Takashi,
 > 
-> Yes. Both scenarios you describe are what this RFC is intended to cover.
+> This series fixes an out-of-bounds read in fw_csr_iterator_next() and
+> adds KUnit tests for the CSR iterator.
 > 
-> The queued event has the handle in v[0] and a pointer into the fw_request
-> payload in v[1]. dequeue_event() removes the event from the list under
-> client->mutex, then drops the mutex and copies these two parts separately.
-> FW_CDEV_IOC_SEND_RESPONSE can release the client resource once it is given a
-> valid handle, without waiting for that copy to finish.
+> The first patch fixes the iterator by checking its position before
+> dereferencing the current entry.
 > 
-> In the first scenario, another thread could observe the handle in the read
-> buffer and issue the ioctl before the payload copy. In the second, if a
-> speculative ioctl happens to hit the correct live handle, the resource may be
-> released even while the event is still queued. Depending on the request
-> state, that can release the fw_request holding the payload. An application
-> that waits for read(2) to return before responding would not encounter this;
-> both scenarios also require a registered address handler and an inbound
-> request on the bus.
+> The second patch adds a separate KUnit test suite covering:
 > 
-> The event currently has no request reference of its own. The RFC gives it one
-> with fw_request_get(), then drops it through free_event() after the event is
-> consumed or discarded, independently of the client resource.
+> - Iteration over valid entries.
+> - Calling the iterator after reaching the end.
+> - Iteration over an empty directory.
 > 
-> For testing I compiled core-cdev.c into a controlled KASAN test with a
-> modeled request lifetime. Releasing the resource before dequeue_event()
-> produced a use-after-free in _copy_to_user with the original code, but not
-> with the patch. This tests the lifetime problem, not the exact two-thread
-> read/ioctl interleaving on hardware. I do not have a FireWire controller to
-> verify that timing.
+> It also adds a separate Kconfig option for the iterator tests.
 > 
-> Thanks,
-> Yaohan
+> Testing:
+> 
+> - Ran the FireWire KUnit tests using:
+>   python3 tools/testing/kunit/kunit.py run
+>   --kunitconfig=drivers/firewire/.kunitconfig
+> 
+> - All tests passed.
+> 
+> - Results:
+>   [14:47:14] ======== firewire-config-rom-iterator (3 subtests) =========
+>   [14:47:14] [PASSED] test_csr_iterator_with_valid_entries
+>   [14:47:14] [PASSED] test_csr_iterator_at_end
+>   [14:47:14] [PASSED] test_csr_iterator_empty_directory
+>   [14:47:14] ========== [PASSED] firewire-config-rom-iterator ===========
+> 
+> Please review the patches.
+> 
+> Regards,
+> Sreeraj
+ 
+At this point, I would like to reject this patchset, as I believe it
+attempts to address problems that are unlikely to occur in practice.
 
-Indeed. The main cause of this issue is that the ownership of fw_request
-is shared between the `inbound_transaction_event` and
-`inbound_transaction_resource` structures. The latter owns the object and
-is responsible for releasing it, while the former holds an indirect
-reference to it.
+In my review of the previous patchset, I mentioned the KUnit tests for
+configuration ROM parser (read_config_rom() function). I hope these tests
+have helped demonstrate that the parser can detect structurally malformed
+configuration ROMs.
 
-```
-                            fw_request   event   client_resource
-========================= | ========== | ===== | ===============
-fw_core_handle_request()        *
-                                |
-handle_request()                |          *           *
-                                | <--------|           |
-dequeue_event()                 |  access  v           |
-                                |                      |
-ioctl_send_response()           v <--------------------v
-                                |  access (releasing in some cases)
-                                : 
-                                :
-free_response_callback()        v
-                            released (in the other cases)
-```
+Consequently, the parser copies the content of well-formed configuration
+ROM to the cache, after which the CSR iterator operates on that cached
+data. Therefore, an out-of-bounds access is unlikely as long as the
+iterator is used as intended, i.e. initialized directly with either
+'struct fw_node.config_rom' or 'struct fw_unit.directory'.
 
-This shared ownership works correctly as long as the lifetime of the event
-is shorter than that of the client_resource. However, as reported, there
-is an edge case in which this assumption does not hold.
+I think it would be preferable to document the preconditions of
+fw_csr_iterator_init() in the kernel documentation rather than add more
+code to the function.
 
-The `fw_request` structure already supports reference counting [1], and
-this patch leverages that functionality to properly manage the shared
-ownership. This seems to be a reasonable solution to the issue.
+Of course, there is still room for discussion from the perspective of
+defensive programming. However, I think it is also worth considering the
+principle of Design by Contract.
 
-However, as you may have already realized, this issue is highly unlikely
-to occur and poses little risk in practice. IEEE 1394 is already a legacy
-technology and is rarely supported in modern commercial enterprise
-systems. It is used by relatively few users, primarily with legacy
-consumer devices in desktop environments. Therefore, the potential attack
-surface is quite limited.
-
-I don't think this issue is particularly urgent, so I'd like to defer it
-and focus on more critical issues for now. It might also be worth
-exploring alternative approach in the meantime.
-
-[1] 13a55d6bb15f ("firewire: core: use kref structure to maintain lifetime
-of data for fw_request structure")
+> Sreeraj S Kurup (2):
+>   firewire: Fix out-of-bounds access in CSR iterator
+>   firewire: Add KUnit tests for CSR iterator
+> 
+>  drivers/firewire/.kunitconfig               |  1 +
+>  drivers/firewire/Kconfig                    | 12 +++
+>  drivers/firewire/config-rom-iterator-test.c | 93 +++++++++++++++++++++
+>  drivers/firewire/core-device.c              | 10 ++-
+>  4 files changed, 115 insertions(+), 1 deletion(-)
+>  create mode 100644 drivers/firewire/config-rom-iterator-test.c
+> 
+> -- 
+> 2.55.0
 
 
 Thanks
