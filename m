@@ -1,120 +1,119 @@
-Authentication-Results: smtp.subspace.kernel.org; arc=none smtp.remote-ip=202.12.124.156
+Authentication-Results: smtp.subspace.kernel.org; arc=none smtp.remote-ip=202.12.124.144
 ARC-Seal: i=1; d=subspace.kernel.org; s=arc20261015; a=rsa-sha256; cv=none;
-	t=1797240672;
-	b=jpgOe2i+WPvDoByFqZTmgcbjG89ks5DIRoRpcVanb+Sdljv+We6bVj6WW99JDyvwVbZ7
-	 7SXx446jZQTkvt08Ns0m8Sm4uOxN1nlyOyahqOXDP1nHA8i/bDjYQTXlu7eAgU7Ka82YV
-	 7NYGMoZEdEMZa2aoxk+UsYO0x0iu56Gg9prJfs7Iqp0ie0R37+7M2oazMpxhZaifjtjH2
-	 EuEx/piC42hc8VcnnhoRwMPdR66F/FhjMGJEUv6OiV8KjvL0oK6YQak0GJJuB3sfpuApZ
-	 a1+gr7tAxUdLoGZG9C2NQhsZ3YlPLcL+HQFrQql0bTh1DuDFW3L+SYV/b/jjn6usgyw==
+	t=1797348061;
+	b=S6pxEbNgnEs70ajoZHYou+3i7nkLVEPw3ZXa0efV73MB8xaEd/FJZNBAxKFTtfVZrqXL
+	 D4mKeC82egh4DhkhMeAwZJWAFFcmxNDTCSp15HC1qyr6nAuBG7G5AJJ6KQoe4RPc3Ppn4
+	 IUEITfPGqqcsQuT37QInHWvrmWNzgGpx8lqNvHg4R5KN0TaZl5l+AYHSBe+iV5YkXhP8l
+	 i+ZpPTb8DbN0Rh2W6zky6xfU5iRZTp2kEEmvUQabUEB0r8+zLx+UuCU48m/4YPNARLOdj
+	 ZVRqxZhegR8v5JrvsMN9Yfs4t22Vmk8O+GJD4BoOILw9ztNrZNBzpMN7pnHsUHpo/1Q==
 ARC-Message-Signature: i=1; d=subspace.kernel.org; s=arc20261015;
-	a=rsa-sha256; c=relaxed/relaxed; t=1797240672;
+	a=rsa-sha256; c=relaxed/relaxed; t=1797348061;
 	h=DMARC-Filter:Received:Received:DKIM-Signature:DKIM-Signature:
 	 X-DKIM2-Info:DKIM2-Signature:X-DKIM2-Info:Message-Instance:
 	 X-ME-Sender:X-ME-Received:X-ME-Proxy-Cause:X-ME-Proxy:Feedback-ID:
-	 Received:From:To:Cc:Subject:Date:Message-ID:X-Mailer:In-Reply-To:
-	 References:MIME-Version:Content-Transfer-Encoding;
-	bh=XxL2kE3sIf6ZVdrd43mIhtRNabkUhJNTu+8WYeglC3A=;
-	b=2g3n5wtNWy/usutuYOk8B2lwe2l1E4cPXMC3vuhF/pdXOkNgvC1ynUfHe6eDVbfUnG5q
-	 b9YT5TMXbhPdc67S9i0HUSSaerGOk0ny+X2Z+gJZpIfpkVjkNPq24AHbYfPI0O8RJdAI0
-	 XqGM6HG1876M/bQcQNoov1tNIlTpXp6n0AJZdwB6qOAxx7PvNQB2RNxY9wsOvKpbcvhqY
-	 ZsDXNbKGmZWBO7JkAnBvMjh5saTvjv/MjErHQDpoePhMxH0uGfEHJkcZyc5HuS2eiYO0k
-	 hy1qWxqPjFwmWKyDF1cd4wX1rJagXhvwNRLria1A9slQ+mtpZ3dly4JSf6GKNbOBZkw==
+	 Received:Date:From:To:Cc:Subject:Message-ID:Mail-Followup-To:
+	 References:MIME-Version:Content-Type:Content-Disposition:In-Reply-To;
+	bh=DKvdYcA4SkN+QTbpOmBLCJhdln5w4d++CA1W4/eWRI4=;
+	b=HYrgoaQTVuDFC9Xe7lNcttqhstKpzaIY8b09aiuNEJeM0l0d01Q7SN8YrwPky/EwnBTS
+	 5FvZb+K+q2S9Rlvk5jvUq6Pq6FUkfL4eNO193/AmQxOpLV1Rz6lrr31BfYIWsQfw7yu31
+	 vuAgQgnsp1qlS7gxy8zjBUunpZxsMeTnFLbJjmIK+cwDcG/01jm2tpwXlJNQAih1EvAah
+	 gqQusXhSWx9PboLj09xiupG6tJTbOVWdbJoGh0X5Hv8PlJXWIwl2TZqAXYePXEbbnU2Nf
+	 XtUhPN/+Vjm0p1o0CGZQE3jFgj9y62PqzYATtqBDmqqK7wMfG+BAp6S08Qf1Dx4iS3Q==
 ARC-Authentication-Results: i=1; smtp.subspace.kernel.org; 
 	dmarc=pass header.from=sakamocchi.jp;
 	spf=pass smtp.mailfrom=sakamocchi.jp;
-	dkim=pass header.d=sakamocchi.jp header.i=@sakamocchi.jp header.a=rsa-sha256 header.s=fm1 header.b=iIIWzbbW;
-	dkim=pass header.d=messagingengine.com header.i=@messagingengine.com header.a=rsa-sha256 header.s=fm1 header.b=zeGL1wEH;
-	arc=none smtp.remote-ip=202.12.124.156
-Received: from fhigh-b5-smtp.messagingengine.com (fhigh-b5-smtp.messagingengine.com [202.12.124.156])
+	dkim=pass header.d=sakamocchi.jp header.i=@sakamocchi.jp header.a=rsa-sha256 header.s=fm1 header.b=A3lbJZx+;
+	dkim=pass header.d=messagingengine.com header.i=@messagingengine.com header.a=rsa-sha256 header.s=fm1 header.b=GAnDfI8m;
+	arc=none smtp.remote-ip=202.12.124.144
+Received: from fout-b1-smtp.messagingengine.com (fout-b1-smtp.messagingengine.com [202.12.124.144])
 	(using TLSv1.3 with cipher TLS_AES_256_GCM_SHA384 (256/256 bits)
-	 key-exchange X25519 server-signature ECDSA (prime256v1))
+	 key-exchange X25519 server-signature ECDSA (prime256v1) server-digest SHA256)
 	(No client certificate requested)
-	by smtp.subspace.kernel.org (Postfix) with ESMTPS id EEA45606A6A6
-	for <linux1394@lists.linux.dev>; Mon, 14 Dec 2026 09:31:11 +0000 (UTC)
-DMARC-Filter: OpenDMARC Filter v1.4.2 smtp.subspace.kernel.org EEA45606A6A6
+	by smtp.subspace.kernel.org (Postfix) with ESMTPS id ABE41606A332
+	for <linux1394@lists.linux.dev>; Tue, 15 Dec 2026 15:21:00 +0000 (UTC)
+DMARC-Filter: OpenDMARC Filter v1.4.2 smtp.subspace.kernel.org ABE41606A332
 Authentication-Results: smtp.subspace.kernel.org; dmarc=pass (p=none dis=none) header.from=sakamocchi.jp
 Authentication-Results: smtp.subspace.kernel.org; spf=pass smtp.mailfrom=sakamocchi.jp
 Authentication-Results: smtp.subspace.kernel.org;
-	dkim=pass (2048-bit key, unprotected) header.d=sakamocchi.jp header.i=@sakamocchi.jp header.a=rsa-sha256 header.s=fm1 header.b=iIIWzbbW;
-	dkim=pass (2048-bit key, unprotected) header.d=messagingengine.com header.i=@messagingengine.com header.a=rsa-sha256 header.s=fm1 header.b=zeGL1wEH
-Received: from phl-compute-09.internal (phl-compute-09.internal [10.202.2.49])
-	by mailfhigh.stl.internal (Postfix) with ESMTP id 4FD0B7A0058
-	for <linux1394@lists.linux.dev>; Mon, 14 Dec 2026 04:31:11 -0500 (EST)
-Received: from phl-frontend-03 ([10.202.2.162])
-  by phl-compute-09.internal (MEProxy); Mon, 14 Dec 2026 04:31:11 -0500
+	dkim=pass (2048-bit key, unprotected) header.d=sakamocchi.jp header.i=@sakamocchi.jp header.a=rsa-sha256 header.s=fm1 header.b=A3lbJZx+;
+	dkim=pass (2048-bit key, unprotected) header.d=messagingengine.com header.i=@messagingengine.com header.a=rsa-sha256 header.s=fm1 header.b=GAnDfI8m
+Received: from phl-compute-02.internal (phl-compute-02.internal [10.202.2.42])
+	by mailfout.stl.internal (Postfix) with ESMTP id E28871D0006A
+	for <linux1394@lists.linux.dev>; Tue, 15 Dec 2026 10:20:59 -0500 (EST)
+Received: from phl-frontend-04 ([10.202.2.163])
+  by phl-compute-02.internal (MEProxy); Tue, 15 Dec 2026 10:20:59 -0500
 DKIM-Signature: v=1; a=rsa-sha256; c=relaxed/relaxed; d=sakamocchi.jp;
-	 h=cc:cc:content-transfer-encoding:content-type:date:date:from
-	:from:in-reply-to:in-reply-to:message-id:mime-version:references
-	:reply-to:subject:subject:to:to; s=fm1; t=1797240671; x=
-	1797327071; bh=XxL2kE3sIf6ZVdrd43mIhtRNabkUhJNTu+8WYeglC3A=; b=i
-	IIWzbbW4eEzmoMILnpHXRKMMA1J3NdN04QW81mDRq0tsxfBTI2aWKDONsSP/B7e3
-	ys4BHzTaSbvsOmqtg6BSgYyEE0Vpmt/+n0KZSUnlekbCsirSVUW13yI3XvEzPUED
-	z1AwmxYmuf5uT8U2Nh2B+WXiLrbcfqFEQXQ5QWkdBMQPi40gr6ZhnbQmlLDb6dlP
-	ojXfemLJ1hqdUnYgV6Wps39dq09rUzqIXEzyC71xdMdbG4KbH3IyP3A9rt5x+V6/
-	ltd6ihjYhMhAxiYiYwnLCez50CbF16RhcYPVvwU+tk2wbu4WCEdoVz/0mJkhh4/+
-	bvqjA+F45AHQljvASR5KA==
-DKIM-Signature: v=1; a=rsa-sha256; c=relaxed/relaxed; d=
-	messagingengine.com; h=cc:cc:content-transfer-encoding
-	:content-type:date:date:feedback-id:feedback-id:from:from
+	 h=cc:cc:content-type:content-type:date:date:from:from
 	:in-reply-to:in-reply-to:message-id:mime-version:references
-	:reply-to:subject:subject:to:to:x-me-proxy:x-me-sender
-	:x-me-sender:x-sasl-enc; s=fm1; t=1797240671; x=1797327071; bh=X
-	xL2kE3sIf6ZVdrd43mIhtRNabkUhJNTu+8WYeglC3A=; b=zeGL1wEH0hC75s9+1
-	fh3sbgo2y0+3Ps7AnYqnKVark+/y8kYEB5SsutqSIjDAha79gvK3flf5MurHod90
-	/72W9R/2Z1UxKFJEi8w7U/nhy/RtO0FxqPbHomZGfFRtcnHiPnb84wriSRnUarK4
-	i/suLdmEdT0xoR8PJBCUHPOLxwAlmjb3wgFzpv2xH9sFtpJO6ZOZY7x+I35Xcyms
-	FBuU1jjexGgC2xC27xCPMUt/8t8XrBXe5lhT1XOaEsMEr7IYFIR0RgNt62rdwKQw
-	fdAtXGSWu+BtOJ1oPa6yVXdl1XKb60Bz1KuZB6iGItcPvdeD9ZLnbU4xGqiqEnmk
-	08hqg==
+	:reply-to:subject:subject:to:to; s=fm1; t=1797348059; x=
+	1797434459; bh=DKvdYcA4SkN+QTbpOmBLCJhdln5w4d++CA1W4/eWRI4=; b=A
+	3lbJZx+NlpUA5h+YGPgC/ddZ1HDpEQBaxz6Qw5E9o1i5y1L1zVqfqLtHpwXp+xnH
+	z+LmyOMJC/Ra5gSa/1qiKP3d+1OuoZvj5xWZtR25b2m+fpy+dQlpeKS833olQGyy
+	nrLM9hHgvsvNe05F/WUk47CS92Y4yZoyLnZZU1ilagb9WM1nlEpKXW3jq9HydC3y
+	TCJEg+Fy6lpCSbr+HhxJvvsS/tWhvwpWgQCeZvH7BorJViea0BrbohRvwzQ5724L
+	3UoNQpzWjGIAb0fe1g3xG5dynPEMwz0HKoB9c5xEESfEhcl2ZshM2C5gy+HX4sWB
+	EP7hrVX/7oUtrxx/D8I4A==
+DKIM-Signature: v=1; a=rsa-sha256; c=relaxed/relaxed; d=
+	messagingengine.com; h=cc:cc:content-type:content-type:date:date
+	:feedback-id:feedback-id:from:from:in-reply-to:in-reply-to
+	:message-id:mime-version:references:reply-to:subject:subject:to
+	:to:x-me-proxy:x-me-sender:x-me-sender:x-sasl-enc; s=fm1; t=
+	1797348059; x=1797434459; bh=DKvdYcA4SkN+QTbpOmBLCJhdln5w4d++CA1
+	W4/eWRI4=; b=GAnDfI8m+pa1IXj3wg4yvWvNZT166+7Y/DCN73G0cYSpewDytBA
+	iF1xs0hwyh8XICbN84fyNe1vN2tTCDknz1gNSoQQjKc2f42HtU9GQdEkjdetnq5P
+	9SnEyVW+4W3TvqQWInk1qk+tlxfMoWOkfaWtTgk+ptfh9rMoEagYkHdv5iUETS80
+	bwwi4tHTDdv6wRRQ5aQXxBHXZ3apDioJdHFMaLFILgyK1JIrOCXXsp4EoLIRE1c3
+	cGo7GSg6722XkpMOBU+eMDpO75NHRGpUmebo5lW8uXqZHDARhJ4xNHHH6sAnzueD
+	r0K1YSt2LF6uFx9ooR5016xsMSBhmRlzI2w==
 X-DKIM2-Info: draft=ietf-dkim-dkim2-spec-09;
 	repo=github.com/dkim2wg/interop; date=2026-11-03; sw=lmtpprox;
 	action=sign d=sakamocchi.jp a=rsa-sha256;
-DKIM2-Signature: i=1; m=1; t=1797240671; d=sakamocchi.jp;
+DKIM2-Signature: i=1; m=1; t=1797348059; d=sakamocchi.jp;
 	mf=PG8tdGFrYXNoaUBzYWthbW9jY2hpLmpwPg==;
 	rt=PGxpbnV4MTM5NEBsaXN0cy5saW51eC5kZXY+;
-	s=fm1:rsa-sha256:mTjmTUpukSAg3fI2iD5sYYfaTEudlajqr9GGsACNOJamI3b
-	S4qBoLBVI2a6Iaff2jLEITeSukPGgYOqwd5pnxAp9uWsXIlN+C38eRbVncetqxup
-	Qe8YQ559Wfo/6w+6SIIWCV3mA0V1HaHoK0okkZd2J0uGZEWfEyp6Obs14f7G3o4g
-	Mv1Og/to2t/bMgnHcLIoRG8DmPI3/FUlRZqigcpk87gGIUwSU97vcnRFA9feiLjP
-	S1WVtx9/bOxRiP6tMJGIjZeNGEuOFgJGCpMHeZUupIamPN8v5wOhgrqwtzCeXm2u
-	y3sSODLY6tYtSzIKA6+yc5KpXh3q8LhqXaliRAw==;
+	s=fm1:rsa-sha256:DcQVlkrGH/KVTSZmkmXESAjylkprIQ5T1+J2MWj43E/Qi0u
+	ItFOsHFIdoeXYWxmI8pLTRWCDR5893Ct2S+SuHwk8GhJq+QEVXxEVxYZen6swoiC
+	CvTDTW61H6vAmAX87YtNRLXBTpFQ03ocbPfXJ7PBcGLRslqC0VaD3HHIv8eZ+O5w
+	hgSjz4FItBqjtIIWs4dnrjADTZAZP2QWy/g6fTq43Ccp14wF9JNAcgnSA/MY/UvF
+	AkzxivBYvTDLKkT+IlB1R2lhALZUPjETz+f1nt+rpklST9wYjTtvJSmciwJbNIWH
+	h8C/3EmWoCtpmJfzgE/JTakcWMzI9jltQ6J/A3g==;
 X-DKIM2-Info: draft=ietf-dkim-dkim2-spec-09;
 	repo=github.com/dkim2wg/interop; date=2026-11-03; sw=lmtpprox;
-	action=mi-m=1; hc=11;
-	hn=cc,content-transfer-encoding,date,feedback-id,from,
-	in-reply-to,message-id,mime-version,references,subject,to;
-Message-Instance: m=1; h=sha256:OLaZ6RKbeOOfk0zFrKynBBkfMeftd8VObRWjbMILCr0=:fYsuNMtpt214KusMKcPp+q3p9yGKqPFoFbpa7yX//s8=;
-X-ME-Sender: <xms:X7cfa7sWn76ksXi2Ozqwn0ZlF5yuYYYaGPGdt7vZdJB-PW5VWE9U4A>
-    <xme:X7cfa8kwHkET5MiSOSNBM4v_XxKllJBLFzbZVZuOMi30vlLFXFTbrA9O6lAC3PAnw
-    8Yi5H4_dloCiIYOi2DKzlqg-aY90kWkhMi_jXpo_bovTzkYUyiSeK9hww>
-X-ME-Received: <xmr:X7cfa2tlzo69edOmWOp-ObVX3PDoGt96fJ6deZ7pLRzufYl2MqHHZSfDYUC_VtVQfIcPO1CKjwyj3y2qHWfsJa7498urmEoC4zEspyjwGNXm>
-X-ME-Proxy-Cause: dmFkZTEgFf+ZHTesKfCfz7AS0/l5eoJube06PMUFWfD3zwtoVv+z32hgMrMHpnCfTtcI/b
-    nchgJUQSOuh0cAhvOJzAshqbgvbaF3oErKqZc09nivWdG4TSb6DJ7VNOEZI7DjJnxn8Rv4
-    ZLpT54Z3DPTg3oZSwCKMgX9zp+UYkMMV0CZDUdW0BbdUjxaRdCgMK5YUxgIijN1dVOzptF
-    RXkTsiTe36LatdZ+9Ibgmu2F0z2Vxwc60+qOp8QdHlxLubREb02Ht8UNtJIp9kQarFt3eQ
-    saK6OZCLaSR0XjfHLCDjYL8B06a3JHFy21W1LGWrHBuaReUML5zjKtp/oMsZjubo/TFtlk
-    fyp6LM2WKiCihEoHI8Rj2UUqYa1kcVnNzF0s+OMUD9Fdd2spQ0wlCOri5O+8HyxGLFR2uY
-    Q9Kv6HnECjqnatwO+L7iR3odfSAR465Yi32mqTFwLy7BcW9gPGVyZjyu8gdghce8GSKEcA
-    1aSK9Uw5VV+e+rgWTp0h5nZ90pksG6NL8sC79l5Q8TTVg3LpevpttvQWKae/LSMAiuIco5
-    cRwZtRpdJD6jam5mum89w2sFb+XDnbaXfq86kz1xzspWDM/wgvVfy2DPvdd5sVIOH/Ly27
-    DJHmFqq1vOVFLDtjkZCKvOwB2TAdv6rJXQWojObCEBK0xVb4slJI/lQB6kFQ
-X-ME-Proxy: <xmx:X7cfaycR0ugxlDHykeKu_3tXoyKMF23uJUvdy9kNfYRaCEdcC5_b_g>
-    <xmx:X7cfa2xluOzOxyCQrynMe3rXJRiGOrCqhJBD__SK6sLafNELLo4ceg>
-    <xmx:X7cfawFFUnYTfxecJvIQc3uTbT7VN-tK1wF1eRIWZwRq2HbSf8Ee_w>
-    <xmx:X7cfayx9M3MRxVcfVfwAaJyqi1CxsYHGYyyCdNMacX7C70eQYMwDkw>
-    <xmx:X7cfa3BL4DlEGgOm0VzJZbAtChhpSM2VrtkmApII4mDYOohFHaFIdl2g>
+	action=mi-m=1; hc=13;
+	hn=cc,content-disposition,content-type,date,feedback-id,from,
+	in-reply-to,mail-followup-to,message-id,mime-version,references,
+	subject,to;
+Message-Instance: m=1; h=sha256:PC6XSFSoFCBneeyMyIYWSgV3cNWLo/xbIgxwXjL+e1g=:HNUp07QfphuT77G058XiYJr0zYl6BeBGgVmOOHkxZvU=;
+X-ME-Sender: <xms:21ohaxXIx1CHQUYhSCjDurf-uS1hJGSN9egfBXBMcYvKh0YpGsTfJQ>
+    <xme:21ohaxuQwJYgasQTvINj3v_Ghp_drAd5qj0xhttYL9iVsejl1HnuFrMvXTUywKX-i
+    o9QWBKdMIMETMO1neoYvslnQkEHXl5BnNUIVJCAhlAVP6UzmCR9dEIB>
+X-ME-Received: <xmr:21oha1WnLOIwbZgmy69ePR3owaoZeh9s2dI6JvVsC4KvMQcq2tzGfs4V8zHdgjeWzF6Pgv70hWpw0QwBhjaCLEi1CcX8H4Y>
+X-ME-Proxy-Cause: dmFkZTGm5n11AQkAbP79yza702RGLv2dTvn6qm+0hrRKsMfSvBQB4s/khzSPfnqN4LHPu9
+    P6ERndoO8QjwFeo9ILs4pJzbEYpyTmb911PM5CROl28msH4IYdFt42/EFXElVg38rlhx+B
+    5adCOCONgFVsUhUuL53CSGnWzj1Z/niT62RYGX0nROuyFtoOf3Kvv6WqG1VeXkzo7Z93Zh
+    qPHGSQj9Ba704xPIRJCB0cvWPqNz0wp9vMn9W1X8HqbQbIJv+HPgX+Onl7IVbhCiUfAiEG
+    umqFuNUHdfNmLzjjopQIycxCiTxMBMbBCS1FPVO4MCF+vGk3RUhpxwgN/so6KEGbFD4iW2
+    s5mAYOsuyqZgr9XDmhmFKm+wvu7aQsti4T6fHQOCiz4NpvkxJEy/BoqgXNiaXcY3khFNlM
+    u6w4g0rAvQn61/8fZmEaUS5T6EMqnmHzPFyDof6fkKJw0kUQalteRMeT1+b8W/h1LcdrPN
+    zlwR2GUux0l+IgVf3rgB+lG9+sC5c6wmbXb+cQCQK3Ml5jg+qve0hjPVBZ5JIPsJXxrVjI
+    S4uzOAaCMhe3y1xpYIjAasA6dbSNiMqBDTVjwMJBNxH35tpYDhkfmIBUq0b3Nc8h4JbEvT
+    8T4asUI1BnZdh2+wMpRHvr+jVyNS/WdAkkXmp+QidJkKWeiLF37NC163aVYQ
+X-ME-Proxy: <xmx:21oha8ld5MaHRMJwYYj64WJ01o0zFCxyD9H0K242WQNnn9De0jdM_w>
+    <xmx:21oha2aStAyVhbddP-aWVS_9erm8x64jlxYfEKOWhUAFPHcbT1ZtnA>
+    <xmx:21oha3MHkueFXJDlUawrVgfpZo4Q2gxwK9c60EUfaWUNZEvUf8yp2g>
+    <xmx:21oha7azIxEf4wWzmnlC3yLkeVXj-8FGFxpInH5QZZuHV3ZmDTP_rw>
+    <xmx:21oha9JGRLxG_ESwggglZjrmm6TYk3xzNbCp1WQGOOtdiXtTgcuG8hfW>
 Feedback-ID: ie8e14432:Fastmail
-Received: by mail.messagingengine.com (Postfix) with ESMTPA; Mon,
- 14 Dec 2026 04:31:09 -0500 (EST)
+Received: by mail.messagingengine.com (Postfix) with ESMTPA; Tue,
+ 15 Dec 2026 10:20:58 -0500 (EST)
+Date: Wed, 16 Dec 2026 00:20:55 +0900
 From: Takashi Sakamoto <o-takashi@sakamocchi.jp>
 To: linux1394@lists.linux.dev
-Cc: linux-kernel@vger.kernel.org,
+Cc: linux-kernel@vger.kernel.org, linux1394-devel@lists.sourceforge.net
+Subject: Re: [PATCH 0/3] update linux1394 mailing list address
+Message-ID: <20261215152055.GA90295@sakamocchi.jp>
+Mail-Followup-To: linux1394@lists.linux.dev, linux-kernel@vger.kernel.org,
 	linux1394-devel@lists.sourceforge.net
-Subject: [PATCH 3/3] firewire: sbp2: update linux1394 mailing list address
-Date: Mon, 14 Dec 2026 18:31:00 +0900
-Message-ID: <20261214093100.13389-4-o-takashi@sakamocchi.jp>
-X-Mailer: git-send-email 2.55.0
-In-Reply-To: <20261214093100.13389-1-o-takashi@sakamocchi.jp>
 References: <20261214093100.13389-1-o-takashi@sakamocchi.jp>
 X-Mailing-List: linux1394@lists.linux.dev
 List-Id: <linux1394.lists.linux.dev>
@@ -125,30 +124,47 @@ List-Unsubscribe: <mailto:linux1394+unsubscribe@lists.linux.dev>
 List-Owner: <mailto:linux1394+owner@lists.linux.dev>
 Precedence: list
 MIME-Version: 1.0
-Content-Transfer-Encoding: 8bit
+Content-Type: text/plain; charset=us-ascii
+Content-Disposition: inline
+In-Reply-To: <20261214093100.13389-1-o-takashi@sakamocchi.jp>
 
-The firewire subsystem mailing list has moved to lists.linux.dev. Update
-the mailing list address in the firewire-sbp2 driver's notice message to
-reflect this change.
-
-Signed-off-by: Takashi Sakamoto <o-takashi@sakamocchi.jp>
----
- drivers/firewire/sbp2.c | 2 +-
- 1 file changed, 1 insertion(+), 1 deletion(-)
-
-diff --git a/drivers/firewire/sbp2.c b/drivers/firewire/sbp2.c
-index 31ee94ecb892..47dc3d8da8ce 100644
---- a/drivers/firewire/sbp2.c
-+++ b/drivers/firewire/sbp2.c
-@@ -1090,7 +1090,7 @@ static void sbp2_init_workarounds(struct sbp2_target *tgt, u32 model,
+On Mon, Dec 14, 2026 at 06:30:57PM +0900, Takashi Sakamoto wrote:
+> Hi,
+> 
+> A new mailing list for the Linux IEEE 1394 (FireWire) subsystem has been
+> set up on lists.linux.dev[1], with support from the Linux Foundation
+> infrastructure team.
+> 
+> This series updates the mailing list address throughout the kernel tree.
+> If there are no objections, I'll send this as part of the v7.4-final
+> fixes.
+> 
+> [1] https://lore.kernel.org/linux1394/0c2ace2d-6827-48bc-88c0-7682fe08ceca@app.fastmail.com/
+> 
+> 
+> Regards
+> 
+> 
+> Takashi Sakamoto (3):
+>   Documentation: ABI: update linux1394 mailing list address
+>   MAINTAINERS: update linux1394 mailing list address
+>   firewire: sbp2: update linux1394 mailing list address
+> 
+>  Documentation/ABI/removed/dv1394            |  2 +-
+>  Documentation/ABI/removed/raw1394           |  2 +-
+>  Documentation/ABI/removed/video1394         |  2 +-
+>  Documentation/ABI/stable/firewire-cdev      |  2 +-
+>  Documentation/ABI/stable/sysfs-bus-firewire | 12 ++++++------
+>  MAINTAINERS                                 |  6 +++---
+>  drivers/firewire/sbp2.c                     |  2 +-
+>  7 files changed, 14 insertions(+), 14 deletions(-)
  
- 	if (w)
- 		dev_notice(tgt_dev(tgt),
--			   "Please notify linux1394-devel@lists.sf.net "
-+			   "Please notify linux1394@lists.linux.dev "
- 			   "if you need the workarounds parameter\n");
+Applied to for-linus branch.
  
- 	if (w & SBP2_WORKAROUND_OVERRIDE)
--- 
-2.55.0
+> base-commit: 0c2bc7e77f8a46125d6da37a048612fe7dd4be24
+> -- 
+> 2.55.0
+ 
+Regards
 
+Takashi Sakamoto 
