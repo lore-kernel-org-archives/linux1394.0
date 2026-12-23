@@ -1,67 +1,56 @@
-Authentication-Results: smtp.subspace.kernel.org; arc=none smtp.remote-ip=115.124.28.49
+Authentication-Results: smtp.subspace.kernel.org; arc=none smtp.remote-ip=100.103.45.18
 ARC-Seal: i=1; d=subspace.kernel.org; s=arc20261015; a=rsa-sha256; cv=none;
-	t=1798009115;
-	b=CS6+whv2Wsbcz1+t1AaBRAyhd9Rg0C6jrextYR3BHSFJOovHFxlk2+hN8nF7C6+O+2ef
-	 RDPUA+qK+Y9ATkmX5llTk6FKAcPyodvZ0dl6qRxU+n3m4dniQbVkg4E2MBe0Opre1IbWR
-	 qMWdqlS7HXi9qwCJDsL2AhvK9jOQYeopYjvT1oqVHxf5tEMyY3X48w2KE881OAefjuGkh
-	 uf1ybfJWfp8fuM+Wcg4W1nkH6RvTn/cz/bqTNL0xo4hLbwSgUUfalcv/lDpBhP3jEftxg
-	 p97ppK8pzmKVe2NCNDIctjVFeXBrnyicnbh++odBwjIKNNnGEGzHBSh+UM4jrS+9kTA==
+	t=1798009544;
+	b=Qtc6GIB8jDeszcQS2+iJ48HWIiADuVTLGkCfgS+B0wOLale+hE+lA6IeHxu3lY5ZofQF
+	 vv4hfoa8pP1wfihKveaD+LFFcS33N26CKUl6ziHOFsR6GtlRap1sXCiGIfjeO0Bv2/WPE
+	 Y9xTqP6teU4lhx0eyoGzlxVXrZfSvw8jM2Ag8Q6BcmMDjeaHW0kZA9tJ35GQujmgF9U18
+	 6o2bwqoQCNi6F+SOVyOw6Pq/ZbsNKzbuN7eKWQPFP/iWnjajUHgHzpdlqzf9x5v+6KbDE
+	 +Dyz65SFEEue9xa1L0WeJFeDuup4+gHtTDsC5ObAkxdbXsWZylGQ0wGNtDbIm5igKPQ==
 ARC-Message-Signature: i=1; d=subspace.kernel.org; s=arc20261015;
-	a=rsa-sha256; c=relaxed/relaxed; t=1798009115;
-	h=DMARC-Filter:X-Alimail-AntiSpam:Received:From:To:Cc:Subject:Date:
-	 Message-ID:X-Mailer:In-Reply-To:References:MIME-Version:
-	 Content-Transfer-Encoding;
-	bh=0cfpKDg8+vBi7WdSakTpIJDTFzc9bQL3xBYLmZgtLKE=;
-	b=u+JhY+PF0fGxJFOyyQu9h5pG28wmKJZd4uKrt2Kuc6PDD45bI5RXhG8IeZ7cU49fj3Nr
-	 NHfQYgQeV94lM+DQ8k7fuvUHBvtkOgqsZDP84Gkxt+SyVTKWwoYrOvpiAUy/XZ64brAkv
-	 eQZTnca7/n6IWh9H1lAqU+ZkE2pn8Gkdac03a6M6FM82zd416clfcBSa15bBKwPU64ZsF
-	 y5jJv7OH8WJN5wrBQ4ZOGwuNC3L8W3IOkzRP4Hx46gH3Nv/MsxcGUoD1TXfAHQ4GTz1uz
-	 uh6rCoivS7ip7CDmQXyGdIULmHQtcF/3T57yiZgsfQS2u8v6fWoK0uf6LEiCpX046+w==
+	a=rsa-sha256; c=relaxed/relaxed; t=1798009544;
+	h=Received:DKIM-Signature:Message-ID:From:Subject:Reply-To:To:Cc:
+	 In-Reply-To:References:Content-Type:Content-Transfer-Encoding:
+	 MIME-Version:Date;
+	bh=G2RxQH01lg7n73NgUqYBHClUCVVBqYWbGMw5i5w8ECU=;
+	b=EGw3hHSIni1jc8hQ4HykeCkCHQf+6vb6mr4jQKeyhssobdFR6PwYvckDwc2DsJhIgOZU
+	 r593kbO1ctw4m+jx1AJDnFug5Vl/3NDTPeLfvFGKvGzO/3kUPHo7Sj5DvDqO5KvGsKvtX
+	 Wy+DblbMFG+Cn1W4tsalKw/TijMBPp8Jv2oZIy6w9xZMLjtRUqrxDDIkT/IlYAdDsGpk3
+	 2UevWJIw/sTpgSX+EvG7nm1nlXVuqwmfBXSwkspzqNGTGsxRfu21fF2sHtmet7WPJzH6J
+	 QAZB7c9lj2ptcVURxugEfzsR44MvMFtimJpbed888Ra7MxdPJKcnPdo/FlfbSfuXETQ==
 ARC-Authentication-Results: i=1; smtp.subspace.kernel.org; 
-	dmarc=none header.from=open-hieco.net;
-	spf=pass smtp.mailfrom=open-hieco.net;
-	arc=none smtp.remote-ip=115.124.28.49
-Received: from out28-49.mail.aliyun.com (out28-49.mail.aliyun.com [115.124.28.49])
+	dkim=pass header.d=kernel.org header.i=@kernel.org header.a=rsa-sha256 header.s=k20260515 header.b=J0FPjcm9;
+	arc=none smtp.remote-ip=100.103.45.18
+Received: from smtp.kernel.org (quasi.space.kernel.org [100.103.45.18])
 	(using TLSv1.3 with cipher TLS_AES_256_GCM_SHA384 (256/256 bits)
-	 key-exchange X25519 server-signature ECDSA (prime256v1) server-digest SHA256)
+	 key-exchange X25519 server-signature ECDSA (prime256v1))
 	(No client certificate requested)
-	by smtp.subspace.kernel.org (Postfix) with ESMTPS id A28A1606A6A2
-	for <linux1394@lists.linux.dev>; Wed, 23 Dec 2026 06:58:33 +0000 (UTC)
-DMARC-Filter: OpenDMARC Filter v1.4.2 smtp.subspace.kernel.org A28A1606A6A2
-Authentication-Results: smtp.subspace.kernel.org; dmarc=none (p=none dis=none) header.from=open-hieco.net
-Authentication-Results: smtp.subspace.kernel.org; spf=pass smtp.mailfrom=open-hieco.net
-X-Alimail-AntiSpam:AC=CONTINUE;BC=0.2349804|-1;CH=green;DM=|CONTINUE|false|;DS=CONTINUE|ham_system_inform|0.0123915-0.00104607-0.986562;FP=7046805533467951310|0|0|0|0|-1|-1|-1;HT=maildocker-contentspam033037033194;MF=wanglin@open-hieco.net;NM=1;PH=DS;RN=21;RT=21;SR=0;TI=SMTPD_---.kU9uP7X_1798009104;
-Received: from localhost.localdomain(mailfrom:wanglin@open-hieco.net fp:SMTPD_---.kU9uP7X_1798009104 cluster:ay29)
-          by smtp.aliyun-inc.com;
-          Wed, 23 Dec 2026 14:58:25 +0800
-From: Lin Wang <wanglin@open-hieco.net>
-To: Borislav Petkov <bp@alien8.de>,
-	Yazen Ghannam <yazen.ghannam@amd.com>,
-	Mario Limonciello <mario.limonciello@amd.com>
-Cc: Pu Wen <puwen@hygon.cn>,
-	Thomas Gleixner <tglx@kernel.org>,
-	Ingo Molnar <mingo@redhat.com>,
-	Dave Hansen <dave.hansen@linux.intel.com>,
-	"H. Peter Anvin" <hpa@zytor.com>,
-	Tony Luck <tony.luck@intel.com>,
-	"Rafael J. Wysocki" <rafael@kernel.org>,
-	Len Brown <lenb@kernel.org>,
-	Marcel Holtmann <marcel@holtmann.org>,
-	Luiz Augusto von Dentz <luiz.dentz@gmail.com>,
-	Takashi Sakamoto <o-takashi@sakamocchi.jp>,
-	Mouse Zhang <zhangzihao@hieco.com.cn>,
-	x86@kernel.org,
-	linux-acpi@vger.kernel.org,
-	linux-bluetooth@vger.kernel.org,
-	linux1394@lists.linux.dev,
-	linux-edac@vger.kernel.org,
-	linux-kernel@vger.kernel.org
-Subject: [PATCH 11/11] x86/amd_node: Limit SMN root discovery to AMD devices
-Date: Wed, 23 Dec 2026 14:58:00 +0800
-Message-ID: <20261223065800.470334-12-wanglin@open-hieco.net>
-X-Mailer: git-send-email 2.43.0
-In-Reply-To: <20261223065800.470334-1-wanglin@open-hieco.net>
+	by smtp.subspace.kernel.org (Postfix) with ESMTPS id B5D34606A690
+	for <linux1394@lists.linux.dev>; Wed, 23 Dec 2026 07:05:44 +0000 (UTC)
+Authentication-Results: smtp.subspace.kernel.org;
+	dkim=pass (2048-bit key) header.d=kernel.org header.i=@kernel.org header.a=rsa-sha256 header.s=k20260515 header.b=J0FPjcm9
+Received: by smtp.kernel.org (Postfix) with ESMTPSA id 416471F000DA;
+	Wed, 23 Dec 2026 07:05:44 +0000 (UTC)
+DKIM-Signature: v=1; a=rsa-sha256; c=relaxed/relaxed; d=kernel.org;
+	s=k20260515; t=1798009544;
+	bh=G2RxQH01lg7n73NgUqYBHClUCVVBqYWbGMw5i5w8ECU=;
+	h=From:Subject:Reply-To:To:Cc:In-Reply-To:References:Date;
+	b=J0FPjcm9zPQIDAFP0wktQOEX36IzS7HNomgp1knd/YNk5sbR2r02Ciw7Yse81HU9D
+	 ldIHUYPLwVDu75HFdLl10KQjVJpoNb3WJHMIfvKN3OhTzbeumqCvIkaplvxgfKtfFb
+	 CB0WGD9wl2murweSB2XKL6864pxt3bY6GXFwpl2Q+SfT1a6FBjA+/Tr/tqCLsIxHJp
+	 vdUlVuPJ9V8rmnzIYMIecIZqHeJMqyslyGBjws0yKaEtLYK4ykwTt+slknNJKdnNS5
+	 p8Ta1ypTvQLJg79sdvqdRafsjd0lai7DqPAIB3ibMqbXGeTgdnEMu6k8LQENtm1wL5
+	 EGaqvEeJ8UAkA==
+Message-ID: <sashiko-outbox-285688@kernel.org>
+From: sashiko-bot@kernel.org
+Subject: Re: [PATCH 01/11] x86/cpufeatures: Define X86_FEATURE_HYGON
+Reply-To: sashiko-reviews@lists.linux.dev
+To: "Lin Wang" <wanglin@open-hieco.net>
+Cc: linux1394@lists.linux.dev
+In-Reply-To: <20261223065800.470334-2-wanglin@open-hieco.net>
 References: <20261223065800.470334-1-wanglin@open-hieco.net>
+ <20261223065800.470334-2-wanglin@open-hieco.net>
+Content-Type: text/plain; charset=utf-8
+Content-Transfer-Encoding: quoted-printable
 X-Mailing-List: linux1394@lists.linux.dev
 List-Id: <linux1394.lists.linux.dev>
 List-Post: <mailto:linux1394@lists.linux.dev>
@@ -71,31 +60,58 @@ List-Unsubscribe: <mailto:linux1394+unsubscribe@lists.linux.dev>
 List-Owner: <mailto:linux1394+owner@lists.linux.dev>
 Precedence: list
 MIME-Version: 1.0
-Content-Transfer-Encoding: 8bit
+Date: Wed, 23 Dec 2026 07:05:43 +0000
 
-Hygon CPUs no longer set X86_FEATURE_ZEN, so amd_smn_init() skips
-them. There is no reason for the AMD root search to claim Hygon
-host bridges.
+Thank you for your contribution! Sashiko AI review found 1 potential
+issue to consider:
+- [Low] x86/cpufeatures: X86_FEATURE_HYGON duplicates X86_VENDOR_HYGON
+--
 
-Signed-off-by: Lin Wang <wanglin@open-hieco.net>
----
- arch/x86/kernel/amd_node.c | 3 +--
- 1 file changed, 1 insertion(+), 2 deletions(-)
+commit 140eca11fb269ed2d1f8114d9d39d3b1544ded5a
+Author: Lin Wang <wanglin@open-hieco.net>
 
-diff --git a/arch/x86/kernel/amd_node.c b/arch/x86/kernel/amd_node.c
-index b7926ba3610a..cb171a7e69e3 100644
---- a/arch/x86/kernel/amd_node.c
-+++ b/arch/x86/kernel/amd_node.c
-@@ -229,8 +229,7 @@ static struct pci_dev *get_next_root(struct pci_dev *root)
- 		if (root->devfn)
- 			continue;
- 
--		if (root->vendor != PCI_VENDOR_ID_AMD &&
--		    root->vendor != PCI_VENDOR_ID_HYGON)
-+		if (root->vendor != PCI_VENDOR_ID_AMD)
- 			continue;
- 
- 		break;
--- 
-2.43.0
+x86/cpufeatures: Define X86_FEATURE_HYGON
 
+This commit adds a synthetic X86_FEATURE_HYGON flag in word 7 of
+arch/x86/include/asm/cpufeatures.h to identify Hygon processors.
+
+> diff --git a/arch/x86/include/asm/cpufeatures.h b/arch/x86/include/asm/cp=
+ufeatures.h
+> index 303467a498b8d..e087823f01c1a 100644
+> --- a/arch/x86/include/asm/cpufeatures.h
+> +++ b/arch/x86/include/asm/cpufeatures.h
+> @@ -212,6 +212,7 @@
+>  #define X86_FEATURE_MBA			( 7*32+18) /* "mba" Memory Bandwidth Allocatio=
+n */
+>  #define X86_FEATURE_RSB_CTXSW		( 7*32+19) /* Fill RSB on context switche=
+s */
+>  #define X86_FEATURE_PERFMON_V2		( 7*32+20) /* "perfmon_v2" AMD Performan=
+ce Monitoring Version 2 */
+> +#define X86_FEATURE_HYGON		( 7*32+21) /* Hygon processor */
+>  #define X86_FEATURE_USE_IBRS_FW		( 7*32+22) /* Use IBRS during runtime f=
+irmware calls */
+>  #define X86_FEATURE_SPEC_STORE_BYPASS_DISABLE	( 7*32+23) /* Disable Spec=
+ulative Store Bypass. */
+>  #define X86_FEATURE_LS_CFG_SSBD		( 7*32+24)  /* AMD SSBD implementation =
+via LS_CFG MSR */
+
+[Severity: Low]
+Does Hygon need a vendor-wide X86_FEATURE_HYGON flag when X86_VENDOR_HYGON
+already exists?
+
+No other x86 CPU vendor has a vendor-level feature bit in cpufeatures.h;
+synthetic flags such as X86_FEATURE_ZEN describe microarchitectures, while
+vendor identity is checked via x86_vendor.  Defining X86_FEATURE_HYGON
+consumes the last free bit in word 7 and duplicates X86_VENDOR_HYGON.
+
+Most callers in this series are cold init or quirk paths like
+acpi_processor_power_init_bm_check(), which already checks c->x86_vendor.
+The only hot-path user, amd_set_core_ssb_state(), relies on per-core
+MSR_AMD64_LS_CFG sharing, a Zen1-era quirk rather than a vendor property.
+
+Cold paths could test X86_VENDOR_HYGON directly, using a behavior-specific
+flag only if the context-switch path needs a fast check.
+
+--=20
+Sashiko AI review =C2=B7 https://sashiko.dev/#/patchset/20261223065800.4703=
+34-1-wanglin@open-hieco.net?part=3D1
