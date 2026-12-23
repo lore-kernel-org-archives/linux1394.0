@@ -1,39 +1,39 @@
-Authentication-Results: smtp.subspace.kernel.org; arc=none smtp.remote-ip=115.124.28.51
+Authentication-Results: smtp.subspace.kernel.org; arc=none smtp.remote-ip=115.124.28.2
 ARC-Seal: i=1; d=subspace.kernel.org; s=arc20261015; a=rsa-sha256; cv=none;
-	t=1798009102;
-	b=faBvr/FxMKvhAvOTch9xFTyJ4qu/c8P/SzZEVX3QQvBCfIjCULwSlghuqTX1XHbuFG6Q
-	 RG23U7no0ygxTDo3dExkh2SlvMvuMbvHNMFEt/4v9YbfBMpvB2RFAZ7yOAz8crlCj3h7+
-	 gRwtENhlWR/VwYolxbJ+G3icLabEFV7BxaUnjDR4ek0sHG4qH1HaGrDwmbIDyA4YH0urn
-	 MnM/xYhp8ARKjW/oxp2kS/A7TrA6NBeBD4S5fgJhBvn7HfV1kqjOO2UUbS0hHpZd5kR6e
-	 KGTRrRycSB8sMmeeNyqCFclRrXkgTf/F0rr+TWctdWuZ7vycKCGLNY3D47EF1mOoS7A==
+	t=1798009104;
+	b=MGQHgJk74vPnlg8JelP/u3L8W8pHZgxtaDvhWbuo0nq2/b/KhDxPYSr5xfwr/RGQ8k7+
+	 MVmfdY+77/jiqvjq1i0leBssmkn3Q+mbLP3bSAecoWOOx9GO9mvrgK7MKngWcuOOnH1Jq
+	 x6aHl+ZkBYvPU3JrkD14XFSY2X8sPD7sn5QB5eJ8uYYZIfzv3vfG+BVdiWTuvejjZZt7O
+	 0D94/pqz5drAt0GjhrEtDWPXHJa2U3ivh/UiUaRbbwod6M23lHcwuifhJoLcrlzF+FzTA
+	 69p47T9uv1CCy5xOCM3Ca/DsRxNnvvF16aHgq4ioUsIj6o7ODRaxRTEOfawnCIFgbAQ==
 ARC-Message-Signature: i=1; d=subspace.kernel.org; s=arc20261015;
-	a=rsa-sha256; c=relaxed/relaxed; t=1798009102;
+	a=rsa-sha256; c=relaxed/relaxed; t=1798009104;
 	h=DMARC-Filter:X-Alimail-AntiSpam:Received:From:To:Cc:Subject:Date:
 	 Message-ID:X-Mailer:In-Reply-To:References:MIME-Version:
 	 Content-Transfer-Encoding;
-	bh=qqsZa95cFRk6YoAdJbEIF0MUU6jfJYWl5gA530F3E7U=;
-	b=ZSO+dGX+Q6iqHi4M/bgjEP0KXLdUb5eRtxkGAOXn/W2uVf1FCU2nTaWn0b8B0gTjTMnb
-	 CkouFqQbxoKeeCKz4RF2tn8HAMUh/Qdf8Bx+PkKMIJ2nG0j4tsGidKRwHES8D9uscwE6B
-	 KovS8SBIRvvGa/YM5T7nsGHc9DpTfBP4VDcUAERIgasSAyeBLd4nthzx+qAECvsITA734
-	 afB3uUq5O3k09TM2hrFVba6HjfoSEAADpGYMrbF7nk9dLloh9gyuz8QVfcW/w7sd0unCf
-	 DLzWe0/698RIKmhXbJrqC+/a8Br8Z4loNZJ0nqK6Nk6rN88eiv4c0ZMI5FeEQRRII0w==
+	bh=f+mx8bCIIkcG0TaaywfHwz0xKvZCYwA4aurG1cFzJcs=;
+	b=HvDS6OsRdE+VYwB7ar0JjLFxk7SmbhOKy2hz1fYG8S/VL3JyYXd+ldIBxrr1VSYcmybc
+	 QKtmUOa6PESM7hSUfoq9zzq1ws79r6BdlN9X0BUbHM5CPnm2hnTbHYP1si2aEfDkwvEuQ
+	 cY/9TT3tRN1N/+qhF1f7Z8oLtW+P67jVL8blpKH5+4ziuzJomC6qaWzieiEJ4fzROnt8e
+	 XBVR8eB0ybOVSDcg5v7SS70hNOQNipSzA15+DTxFeqwJ+Fa3w3G1hbgP0YmI/CUq6i441
+	 /bnaZCR3GgIGBYwHohHe72AGRBqNTP52GXwuqB/cKP5HllwRJmLK+CkmwqZcmc+9fpA==
 ARC-Authentication-Results: i=1; smtp.subspace.kernel.org; 
 	dmarc=none header.from=open-hieco.net;
 	spf=pass smtp.mailfrom=open-hieco.net;
-	arc=none smtp.remote-ip=115.124.28.51
-Received: from out28-51.mail.aliyun.com (out28-51.mail.aliyun.com [115.124.28.51])
+	arc=none smtp.remote-ip=115.124.28.2
+Received: from out28-2.mail.aliyun.com (out28-2.mail.aliyun.com [115.124.28.2])
 	(using TLSv1.3 with cipher TLS_AES_256_GCM_SHA384 (256/256 bits)
 	 key-exchange X25519 server-signature ECDSA (prime256v1) server-digest SHA256)
 	(No client certificate requested)
-	by smtp.subspace.kernel.org (Postfix) with ESMTPS id 81175606A33A
-	for <linux1394@lists.linux.dev>; Wed, 23 Dec 2026 06:58:21 +0000 (UTC)
-DMARC-Filter: OpenDMARC Filter v1.4.2 smtp.subspace.kernel.org 81175606A33A
+	by smtp.subspace.kernel.org (Postfix) with ESMTPS id D512F606A6A7
+	for <linux1394@lists.linux.dev>; Wed, 23 Dec 2026 06:58:23 +0000 (UTC)
+DMARC-Filter: OpenDMARC Filter v1.4.2 smtp.subspace.kernel.org D512F606A6A7
 Authentication-Results: smtp.subspace.kernel.org; dmarc=none (p=none dis=none) header.from=open-hieco.net
 Authentication-Results: smtp.subspace.kernel.org; spf=pass smtp.mailfrom=open-hieco.net
-X-Alimail-AntiSpam:AC=CONTINUE;BC=0.1748756|-1;CH=green;DM=|CONTINUE|false|;DS=CONTINUE|ham_regular_dialog|0.0219156-0.000968455-0.977116;FP=2945197403885022851|0|0|0|0|-1|-1|-1;HT=maildocker-contentspam033037034254;MF=wanglin@open-hieco.net;NM=1;PH=DS;RN=21;RT=21;SR=0;TI=SMTPD_---.kU9uP0K_1798009096;
-Received: from localhost.localdomain(mailfrom:wanglin@open-hieco.net fp:SMTPD_---.kU9uP0K_1798009096 cluster:ay29)
+X-Alimail-AntiSpam:AC=CONTINUE;BC=0.1624288|-1;CH=green;DM=|CONTINUE|false|;DS=CONTINUE|ham_system_inform|0.0178137-0.055241-0.926945;FP=3447617373796386515|0|0|0|0|-1|-1|-1;HT=maildocker-contentspam033045038069;MF=wanglin@open-hieco.net;NM=1;PH=DS;RN=21;RT=21;SR=0;TI=SMTPD_---.kU9uP2g_1798009099;
+Received: from localhost.localdomain(mailfrom:wanglin@open-hieco.net fp:SMTPD_---.kU9uP2g_1798009099 cluster:ay29)
           by smtp.aliyun-inc.com;
-          Wed, 23 Dec 2026 14:58:17 +0800
+          Wed, 23 Dec 2026 14:58:20 +0800
 From: Lin Wang <wanglin@open-hieco.net>
 To: Borislav Petkov <bp@alien8.de>,
 	Yazen Ghannam <yazen.ghannam@amd.com>,
@@ -56,9 +56,9 @@ Cc: Pu Wen <puwen@hygon.cn>,
 	linux1394@lists.linux.dev,
 	linux-edac@vger.kernel.org,
 	linux-kernel@vger.kernel.org
-Subject: [PATCH 05/11] firewire: ohci: Preserve the cycle-timer workaround on Hygon
-Date: Wed, 23 Dec 2026 14:57:54 +0800
-Message-ID: <20261223065800.470334-6-wanglin@open-hieco.net>
+Subject: [PATCH 07/11] EDAC/amd64: Stop matching Hygon CPUs
+Date: Wed, 23 Dec 2026 14:57:56 +0800
+Message-ID: <20261223065800.470334-8-wanglin@open-hieco.net>
 X-Mailer: git-send-email 2.43.0
 In-Reply-To: <20261223065800.470334-1-wanglin@open-hieco.net>
 References: <20261223065800.470334-1-wanglin@open-hieco.net>
@@ -73,58 +73,45 @@ Precedence: list
 MIME-Version: 1.0
 Content-Transfer-Encoding: 8bit
 
-Reading the cycle timer on VIA VT630x controllers behind ASMedia
-ASM1083/1085 bridges can cause unexpected reboots on some AMD
-Ryzen systems. The Zen flag extends this workaround to Hygon.
+amd64_edac depends on the AMD northbridge cache for its node count and
+DF devices. That cache cannot represent the PCI layout and node IDs of
+the Hygon models supported by the new node layer.
 
-Keep the workaround on Hygon when it stops setting the Zen flag.
+Remove the Hygon CPU match before restricting AMD northbridge
+initialization to AMD CPUs.
+
+This also removes DRAM ECC reporting through amd64_edac on older
+Hygon systems with an AMD-compatible DF layout. Restoring that support
+will require the Hygon node interfaces.
 
 Signed-off-by: Lin Wang <wanglin@open-hieco.net>
+Reviewed-by: Yazen Ghannam <yazen.ghannam@amd.com>
 ---
- drivers/firewire/ohci.c | 13 ++++++++-----
- 1 file changed, 8 insertions(+), 5 deletions(-)
+ drivers/edac/amd64_edac.c | 4 ----
+ 1 file changed, 4 deletions(-)
 
-diff --git a/drivers/firewire/ohci.c b/drivers/firewire/ohci.c
-index 2b4452b3ac70..c6f1649797ea 100644
---- a/drivers/firewire/ohci.c
-+++ b/drivers/firewire/ohci.c
-@@ -311,12 +311,12 @@ static bool has_reboot_by_cycle_timer_read_quirk(const struct fw_ohci *ohci)
+diff --git a/drivers/edac/amd64_edac.c b/drivers/edac/amd64_edac.c
+index 46398be43ac8..962da39615ad 100644
+--- a/drivers/edac/amd64_edac.c
++++ b/drivers/edac/amd64_edac.c
+@@ -3837,9 +3837,6 @@ static int per_family_init(struct amd64_pvt *pvt)
+ 		}
+ 		break;
  
- #define PCI_DEVICE_ID_ASMEDIA_ASM108X	0x1080
- 
--static bool detect_vt630x_with_asm1083_on_amd_ryzen_machine(const struct pci_dev *pdev)
-+static bool detect_vt630x_with_asm1083_quirk(const struct pci_dev *pdev)
- {
- 	const struct pci_dev *pcie_to_pci_bridge;
- 
--	// Detect any type of AMD Ryzen machine.
--	if (!cpu_feature_enabled(X86_FEATURE_ZEN))
-+	if (!cpu_feature_enabled(X86_FEATURE_ZEN) &&
-+	    !cpu_feature_enabled(X86_FEATURE_HYGON))
- 		return false;
- 
- 	// Detect VIA VT6306/6307/6308.
-@@ -337,7 +337,10 @@ static bool detect_vt630x_with_asm1083_on_amd_ryzen_machine(const struct pci_dev
- 
- #else
- #define has_reboot_by_cycle_timer_read_quirk(ohci) false
--#define detect_vt630x_with_asm1083_on_amd_ryzen_machine(pdev)	false
-+static inline bool detect_vt630x_with_asm1083_quirk(const struct pci_dev *pdev)
-+{
-+	return false;
-+}
- #endif
- 
- /* In case of multiple matches in ohci_quirks[], only the first one is used. */
-@@ -3752,7 +3755,7 @@ static int pci_probe(struct pci_dev *dev,
- 	if (param_quirks)
- 		ohci->quirks = param_quirks;
- 
--	if (detect_vt630x_with_asm1083_on_amd_ryzen_machine(dev))
-+	if (detect_vt630x_with_asm1083_quirk(dev))
- 		ohci->quirks |= QUIRK_REBOOT_BY_CYCLE_TIMER_READ;
- 
- 	/*
+-	case 0x18:
+-		break;
+-
+ 	case 0x19:
+ 		switch (pvt->model) {
+ 		case 0x00 ... 0x0f:
+@@ -4101,7 +4098,6 @@ static const struct x86_cpu_id amd64_cpuids[] = {
+ 	X86_MATCH_VENDOR_FAM(AMD,	0x15, NULL),
+ 	X86_MATCH_VENDOR_FAM(AMD,	0x16, NULL),
+ 	X86_MATCH_VENDOR_FAM(AMD,	0x17, NULL),
+-	X86_MATCH_VENDOR_FAM(HYGON,	0x18, NULL),
+ 	X86_MATCH_VENDOR_FAM(AMD,	0x19, NULL),
+ 	X86_MATCH_VENDOR_FAM(AMD,	0x1A, NULL),
+ 	{ }
 -- 
 2.43.0
 
