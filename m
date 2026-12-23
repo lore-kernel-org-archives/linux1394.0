@@ -1,39 +1,39 @@
-Authentication-Results: smtp.subspace.kernel.org; arc=none smtp.remote-ip=115.124.28.194
+Authentication-Results: smtp.subspace.kernel.org; arc=none smtp.remote-ip=115.124.28.74
 ARC-Seal: i=1; d=subspace.kernel.org; s=arc20261015; a=rsa-sha256; cv=none;
-	t=1798009104;
-	b=FvTgjmcSwo5QT9GZvL7B4Bxvtxnnrs87Cb+ojZbYtkU4EnVe70ozRAJ/umtznqSsu6nc
-	 ZAV3ycPCITfTyXHifbz6CCl0zw6YL7ObuVdj64nhffMpNyNHUX/Oxblz1TnNTmLREdLKZ
-	 ueRhF815MnSpePvCW/biwUaRkTtiTCFtT8U4zcqGbd5iaS6cfAoj/4WjA51sdsRicnuM9
-	 wff7GglUfP9gTBnjj3hhICp5ZO1R5Q4BhTdXvnBrl5Pq/nE55IcjliNkToVpNSUgT22/L
-	 /PrdwtXnZQs8MGe/i2kC4QPMyVMCymgF6PHgJCbqLp+5yNNjQkXsG9TxrdAYcasihdg==
+	t=1798009107;
+	b=XXds+zF1GiNPJsn8Nn4+jBb5XvZ7qOrEPFASPLJVhLo657WBxewKY2sNULqZb95uOSEp
+	 JCrTlVby/X6vpYaSZg992nh58slqC0u+AbA94Xo2AVSa7bCeG20+wn3nt6NQqO89NJrmt
+	 vfNaiyC3wDb4tFV4HlL8QJPVjph9Oes4K1l9XfHa+AJ1AXBEyRVKKGSojSolJZhRoko0f
+	 Lz/m14sCb/3NOG3buK+Y+cwWvuVnk2D+mC6vyYZ4ZULpTYnaDyEm5ny0811vYXgdi6F3R
+	 nhLkI3PjI6M2Zhn8KTalhpVvzOfA2GG96YscnZcMKXshN5l3Rey/mAIyQqSFHwq9r5A==
 ARC-Message-Signature: i=1; d=subspace.kernel.org; s=arc20261015;
-	a=rsa-sha256; c=relaxed/relaxed; t=1798009104;
+	a=rsa-sha256; c=relaxed/relaxed; t=1798009107;
 	h=DMARC-Filter:X-Alimail-AntiSpam:Received:From:To:Cc:Subject:Date:
 	 Message-ID:X-Mailer:In-Reply-To:References:MIME-Version:
 	 Content-Transfer-Encoding;
-	bh=miQvB6V1elQDBCX6U44/idnqL9ykDsmo6fBEbIXlstw=;
-	b=HBLRWuV1+5URBDqMvvpdoyZ/LwCAjF6TrADO9sYBvhJomIQto190LIkAneHjqkKnVtia
-	 BguldH5B1uh13KjhdsbQF8muQeg1Ye3gPUV74NXiaPnansFn9YZM9Iu63GQVT2IPypCii
-	 /A4xkfXa/98odQL0iZ2m+4S4RafAuLBaSVGWiIQwnROUAkoCqxn2P1pSY9+/VRfB03mK9
-	 lEcEREODjU5LvqRXnAQ7P88kRCmHcFh7iedgS5kfjaYtv8QaCLmcyfNLRJn/K1vS1N8OI
-	 kpy3YYNWjRk6MHAvEfRv72Da5HLgeZ0Pyo7Rbt13utJ0YV7J5aMzshZlnjAbL+w1uHg==
+	bh=XSSYrFStnTFIE6g5lXfJeAdBBol8WtbeT2EiYWoMtlY=;
+	b=pZY/TNNrifG6e5WlrVyqllFd+MqhGa7Xgm+qjJEf/SqwXCxpjOtrthupkxzYM9kOHkv0
+	 dajpeBXuOiXRh5paMUbf6p8BQTXMgrC0sv0sAlq2SOortbHl0kBv63FMNbpCtSqHMLpWC
+	 0bQ4faDrg5s/QivPD1fR7/IX1f7earcBgf0CNAS0esSqotvbbWeCPKo8xm6XnFglTNA3o
+	 K/c+4uSgtgxInwLQEkiPiNx0OKbavn6Gv0Z4BkXjTiEX96DarjcnVkhNnfZnov6Qdm2ah
+	 6NmFPuOjELbs9aMXiPmQlr0l6E/l6BWU0R3xKaf7goJPbrE6mHJjW1PQldly1SCIlIw==
 ARC-Authentication-Results: i=1; smtp.subspace.kernel.org; 
 	dmarc=none header.from=open-hieco.net;
 	spf=pass smtp.mailfrom=open-hieco.net;
-	arc=none smtp.remote-ip=115.124.28.194
-Received: from out28-194.mail.aliyun.com (out28-194.mail.aliyun.com [115.124.28.194])
+	arc=none smtp.remote-ip=115.124.28.74
+Received: from out28-74.mail.aliyun.com (out28-74.mail.aliyun.com [115.124.28.74])
 	(using TLSv1.3 with cipher TLS_AES_256_GCM_SHA384 (256/256 bits)
 	 key-exchange X25519 server-signature ECDSA (prime256v1) server-digest SHA256)
 	(No client certificate requested)
-	by smtp.subspace.kernel.org (Postfix) with ESMTPS id 35AA1606A6B4
-	for <linux1394@lists.linux.dev>; Wed, 23 Dec 2026 06:58:23 +0000 (UTC)
-DMARC-Filter: OpenDMARC Filter v1.4.2 smtp.subspace.kernel.org 35AA1606A6B4
+	by smtp.subspace.kernel.org (Postfix) with ESMTPS id B121A606A69C
+	for <linux1394@lists.linux.dev>; Wed, 23 Dec 2026 06:58:25 +0000 (UTC)
+DMARC-Filter: OpenDMARC Filter v1.4.2 smtp.subspace.kernel.org B121A606A69C
 Authentication-Results: smtp.subspace.kernel.org; dmarc=none (p=none dis=none) header.from=open-hieco.net
 Authentication-Results: smtp.subspace.kernel.org; spf=pass smtp.mailfrom=open-hieco.net
-X-Alimail-AntiSpam:AC=CONTINUE;BC=0.2993148|-1;CH=green;DM=|CONTINUE|false|;DS=CONTINUE|ham_system_inform|0.0794142-0.00623487-0.914351;FP=7432446025348744350|0|0|0|0|-1|-1|-1;HT=maildocker-contentspam033037006180;MF=wanglin@open-hieco.net;NM=1;PH=DS;RN=21;RT=21;SR=0;TI=SMTPD_---.kU9uOyN_1798009093;
-Received: from localhost.localdomain(mailfrom:wanglin@open-hieco.net fp:SMTPD_---.kU9uOyN_1798009093 cluster:ay29)
+X-Alimail-AntiSpam:AC=CONTINUE;BC=0.2321715|-1;CH=green;DM=|CONTINUE|false|;DS=CONTINUE|ham_system_inform|0.0222462-0.182102-0.795652;FP=3290154595661729665|0|0|0|0|-1|-1|-1;HT=maildocker-contentspam033068002237;MF=wanglin@open-hieco.net;NM=1;PH=DS;RN=21;RT=21;SR=0;TI=SMTPD_---.kU9uP40_1798009100;
+Received: from localhost.localdomain(mailfrom:wanglin@open-hieco.net fp:SMTPD_---.kU9uP40_1798009100 cluster:ay29)
           by smtp.aliyun-inc.com;
-          Wed, 23 Dec 2026 14:58:14 +0800
+          Wed, 23 Dec 2026 14:58:21 +0800
 From: Lin Wang <wanglin@open-hieco.net>
 To: Borislav Petkov <bp@alien8.de>,
 	Yazen Ghannam <yazen.ghannam@amd.com>,
@@ -56,9 +56,9 @@ Cc: Pu Wen <puwen@hygon.cn>,
 	linux1394@lists.linux.dev,
 	linux-edac@vger.kernel.org,
 	linux-kernel@vger.kernel.org
-Subject: [PATCH 02/11] x86/bugs: Preserve shared-core SSBD handling on Hygon
-Date: Wed, 23 Dec 2026 14:57:51 +0800
-Message-ID: <20261223065800.470334-3-wanglin@open-hieco.net>
+Subject: [PATCH 08/11] RAS/AMD/ATL: Match AMD CPUs only
+Date: Wed, 23 Dec 2026 14:57:57 +0800
+Message-ID: <20261223065800.470334-9-wanglin@open-hieco.net>
 X-Mailer: git-send-email 2.43.0
 In-Reply-To: <20261223065800.470334-1-wanglin@open-hieco.net>
 References: <20261223065800.470334-1-wanglin@open-hieco.net>
@@ -73,32 +73,48 @@ Precedence: list
 MIME-Version: 1.0
 Content-Transfer-Encoding: 8bit
 
-When Hygon uses LS_CFG for SSBD, mitigation state is coordinated across
-SMT siblings. Clearing the Zen flag without preserving that handling
-would allow one sibling to clear the control while another needs it.
+ATL matches CPUs with either X86_FEATURE_SMCA or X86_FEATURE_ZEN.
+Clearing the Zen flag on Hygon would still leave the SMCA match.
 
-Check X86_FEATURE_HYGON as well as X86_FEATURE_ZEN when selecting the
-shared-core SSBD path.
+Restrict both entries to AMD CPUs. ATL depends on the AMD northbridge
+cache, which will no longer be initialized on Hygon.
+
+Older Hygon systems with an AMD-compatible DF layout lose UMC address
+translation through ATL.
 
 Signed-off-by: Lin Wang <wanglin@open-hieco.net>
+Reviewed-by: Yazen Ghannam <yazen.ghannam@amd.com>
 ---
- arch/x86/kernel/process.c | 3 ++-
- 1 file changed, 2 insertions(+), 1 deletion(-)
+ drivers/ras/amd/atl/core.c | 9 ++++-----
+ 1 file changed, 4 insertions(+), 5 deletions(-)
 
-diff --git a/arch/x86/kernel/process.c b/arch/x86/kernel/process.c
-index 85e6b076ef17..88f9f200f6a3 100644
---- a/arch/x86/kernel/process.c
-+++ b/arch/x86/kernel/process.c
-@@ -579,7 +579,8 @@ static __always_inline void amd_set_core_ssb_state(unsigned long tifn)
- 	struct ssb_state *st = this_cpu_ptr(&ssb_state);
- 	u64 msr = x86_amd_ls_cfg_base;
+diff --git a/drivers/ras/amd/atl/core.c b/drivers/ras/amd/atl/core.c
+index d77dacdd4f56..e116c9d61030 100644
+--- a/drivers/ras/amd/atl/core.c
++++ b/drivers/ras/amd/atl/core.c
+@@ -176,18 +176,17 @@ static void check_for_legacy_df_access(void)
+ }
  
--	if (!cpu_feature_enabled(X86_FEATURE_ZEN)) {
-+	if (!cpu_feature_enabled(X86_FEATURE_ZEN) &&
-+	    !cpu_feature_enabled(X86_FEATURE_HYGON)) {
- 		msr |= ssbd_tif_to_amd_ls_cfg(tifn);
- 		wrmsrq(MSR_AMD64_LS_CFG, msr);
- 		return;
+ /*
+- * This library provides functionality for AMD-based systems with a Data Fabric.
++ * This library provides functionality for AMD systems with a Data Fabric.
+  * The set of systems with a Data Fabric is equivalent to the set of Zen-based systems
+  * and the set of systems with the Scalable MCA feature at this time. However, these
+  * are technically independent things.
+  *
+  * It's possible to match on the PCI IDs of the Data Fabric devices, but this will be
+- * an ever expanding list. Instead, match on the SMCA and Zen features to cover all
+- * relevant systems.
++ * an ever expanding list. Instead, match AMD CPUs with either SMCA or Zen.
+  */
+ static const struct x86_cpu_id amd_atl_cpuids[] = {
+-	X86_MATCH_FEATURE(X86_FEATURE_SMCA, NULL),
+-	X86_MATCH_FEATURE(X86_FEATURE_ZEN, NULL),
++	X86_MATCH_VENDOR_FEATURE(AMD, X86_FEATURE_SMCA, NULL),
++	X86_MATCH_VENDOR_FEATURE(AMD, X86_FEATURE_ZEN, NULL),
+ 	{ }
+ };
+ 
 -- 
 2.43.0
 
